@@ -1,0 +1,1658 @@
+import { garage } from './garage.js'
+import { restoreLook } from './finish.js'
+import { tyreMarks } from './rubber.js'
+import { drivetrain, suspension } from './dynamics.js'
+import { teaRoom } from './pearls.js'
+import { pearls, theatre } from './gardner.js'
+import { multiplayer } from './online.js'
+import { draw } from './hud.js'
+import { station } from './station.js'
+import { railway, stationAction } from './railway.js'
+import { atStation } from './stationPlan.js'
+import { mobile, safe, far, haze } from './device.js'
+import smallSky from './phone/sky.jpg?no-inline'
+import { waterfront } from './waterfront.js'
+import {
+  inMarket,
+  visitorPoint,
+  heading,
+  axis,
+  world as marketPoint,
+  plazaName,
+  traderAt,
+  traders,
+} from './marketPlan.js'
+import { channel } from './channel.js'
+import { onPier, promenade } from './pier.js'
+import { suburbs } from './suburbs.js'
+import { churchill } from './churchill.js'
+import { stops, mallDoor } from './coast.js'
+import { venue, customShop, forecourt } from './venues.js'
+import { cockpit } from './tailor.js'
+import { portrait } from './showroom.js'
+import { visit, atDoor, mallApproach } from './interiors.js'
+import { shipStreet, tradingPost } from './trading.js'
+import { gardenHeight, gardenName } from './park.js'
+import { data, cityTraffic, nearest, localWalls, starts } from './streets.js'
+import { makeCity } from './city.js'
+import { createRenderer } from './render.js'
+import { createCrowd, floorAt } from './people.js'
+import { weather } from './weather.js'
+import { terrain } from './hills.js'
+import * as T from 'three'
+import { v, mesh, cube, rand, pick, clamp, mix } from './art.js'
+import { sports, trafficCar } from './car.js'
+const people = []
+import * as audio from './audio.js'
+import { setupMap, hud, announce, menu } from './hud.js'
+const renderer = new T.WebGLRenderer({
+  antialias: !mobile,
+  powerPreference: mobile ? 'default' : 'high-performance',
+})
+document.body.prepend(renderer.domElement)
+renderer.shadowMap.enabled = !mobile
+renderer.shadowMap.type = T.PCFSoftShadowMap
+const scene = new T.Scene(),
+  camera = new T.PerspectiveCamera(60, 1, 0.07, far)
+scene.background = new T.Color(0x92ceef)
+scene.fog = new T.FogExp2(0xd0dfeb, haze)
+const sun = new T.DirectionalLight(0xffdec1, 3.18)
+sun.castShadow = true
+const compact = mobile
+const shadowSize = Math.min(renderer.capabilities.maxTextureSize, compact ? 2048 : 3072)
+sun.shadow.mapSize.set(shadowSize, shadowSize)
+Object.assign(sun.shadow.camera, {
+  left: -46,
+  right: 46,
+  top: 46,
+  bottom: -46,
+  near: 1,
+  far: 210,
+})
+sun.shadow.camera.updateProjectionMatrix()
+sun.shadow.normalBias = 0.019
+sun.shadow.bias = -0.000064
+scene.add(sun, sun.target, new T.HemisphereLight(0xd7e6ff, 0xffd6ca, 1.36))
+let ready = false
+new T.TextureLoader().load(mobile ? smallSky : './sky.jpg', (t) => {
+  t.mapping = T.EquirectangularReflectionMapping
+  t.colorSpace = T.SRGBColorSpace
+  scene.background = t
+  if (!safe) scene.environment = t
+  scene.environmentIntensity = 0.83
+  scene.backgroundRotation.y = 1.7
+  ready = true
+})
+let quality = safe ? 'safe' : compact ? 'balanced' : 'high'
+const profiles = mobile
+  ? {
+      safe: [0.72, 0.86, 300000],
+      balanced: [0.85, 1.2, 520000],
+      high: [1, 1.45, 760000],
+    }
+  : {
+      balanced: [1, 1.25, 2073600],
+      high: [1.25, 2, 4665600],
+      ultra: [1.6, 2.5, 8294400],
+    }
+try {
+  const saved = localStorage.getItem(mobile ? 'brighton.mobileQuality' : 'brighton.quality')
+  if (!safe && Object.prototype.hasOwnProperty.call(profiles, saved)) quality = saved
+} catch {}
+let workshop
+function resize() {
+  const [floor, ceiling, budget] = profiles[quality]
+  const ratio = Math.min(
+    Math.max(devicePixelRatio, floor),
+    ceiling,
+    Math.sqrt(budget / (innerWidth * innerHeight)),
+    renderer.capabilities.maxTextureSize / Math.max(innerWidth, innerHeight),
+  )
+  renderer.setDrawingBufferSize(Math.max(1, innerWidth), Math.max(1, innerHeight), ratio)
+  renderer.domElement.style.width = '100%'
+  renderer.domElement.style.height = '100%'
+  workshop?.invalidate()
+  camera.aspect = innerWidth / innerHeight
+  camera.updateProjectionMatrix()
+}
+resize()
+let pendingResize
+addEventListener('resize', () => {
+  clearTimeout(pendingResize)
+  pendingResize = setTimeout(resize, mobile ? 140 : 0)
+})
+const sea = channel(scene)
+const promenadeUpdate = promenade(scene)
+const updateRoad = makeCity(scene)
+waterfront(scene)
+const updateStation = station(scene)
+const trains = railway(scene)
+const detailGroups = scene.children.filter((o) => o.userData.viewRange)
+const render = createRenderer(renderer, scene, camera)
+const rain = weather(scene, renderer, sun)
+let car = restoreLook(sports(scene))
+const crowd = createCrowd(scene, people),
+  driver = crowd.driver,
+  traffic = [],
+  patrol = []
+driver.g.visible = false
+scene.add(camera)
+const cabin = cockpit(camera, driver.outfit)
+// The car faces local -Z. Heading increases toward +X.
+const P = {
+  x: 2.24,
+  z: 88,
+  y: 0,
+  angle: 0,
+  vx: 0,
+  vz: 0,
+  vy: 0,
+  yaw: 0,
+  steer: 0,
+  pitch: 0,
+  damage: 0,
+  bag: 0,
+  heat: 0,
+  timer: 0,
+  shake: 0,
+  walk: false,
+  mode: 0,
+  look: 0,
+  tilt: 0,
+  cam: 0,
+  speed: 0,
+  gear: 1,
+  rpm: 0,
+  skid: 0,
+  dist: 0,
+  air: 0,
+}
+suspension(P)
+Object.assign(P, {
+  x: starts[0][0],
+  z: starts[0][1],
+  y: terrain(starts[0][0], starts[0][1]),
+  angle: starts[0][2],
+  cam: starts[0][2],
+})
+const delta = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b))
+const near = (p, q) => Math.hypot(p.x - q.x, p.z - q.z)
+const approach = (a, b, k, dt) => mix(a, b, 1 - Math.exp(-dt * k))
+function spawn(i, x, z, angle, speed, police = false) {
+  let g = trafficCar(scene, i, police)
+  let c = {
+    g,
+    x,
+    z,
+    angle,
+    speed,
+    police,
+    occupied: speed > 0,
+    vx: 0,
+    vz: 0,
+    spin: 0,
+    hit: 0,
+    dir: angle,
+  }
+  ;(police ? patrol : traffic).push(c)
+  return c
+}
+cityTraffic(spawn)
+for (let i = 0; i < 3; i++) spawn(0, -900, 0, 0, 0, true)
+const keys = {},
+  state = {
+    P,
+    traffic,
+    patrol,
+    keys,
+    paused: false,
+    time: 0,
+    wp: null,
+    epoch: 0,
+  }
+let raining = false,
+  last = null,
+  impactCD = 0,
+  crimeCD = 0,
+  started = false,
+  moved = false,
+  lookTime = 0,
+  drag
+const skidTrails = tyreMarks(scene, roadLevel)
+const populate = suburbs(spawn, people)
+const focus = () => (P.walk ? driver.g.position : P)
+const online = multiplayer(scene, state, driver, () => car, draw, playerImpact)
+let slide = 0,
+  shoveX = 0,
+  shoveZ = 0
+function resetContact() {
+  state.epoch++
+  slide = shoveX = shoveZ = 0
+}
+const controls = {
+  KeyW: 'w',
+  KeyS: 's',
+  KeyA: 'a',
+  KeyD: 'd',
+  ArrowUp: 'w',
+  ArrowDown: 's',
+  ArrowLeft: 'a',
+  ArrowRight: 'd',
+  Space: 'brake',
+  ShiftLeft: 'boost',
+  ShiftRight: 'boost',
+  KeyQ: 'rear',
+}
+function togglePause(map = false) {
+  state.paused = !state.paused
+  state.epoch++
+  if (state.paused) {
+    if (state.ride) audio.railSound(0)
+    document.body.classList.remove('cinematic')
+    for (let k in keys) keys[k] = false
+    menu(state, map)
+    audio.update(0, 0, 0, true)
+  } else menu(state, false)
+}
+function reset() {
+  if (state.job) return
+  if (state.ride) leaveTrain()
+  resetContact()
+  let f = focus(),
+    x = clamp(Math.round(f.x / 120) * 120, -600, 0),
+    z = clamp(f.z, -710, 710),
+    a = Math.cos(P.angle) < 0 ? Math.PI : 0
+  {
+    const r = nearest(f.x, f.z)
+    x = r.x
+    z = r.z
+    a = r.angle
+    if (Math.cos(a - P.angle) < 0) a += Math.PI
+    x -= Math.cos(a) * 2.15
+  }
+  Object.assign(P, {
+    x: x + Math.cos(a) * 2.15,
+    z,
+    y: terrain(x, z),
+    angle: a,
+    cam: a,
+    steer: 0,
+    pitch: 0,
+    yaw: 0,
+    vx: 0,
+    vz: 0,
+    vy: 0,
+    damage: 0,
+    bag: 0,
+    speed: 0,
+    heat: 0,
+    timer: 0,
+    walk: false,
+    eye: false,
+    look: 0,
+    tilt: 0,
+    air: 0,
+  })
+  driver.g.visible = false
+  suspension(P)
+  impactCD = 0
+  car.deform(0, 0, 0)
+  announce('Back on the road', 'Vehicle repaired')
+}
+// Choose the closest reachable door, including the passenger side.
+const busSegments = [-3.42, -1.71, 0, 1.71, 3.42],
+  carSegments = [-1.28, 0, 1.28]
+function isBus(t) {
+  return t === P ? car.spec.bus : t.rig?.spec.bus || t.g?.userData.spec?.bus
+}
+function nearbyVehicle() {
+  const p = driver.g.position
+  let best = null
+  function consider(t, spec, owned) {
+    if (near(p, t) > (spec.bus ? 6.1 : 4.4) || t.hit > 0) return
+    const c = Math.cos(t.angle),
+      s = Math.sin(t.angle)
+    const side = (p.x - t.x) * c + (p.z - t.z) * s > 0 ? 1 : -1
+    const offset = spec.bus ? 1.67 : 1.41,
+      forward = spec.bus && (p.x - t.x) * s - (p.z - t.z) * c > 1.69 ? 3.79 : 0.24
+    const x = t.x + c * side * offset + s * forward,
+      z = t.z + s * side * offset - c * forward
+    const dist = Math.hypot(x - p.x, z - p.z)
+    if (dist > 2.48 || (best && best.dist <= dist)) return
+    const label = owned ? 'Enter' : t.occupied ? 'Take over' : 'Break into'
+    best = {
+      t,
+      spec,
+      side,
+      x,
+      z,
+      dist,
+      owned,
+      label,
+    }
+  }
+  consider(P, car.spec, true)
+  for (const t of traffic) consider(t, t.rig?.spec || t.g.userData.spec, !!t.rig)
+  return best
+}
+function claimVehicle(job) {
+  resetContact()
+  const { t, spec, owned, side } = job
+  const previous = car
+  const index = traffic.indexOf(t)
+  if (index < 0) return
+  const incoming = t.rig || trafficCar(scene, t.g.userData.i, false, true)
+  if (!t.rig) scene.remove(t.g)
+  previous.shadowMesh.visible = true
+  previous.tail.color.set(0xff1734)
+  traffic[index] = {
+    g: previous.root,
+    rig: previous,
+    damage: P.damage,
+    x: P.x,
+    z: P.z,
+    y: P.y,
+    angle: P.angle,
+    speed: 0,
+    vx: 0,
+    vz: 0,
+    hit: 0,
+    spin: 0,
+  }
+  car = restoreLook(incoming)
+  suspension(P)
+  if (state.wp?.follow === t || state.wp?.follow === P) state.wp = null
+  if (t.occupied) crowd.flee(t, side)
+  if (!owned) {
+    P.heat = Math.min(3, P.heat + 1)
+    P.timer = 28
+  }
+  Object.assign(P, {
+    x: t.x,
+    z: t.z,
+    y: t.y || terrain(t.x, t.z),
+    angle: t.angle,
+    walk: false,
+    mode: 0,
+    look: 0,
+    tilt: 0,
+    vx: 0,
+    vz: 0,
+    vy: 0,
+    yaw: 0,
+    speed: 0,
+    bank: 0,
+    pitch: 0,
+    bag: 0,
+    steer: 0,
+    damage: t.damage || 0,
+  })
+  P.cam = t.angle + delta(P.cam, t.angle) * 0.27
+  state.job = null
+  state.target = null
+  driver.g.visible = false
+  announce(spec.name, owned ? 'Back behind the wheel' : 'Vehicle stolen  ·  Lose the patrol')
+}
+function takeStep(dt) {
+  const j = state.job,
+    p = driver.g.position
+  j.elapsed += dt
+  const t = j.t
+  if (near(p, t) > (j.spec.bus ? 6.25 : 5) || t.hit > 0) {
+    state.job = null
+    return
+  }
+  const beforeX = p.x,
+    beforeZ = p.z
+  const alpha = Math.min(1, dt / Math.max(0.001, j.approach - j.elapsed))
+  p.x += (j.x - p.x) * alpha
+  p.z += (j.z - p.z) * alpha
+  p.y = floorAt(p.x, p.z)
+  const dir =
+    j.elapsed < j.approach - 0.08
+      ? Math.atan2(j.x - beforeX, beforeZ - j.z)
+      : t.angle - (j.side * Math.PI) / 2
+  driver.g.rotation.y += delta(-dir, driver.g.rotation.y) * (1 - Math.exp(-15 * dt))
+  driver.animate(Math.hypot(p.x - beforeX, p.z - beforeZ), dt)
+  const progress = clamp((j.elapsed - j.approach) / j.duration, 0, 1)
+  driver.reach(progress)
+  if (!j.owned && !j.broken && progress > 0.42) {
+    j.broken = true
+    burst(
+      j.x - Math.cos(t.angle) * j.side * 0.498,
+      p.y + Math.min(1.62, j.spec.height * 0.765),
+      j.z - Math.sin(t.angle) * j.side * 0.498,
+      19,
+      3.5,
+      shards,
+      0.044,
+    )
+    audio.impact(5.5)
+  }
+  if (progress >= 1) claimVehicle(j)
+}
+function enter() {
+  if (state.job) return
+  if (!P.walk) {
+    if (P.speed > 3 || P.air > 0) return announce('Slow down', 'Stop to get out')
+    resetContact()
+    P.eye = false
+    P.walk = true
+    suspension(P)
+    P.mode = 0
+    P.speed = 0
+    P.vx = P.vz = 0
+    const s = Math.sin(P.angle),
+      c = Math.cos(P.angle)
+    const pos = driver.g.position
+    for (const offset of [-1.72, 1.72]) {
+      pos.set(P.x + c * offset, P.y, P.z + s * offset)
+      resolveWorld(pos, 0.36)
+      if (near(pos, P) > 1.42 && !traffic.some((t) => near(pos, t) < 2.42)) break
+    }
+    pos.y = floorAt(pos.x, pos.z)
+    driver.g.rotation.y = -P.angle
+    driver.g.visible = true
+  } else {
+    const choice = nearbyVehicle()
+    if (!choice) return announce('Move closer', 'Stand by a car door')
+    if (choice.t !== P) {
+      const target = choice.t
+      target.speed = target.vx = target.vz = 0
+      state.job = {
+        ...choice,
+        elapsed: 0,
+        approach: Math.max(0.18, choice.dist / 3.45),
+        duration: choice.owned ? 0.36 : 1.13,
+      }
+      return
+    }
+    resetContact()
+    P.walk = false
+    driver.g.visible = false
+    P.look = 0
+  }
+}
+function shopToggle(entrance, footDoor) {
+  if (state.shop) {
+    if (state.shop.entrance === mallDoor) state.leftMall = true
+    resetContact()
+    state.shop.dispose()
+    if (!P.walk) {
+      const [, , angle] = state.shop.entrance
+      Object.assign(P, {
+        angle: angle + Math.PI,
+        cam: angle + Math.PI,
+        look: 0,
+        tilt: 0,
+        vx: 0,
+        vz: 0,
+        speed: 0,
+        steer: 0,
+        yaw: 0,
+      })
+    }
+    state.shop = null
+    document.body.classList.remove('shopping')
+    announce(state.district, 'Back outside')
+  } else {
+    const item = footDoor || entrance || atDoor(driver.g.position)
+    if (!item || state.job) return
+    if (entrance && car.spec.bus) return announce('Low clearance', 'Switch to a car to enter')
+    resetContact()
+    if (entrance) {
+      const [x, z, a] = item
+      Object.assign(P, {
+        x: x - Math.sin(a) * 6.5,
+        z: z + Math.cos(a) * 6.5,
+        mode: 0,
+        vx: 0,
+        vz: 0,
+        speed: 0,
+        air: 0,
+      })
+    }
+    state.shop = shipStreet(item)
+      ? tradingPost(scene.environment, announce)
+      : item === pearls
+        ? teaRoom(item, scene.environment, scene, renderer, announce)
+        : item === mallDoor
+          ? churchill(scene.environment)
+          : customShop(item)
+            ? venue(item, scene.environment, entrance ? car : null, scene, announce, renderer)
+            : visit(item, scene.environment, scene, renderer)
+    state.shop.entrance = item
+    document.body.classList.add('shopping')
+    if (item !== pearls) announce(item[4], [item[7], item[6]].filter(Boolean).join(' '))
+    document.querySelector('#help').textContent = 'WASD  Walk   ·   Drag  Look around   ·   E  Leave shop'
+    audio.update(0, 0, 0, true)
+  }
+}
+function stationStep(x, z, a) {
+  resetContact()
+  P.eye = P.walk = true
+  P.look = a - P.cam
+  P.tilt = 0
+  driver.g.rotation.y = -a
+  driver.g.position.set(x, floorAt(x, z), z)
+  state.focus = driver.g.position
+  state.wp = null
+  document.querySelector('#announce').style.opacity = 0
+}
+function leaveTrain() {
+  stationStep(...state.ride.leave())
+  state.ride = null
+}
+function action(code, down) {
+  if (state.garage) return
+  if (down && code === 'KeyG') return state.openGarage()
+  if (down) {
+    audio.start()
+    started = true
+  }
+  if (down && ['Digit9', 'Digit0'].includes(code)) return state.coast(code === 'Digit9' ? stops[0] : stops[1])
+  if (down && code === 'Digit8') return state.visitMarket()
+  if (down && !state.paused && state.shop?.key?.(code)) return
+  if (controls[code]) {
+    keys[controls[code]] = down
+    if (down) moved = true
+    return
+  }
+  if (!down) return
+  if (
+    !state.paused &&
+    state.ride &&
+    !['KeyM', 'KeyP', 'KeyH', 'KeyV'].includes(code) &&
+    !/^Digit/.test(code)
+  ) {
+    if (state.ride.key(code)) leaveTrain()
+    return
+  }
+  if (!state.paused && code === 'KeyH') {
+    document.body.classList.toggle('cinematic')
+    return
+  }
+  if (!state.paused && state.shop) {
+    if (/^Digit[1-7]$/.test(code)) return travel(Number(code.slice(-1)) - 1)
+    if (['KeyE', 'Escape', 'KeyF', 'KeyM'].includes(code)) shopToggle()
+    if (code !== 'KeyM' && code !== 'KeyV') return
+  }
+  if (code === 'KeyM' || code === 'Escape' || code === 'KeyP') return togglePause(code === 'KeyM')
+  if (code === 'KeyV') {
+    document.querySelector('#sound').classList.toggle('off', audio.mute())
+    return
+  }
+  if (state.paused) return
+  if (code === 'KeyR') reset()
+  if (/^Digit[1-7]$/.test(code)) travel(Number(code.slice(-1)) - 1)
+  if (code === 'KeyT') {
+    raining = rain.change()
+    announce(raining ? 'Rain' : 'Clear skies', 'Weather')
+  }
+  if (code === 'KeyF') enter()
+  if (code === 'KeyE') {
+    if (mallApproach(focus()) && !state.job) {
+      if (!P.walk) {
+        if (P.speed > 3) return announce('Slow down', 'Park to go shopping')
+        enter()
+        if (!P.walk) return
+      }
+      shopToggle(null, mallDoor)
+      return
+    }
+    const rail = !state.job && stationAction(focus(), P.walk)
+    if (rail) {
+      if (!P.walk) {
+        if (P.speed > 3) return announce('Slow down', 'Stop to enter the station')
+        enter()
+        if (!P.walk) return
+      }
+      if (rail[0] === 'enter') stationStep(-399.85, -291.7, 0.09)
+      else if (rail[0] === 'platform') stationStep(-419.1, -332.42, 1.32)
+      else {
+        resetContact()
+        P.eye = true
+        state.ride = trains.board(focus(), rail[3], announce)
+        document.querySelector('#announce').style.opacity = 0
+      }
+      return
+    }
+    if (P.walk && state.trader) {
+      const t = state.trader
+      state.marketStops.add(t.n)
+      announce(
+        t.name,
+        'Unit ' +
+          t.n +
+          '  ·  ' +
+          t.kind +
+          '  ·  ' +
+          state.marketStops.size +
+          ' of ' +
+          traders.length +
+          ' visited',
+      )
+      return
+    }
+    const entrance = forecourt(P)
+    if (P.walk || entrance) shopToggle(entrance)
+  }
+  if (code === 'KeyC' && P.walk && state.inMarket) {
+    P.marketEye = !P.marketEye
+    return
+  }
+  if (code === 'KeyC' && P.walk) {
+    P.eye = !P.eye
+    P.tilt = 0
+    return
+  }
+  if (code === 'KeyC' && !P.walk) {
+    P.mode = (P.mode + 1) % 3
+    P.look = P.tilt = 0
+    announce(['Chase', 'Wide', 'Cockpit'][P.mode], 'Camera')
+  }
+}
+function travel(index) {
+  if (state.shop) shopToggle()
+  if (state.job) return
+  if (state.paused) togglePause()
+  const [x, z, angle, name] = starts[index]
+  reset()
+  Object.assign(P, {
+    x,
+    z,
+    angle,
+    cam: angle,
+    y: terrain(x, z),
+  })
+  state.focus = P
+  state.camAngle = angle
+  state.district = name
+  state.wp = null
+  announce(name, 'Brighton Racer')
+}
+state.travel = travel
+state.coast = ([id, name, x, z, a]) => {
+  if (state.job) return
+  const r = nearest(x, z)
+  if (
+    [
+      'pier',
+      'beach',
+      'west-pier',
+      'pier-head',
+      'bandstand',
+      'beach-huts',
+      'lagoon',
+      'marina',
+      'undercliff',
+      'saltdean',
+      'rottingdean',
+      'madeira',
+    ].includes(id)
+  ) {
+    state.visitGarden([name, x, z, a, id === 'pier-head' ? -65.8 : r.x, id === 'pier-head' ? 731 : r.z])
+    P.tilt = id === 'pier' ? -0.16 : 0.038
+    return
+  }
+  if (['gardner', 'pearls', 'komedia'].includes(id)) {
+    const [X, Z, A] = id === 'pearls' ? pearls : id === 'komedia' ? theatre : [x, z, a]
+    const d = id === 'pearls' ? 3.41 : id === 'komedia' ? 7.54 : 0
+    const u = id === 'komedia' ? 8.2 : 0
+    state.visitGarden([
+      name,
+      X - Math.sin(A) * d + Math.cos(A) * u,
+      Z + Math.cos(A) * d + Math.sin(A) * u,
+      A - (id === 'komedia' ? 0.59 : 0),
+      -305.4,
+      208.1,
+    ])
+    P.eye = true
+    P.tilt = id === 'komedia' ? -0.27 : id === 'pearls' ? -0.144 : -0.084
+    return
+  }
+  if (['station', 'concourse', 'train', 'hove-station'].includes(id)) {
+    state.visitGarden([name, x, z, a, ...(id === 'hove-station' ? [-2424, -945] : [-414, -238])])
+    P.eye = true
+    P.tilt = id === 'station' ? -0.23 : id === 'concourse' ? -0.18 : 0
+    return
+  }
+  if (id === 'trading-post') {
+    state.visitGarden([name, x - 5.14 * Math.sin(a), z + 5.14 * Math.cos(a), a, -396, 338])
+    P.eye = true
+    P.tilt = -0.077
+    document.querySelector('#announce').style.opacity = 0
+    return
+  }
+  if (id === 'churchill' || id === 'mall') {
+    state.visitGarden([name, mallDoor[0] - Math.sin(a) * 5.2, mallDoor[1] + Math.cos(a) * 5.2, a, r.x, r.z])
+    P.eye = true
+    P.tilt = -0.17
+    document.querySelector('#announce').style.opacity = 0
+    if (id === 'mall') state.openMall = true
+    return
+  }
+  if (id === 'girls') {
+    state.visitGarden([name, -1116, -116.7, a, r.x + 4, r.z - 11])
+    P.tilt = -0.32
+    return
+  }
+  if (state.shop) shopToggle()
+  if (state.paused) togglePause()
+  reset()
+  for (const offset of [0, 7, -7, 14, -14, 20, -20]) {
+    const pos = nearest(r.x + offset * Math.sin(r.angle), r.z - offset * Math.cos(r.angle))
+    const obstructed = traffic.some(
+      (t) =>
+        Math.hypot(t.x - pos.x, t.z - pos.z) < 5.8 ||
+        Math.hypot(t.x - pos.x + Math.sin(a) * 5, t.z - pos.z - Math.cos(a) * 5) < 3.1,
+    )
+    if (!obstructed) {
+      r.x = pos.x
+      r.z = pos.z
+      break
+    }
+  }
+  Object.assign(P, {
+    x: r.x,
+    z: r.z,
+    angle: a,
+    cam: a,
+    y: terrain(r.x, r.z),
+  })
+  state.focus = P
+  state.wp = null
+  state.camAngle = a
+  state.district = name
+  announce(name, 'Brighton Racer')
+}
+state.visitGarden = ([name, x, z, a, X, Z]) => {
+  if (state.job) return
+  if (state.shop) shopToggle()
+  if (state.paused) togglePause()
+  reset()
+  if (X == null) {
+    const near = nearest(x, z)
+    X = near.x
+    Z = near.z
+  }
+  const r = nearest(X, Z)
+  if (Math.hypot(X - x, Z - z) < 8) {
+    const offset = 12
+    X += offset * Math.sin(r.angle)
+    Z -= offset * Math.cos(r.angle)
+    const parking = nearest(X, Z)
+    X = parking.x
+    Z = parking.z
+  }
+  Object.assign(P, {
+    x: X,
+    z: Z,
+    angle: r.angle,
+    cam: r.angle,
+    walk: true,
+    mode: 0,
+    y: terrain(X, Z),
+    look: a - r.angle,
+  })
+  driver.g.position.set(x, floorAt(x, z), z)
+  resolveWorld(driver.g.position, 0.36)
+  driver.g.rotation.y = -a
+  driver.g.visible = true
+  state.focus = driver.g.position
+  state.camAngle = a
+  state.wp = null
+  if (['Pearls Bubble Tea', 'Komedia', 'Gardner Street'].includes(name))
+    document.querySelector('#announce').style.opacity = 0
+  else announce(name, 'On foot · F by your car to drive')
+}
+state.marketStops = new Set()
+state.visitMarket = (number) => {
+  P.marketEye = false
+  const trader = traders.find((t) => t.n === number)
+  const [x, z] = trader ? visitorPoint(trader) : marketPoint(20.63, 1.08)
+  const a = trader ? (trader.west ? heading : axis + (trader.side === 1 ? 0 : Math.PI)) : heading
+  state.visitGarden([plazaName, x, z, a, -60.82, -561.51])
+  announce(
+    trader?.name || plazaName,
+    trader ? 'Unit ' + number + '  ·  ' + trader.kind : 'Marshalls Row   ·   Ditchling Road',
+  )
+}
+state.visitFront = ([x, z, a, w, name, kind, street]) => {
+  const road = nearest(x, z)
+  state.visitGarden([name, x - Math.sin(a) * 1.97, z + Math.cos(a) * 1.97, a, road.x, road.z])
+  announce(name, street + '  ·  E  Enter')
+}
+state.portrait = (t) => portrait(renderer, scene, t?.g || car.root)
+workshop = garage(renderer, state, () => car, announce)
+const garageButton = document.getElementById('openGarage')
+state.openGarage = () => {
+  if (state.ride || state.shop || state.job || state.garage) return
+  audio.update(0, 0, 0, true)
+  drag = null
+  workshop.open()
+  last = null
+}
+setupMap(state)
+const resolution = document.createElement('label')
+resolution.className = 'resolution'
+resolution.innerHTML =
+  'Rendering <select aria-label="Rendering quality"><option value="balanced">Balanced</option><option value="high">High</option><option value="ultra">Ultra · up to 4K</option></select>'
+if (mobile)
+  resolution.innerHTML =
+    'Rendering <select aria-label="Rendering quality"><option value="safe">Low</option><option value="balanced">Balanced</option><option value="high">High</option></select>'
+document.querySelector('#controls').prepend(resolution)
+const selector = resolution.querySelector('select')
+selector.value = quality
+selector.onchange = () => {
+  quality = selector.value
+  try {
+    localStorage.setItem(mobile ? 'brighton.mobileQuality' : 'brighton.quality', quality)
+  } catch {}
+  resize()
+  selector.blur()
+  announce(renderer.domElement.width + ' × ' + renderer.domElement.height, 'Rendering resolution')
+}
+state.action = action
+addEventListener('keydown', (e) => {
+  if (state.garage) return workshop.key(e)
+  if (e.target.tagName === 'INPUT' && e.target.getClientRects().length && e.code !== 'Escape') return
+  if (state.paused && /^Digit[1-7]$/.test(e.code)) {
+    travel(Number(e.code.slice(-1)) - 1)
+    return
+  }
+  if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) {
+    if (controls[e.code]) e.preventDefault()
+    action(e.code, true)
+  }
+})
+addEventListener('keyup', (e) => action(e.code, false))
+addEventListener('blur', () => {
+  for (let k in keys) keys[k] = false
+  drag = null
+  if (started && !state.paused) togglePause()
+})
+for (let el of document.querySelectorAll('[data-key]')) {
+  const k = el.dataset.key
+  if (el.tagName === 'BUTTON')
+    el.onclick = () => {
+      action(k, true)
+      el.blur()
+    }
+  else {
+    el.onpointerdown = (e) => {
+      el.setPointerCapture(e.pointerId)
+      action(k, true)
+    }
+    el.onlostpointercapture = () => action(k, false)
+  }
+}
+const view = renderer.domElement
+view.onpointerdown = (e) => {
+  drag = e.pointerId
+  view.setPointerCapture(drag)
+  audio.start()
+}
+view.onpointermove = (e) => {
+  if (drag === e.pointerId && !state.paused) {
+    if (state.shop) return state.shop.look(e.movementX, e.movementY)
+    if (state.ride) return state.ride.look(e.movementX, e.movementY)
+    P.look += e.movementX * 0.006
+    P.tilt = clamp(
+      P.tilt + e.movementY * 0.004,
+      P.walk && P.eye ? -1.35 : -0.19,
+      P.walk && P.eye ? 1.35 : 0.83,
+    )
+    lookTime = 1.33
+  }
+}
+view.onlostpointercapture = () => (drag = null)
+const particles = Array.from(
+  {
+    length: 135,
+  },
+  () => {
+    const g = mesh(scene, cube, 0xffffff, 0, 0, 0, 1, 1, 1, false)
+    g.visible = false
+    return {
+      g,
+      life: 0,
+    }
+  },
+)
+let counter = 0
+function burst(x, y, z, n, speed, colors, size = 0.14) {
+  for (let i = 0; i < n; i++) {
+    let p = particles[counter++ % particles.length]
+    p.life = 0.35 + rand() * 0.84
+    p.vx = (rand() - 0.5) * speed
+    p.vz = (rand() - 0.5) * speed
+    p.vy = 2 + rand() * speed * 0.49
+    let g = p.g
+    g.visible = true
+    g.position.set(x, y, z)
+    g.material = pick(colors)
+    g.scale.set(size * (0.4 + rand()), size * 0.57, size * rand() * 2)
+  }
+}
+const mats = (colors) =>
+  colors.map(
+    (color) =>
+      new T.MeshBasicMaterial({
+        color,
+      }),
+  )
+const shards = mats([0xb3f5fc, 0x4c737d, 0xe3fffb])
+const bits = mats([0x272025, 0xda1717, 0x9fafbb, 0xffc450]),
+  spray = mats([0xffffff, 0xc9efff, 0xeafaff]),
+  dust = mats([0xffdea9, 0xd7ab78, 0xdbc196])
+function crash(speed, x, z, vehicle = false) {
+  if (speed < 3.4 || impactCD > 0) return
+  impactCD = 0.19
+  P.shake = Math.min(0.39, speed * 0.012)
+  audio.impact(speed)
+  let s = Math.sin(P.angle),
+    c = Math.cos(P.angle),
+    X = x - P.x,
+    Z = z - P.z
+  const lx = clamp(X * c + Z * s, -1.22, 1.22),
+    length = car.spec.bus ? 4.61 : 2.28,
+    lz = clamp(Z * c - X * s, -length, length)
+  if (speed >= 4.6) {
+    car.deform(lx, lz, speed)
+    P.damage = car.wear.total
+    burst(x, P.y + 0.52, z, Math.min(58, Math.floor(speed * 1.43)), Math.min(16, speed * 0.49), bits, 0.085)
+    if (speed > 17) burst(x, P.y + 1.07, z, 22, 6, shards, 0.069)
+  }
+  if (speed > 18 && lz < -length * 0.69 && P.bag <= 0 && !car.spec.bus) {
+    P.bag = 2.6
+    announce('Airbags deployed', 'R   Repair & recover')
+  }
+  if (vehicle && crimeCD <= 0) {
+    P.heat = Math.min(3, P.heat + 1)
+    P.timer = 24
+    crimeCD = 2
+  }
+}
+function wallImpact(nx, nz, u, x, z, c, s) {
+  const speed = -(P.vx * nx + P.vz * nz)
+  if (speed <= 0) return
+  const restitution = Math.min(0.14, Math.max(0, speed - 3) * 0.009)
+  const drag = Math.min(0.28, speed * 0.013)
+  const tangent = (P.vx * nz - P.vz * nx) * drag
+  P.vx += nx * speed * (1 + restitution) - nz * tangent
+  P.vz += nz * speed * (1 + restitution) + nx * tangent
+  P.yaw = clamp(P.yaw - u * (nx * c + nz * s) * speed * 0.061, -3.4, 3.4)
+  if (speed > 6) slide = Math.min(0.38, speed * 0.013)
+  crash(speed, x, z)
+}
+function resolveWorld(obj, r, carHit = false) {
+  if (carHit && car.spec.bus) r = 1.23
+  const s = Math.sin(obj.angle || 0),
+    c = Math.cos(obj.angle || 0)
+  for (const l of localWalls(obj)) {
+    if (
+      l.cameraOnly ||
+      (!carHit && l.vehicleOnly) ||
+      obj.y < l.min + terrain(obj.x, obj.z) - 0.05 ||
+      obj.y > l.h + terrain(obj.x, obj.z)
+    )
+      continue
+    for (let u of carHit ? (car.spec.bus ? busSegments : carSegments) : [0]) {
+      const x = obj.x - u * s,
+        z = obj.z + u * c
+      const t = clamp((x - l.x) * l.c + (z - l.z) * l.s, 0, l.length)
+      const X = l.x + t * l.c,
+        Z = l.z + t * l.s
+      const d = Math.hypot(x - X, z - Z)
+      if (d >= r || d < 0.00001) continue
+      const nx = (x - X) / d,
+        nz = (z - Z) / d
+      obj.x += nx * (r - d)
+      obj.z += nz * (r - d)
+      if (carHit) wallImpact(nx, nz, u, X, Z, c, s)
+    }
+  }
+  obj.x = clamp(obj.x, -7735, 8820)
+  obj.z = clamp(obj.z, -6900, 3700)
+  return
+  obj.x = clamp(obj.x, -938, 97)
+  obj.z = clamp(obj.z, -798, 798)
+}
+// Keep the driver out of parked and moving vehicle bodies.
+function separateFromCar(p, vehicle) {
+  if (near(p, vehicle) > 5.5) return
+  const bus = isBus(vehicle)
+  const s = Math.sin(vehicle.angle),
+    c = Math.cos(vehicle.angle)
+  const dx = p.x - vehicle.x,
+    dz = p.z - vehicle.z
+  let x = dx * c + dz * s,
+    z = dz * c - dx * s
+  const width = bus ? 1.6 : 1.36,
+    length = bus ? 4.94 : 2.58
+  const a = width - Math.abs(x),
+    b = length - Math.abs(z)
+  if (a <= 0 || b <= 0) return
+  if (a < b) x = Math.sign(x || 1) * width
+  else z = Math.sign(z || 1) * length
+  p.x = vehicle.x + c * x - s * z
+  p.z = vehicle.z + s * x + c * z
+}
+function playerImpact([, , x, z, nx, nz, kick, strength, spin]) {
+  const p = focus()
+  if (Math.hypot(x - p.x, z - p.z) > 16) return
+  // Remove only travel through the contact plane during network transit.
+  // Keep tangential motion and never pull someone back into the other car.
+  const over = Math.max(0, (x - p.x) * nx + (z - p.z) * nz)
+  p.x += nx * over
+  p.z += nz * over
+  state.epoch++ // the correction must not become another high-speed sweep
+  if (P.walk) {
+    shoveX = nx * kick
+    shoveZ = nz * kick
+    if (strength > 2) {
+      P.shake = Math.min(0.3, strength * 0.014)
+      audio.impact(Math.min(strength, 14))
+    }
+    return
+  }
+  P.vx += nx * kick
+  P.vz += nz * kick
+  P.yaw = clamp(P.yaw + spin, -4, 4)
+  slide = Math.max(slide, Math.min(0.53, kick * 0.032))
+  const reach = car.spec.bus ? 4.61 : 2.24
+  const s = Math.sin(P.angle),
+    c = Math.cos(P.angle)
+  const radius = Math.min(
+    reach / Math.abs(nx * s - nz * c),
+    (car.spec.bus ? 1.2 : 0.98) / Math.abs(nx * c + nz * s),
+  )
+  crash(Math.min(strength, kick * 1.7), P.x - nx * radius, P.z - nz * radius)
+}
+function drive(dt) {
+  slide = Math.max(0, slide - dt)
+  const s = Math.sin(P.angle),
+    c = Math.cos(P.angle),
+    gas = +!!keys.w - !!keys.s
+  const sand = P.y < -5.2,
+    wet = P.y < -8.1
+  const turn = +!!keys.d - !!keys.a
+  if (!P.walk && P.air <= 0) drivetrain(P, keys, car.spec, car.wear, dt, slide, wet, sand, raining)
+  const fwd = P.vx * s - P.vz * c,
+    speed = Math.abs(fwd)
+  P.x += P.vx * dt
+  P.z += P.vz * dt
+  if (terrain(P.x, P.z) < -8.86 && P.y >= -8.86) {
+    P.x -= P.vx * dt
+    P.z -= P.vz * dt
+    P.vx *= -0.2
+    P.vz *= -0.2
+  }
+  const base = roadLevel(P.x, P.z)
+  let ground = base,
+    slant = Math.atan((terrain(P.x + s, P.z - c) - terrain(P.x - s, P.z + c)) * 0.5)
+  P.bank = approach(P.bank, Math.atan((terrain(P.x + c, P.z + s) - terrain(P.x - c, P.z - s)) * 0.5), 12, dt)
+  P.y = ground
+  P.vy = 0
+  P.air = 0
+  if (P.air > 0) {
+    P.air += dt
+    P.vy -= 18 * dt
+    P.y += P.vy * dt
+    if (P.y <= ground) {
+      P.y = ground
+      P.shake = Math.min(0.21, P.air * 0.16)
+      P.air = 0
+      P.vy = 0
+    }
+  }
+  P.pitch = approach(P.pitch, P.air ? clamp(P.vy * 0.028, -0.36, 0.32) : slant, 15, dt)
+  P.speed = Math.hypot(P.vx, P.vz)
+  P.dist += fwd * dt
+  resolveWorld(P, 1, true)
+  if ((sand || P.skid > 2) && speed > 4 && !P.air && !P.walk && rand() < dt * 46) {
+    burst(
+      P.x - 1.6 * s + pick([-0.9, 0.9]) * c,
+      P.y + 0.15,
+      P.z + 1.6 * c,
+      wet ? 8 : 3,
+      wet ? 10 : 4.6,
+      wet ? spray : sand ? dust : spray,
+      wet ? 0.132 : 0.065,
+    )
+  }
+  if (P.walk) {
+    if (state.job) {
+      takeStep(dt)
+      return
+    }
+    P.skid = 0
+    let p = driver.g.position,
+      dir = P.cam + P.look + Math.atan2(turn, gas)
+    const x0 = p.x,
+      z0 = p.z
+    if (shoveX || shoveZ) {
+      p.x += shoveX * dt
+      p.z += shoveZ * dt
+      const drag = Math.exp(-3.4 * dt)
+      shoveX *= drag
+      shoveZ *= drag
+      if (Math.hypot(shoveX, shoveZ) < 0.05) shoveX = shoveZ = 0
+    }
+    if (turn || gas) {
+      const pace = keys.boost ? 7 : 3
+      p.x += Math.sin(dir) * pace * dt
+      p.z -= Math.cos(dir) * pace * dt
+      driver.g.rotation.y += delta(-dir, driver.g.rotation.y) * (1 - Math.exp(-16 * dt))
+    }
+    if (terrain(p.x, p.z) < -9.12 && p.y >= -9.12) {
+      p.x = x0
+      p.z = z0
+    }
+    separateFromCar(p, P)
+    for (const vehicle of traffic) separateFromCar(p, vehicle)
+    resolveWorld(p, 0.36)
+    p.y = floorAt(p.x, p.z)
+    driver.animate(Math.hypot(p.x - x0, p.z - z0), dt)
+  }
+}
+function cars(dt) {
+  const s = Math.sin(P.angle),
+    c = Math.cos(P.angle)
+  for (let [i, t] of patrol.entries()) {
+    t.g.visible = i < P.heat
+    if (t.rig) t.rig.shadowMesh.visible = t.g.visible
+    if (!t.g.visible) continue
+    if (near(P, t) > 158) {
+      const a = P.angle + (i - 1) * 0.18
+      t.x = P.x - (60 + i * 9) * Math.sin(a)
+      t.z = P.z + (60 + i * 9) * Math.cos(a)
+      {
+        const road = nearest(t.x, t.z)
+        t.x = road.x
+        t.z = road.z
+      }
+      t.angle = P.angle
+      t.speed = 22
+    }
+    t.angle += clamp(delta(Math.atan2(P.x - t.x, t.z - P.z), t.angle), -2.66 * dt, 2.66 * dt)
+    t.speed = approach(t.speed, clamp(near(P, t) * 0.73, 7, 36), 1.5, dt)
+    t.g.flash.forEach((g, j) => (g.visible = (Math.floor(state.time * 9) + j) % 2 === 0))
+  }
+  for (let t of traffic.concat(patrol.slice(0, P.heat))) {
+    let S = Math.sin(t.angle),
+      C = Math.cos(t.angle)
+    if (!t.hit && !t.police && t.speed > 0) {
+      let dx = P.x - t.x,
+        dz = P.z - t.z,
+        along = dx * S - dz * C
+      const queue = traffic.some((o) => {
+        if (
+          o === t ||
+          Math.cos(o.angle - t.angle) < 0.83 ||
+          o.speed > t.speed ||
+          Math.abs(o.x - t.x) > 9 ||
+          Math.abs(o.z - t.z) > 9
+        )
+          return false
+        const a = (o.x - t.x) * S - (o.z - t.z) * C
+        return (
+          a > 0 && a < (isBus(t) || isBus(o) ? 9.8 : 6.3) && Math.abs((o.x - t.x) * C + (o.z - t.z) * S) < 1.9
+        )
+      })
+      const foot = driver.g.position
+      const ahead = (foot.x - t.x) * S - (foot.z - t.z) * C
+      const yielding =
+        P.walk && ahead > 0 && ahead < 7 && Math.abs((foot.x - t.x) * C + (foot.z - t.z) * S) < 1.8
+      if (yielding || queue || (along > 0 && along < 10 && Math.abs(dx * C + dz * S) < 2.2 && P.speed < 3)) {
+        t.vx = t.vz = 0
+        t.g.visible = near(focus(), t) < 229
+        t.g.position.set(t.x, terrain(t.x, t.z), t.z)
+        t.g.rotation.y = -t.angle
+        alignTraffic(t)
+        continue
+      }
+    }
+    if (t.hit > 0) {
+      t.hit -= dt
+      t.angle += t.spin * dt
+      t.spin *= Math.exp(-dt * 2.4)
+      t.vx *= Math.exp(-dt * 1.7)
+      t.vz *= Math.exp(-dt * 1.7)
+      if (t.hit <= 0 && !t.police) t.speed = 0
+    } else {
+      t.vx = S * t.speed
+      t.vz = -C * t.speed
+    }
+    if (t.lane && t.speed > 0 && t.hit <= 0) {
+      if (t.progress + dt * t.speed >= t.lane.length) {
+        if (near(focus(), t) < 128 || near(focus(), t.lane.at(0, {})) < 128) {
+          t.vx = t.vz = 0
+          continue
+        }
+        t.progress = 0
+      }
+      t.progress += dt * t.speed
+      const p = t.lane.at(t.progress, {})
+      t.x = p.x
+      t.z = p.z
+      const ahead = t.lane.at(t.progress + 2, {})
+      t.angle += delta(Math.atan2(ahead.dx, -ahead.dz), t.angle) * (1 - Math.exp(-7 * dt))
+    } else {
+      t.x += t.vx * dt
+      t.z += t.vz * dt
+    }
+    if (t.police || t.hit > 0) resolveWorld(t, 1)
+    t.g.visible = near(focus(), t) < 229
+    if (t.rig) t.rig.shadowMesh.visible = t.g.visible
+    if (!t.g.visible) continue
+    if (!P.walk && near(t, P) < 10.4 && P.y - terrain(t.x, t.z) < 1.39) {
+      const spacing = 1.966 + (car.spec.bus ? 0.216 : 0) + (isBus(t) ? 0.216 : 0)
+      for (let u of car.spec.bus ? busSegments : carSegments)
+        for (let w of isBus(t) ? busSegments : carSegments) {
+          const dx = P.x - u * s - t.x + w * S,
+            dz = P.z + u * c - t.z - w * C,
+            d = Math.hypot(dx, dz)
+          if (d > spacing || d < 0.0001) continue
+          let nx = dx / d,
+            nz = dz / d,
+            over = (spacing - d) * 0.5
+          P.x += nx * over
+          P.z += nz * over
+          t.x -= nx * over
+          t.z -= nz * over
+          const speed = (t.vx - P.vx) * nx + (t.vz - P.vz) * nz
+          if (speed < 0) continue
+          const ours = car.spec.bus ? 3.6 : 1,
+            theirs = isBus(t) ? 3.6 : 1
+          const impulse = (speed * 1.29 * theirs) / (ours + theirs)
+          const transfer = (impulse * ours) / theirs
+          P.vx += nx * impulse
+          P.vz += nz * impulse
+          t.vx -= nx * transfer
+          t.vz -= nz * transfer
+          P.yaw -= u * (nx * c + nz * s) * impulse * 0.065
+          t.spin = clamp(w * (nx * C + nz * S) * transfer * 0.13, -4, 4)
+          t.hit = 1.84
+          crash(impulse * 1.09, P.x - u * s - nx, P.z + u * c - nz, !t.police)
+        }
+    }
+    t.g.position.set(t.x, terrain(t.x, t.z), t.z)
+    if (t.rig) {
+      t.rig.shadowMesh.position.set(t.x, terrain(t.x, t.z) + 0.035, t.z)
+      t.rig.shadowMesh.rotation.y = -t.angle
+      for (let m of t.rig.bags) m.scale.setScalar(0.001)
+    }
+    t.g.rotation.y = -t.angle
+    t.g.rotation.z = t.hit > 0 ? Math.sin(t.hit * 17) * 0.07 * t.hit : 0
+    alignTraffic(t)
+  }
+}
+function frame(dt) {
+  state.time += dt
+  P.bag = Math.max(0, P.bag - dt)
+  impactCD -= dt
+  crimeCD -= dt
+  P.timer -= dt
+  if (P.timer < 0 && P.heat) {
+    P.heat--
+    P.timer = 13
+    if (!P.heat) announce('Escaped', 'Heat cleared')
+  }
+  drive(dt)
+  cars(dt)
+  P.speed = Math.hypot(P.vx, P.vz)
+  skidTrails(P, car.spec.bus, state.time, state.epoch, raining)
+  const hits = crowd.step(dt, P, P.walk ? driver.g.position : null, traffic, car.spec.bus)
+  if (hits) {
+    P.heat = Math.min(3, P.heat + 1)
+    P.timer = 18
+    P.vx *= 0.91
+    P.vz *= 0.91
+    audio.impact(Math.min(9, P.speed))
+  }
+  for (let p of particles)
+    if (p.life > 0) {
+      p.life -= dt
+      let g = p.g
+      p.vy -= 14 * dt
+      g.position.x += p.vx * dt
+      g.position.z += p.vz * dt
+      g.position.y += p.vy * dt
+      g.rotation.x += dt * 12
+      g.rotation.z += dt * 8
+      const streetLevel = terrain(g.position.x, g.position.z)
+      if (g.position.y < streetLevel) {
+        g.position.y = streetLevel + 0.066
+        p.vy *= -0.35
+      }
+      g.visible = p.life > 0
+    }
+  if (state.wp && near(state.wp, focus()) < (P.walk ? 4.5 : state.wp.follow ? 5 : 10)) {
+    if (state.wp.label) announce(state.wp.label, 'Destination reached')
+    state.wp = null
+  }
+}
+const lightDir = v(-22, 46, -79),
+  right = v(0, 1, 0).cross(lightDir).normalize(),
+  up = lightDir.clone().cross(right).normalize()
+const texel = 92 / shadowSize
+function alignTraffic(t) {
+  const { x, z, angle } = t,
+    c = Math.cos(angle),
+    s = Math.sin(angle)
+  const grade = (dx, dz) => Math.atan((terrain(x + dx, z + dz) - terrain(x - dx, z - dz)) / 2)
+  t.g.rotation.set(grade(s, -c), -angle, grade(c, s), 'YXZ')
+  if (t.rig) {
+    const shadow = t.rig.shadowMesh
+    shadow.position.set(x, terrain(x, z) + 0.035, z)
+    shadow.rotation.copy(t.g.rotation)
+  }
+  if (t.hit > 0) t.g.rotation.z += Math.sin(t.hit * 17) * 0.07 * t.hit
+}
+function roadLevel(x, z) {
+  return inMarket(x, z) ? 0.105 : terrain(x, z) + gardenHeight(x, z)
+}
+function cameraUpdate(dt) {
+  const s = Math.sin(P.angle),
+    c = Math.cos(P.angle)
+  car.root.position.set(P.x, P.y, P.z)
+  car.root.rotation.set(P.pitch, -P.angle, P.bank || 0, 'YXZ')
+  car.shadowMesh.position.set(P.x, roadLevel(P.x, P.z) + 0.027, P.z)
+  car.shadowMesh.rotation.copy(car.root.rotation)
+  car.body.rotation.z = P.lean
+  car.body.rotation.x = P.dive
+  car.body.position.y = Math.sin(P.dist * 2.1) * 0.003
+  car.tail.color.set(P.stopping ? 0xff634e : 0xff1734).multiplyScalar(P.stopping ? 4.5 : 1.65)
+  car.wheels.forEach(({ hub, rim }, i) => {
+    if (i % 2 === 0) hub.rotation.y = -P.steer * 0.38
+    rim.rotation.x = -P.dist / (car.spec.bus ? 0.469 : 0.35)
+  })
+  for (let m of car.bags) {
+    const size = P.bag ? Math.min(0.659, (2.6 - P.bag) * 7, P.bag * 0.74) : 0.001
+    m.scale.set(size, size * 0.92, size * 0.78)
+  }
+  P.shake *= Math.exp(-dt * 5)
+  lookTime -= dt
+  if (drag == null && lookTime < 0 && !P.walk) {
+    P.look = approach(P.look, 0, 4, dt)
+    P.tilt = approach(P.tilt, 0, 4, dt)
+  }
+  P.cam += delta(P.angle, P.cam) * (1 - Math.exp(-dt * 6.2))
+  const camAngle = P.cam + P.look + (keys.rear ? Math.PI : 0),
+    cs = Math.cos(camAngle),
+    sn = Math.sin(camAngle)
+  let f = focus(),
+    x = f.x,
+    z = f.z,
+    y = f.y || 0
+  const market = inMarket(x, z)
+  if (!market) P.marketEye = false
+  const shoulder = P.walk && market
+  const closeView = shoulder ? P.marketEye || y > 0.2 || traderAt(x, z) : P.walk && P.eye
+  if (P.walk) driver.g.visible = !closeView
+  const cockpit = !P.walk && P.mode === 2 && !keys.rear
+  cabin(cockpit, P)
+  car.body.visible = !cockpit
+  car.root.visible = !cockpit
+  if (closeView) {
+    camera.position.set(x, y + 1.64, z)
+    const angle = market ? (y > 0.2 ? -0.117 : 0.084) : 0
+    camera.lookAt(x + sn, y + 1.64 + angle - P.tilt, z - cs)
+  } else if (cockpit) {
+    const driverX = 0.39,
+      seat = car.spec.bus ? 3.89 : 0.28,
+      eye = car.spec.bus ? 1.86 : car.spec.height - 0.11
+    camera.position.set(x + driverX * c + seat * s, y + eye, z + driverX * s - seat * c)
+    camera.lookAt(x + sn * 30, y + eye + 0.07 + P.pitch * 27 - P.tilt * 15, z - cs * 30)
+  } else {
+    let length = P.walk ? 3.72 : P.mode ? 10.8 : 6.68
+    let height = P.walk ? 2.14 : P.mode ? 4.32 : 2.46 + car.spec.height - 1.28
+    const portrait = clamp((1 - camera.aspect) * 2, 0, 1)
+    let targetY = P.walk ? 1.28 : 1.04 - 0.39 * portrait
+    if (!P.walk && !P.mode) length += 1.05 * portrait
+    if (car.spec.bus && !P.walk) {
+      length += 4.81
+      height = P.mode ? 7.18 : 5.52
+      targetY = 2.39
+    }
+    const ax = -sn * length * Math.cos(P.tilt),
+      az = cs * length * Math.cos(P.tilt)
+    let t = 1
+    for (const l of localWalls(f)) {
+      const cross = ax * l.s - az * l.c
+      if (
+        l.vehicleOnly ||
+        Math.abs(cross) < 1e-5 ||
+        y < l.min + terrain(x, z) - 0.05 ||
+        l.h + terrain(x, z) < y + 1
+      )
+        continue
+      const a = ((l.x - x) * l.s - (l.z - z) * l.c) / cross,
+        b = ((l.x - x) * az - (l.z - z) * ax) / cross
+      if (a > 0 && a < t && b >= 0 && b <= l.length) t = Math.max(0.04, a - 0.18 / length)
+    }
+    const raise = car.spec.bus && !P.walk ? 3.6 : P.walk ? 1.1 : 2.3
+    camera.position.set(x + ax * t, y + height + length * Math.sin(P.tilt) + (1 - t) * raise, z + az * t)
+    camera.position.y = Math.max(camera.position.y, terrain(camera.position.x, camera.position.z) + 0.64)
+    camera.lookAt(
+      x + sn * (P.walk ? 1.63 * t : 3.64 * t * t),
+      y + targetY + P.pitch * 2.6,
+      z - cs * (P.walk ? 1.63 * t : 3.64 * t * t),
+    )
+  }
+  camera.position.y += (rand() - 0.5) * P.shake
+  camera.rotation.z += (rand() - 0.5) * P.shake * 0.16
+  camera.fov = approach(
+    camera.fov,
+    (closeView ? 84 : cockpit ? 77 : P.walk ? 64 : 55) +
+      Math.min(15, P.speed * 0.31) +
+      (innerWidth < innerHeight ? 14 : 0),
+    5,
+    dt,
+  )
+  camera.updateProjectionMatrix()
+  const aim = sun.target.position.set(x + sn * 12, y, z - cs * 12)
+  for (const axis of [right, up]) {
+    const d = aim.dot(axis)
+    aim.addScaledVector(axis, Math.round(d / texel) * texel - d)
+  }
+  sun.position.copy(aim).add(lightDir)
+  state.inMarket = inMarket(x, z)
+  state.trader = state.inMarket && P.walk && y < 1 ? traderAt(x, z) : null
+  state.door =
+    !P.walk && mallApproach(P)
+      ? mallDoor
+      : P.walk && !state.job && !state.trader
+        ? atDoor(driver.g.position)
+        : null
+  state.target = P.walk ? nearbyVehicle() : null
+  state.vehicle = car.spec.name
+  state.facing = -driver.g.rotation.y
+  state.camAngle = camAngle
+  state.moved = moved
+  state.focus = f
+  state.railHelp = state.ride ? state.rideHint : !state.job && stationAction(f, P.walk)?.[1]
+  state.district = state.ride
+    ? 'West Coastway'
+    : Math.hypot(x + 2450, z + 992) < 77
+      ? 'Hove Station'
+      : atStation(x, z) || Math.hypot(x + 409.35, z + 234.4) < 21
+        ? 'Brighton Station'
+        : state.inMarket
+          ? y > 3.97
+            ? 'Open Market · Studios'
+            : plazaName
+          : onPier(x, z) || Math.hypot(x + 68, z - 774) < 19
+            ? 'Brighton Palace Pier'
+            : Math.hypot(x + 709.6, z - 299.4) < 19
+              ? 'Churchill Square'
+              : Math.hypot(x + 1359, z - 434) < 17
+                ? 'Brighton Bandstand'
+                : x > 2020 && x < 2980 && z > 1430 && z < 2060
+                  ? 'Brighton Marina'
+                  : Math.hypot(x + 4454, z + 110) < 145
+                    ? 'Hove Lagoon'
+                    : x < -2080 && x > -4570 && Math.abs(z - 0.176 * x - 716) < 88
+                      ? 'Hove Seafront'
+                      : x > 4380 && z > 2120 && y < 1
+                        ? x > 6100
+                          ? 'Saltdean Beach'
+                          : x > 5100
+                            ? 'Rottingdean Beach'
+                            : 'Undercliff Walk'
+                        : y < -5.5 && z > 560 && x > -1490 && x < 1350
+                          ? 'Brighton Beach'
+                          : gardenName(x, z) || nearest(x, z).name
+}
+// Refresh reflections after changing neighbourhood, car or weather.
+// Keep a single target and exclude the road mirror during all six passes.
+const environment = new T.WebGLCubeRenderTarget(compact ? 128 : 256, {
+  generateMipmaps: true,
+  minFilter: T.LinearMipmapLinearFilter,
+})
+const probeCamera = new T.CubeCamera(0.26, 123, environment)
+const mirror = scene.children.find((o) => o.isReflector)
+let lastRig, lastRain
+function probe() {
+  const visible = car.root.visible
+  const reflected = mirror?.visible
+  if (mirror) mirror.visible = false
+  car.root.visible = false
+  probeCamera.position.set(P.x, P.y + car.spec.height + 0.14, P.z)
+  const shadows = renderer.shadowMap.autoUpdate
+  renderer.shadowMap.autoUpdate = false
+  camera.visible = false
+  probeCamera.update(renderer, scene)
+  camera.visible = true
+  renderer.shadowMap.autoUpdate = shadows
+  if (mirror) mirror.visible = reflected
+  car.root.visible = visible
+  if (car !== lastRig) {
+    for (const m of [car.paint, car.glass]) {
+      m.envMap = environment.texture
+      m.envMapIntensity = 1.56
+      m.needsUpdate = true
+    }
+  }
+  lastRig = car
+  lastRain = raining
+}
+let lost = false,
+  firstFrame = true
+renderer.domElement.addEventListener('webglcontextlost', () => {
+  lost = true
+  last = null
+})
+renderer.domElement.addEventListener('webglcontextrestored', () => {
+  lost = false
+  lastRig = null
+  last = null
+  resize()
+})
+document.addEventListener('visibilitychange', () => {
+  workshop.invalidate()
+  last = null
+  for (const k of Object.keys(keys)) keys[k] = false
+})
+function loop(now) {
+  requestAnimationFrame(loop)
+  if (lost || document.hidden) return
+  if (state.garage) return workshop.draw(now)
+  if (state.paused) return
+  garageButton.hidden = !!(state.ride || state.job)
+  if (mobile && last !== null && now - last < 31) return
+  // The first RAF timestamp may predate the work of building the city.
+  const dt = last === null ? 1 / 60 : clamp((now - last) * 0.001, 0, 0.08)
+  last = now
+  if (state.openMall && !firstFrame) {
+    state.openMall = false
+    shopToggle(null, mallDoor)
+  }
+  if (state.shop) {
+    rain.layer.hidden = true
+    state.shop.update(keys, dt, camera)
+    camera.updateMatrixWorld(true)
+    render(false, state.shop.room)
+    if (state.shop.done) shopToggle()
+    return
+  }
+  if (state.ride) {
+    state.time += dt
+    state.rideHint = state.ride.step(keys, dt, P)
+  }
+  trains.update(focus())
+  sea?.(raining, focus(), state.time)
+  promenadeUpdate?.(state.time)
+  updateStation(focus())
+  updateRoad(raining, focus())
+  crowd.stream?.(focus())
+  populate?.(focus(), state)
+  const count = Math.ceil(dt / 0.013)
+  if (!state.ride) for (let i = 0; i < count; i++) frame(dt / count)
+  if (P.walk && !state.ride && !state.job) {
+    const p = focus(),
+      [x, z, a] = mallDoor
+    const distance = Math.hypot(p.x - x, p.z - z)
+    if (distance > 4) state.leftMall = false
+    if (!state.leftMall && distance < 3.5 && keys.w && Math.cos(P.cam + P.look - a) > 0.48) {
+      shopToggle(null, mallDoor)
+      return
+    }
+  }
+  if (!P.walk && !car.spec.bus && keys.w) {
+    const entrance = forecourt(P, true)
+    if (entrance) {
+      shopToggle(entrance)
+      return
+    }
+  }
+  state.entrance = car.spec.bus ? null : forecourt(P)
+  cameraUpdate(dt)
+  for (const o of detailGroups) {
+    const { x, z, r } = o.userData.viewRange
+    o.visible = (state.focus.x - x) ** 2 + (state.focus.z - z) ** 2 < r * r
+  }
+  online(dt, focus())
+  crowd.render(focus(), dt, camera)
+  audio.update(P.rpm, keys.w, P.skid, P.walk)
+  if (!mobile && ready && (lastRig !== car || lastRain !== raining || near(P, probeCamera.position) > 73))
+    probe()
+  rain.layer.hidden = !raining || !!state.ride || state.inMarket || atStation(focus().x, focus().z)
+  if (!rain.layer.hidden) rain.draw(state.time, P.mode === 2 && !keys.rear, P.speed)
+  hud(state)
+  render(raining)
+  if (firstFrame) {
+    firstFrame = false
+    window.dispatchEvent(new Event('brighton-frame'))
+  }
+}
+{
+  const key = new URLSearchParams(location.search)
+    .get('start')
+    ?.replace(/^gardener(-street)?$|^gardner-street$/, 'gardner')
+  const idx = ['james', 'steine', 'north', 'a23', 'dove', 'poundland', 'mcdonalds'].indexOf(key)
+  if (idx >= 0) travel(idx)
+  const destination = stops.find((s) => s[0] === key || (key === 'kemptown' && s[0] === 'kemp-town'))
+  if (destination) state.coast(destination)
+  const walk = ['morleys', 'prowler', 'black-dove', 'souvlaki'].indexOf(key)
+  if (walk >= 0) state.visitFront(data.shops[walk])
+  if (key === 'market' || key === 'open-market') state.visitMarket()
+}
+requestAnimationFrame(loop)
+if (import.meta.env.DEV)
+  window.playa = {
+    state,
+    renderer,
+    scene,
+    get car() {
+      return car
+    },
+    frame,
+    cameraUpdate,
+    localWalls,
+    people,
+    driver,
+    crowd,
+  }

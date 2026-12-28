@@ -1,0 +1,49 @@
+import { readFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+import { build } from 'esbuild'
+const json = (n) => JSON.parse(readFileSync('src/' + n + '.json', 'utf8'))
+const surface = await build({
+  entryPoints: ['src/roofs.js'],
+  write: false,
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+})
+const { roofProfile, pitch } = await import(
+  'data:text/javascript;base64,' + Buffer.from(surface.outputFiles[0].contents).toString('base64')
+)
+const palette = json('finishes')
+let total = 0,
+  triangles = 0
+for (const file of ['brighton', 'districts']) {
+  const { buildings } = json(file)
+  for (const [levels, style, points, venue, id] of buildings) {
+    const [shape, colour, kind] = palette[id] || []
+    const profile = roofProfile(
+      points,
+      shape,
+      kind,
+      { angle: Math.atan2(points[1][0] - points[0][0], points[0][1] - points[1][1]) },
+      false,
+    )
+    if (!profile) continue
+    const geometry = { pos: [], uv: [], tint: [], indices: [] }
+    pitch(
+      { batch: () => geometry, datum: 5 },
+      points,
+      profile,
+      levels * 3,
+      null,
+      null,
+      { r: 1, g: 1, b: 1 },
+      colour,
+    )
+    const { pos, uv, tint, indices } = geometry
+    assert(pos.every(Number.isFinite) && uv.every(Number.isFinite) && tint.every(Number.isFinite))
+    assert(pos.length === tint.length && pos.length * 2 === uv.length * 3)
+    assert(indices.length && indices.length % 3 === 0 && indices.every((i) => i >= 0 && i * 3 < pos.length))
+    triangles += indices.length / 3
+    total++
+  }
+}
+console.log('Roof geometry checks passed', total, 'profiles and', triangles, 'triangles')

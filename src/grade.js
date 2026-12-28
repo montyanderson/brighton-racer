@@ -1,0 +1,161 @@
+import { gradeStation } from './stationPlan.js'
+import { mobile, far } from './device.js'
+import * as T from 'three'
+import terrain from './terrain.json?raw'
+const { xs, zs, values: h } = JSON.parse(terrain)
+gradeStation(xs, zs, h)
+
+// The centre uses 16m cells. Wider cells near the Downs keep the mesh compact.
+function cell(edges, t) {
+  let lo = 0,
+    hi = edges.length - 1
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1
+    if (t < edges[mid]) hi = mid
+    else lo = mid
+  }
+  return lo
+}
+function fraction(edges, i, v) {
+  return Math.max(0, Math.min(1, (v - edges[i]) / (edges[i + 1] - edges[i])))
+}
+export function relief(x, z) {
+  const i = cell(xs, x),
+    j = cell(zs, z),
+    k = j * xs.length + i
+  const u = fraction(xs, i, x),
+    v = fraction(zs, j, z)
+  const a = h[k],
+    b = h[k + 1],
+    c = h[k + xs.length],
+    d = h[k + xs.length + 1]
+  return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v)
+}
+export function roadGrid(material) {
+  const group = new T.Group()
+
+  // Phones build only the visible tiles. Read one extra height on each
+  // side for matching edge normals even when the next tile is unloaded.
+  if (mobile) {
+    const loaded = new Map()
+    let lastX = Infinity,
+      lastZ = Infinity
+    group.userData.stream = ({ x, z }) => {
+      if (Math.hypot(x - lastX, z - lastZ) < 36) return
+      lastX = x
+      lastZ = z
+      for (let j = 0; j < zs.length - 1; j += 40)
+        for (let i = 0; i < xs.length - 1; i += 32) {
+          const nx = Math.min(32, xs.length - 1 - i),
+            nz = Math.min(40, zs.length - 1 - j)
+
+          const key = j * xs.length + i
+          const d = Math.max(xs[i] - x, x - xs[i + nx], zs[j] - z, z - zs[j + nz])
+          const tile = loaded.get(key)
+          if (tile && d > far + 120) {
+            group.remove(tile)
+            tile.geometry.dispose()
+            loaded.delete(key)
+          } else if (!tile && d < far + 65) {
+            const next = makeTile(i, j, nx, nz)
+            group.add(next)
+            loaded.set(key, next)
+          }
+        }
+    }
+    return group
+  }
+  // Use identical border normals on adjacent tiles.
+  const all = new T.PlaneGeometry(1, 1, xs.length - 1, zs.length - 1)
+  for (let j = 0; j < zs.length; j++)
+    for (let i = 0; i < xs.length; i++) {
+      const n = j * xs.length + i
+      all.attributes.position.setXYZ(n, xs[i], -zs[j], h[n])
+    }
+  all.computeVertexNormals()
+  const normals = all.attributes.normal
+  for (let j = 0; j < zs.length - 1; j += 40)
+    for (let i = 0; i < xs.length - 1; i += 32) {
+      const nx = Math.min(32, xs.length - 1 - i),
+        nz = Math.min(40, zs.length - 1 - j)
+
+      group.add(makeTile(i, j, nx, nz, normals))
+    }
+  all.dispose()
+  return group
+  function makeTile(i, j, nx, nz, normals) {
+    const g = new T.PlaneGeometry(1, 1, nx, nz)
+    const { position, normal, uv } = g.attributes
+    let p = 0
+    for (let b = j; b <= j + nz; b++)
+      for (let a = i; a <= i + nx; a++) {
+        const k = b * xs.length + a
+        position.setXYZ(p, xs[a], -zs[b], h[k])
+        uv.setXY(p, xs[a] / 2300 + 0.5, 0.5 - zs[b] / 2300)
+        if (normals) normal.setXYZ(p++, normals.getX(k), normals.getY(k), normals.getZ(k))
+        else {
+          const l = Math.max(0, a - 1),
+            r = Math.min(xs.length - 1, a + 1),
+            u = Math.max(0, b - 1),
+            v = Math.min(zs.length - 1, b + 1)
+          const dx = (h[k + r - a] - h[k + l - a]) / (xs[r] - xs[l])
+          const dz = (h[v * xs.length + a] - h[u * xs.length + a]) / (zs[v] - zs[u])
+          const inv = 1 / Math.hypot(dx, dz, 1)
+          normal.setXYZ(p++, -dx * inv, dz * inv, inv)
+        }
+      }
+    const tile = new T.Mesh(g, material)
+    tile.receiveShadow = true
+    return tile
+  }
+}
+// Clip markings and paving at the same edges as the asphalt, so even long,
+// narrow polygons stay exactly on the surface at a change of gradient.
+function bisect(poly, dist) {
+  const neg = [],
+    pos = []
+  let a = poly.at(-1),
+    f = dist(a)
+  for (const b of poly) {
+    const g = dist(b)
+    if (f * g < 0) {
+      const t = f / (f - g),
+        p = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]
+      neg.push(p)
+      pos.push(p)
+    }
+    if (g <= 0) neg.push(b)
+    if (g >= 0) pos.push(b)
+    a = b
+    f = g
+  }
+  return [neg, pos].filter((p) => p.length >= 3)
+}
+function strips(poly, edges, axis, visit) {
+  let low = Infinity,
+    high = -Infinity
+  for (const p of poly) {
+    low = Math.min(low, p[axis])
+    high = Math.max(high, p[axis])
+  }
+  let i = cell(edges, low)
+  while (i < edges.length - 2 && edges[i + 1] < high) {
+    const t = edges[i + 1]
+    const [a, b] = bisect(poly, (p) => p[axis] - t)
+    if (!b) break
+    visit(a, i++)
+    poly = b
+  }
+  visit(poly, i)
+}
+export function drape(tri) {
+  const parts = []
+  strips(tri, xs, 0, (strip, i) =>
+    strips(strip, zs, 1, (poly, j) => {
+      const k = i + j * xs.length
+      if (Math.abs(h[k] + h[k + xs.length + 1] - h[k + 1] - h[k + xs.length]) < 1e-8) parts.push(poly)
+      else parts.push(...bisect(poly, ([x, z]) => fraction(xs, i, x) + fraction(zs, j, z) - 1))
+    }),
+  )
+  return parts
+}

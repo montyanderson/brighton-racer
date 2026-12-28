@@ -1,0 +1,258 @@
+import { DurableObject } from 'cloudflare:workers'
+
+// All players on this version of the Brighton map share one freeplay room.
+// Only the socket attachment survives hibernation. No player histories.
+export default {
+  fetch(request, env) {
+    const url = new URL(request.url)
+    if (url.pathname !== '/live') return env.ASSETS.fetch(request)
+    if (request.method !== 'GET' || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket')
+      return new Response('WebSocket required', { status: 426 })
+    if (request.headers.get('Origin') !== url.origin) return new Response(null, { status: 403 })
+    return env.ROOMS.getByName('brighton-freeplay-1').fetch(request)
+  },
+}
+function valid(p) {
+  if (!Array.isArray(p) || p.length < 7 || p.length > 9 || !p.every(Number.isFinite)) return false
+  if (p.length >= 8 && (!Number.isSafeInteger(p[7]) || p[7] < -1)) return false
+  // Optional packed colour and four finish indices. See src/finish.js.
+  if (p.length === 9 && (!Number.isSafeInteger(p[8]) || p[8] < 0 || p[8] >= 16777217 * 240 || p[6] < -1))
+    return false
+  const [x, y, z, a, pitch, bank, model] = p
+  return (
+    x >= -7750 &&
+    x <= 8850 &&
+    z >= -6920 &&
+    z <= 3720 &&
+    y >= -100 &&
+    y <= 550 &&
+    Math.abs(a) <= 3.15 &&
+    Math.abs(pitch) <= 2 &&
+    Math.abs(bank) <= 2 &&
+    Number.isInteger(model) &&
+    model >= -3 &&
+    model <= 40
+  )
+}
+
+// Sweep the moving footprint along the segment between accepted samples. Use
+// both bodies' axes so side swipes and narrow misses work on angled streets.
+function body(pos) {
+  const [x, , z, angle, , , kind] = pos
+  const s = Math.sin(angle),
+    c = Math.cos(angle)
+  const [width, length, mass] =
+    kind === -2 ? [0.33, 0.33, 0.15] : kind === -1 ? [1.2, 4.61, 3.6] : [0.98, 2.24, 1]
+  return {
+    x,
+    z,
+    mass,
+    length,
+    axes: [
+      [c, s],
+      [s, -c],
+    ],
+    extent(nx, nz) {
+      return width * Math.abs(nx * c + nz * s) + length * Math.abs(nx * s - nz * c)
+    },
+  }
+}
+function contact(prev, a, b, now) {
+  const A = body(a.pos),
+    B = body(b.pos)
+  const dx = a.pos[0] - prev[0],
+    dz = a.pos[2] - prev[2]
+  let enter = -Infinity,
+    leave = 1,
+    nx,
+    nz,
+    depth = Infinity,
+    overlap
+  for (const [x, z] of [...A.axes, ...B.axes]) {
+    const r = A.extent(x, z) + B.extent(x, z)
+    const gap = (prev[0] - B.x) * x + (prev[2] - B.z) * z
+    const step = dx * x + dz * z
+    if (r - Math.abs(gap) < depth) {
+      depth = r - Math.abs(gap)
+      const sign = Math.sign(gap) || 1
+      overlap = [sign * x, sign * z]
+    }
+    if (Math.abs(step) < 1e-7) {
+      if (Math.abs(gap) > r) return
+      continue
+    }
+    const t = -gap / step,
+      span = r / Math.abs(step)
+    if (t - span > enter) {
+      enter = t - span
+      nx = -Math.sign(step) * x
+      nz = -Math.sign(step) * z
+    }
+    leave = Math.min(leave, t + span)
+    if (enter > leave) return
+  }
+  if (leave < 0 || depth > 0.85) return
+  if (enter < 0) [nx, nz] = overlap
+  const t = Math.max(0, enter)
+  if (Math.abs(prev[1] + (a.pos[1] - prev[1]) * t - b.pos[1]) > 1.63) return
+  const closing = (now - b.updated < 240 ? b.vx * nx + b.vz * nz : 0) - a.vx * nx - a.vz * nz
+  if (closing < 0.55) return
+  const push = (Math.min(76, closing) * 1.38) / (1 / A.mass + 1 / B.mass)
+  const gap = 0.045 + Math.max(0, depth) / 2
+  A.x = prev[0] + dx * t
+  A.z = prev[2] + dz * t
+  // Offset from each centre to the middle of the contact patch, for yaw.
+  const offset = (B.x - A.x) * nz - (B.z - A.z) * nx
+  const w = A.extent(nz, -nx),
+    v = B.extent(nz, -nx)
+  const arm = (Math.max(-w, offset - v) + Math.min(w, offset + v)) / 2
+  function event(p, shape, sign, lever) {
+    const kick = Math.min(shape.mass < 1 ? 16 : 58, push / shape.mass)
+    const spin = Math.max(-3.6, Math.min(3.6, (kick * lever * 0.26) / shape.length))
+    return [
+      p.epoch,
+      p.pos[6],
+      shape.x + sign * nx * gap,
+      shape.z + sign * nz * gap,
+      sign * nx,
+      sign * nz,
+      kick,
+      Math.min(42, closing),
+      spin,
+    ]
+  }
+  return { t, first: event(a, A, 1, arm), second: event(b, B, -1, offset - arm) }
+}
+export class Freeplay extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env)
+    this.players = new Map()
+    this.contacts = new Map()
+    for (const ws of ctx.getWebSockets()) {
+      const info = ws.deserializeAttachment()
+      if (info) this.players.set(ws, info)
+    }
+  }
+  send(ws, msg) {
+    try {
+      ws.send(msg)
+    } catch {
+      this.remove(ws)
+    }
+  }
+  remove(ws) {
+    const info = this.players.get(ws)
+    if (!info) return
+    this.players.delete(ws)
+    const event = JSON.stringify(['left', info.id])
+    for (const peer of this.players.keys()) this.send(peer, event)
+  }
+  prune(now) {
+    for (const [key, until] of this.contacts) if (until <= now) this.contacts.delete(key)
+    for (const [peer, p] of this.players)
+      if (now - p.last > 45000) {
+        this.remove(peer)
+        try {
+          peer.close(4001, 'Idle')
+        } catch {}
+      }
+  }
+  fetch() {
+    const now = Date.now()
+    this.prune(now)
+    if (this.players.size >= 128) return new Response('Room full', { status: 503 })
+    const [client, ws] = Object.values(new WebSocketPair())
+    const id = crypto.randomUUID().slice(0, 8)
+    const info = { id, last: now, updated: 0, pos: null }
+    const snapshot = Array.from(this.players.values(), (p) => [p.id, p.pos])
+    this.ctx.acceptWebSocket(ws)
+    ws.serializeAttachment(info)
+    const join = JSON.stringify(['join', id])
+    for (const peer of this.players.keys()) this.send(peer, join)
+    this.players.set(ws, info)
+    this.send(ws, JSON.stringify(['hello', id, snapshot]))
+    return new Response(null, { status: 101, webSocket: client })
+  }
+  collide(ws, info, prev, distance, now) {
+    const pos = info.pos
+    let nearest
+    for (const [peer, p] of this.players) {
+      if (peer === ws || !p.pos || !(p.epoch >= 0) || p.pos[6] === -3 || now - p.updated >= 14000) continue
+      if (Math.abs(pos[0] - p.pos[0]) > distance + 10 || Math.abs(pos[2] - p.pos[2]) > distance + 10) continue
+      const key = info.id < p.id ? info.id + p.id : p.id + info.id
+      if (this.contacts.get(key) > now) continue
+      const hit = contact(prev, info, p, now)
+      if (hit && (!nearest || hit.t < nearest.t)) nearest = { ...hit, peer, id: p.id, key }
+    }
+    if (!nearest) return
+    const { first, second, peer, id, key } = nearest
+    this.contacts.set(key, now + 260)
+    this.send(ws, JSON.stringify(['hit', id, first]))
+    this.send(peer, JSON.stringify(['hit', info.id, second]))
+    // Show the impact point to spectators instead of a frame beyond the
+    // bumper. The two players send fresh positions after applying the kick.
+    pos[0] = first[2]
+    pos[2] = first[3]
+  }
+  webSocketMessage(ws, message) {
+    const info = this.players.get(ws)
+    if (!info) return
+    const now = Date.now()
+    if (typeof message !== 'string' || message.length > 140) return this.reject(ws)
+    if (now - info.updated < 70) return
+    let pos
+    try {
+      pos = JSON.parse(message)
+    } catch {}
+    if (!valid(pos)) return this.reject(ws)
+    // Seven-field clients can still spectate. Negative epochs indicate menu
+    // or transition states. Never sweep across a respawn or a vehicle swap.
+    const epoch = pos.length >= 8 ? pos.splice(7, 1)[0] : -1
+    const last = info.last,
+      prev = info.pos
+    const dt = Math.min(0.16, (now - last) / 1000)
+    const moving = epoch >= 0 && prev && epoch === info.epoch && pos[6] !== -3 && prev[6] === pos[6]
+    const dx = moving ? pos[0] - prev[0] : 0,
+      dz = moving ? pos[2] - prev[2] : 0
+    const distance = Math.hypot(dx, dz)
+    const sweep = distance > 0.025 && distance <= dt * (pos[6] === -2 ? 21 : 95)
+    info.vx = sweep ? dx / dt : 0
+    info.vz = sweep ? dz / dt : 0
+    info.epoch = epoch
+    info.last = info.updated = now
+    info.pos = pos
+    if (sweep) this.collide(ws, info, prev, distance, now)
+    ws.serializeAttachment(info)
+    const broadcast = JSON.stringify(['move', info.id, pos])
+    if (now - last > 3000 || !this.nextPrune || now > this.nextPrune) {
+      this.nextPrune = now + 15000
+      this.prune(now)
+    }
+    // An acknowledgement also detects half-open connections when playing solo.
+    this.send(ws, '[]')
+    for (const [peer, p] of this.players) {
+      if (peer === ws) continue
+      if (this.players.size > 16 && p.pos && Math.hypot(pos[0] - p.pos[0], pos[2] - p.pos[2]) > 420) {
+        if (now - (info.far || 0) < 900) continue
+      }
+      this.send(peer, broadcast)
+    }
+    if (now - (info.far || 0) >= 900) info.far = now
+  }
+  reject(ws) {
+    this.remove(ws)
+    ws.close(1008, 'Invalid movement')
+  }
+  webSocketClose(ws, code, reason) {
+    this.remove(ws)
+    try {
+      ws.close(1000)
+    } catch {}
+  }
+  webSocketError(ws) {
+    this.remove(ws)
+    try {
+      ws.close(1011)
+    } catch {}
+  }
+}

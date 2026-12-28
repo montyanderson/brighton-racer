@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+    <meta name="theme-color" content="#091620" />
+    <link rel="icon" href="data:," />
+    <title>Brighton Racer</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/theme.css" />
+  </head>
+  <body>
+    <div id="hud">
+      <header>
+        <div class="identity">
+          <div id="brand">Brighton Racer</div>
+          <button id="online" hidden></button>
+        </div>
+        <div class="top">
+          <button id="openGarage" data-key="KeyG" aria-label="Garage" title="Customise car (G)">
+            <svg viewBox="0 0 24 24"><path d="m2 9 10-6 10 6M4 8v13h16V8M8 21V11h8v10M8 15h8M8 18h8" /></svg
+            ><span>Garage</span>
+          </button>
+          <button data-key="KeyM" title="Map (M)" aria-label="Map">
+            <svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6 3V6" /></svg>
+          </button>
+          <button id="sound" data-key="KeyV" title="Sound (V)" aria-label="Sound">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 9h4l5-4v14l-5-4H3z" />
+              <path id="on" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
+              <path id="off" d="M16 10l5 5m-5 0 5-5" />
+            </svg>
+          </button>
+          <button data-key="Escape" title="Pause (Esc)" aria-label="Pause">
+            <svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14" /></svg>
+          </button>
+        </div>
+      </header>
+      <div id="heat"></div>
+      <div id="announce"><strong></strong><small></small></div>
+      <div id="cockpit">
+        <div id="bag"></div>
+      </div>
+      <div id="nav">
+        <div id="turn" hidden>
+          <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 24V13Q5 8 10 8H23M17 2L23 8L17 14" /></svg>
+          <span><b></b><small></small></span>
+        </div>
+        <canvas id="mini" width="500" height="328" aria-label="Nearby streets"></canvas>
+        <div id="location">St James’s Street</div>
+      </div>
+      <div id="gauges">
+        <div id="rpm" aria-hidden="true"></div>
+        <div id="spd"><i id="gear">1</i><strong id="speed">000</strong><span>MPH</span></div>
+        <div id="vehicle"></div>
+        <div id="damage"></div>
+      </div>
+      <div id="help"></div>
+      <div id="touch">
+        <div><i data-key="KeyA">‹</i><i data-key="KeyD">›</i><i data-key="Space">DRIFT</i></div>
+        <div>
+          <i data-key="KeyR">R</i><i data-key="KeyF">F</i><i data-key="KeyE">E</i><i data-key="KeyS">↓</i
+          ><i data-key="KeyW">↑</i>
+        </div>
+      </div>
+    </div>
+    <div id="pause" hidden>
+      <section>
+        <div>
+          <div class="kicker">Brighton Racer <span>Free roam</span></div>
+          <h1>City map</h1>
+          <div class="legend"><b>◆</b> Select a destination to set a waypoint.</div>
+          <h2>Controls</h2>
+          <div id="controls"></div>
+          <button data-key="Escape" class="resume">Resume <span>▶</span></button>
+        </div>
+        <canvas id="map" aria-label="Brighton street map" width="1200" height="1200"></canvas>
+      </section>
+    </div>
+    <script type="module" src="/src/boot.js"></script>
+  </body>
+</html>

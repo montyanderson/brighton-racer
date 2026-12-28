@@ -1,0 +1,107 @@
+import assert from 'node:assert/strict'
+const { chromium } = await import(process.env.PLAYWRIGHT_PATH || 'playwright')
+const base = 'http://127.0.0.1:8787'
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
+try {
+  const p = await browser.newPage()
+  assert.equal((await p.request.get(base + '/live')).status(), 426)
+  const trySocket = (msg) =>
+    p.evaluate(
+      (msg) =>
+        new Promise((resolve, reject) => {
+          const timeout = setTimeout(() => reject(Error('socket timeout')), 4000)
+          const socket = new WebSocket('ws://127.0.0.1:8787/live')
+          socket.onmessage = (e) => {
+            const data = JSON.parse(e.data)
+            if (data[0] === 'hello') socket.send(msg)
+            else if (data.length === 0) socket.close(1000)
+          }
+          socket.onclose = (e) => {
+            clearTimeout(timeout)
+            resolve(e.code)
+          }
+        }),
+      msg,
+    )
+  assert.equal(await trySocket('[]'), 1006)
+  await p.goto(base + '/asphalt.jpg')
+  for (const bad of ['[0]', '{}', '[-9000,0,0,0,0,0,1]', '[1,2,3,0,0,0,99]', 'x'.repeat(150)])
+    assert.equal(await trySocket(bad), 1008)
+  assert.equal(await trySocket('[2,4,6,0,0,0,40]'), 1000)
+  for (const code of [-1, 0.5, 16777217 * 240])
+    assert.equal(await trySocket(JSON.stringify([2, 4, 6, 0, 0, 0, 40, 2, code])), 1008)
+  assert.equal(await trySocket(JSON.stringify([2, 4, 6, 0, 0, 0, 40, 2, 16777217 * 240 - 1])), 1000)
+  console.log('Room checks passed for origin, packet length, coordinates, models and valid moves')
+  const results = await p.evaluate(async () => {
+    const car = (z, x = 0, kind = 40, a = 0, epoch = 1, y = 0) => [x, y, z, a, 0, 0, kind, epoch]
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+    async function pair(from, to, target, approach) {
+      async function join() {
+        const ws = new WebSocket('ws://127.0.0.1:8787/live')
+        const hits = []
+        await new Promise((resolve) => {
+          ws.onmessage = (e) => {
+            const [op, id, packet] = JSON.parse(e.data)
+            if (op === 'hello') resolve()
+            if (op === 'hit') hits.push(packet)
+          }
+        })
+        return { ws, hits, send: (p) => ws.send(JSON.stringify(p)) }
+      }
+      const a = await join(),
+        b = await join()
+      try {
+        a.send(from)
+        b.send(approach || target)
+        await sleep(130)
+        if (approach) {
+          b.send(target)
+          await sleep(15)
+        }
+        a.send(to)
+        await sleep(90)
+        // More packets from the same contact must not create a second kick.
+        if (a.hits.length) a.send([to[0], to[1], to[2] - 0.15, ...to.slice(3)])
+        await sleep(55)
+        return [a.hits, b.hits]
+      } finally {
+        a.ws.close()
+        b.ws.close()
+      }
+    }
+    return {
+      rear: await pair(car(6), car(4.45), car(0)),
+      crossing: await pair(car(5), car(-5), car(0)),
+      side: await pair(car(4, 1.37), car(2, 1.37), car(0, 0, 40, Math.PI / 2)),
+      head: await pair(car(6), car(4.45), car(0, 0, 40, Math.PI), car(-1.5, 0, 40, Math.PI)),
+      bus: await pair(car(8), car(6.6), car(0, 0, -1)),
+      walk: await pair(car(4), car(2.3), car(0, 0, -2)),
+      runners: await pair(car(1, 0, -2), car(0.5, 0, -2), car(0, 0, -2)),
+      miss: await pair(car(6, 2.15), car(2, 2.15), car(0)),
+      away: await pair(car(4.4), car(6), car(0)),
+      above: await pair(car(6), car(4.45), car(0, 0, 40, 0, 1, 4)),
+      reset: await pair(car(6), car(4.45, 0, 40, 0, 2), car(0)),
+      warp: await pair(car(100), car(0), car(0)),
+      shop: await pair(car(6), car(4.45), car(0, 0, -3)),
+      legacy: await pair(car(6), car(4.45), car(0).slice(0, 7)),
+      menu: await pair(car(6), car(4.45), car(0, 0, 40, 0, -1)),
+    }
+  })
+  for (const [name, [a, b]] of Object.entries(results)) {
+    const expected = ['rear', 'crossing', 'side', 'head', 'bus', 'walk', 'runners'].includes(name) ? 1 : 0
+    assert.equal(a.length, expected, name)
+    assert.equal(b.length, expected, name)
+    if (expected) {
+      assert.ok(a[0].every(Number.isFinite) && b[0].every(Number.isFinite))
+      assert.ok(a[0][5] > 0.99 && b[0][5] < -0.99, name)
+    }
+  }
+  const kick = (name) => results[name][1][0][6]
+  assert.ok(kick('head') > kick('rear') * 1.4)
+  assert.ok(Math.abs(results.side[1][0][8]) > 0.2)
+  assert.ok(kick('bus') < kick('rear') * 0.6)
+  assert.ok(kick('walk') > kick('rear'))
+  console.log('Passed', Object.keys(results).length, 'two-socket collision cases')
+} finally {
+  await browser.close()
+}

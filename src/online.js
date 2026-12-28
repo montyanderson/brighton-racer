@@ -1,0 +1,263 @@
+import { materials } from './finish.js'
+import { nearest, starts } from './streets.js'
+import { terrain } from './hills.js'
+import * as T from 'three'
+import { trafficCar } from './car.js'
+import { mobile, far } from './device.js'
+import { canvas } from './art.js'
+
+// Session IDs are issued by the room. No account, location APIs or chat.
+const round = (n) => Math.round(n * 100) / 100
+const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a))
+const address = new URL('/live', location.href)
+address.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
+export function multiplayer(scene, state, driver, getCar, redraw, collide) {
+  const button = document.querySelector('#online')
+  const peers = (state.peers = new Map())
+  if (location.hostname !== 'brightonracer.com' && location.port !== '8787') return () => {}
+  let first = true,
+    socket,
+    retry,
+    timer,
+    attempt = 0,
+    offline = false,
+    connected = false,
+    last = '',
+    sent = 0,
+    ack = 0
+  button.hidden = false
+  const show = () => {
+    state.connected = connected
+    button.dataset.live = connected ? 'yes' : 'no'
+    button.textContent = connected ? peers.size + 1 + ' online' : offline ? 'Solo' : 'Connecting…'
+    button.title = offline ? 'Join live Brighton' : 'Play solo'
+  }
+  function remove(p) {
+    p.look?.dispose()
+    p.look = null
+    p.applied = 0
+    p.root?.removeFromParent()
+    p.sprite?.removeFromParent()
+    p.legs = null
+    if (p.sprite) {
+      p.sprite.material.map.dispose()
+      p.sprite.material.dispose()
+    }
+    p.sprite = p.root = null
+  }
+  function clear() {
+    if (state.wp?.follow?.id && peers.has(state.wp.follow.id)) state.wp = null
+    for (const p of peers.values()) remove(p)
+    peers.clear()
+    connected = false
+    last = ''
+    sent = 0
+    show()
+  }
+  function position() {
+    const { P, shop } = state
+    const f = P.walk ? driver.g.position : P
+    const id = getCar().root.userData.i
+    const model = shop || state.ride ? -3 : P.walk ? -2 : id == null ? 40 : id < 0 ? -1 : id % 40
+    return [
+      round(f.x),
+      round(f.y),
+      round(f.z),
+      round(turn(P.walk ? -driver.g.rotation.y : P.angle)),
+      P.walk ? 0 : round(P.pitch || 0),
+      P.walk ? 0 : round(P.bank || 0),
+      model,
+      state.paused || state.job || shop ? -1 : state.epoch,
+      ...(model >= -1 && getCar().styleCode ? [getCar().styleCode] : []),
+    ]
+  }
+  function send(force = false) {
+    if (!connected || socket?.readyState !== 1 || socket.bufferedAmount > 4096) return
+    const now = performance.now()
+    if (now - ack > 34000) {
+      socket.close()
+      return
+    }
+    if (!force && now - sent < 10000 && !peers.size) return
+    const message = JSON.stringify(position())
+    if (!force && last === message && now - sent < 10000) return
+    socket.send(message)
+    sent = now
+    last = message
+  }
+  function receive(id, pos) {
+    let p = peers.get(id)
+    if (!p) {
+      p = { id }
+      peers.set(id, p)
+    }
+    if (!pos) return
+    const [x, y, z, a, pitch, bank, kind] = pos
+    if (p.kind !== kind || Math.hypot(x - p.x, z - p.z) > 18 || !p.target) {
+      if (p.kind !== kind) remove(p)
+      Object.assign(p, { x, y, z, a, pitch, bank, kind })
+    }
+    p.styleCode = pos[7] || 0
+    p.target = { x, y, z, a, pitch, bank }
+  }
+  // Spread new arrivals along the same street. Never move a returning driver.
+  function spaceStart() {
+    const P = state.P,
+      [x, z, a, name] = starts[0]
+    if (P.walk || P.speed > 0.1 || Math.hypot(P.x - x, P.z - z) > 0.5 || location.search.includes('start='))
+      return
+    const occupied = (x, z) =>
+      [...peers.values(), ...state.traffic].some((p) => Math.hypot(x - p.x, z - p.z) < 6)
+    if (!occupied(x, z)) return
+    for (const d of [11, 22, 33, 44, -11, -22]) {
+      const r = nearest(x + d * Math.sin(a), z - d * Math.cos(a))
+      if (r.name !== name || occupied(r.x, r.z)) continue
+      Object.assign(P, { x: r.x, z: r.z, y: terrain(r.x, r.z) })
+      break
+    }
+  }
+  function connect() {
+    if (offline || document.hidden || socket) return
+    show()
+    const ws = (socket = new WebSocket(address))
+    const timeout = setTimeout(() => {
+      if (socket === ws && !connected) ws.close()
+    }, 16000)
+    ws.onmessage = (e) => {
+      if (socket !== ws) return
+      ack = performance.now()
+      const [op, id, pos] = JSON.parse(e.data)
+      if (op === 'hello') {
+        clearTimeout(timeout)
+        attempt = 0
+        connected = true
+        for (const [key, value] of pos) receive(key, value)
+        if (first) {
+          spaceStart()
+          first = false
+        }
+        send(true)
+        timer = setInterval(send, 110)
+      } else if (op === 'move') {
+        receive(id, pos)
+        return
+      } else if (op === 'hit') {
+        if (pos[0] === state.epoch && pos[1] === position()[6] && !state.paused && !state.job && !state.shop)
+          collide(pos)
+        return
+      } else if (op === 'join') {
+        receive(id, null)
+        last = ''
+      } else if (op === 'left') {
+        const p = peers.get(id)
+        if (p && state.wp?.follow === p) state.wp = null
+        if (p) remove(p)
+        peers.delete(id)
+      } else return
+      show()
+    }
+    ws.onclose = () => {
+      clearTimeout(timeout)
+      if (socket !== ws) return
+      socket = null
+      clearInterval(timer)
+      clear()
+      if (!offline && !document.hidden)
+        retry = setTimeout(connect, Math.min(30000, 900 * 2 ** attempt++) + Math.random() * 450)
+    }
+  }
+  function stop() {
+    clearInterval(timer)
+    clearTimeout(retry)
+    const ws = socket
+    socket = null
+    ws?.close(1000)
+    clear()
+  }
+  button.onclick = () => {
+    offline = !offline
+    offline ? stop() : connect()
+    button.blur()
+  }
+  document.addEventListener('visibilitychange', () => (document.hidden ? stop() : connect()))
+  window.addEventListener('pagehide', stop)
+  window.addEventListener('pageshow', connect)
+  window.addEventListener('online', connect)
+  connect()
+  // Refresh the open map without restarting physics or rebuilding its directory.
+  setInterval(() => {
+    if (state.paused && !state.garage && connected && !document.hidden) redraw(state, true)
+  }, 500)
+
+  function make(p) {
+    if (p.kind === -2) {
+      // Share the actor's tailored materials and meshes. Copy only the transforms.
+      p.root = driver.g.clone()
+      scene.add(p.root)
+      const joints = new Map()
+      function pair(src, dst) {
+        joints.set(src, dst)
+        src.children.forEach((c, i) => pair(c, dst.children[i]))
+      }
+      pair(driver.g, p.root)
+      p.legs = driver.limbs.map(({ hip, shoulder, knee, s }) => ({
+        hip: joints.get(hip),
+        shoulder: joints.get(shoulder),
+        knee: joints.get(knee),
+        s,
+      }))
+      p.phase = 0
+    } else p.root = trafficCar(scene, p.kind)
+    const texture = canvas(384, 104, (g, w, h) => {
+      g.fillStyle = '#0b2335'
+      g.fillRect(0, 0, w, h)
+      g.fillStyle = '#5ef4d1'
+      g.fillRect(0, 0, 12, h)
+      g.fillStyle = 'white'
+      g.textAlign = 'center'
+      g.font = 'bold 54px Arial'
+      g.fillText('Driver ' + p.id.slice(0, 4).toUpperCase(), w / 2 + 5, 71)
+    })
+    p.sprite = new T.Sprite(new T.SpriteMaterial({ map: texture, depthWrite: false, transparent: true }))
+    scene.add(p.sprite)
+  }
+  return (dt, focus) => {
+    for (const p of peers.values()) {
+      if (!p.target) continue
+      const oldX = p.x,
+        oldZ = p.z,
+        t = 1 - Math.exp(-dt * 16)
+      for (const k of ['x', 'y', 'z', 'pitch', 'bank']) p[k] += (p.target[k] - p[k]) * t
+      p.a += turn(p.target.a - p.a) * t
+      const dist = Math.hypot(focus.x - p.x, focus.z - p.z)
+      if (p.kind === -3 || dist > Math.min(far, 320)) {
+        if (p.root) remove(p)
+        continue
+      }
+      const close = dist < (p.kind === -2 ? 0.42 : 0.95)
+      if (!p.root) make(p)
+      if (p.kind >= -1 && p.styleCode !== (p.applied || 0)) {
+        p.look ??= materials(p.root)
+        p.look.apply(p.styleCode)
+        p.applied = p.styleCode
+      }
+      p.root.visible = !close
+      p.root.position.set(p.x, p.y, p.z)
+      p.root.rotation.set(p.pitch, -p.a, p.bank, 'YXZ')
+      if (p.kind === -2) {
+        const d = Math.hypot(p.x - oldX, p.z - oldZ)
+        p.phase += d * 3.3
+        for (const j of p.legs) {
+          const swing = j.s * Math.sin(p.phase) * Math.min(0.58, (d / Math.max(dt, 0.001)) * 0.18)
+          j.hip.rotation.x = swing
+          j.shoulder.rotation.x = -swing * 0.76
+          j.knee.rotation.x = Math.max(0, -swing)
+        }
+      }
+      p.sprite.position.set(p.x, p.y + (p.kind === -1 ? 5.2 : 2.52), p.z)
+      const w = Math.max(1.6, dist * (mobile ? 0.19 : 0.14))
+      p.sprite.scale.set(w, w * 0.27, 1)
+      p.sprite.visible = !close && dist < (mobile ? 90 : 160)
+    }
+  }
+}

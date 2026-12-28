@@ -1,0 +1,157 @@
+import assert from 'node:assert/strict'
+const { chromium, devices } = await import(process.env.PLAYWRIGHT_PATH || 'playwright')
+const [base, tag, scenario] = process.argv.slice(2)
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH,
+  args: [
+    '--use-angle=metal',
+    '--enable-unsafe-swiftshader',
+    '--disable-background-timer-throttling',
+    '--disable-renderer-backgrounding',
+  ],
+})
+const errors = []
+async function join() {
+  const p = await browser.newPage({
+    ...devices['iPhone 13'],
+    viewport: { width: 844, height: 390 },
+    deviceScaleFactor: 1,
+  })
+  p.on('pageerror', (e) => {
+    console.log(e.stack.slice(0, 420))
+    errors.push(e.message)
+  })
+  p.on('console', (m) => {
+    if (m.type() === 'error') console.log('console', m.text().slice(0, 130))
+  })
+  const moves = new Map()
+  p.hits = []
+  p.on('websocket', (ws) => {
+    ws.on('framereceived', ({ payload }) => {
+      const [op, id, pos] = JSON.parse(payload)
+      if (op === 'hello') {
+        p.id = id
+        moves.clear()
+        for (const [key, value] of pos) if (value) moves.set(key, value)
+      }
+      if (op === 'move') moves.set(id, pos)
+      if (op === 'hit') p.hits.push([id, pos])
+      if (op === 'left') moves.delete(id)
+    })
+  })
+  p.moves = moves
+  await p.goto(base, { timeout: 45000 })
+  await p.waitForSelector('#online[data-live="yes"]', { timeout: 30000 })
+  await p.waitForSelector('#startup', { state: 'hidden' })
+  return p
+}
+async function wait(condition) {
+  for (let i = 0; i < 125; i++) {
+    if (errors.length) throw Error(errors[0])
+    if (condition()) return
+    await new Promise((r) => setTimeout(r, 100))
+  }
+  throw Error('Timed out: ' + String(condition))
+}
+async function impact(a, b) {
+  const [x, , z, angle] = b.moves.get(a.id)
+  const [X, , Z] = a.moves.get(b.id)
+  console.log('Car positions', [x, z], [X, Z])
+  for (const [id, pos] of a.moves) {
+    if (id !== b.id && Math.hypot(pos[0] - x, pos[2] - z) < 45) throw Error('Test lane occupied')
+  }
+  assert.ok((X - x) * Math.sin(angle) - (Z - z) * Math.cos(angle) > 5)
+  assert.ok(Math.abs((X - x) * Math.cos(angle) + (Z - z) * Math.sin(angle)) < 1.9)
+  await a.keyboard.down('w')
+  await wait(() => a.hits.some(([id]) => id === b.id) && b.hits.some(([id]) => id === a.id))
+  await a.keyboard.up('w')
+  const kick = b.hits.find(([id]) => id === a.id)[1]
+  assert.ok(kick[6] > 2)
+  const moved = () => {
+    const [tx, , tz] = a.moves.get(b.id)
+    return (tx - X) * kick[4] + (tz - Z) * kick[5]
+  }
+  await wait(() => moved() > 2)
+  await a.waitForTimeout(600)
+  assert.ok(moved() > 2)
+  const [ax, , az] = b.moves.get(a.id)
+  const [bx, , bz] = a.moves.get(b.id)
+  assert.ok((bx - ax) * kick[4] + (bz - az) * kick[5] > 3.8)
+  console.log(
+    'Stationary driver displaced',
+    moved().toFixed(2),
+    'metres. Impacts',
+    a.hits.length,
+    b.hits.length,
+  )
+  await a.screenshot({ path: 'checks/' + tag + '-impact.jpg' })
+  assert.deepEqual(errors, [])
+}
+try {
+  const a = await join()
+  const b = await join()
+  await wait(() => a.moves.has(b.id) && b.moves.has(a.id))
+  console.log('Both connected')
+  if (scenario === 'garage') {
+    await b.locator('#openGarage').tap()
+    await b.locator('[data-field=paint] button[aria-label=Lagoon]').tap()
+    await b.locator('[data-field=stripe] button[aria-label=White]').tap()
+    await b.locator('[data-field=rim] button[aria-label=Gold]').tap()
+    await a.waitForTimeout(400)
+    assert(!a.moves.get(b.id)[7])
+    await b.locator('#applyLook').tap()
+    const code = (0x36dbbf + 1) * 240 + 3 * 16 + 1
+    await wait(() => a.moves.get(b.id)?.[7] === code)
+    assert(!b.moves.get(a.id)[7])
+    await a.waitForTimeout(820)
+    await a.screenshot({ path: 'checks/' + tag + '-paint.jpg' })
+    await b.locator('#openGarage').tap()
+    await b.locator('#factory').tap()
+    await b.locator('#applyLook').tap()
+    await wait(() => !a.moves.get(b.id)?.[7])
+    console.log('Private preview, shared finish and reset passed')
+  }
+  if (scenario === 'impact') await impact(a, b)
+  else {
+    const [x, , z] = a.moves.get(b.id)
+    await b.keyboard.down('w')
+    await wait(() => Math.hypot(a.moves.get(b.id)[0] - x, a.moves.get(b.id)[2] - z) > 14)
+    await b.keyboard.up('w')
+    await b.keyboard.down('Space')
+    await b.waitForFunction(() => Number(document.querySelector('#speed').textContent) < 3)
+    await b.keyboard.up('Space')
+    await a.waitForTimeout(650)
+    console.log(
+      'Remote driving confirmed',
+      Math.round(Math.hypot(a.moves.get(b.id)[0] - x, a.moves.get(b.id)[2] - z)),
+      'metres',
+    )
+    await a.screenshot({ path: 'checks/' + tag + '-drive.jpg' })
+    await b.keyboard.press('f')
+    await wait(() => a.moves.get(b.id)?.[6] === -2)
+    await a.waitForTimeout(750)
+    await a.screenshot({ path: 'checks/' + tag + '-walk.jpg' })
+    await a.keyboard.press('m')
+    await a.locator('#modes button').getByText('Players').click()
+    await a
+      .locator('#directory button')
+      .filter({ hasText: b.id.slice(0, 4).toUpperCase() })
+      .click()
+    assert.match(await a.locator('#caption').textContent(), /Following/)
+    await a.waitForTimeout(520)
+    await a.screenshot({ path: 'checks/' + tag + '-map.jpg' })
+    await a.keyboard.press('m')
+    let old = b.id
+    await b.locator('#online').click()
+    await wait(() => !a.moves.has(old))
+    await b.locator('#online').click()
+    await wait(() => b.id !== old && a.moves.has(b.id))
+    await b.close()
+    await wait(() => !a.moves.has(b.id))
+    await a.waitForTimeout(220)
+    console.log('Walk, solo, rejoin, disconnect passed')
+    assert.deepEqual(errors, [])
+  }
+} finally {
+  await browser.close()
+}
