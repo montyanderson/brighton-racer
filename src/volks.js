@@ -3,7 +3,7 @@
 import * as T from 'three'
 import { scenery, pole, orb, clamp, v, group, canvas } from './art.js'
 import { relief } from './grade.js'
-import { polyline } from './streets.js'
+import { polyline, wall } from './streets.js'
 import { safe, mobile } from './device.js'
 import { passenger } from './fairground.js'
 import { railSound } from './audio.js'
@@ -97,6 +97,46 @@ function rails(root) {
               0,
               false,
             )
+        }
+        // The painted iron rail at the western promenade stops at the
+        // signed crossing. Leave regular beach access beyond the shelters.
+        if (
+          pts === survey.line &&
+          x > 213 &&
+          x < 512 &&
+          !posts.some(([a, d]) => Math.hypot(a - x, d - z) < 5.4) &&
+          Math.abs(x - 274) > 4.6 &&
+          Math.abs(x - 438) > 4.6
+        ) {
+          const U = x + s * 2.31,
+            V = z - c * 2.31
+          const X = U - c * l * 0.5,
+            Z = V - s * l * 0.5,
+            R = U + c * l * 0.5,
+            S = V + s * l * 0.5
+          const Y = relief(X, Z),
+            end = relief(R, S),
+            rake = Math.atan2(end - Y, l)
+          const tint = 0x429b91
+          wall([X, Z], [R, S], 1.18)
+          put(pole, tint, X, Y + 0.569, Z, 0.116, 1.144, 0.116)
+          if (!safe) put(orb, 0x76c6b0, X, Y + 1.172, Z, 0.196, 0.227, 0.196)
+          for (const h of [0.18, 0.578, 1.01])
+            b(tint, U, (Y + end) * 0.5 + h, V, l + 0.116, 0.068, 0.086, -angle, rake)
+          if (!mobile)
+            for (let k = 0; k < 9; k++) {
+              const d = (k + 0.5) / 9
+              b(
+                tint,
+                X + (R - X) * d,
+                Y + (end - Y) * d + 0.579,
+                Z + (S - Z) * d,
+                0.033,
+                0.814,
+                0.052,
+                -angle,
+              )
+            }
         }
         if (crossing) {
           b(0x736759, x, y - 0.041, z, l + 0.067, 0.088, 1.67, -angle, slope, 0, false)

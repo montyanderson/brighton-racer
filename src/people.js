@@ -3,6 +3,7 @@ import { atBowl, atCafe, plaza, leisureY } from './leisurePlan.js'
 import { parkingFloor, parkPoint } from './deckPlan.js'
 import { bridgeHeight } from './viaductPlan.js'
 import { deckHeight } from './harbourPlan.js'
+import { esplanadeHeight } from './esplanadePlan.js'
 import { platformHeight } from './excursionPlan.js'
 import { onStrip } from './rivals.js'
 import { skateHeight } from './skatePlan.js'
@@ -30,6 +31,8 @@ export function floorAt(x, z, prior) {
   const road = prior == null ? null : bridgeHeight(x, z, prior)
   if (road != null) return Math.max(terrain(x, z), road) + 0.014
   if (deckHeight(x, z) != null) return terrain(x, z) + 0.019
+  const deckY = esplanadeHeight(x, z)
+  if (deckY != null) return deckY
   const station = platformHeight(x, z, relief)
   if (station != null) return station
   const pad = skateHeight(x, z)

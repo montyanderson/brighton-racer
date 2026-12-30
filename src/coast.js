@@ -2,6 +2,7 @@ import { plazaStops } from './leisurePlan.js'
 import { parkingStops } from './deckPlan.js'
 import { boatStops } from './oceanPlan.js'
 import { marinaStops } from './harbourPlan.js'
+import { aquariumGate, zipGate } from './esplanadePlan.js'
 import { excursions } from './excursionPlan.js'
 import { sights } from './landmarkPlan.js'
 import { fairStops } from './pierPlan.js'
@@ -96,6 +97,8 @@ export const stops = [
     'Head out to the fairground',
   ],
   ['sea', 'Drive into the sea', -200, 795, Math.PI + 0.13, 'Brighton Beach · Surf the waves'],
+  aquariumGate,
+  zipGate,
   ...excursions,
   ...fairStops,
   ...sights,

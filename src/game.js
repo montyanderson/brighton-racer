@@ -19,6 +19,9 @@ import { daylight, phases, names, evening } from './daylight.js'
 import { streetLights } from './illumination.js'
 import { observation } from './observation.js'
 import { volks } from './volks.js'
+import { aquariumRoom } from './aquarium.js'
+import { aquariumDoor, aquariumGate, zipAt, zipGate } from './esplanadePlan.js'
+import { skyride } from './skyride.js'
 import { stopsById, excursionAt } from './excursionPlan.js'
 import { races } from './rivals.js'
 import { balance, resetBalance, bikeStarts } from './balance.js'
@@ -170,6 +173,7 @@ const seaSpray = spindrift(scene)
 const tyreCloud = tyreSmoke(scene)
 promenade(scene)
 const observationTower = observation(scene)
+const zip = skyride(scene)
 const fair = fairground(scene)
 const updateSights = landmarkStream(scene)
 buildJumps(scene, grade)
@@ -689,15 +693,18 @@ function shopToggle(entrance, footDoor) {
         air: 0,
       })
     }
-    state.shop = shipStreet(item)
-      ? tradingPost(scene.environment, announce)
-      : item === pearls
-        ? teaRoom(item, scene.environment, scene, renderer, announce)
-        : item === mallDoor
-          ? churchill(scene.environment)
-          : customShop(item)
-            ? venue(item, scene.environment, entrance ? car : null, scene, announce, renderer)
-            : visit(item, scene.environment, scene, renderer)
+    state.shop =
+      item === aquariumDoor
+        ? aquariumRoom(announce)
+        : shipStreet(item)
+          ? tradingPost(scene.environment, announce)
+          : item === pearls
+            ? teaRoom(item, scene.environment, scene, renderer, announce)
+            : item === mallDoor
+              ? churchill(scene.environment)
+              : customShop(item)
+                ? venue(item, scene.environment, entrance ? car : null, scene, announce, renderer)
+                : visit(item, scene.environment, scene, renderer)
     state.shop.entrance = item
     document.body.classList.add('shopping')
     if (item !== pearls) announce(item[4], [item[7], item[6]].filter(Boolean).join(' '))
@@ -817,7 +824,7 @@ function action(code, down) {
       document.querySelector('#announce').style.opacity = 0
       return
     }
-    const ticket = !state.job && (gate(focus()) || excursionAt(focus()))
+    const ticket = !state.job && (gate(focus()) || excursionAt(focus()) || zipAt(focus()))
     if (ticket) {
       if (!P.walk) {
         if (P.speed > 3) return announce('Slow down', 'Park to board ' + ticket[1])
@@ -827,7 +834,13 @@ function action(code, down) {
       resetContact()
       P.eye = true
       const operator =
-        ticket[0] === 'i360' ? observationTower : stopsById.has(ticket[0]) ? seafrontTrain : fair
+        ticket[0] === zipGate[0]
+          ? zip
+          : ticket[0] === 'i360'
+            ? observationTower
+            : stopsById.has(ticket[0])
+              ? seafrontTrain
+              : fair
       state.ride = operator.board(ticket, driver.g.position)
       document.querySelector('#announce').style.opacity = 0
       return
@@ -966,6 +979,20 @@ state.coast = ([id, name, x, z, a]) => {
     state.visitGarden([name, x, z, a])
     P.eye = id === 'jubilee'
     P.tilt = id === 'jubilee' ? -0.426 : id === 'i360' ? -0.367 : -0.14
+    document.querySelector('#announce').style.opacity = 0
+    return
+  }
+  if (id === aquariumGate[0]) {
+    state.visitGarden([name, x, z, a, -5.67, 748.6])
+    P.eye = true
+    P.tilt = -0.265
+    document.querySelector('#announce').style.opacity = 0
+    return
+  }
+  if (id === zipGate[0]) {
+    state.visitGarden([name, x, z, a])
+    P.eye = true
+    P.tilt = -0.393
     document.querySelector('#announce').style.opacity = 0
     return
   }
@@ -1183,7 +1210,9 @@ state.visitMarket = (number) => {
     trader ? 'Unit ' + number + '  ·  ' + trader.kind : 'Marshalls Row   ·   Ditchling Road',
   )
 }
-state.visitFront = ([x, z, a, w, name, kind, street]) => {
+state.visitFront = ([x, z, a, , name, kind, street]) => {
+  if (kind === 'aquarium' && x > -45 && x < 90 && z > 720 && z < 760) return state.coast(aquariumGate)
+  if (name === 'Brighton Zip Line') return state.coast(zipGate)
   const road = nearest(x, z)
   state.visitGarden([name, x - Math.sin(a) * 1.97, z + Math.cos(a) * 1.97, a, road.x, road.z])
   announce(name, street + '  ·  E  Enter')
@@ -1978,7 +2007,7 @@ function cameraUpdate(dt) {
     (state.time - orderTime > 210 || f.x < 2140 || f.z < 1540 || f.x > 2240 || f.z > 1620)
   )
     orderTime = null
-  const ticket = !P.afloat && !state.job && (gate(f) || excursionAt(f))
+  const ticket = !P.afloat && !state.job && (gate(f) || excursionAt(f) || zipAt(f))
   state.railHelp = state.trial
     ? null
     : state.ride
@@ -2197,6 +2226,7 @@ function loop(now) {
 {
   const key = new URLSearchParams(location.search)
     .get('start')
+    ?.replace(/^sea-life$/, 'aquarium')
     ?.replace(/^gardener(-street)?$|^gardner-street$/, 'gardner')
   const idx = ['james', 'steine', 'north', 'a23', 'dove', 'poundland', 'mcdonalds'].indexOf(key)
   if (idx >= 0) travel(idx)

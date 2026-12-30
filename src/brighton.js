@@ -1,4 +1,5 @@
 import { leisureSite } from './leisurePlan.js'
+import { replacesFootprint } from './esplanadePlan.js'
 import { specialBuildings } from './excursionPlan.js'
 import { dimensions, measurement, upstairs } from './roofSurvey.js'
 import { footprintSite } from './landmarkPlan.js'
@@ -67,7 +68,7 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
   const { brick, plaster, roof, atlas, glass } = library
   const tint = new T.Color()
   for (const [index, [n, style, pts, venue, spec]] of entries) {
-    if (leisureSite(pts[0])) continue
+    if (leisureSite(pts[0]) || replacesFootprint(pts[0])) continue
     if (pts[0][0] === 1983.1 && pts[0][1] === 1479.7) continue // open marina car park
     const subway = pts[0][0] === 1928 && pts[0][1] === 1319.6
     const arts = pts[0][0] === 3287.3 && pts[0][1] === -4492.1

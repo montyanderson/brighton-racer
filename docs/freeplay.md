@@ -4,6 +4,8 @@ The game starts on St James’s Street. Press **M** or tap the map and choose **
 
 | Start | What to try |
 | --- | --- |
+| [Brighton Zip](https://brightonracer.com/?start=zip) | Press E to race another rider from the 30 m tower. Hold W or ↑ to tuck. A and D lean, S brakes and C changes camera. Cross the timing beam before the other rider. The catch puts you on the beach. |
+| [SEA LIFE Brighton](https://brightonracer.com/?start=aquarium) | Enter with E, then walk or press C for a tour through the vaulted arcade. R switches between the entrance and the tunnel. Look around and press E when each of the three animals is labelled. F returns you to Old Steine. |
 | [Madeira quarter mile](https://brightonracer.com/?start=speed-trial) | Hold W and Shift to take on a single rival. Follow the gates through the bend. |
 | [Stadium Cup](https://brightonracer.com/?start=stadium-cup) | Race three rivals around the Falmer pitch for three laps. Lift off before each turn. |
 | [Surf Cup](https://brightonracer.com/?start=surf-cup) | Steer around the sea gates and beat three other cars back to the start. |
@@ -99,6 +101,8 @@ Patrols respond to taking someone else’s vehicle, striking a pedestrian or dri
 ## Working on the simulation
 
 - `src/chassis.js` samples four tyre contacts on the same surface as the road, skateparks and jump meshes. It tracks pitch, bank, twist, vertical speed, suspension and landings. Keep the visual geometry and the driving profiles in agreement.
+- `src/esplanadePlan.js` uses the OpenStreetMap shore footprints and cable centreline. The [twin zip](https://brightonzip.com/) has a 290 m map span. The game models the cable sag, air drag and magnetic runout. [SEA LIFE’s galleries](https://www.visitsealife.com/brighton/explore/aquarium-zones/) informed the arcade and tunnel. Their dimensions and the exhibit arrangement are artistic reconstructions. The other zip rider is simulated locally. Personal times and sightings stay in the browser.
+- Run `node tests/zip-ride.mjs` and `node tests/aquarium.mjs` with the dev server up to play through both locations. Pass `http://127.0.0.1:4179/ safe` for the WebKit phone profile.
 - `src/contacts.js` resolves oriented vehicle bodies, including translation, spin, height separation and class-dependent mass. `src/motoring.js` steers traffic and returns displaced vehicles to their lanes. `src/pursuit.js` handles reports, dispatch, pursuit, escape and arrest.
 - `src/jumps.js` describes the 20 two-way ramps. The positions are fixed so online players can line up for the same jump. `src/trials.js` builds 13 time trials. `src/rivals.js` defines 11 optional races and drives the opposition. `src/fairground.js` animates the 13 boardable pier rides and attaches the cameras to their seats.
 - `src/planing.js` steers the jet ski and launch. Hulls sample the wave at four points and bank into turns. `src/wash.js` tracks foam from local drivers, rivals and online players in one small single-channel texture. The fragment shader reads this field at the actual moving water surface.

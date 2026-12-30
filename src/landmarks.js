@@ -1,3 +1,7 @@
+import { volksClub, pirates, anchor, shelter, retailWalls } from './volksClub.js'
+import { seaLife, terraces, terraceWalls } from './terraces.js'
+import { zipSites, shoreSites } from './esplanadePlan.js'
+import { zipDeck, tower, cables, ship, zipWalls } from './zipDeck.js'
 import { buildings } from './excursionPlan.js'
 import { aquarium, halfway, workshop, blackrock } from './volksStations.js'
 import { tollhouse } from './observation.js'
@@ -19,6 +23,16 @@ import { grand, metropole, centre, waterfrontHotel } from './kingsRoad.js'
 import { pavilion, concertHall, church } from './heritage.js'
 
 const builders = {
+  seaLife,
+  terraces,
+  volksClub,
+  pirates,
+  anchor,
+  shelter,
+  zipDeck,
+  tower,
+  cables,
+  ship,
   aquarium,
   halfway,
   workshop,
@@ -40,10 +54,22 @@ const builders = {
   peters: church,
 }
 export function landmarkStream(scene) {
+  terraceWalls()
+  retailWalls()
+  zipWalls()
   stadiumWalls()
   chalkWalls()
   supports()
-  const plans = [...buildings, ...sites, falmer, ...wrought, ...sections, ...skateParks]
+  const plans = [
+    ...zipSites,
+    ...shoreSites,
+    ...buildings,
+    ...sites,
+    falmer,
+    ...wrought,
+    ...sections,
+    ...skateParks,
+  ]
   const live = new Map()
   let prevX = Infinity,
     prevZ = Infinity

@@ -119,13 +119,27 @@ export function seatedDriver(driver) {
     actor.scale.setScalar(pose === 'car' ? 0.87 : 1.015)
     actor.rotation.set(0, 0, 0)
     if (garment) garment.visible = !cockpit
-    if (pose?.bike && !lid) {
+    const zip = pose === 'zip'
+    if ((pose?.bike || zip) && !lid) {
       lid = helmet()
       head.add(lid)
     }
-    if (lid) for (const c of head.children) c.visible = c === lid ? !!pose?.bike : !pose?.bike
+    if (lid) for (const c of head.children) c.visible = c === lid ? !!pose?.bike || zip : !pose?.bike && !zip
     if (pose?.bike) return ride(legs, actor, torso, head, pose, sway, cockpit)
     head.visible = true
+    if (zip) {
+      torso.rotation.set(0.106 + 0.16 * sway, 0, 0)
+      head.rotation.set(-torso.rotation.x - 0.062, 0, 0)
+      for (const { hip, knee, foot, shoulder, elbow, s } of legs) {
+        for (const n of shoulder.children) n.visible = true
+        hip.rotation.set(0.764 + 0.751 * sway, 0, s * 0.096)
+        knee.rotation.set(-0.391 - 0.558 * sway, 0, 0)
+        foot.rotation.set(-0.137, 0, 0)
+        target.set(0.22 * s, 1.181, -0.151).applyQuaternion(inverse.copy(torso.quaternion).invert())
+        reach(shoulder, elbow, forward.set(0.029 * s, -0.323, -0.091), target, bend.set(0.365 * s, -1, -0.24))
+      }
+      return
+    }
     const jet = pose === 'jet',
       saddle = pose === 'carousel' || jet,
       slide = pose === 'slide',

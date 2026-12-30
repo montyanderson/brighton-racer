@@ -3,6 +3,7 @@ import { plaza } from './leisurePlan.js'
 import { parkingFloor } from './deckPlan.js'
 import { bridgeHeight, inTunnel } from './viaductPlan.js'
 import { shelter, deckHeight } from './harbourPlan.js'
+import { esplanadeHeight } from './esplanadePlan.js'
 import { platformHeight } from './excursionPlan.js'
 import { skateHeight } from './skatePlan.js'
 import { inPool } from './lidoPlan.js'
@@ -36,6 +37,8 @@ export function shingleAt(x, z) {
 // Terrain is the road surface in the centre. Paving and the road ribbons in
 // the outer districts are raised above the triangulated landscape.
 export function grade(x, z) {
+  const deckY = esplanadeHeight(x, z)
+  if (deckY != null) return deckY
   const station = platformHeight(x, z, relief)
   if (station != null) return station
   const pad = skateHeight(x, z)

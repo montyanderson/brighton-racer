@@ -25,6 +25,7 @@ import { foreshore, shingle } from './channel.js'
 import { scenery, cube, pole, orb, canvas } from './art.js'
 import { relief } from './grade.js'
 import { districtParts } from './terrainCuts.js'
+import { replacesShop } from './esplanadePlan.js'
 import { brightonBuildings } from './brighton.js'
 import { data, outer, shops, nearest, captureWalls, packedBlocks, unpack } from './streets.js'
 
@@ -43,7 +44,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
   }
   addLots(at)
   for (const { id, shop, skip, fixture } of shops.units) {
-    if (skip || id < 6) continue
+    if (skip || id < 6 || replacesShop(shop)) continue
     const [x, z, , , , type, , , X, Z] = shop
     if (fixture) {
       if (

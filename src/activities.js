@@ -2,6 +2,7 @@ import { bikeStarts } from './balance.js'
 import { driftCourses, priorDrift } from './drift.js'
 import { bowlStart, golfStart } from './leisurePlan.js'
 import { shifts, priorShift, pounds } from './workPlan.js'
+import { aquariumGate, zipGate, approach, landing } from './esplanadePlan.js'
 import { excursions } from './excursionPlan.js'
 import { races } from './rivals.js'
 import { courses, launchPads, formatTime, record } from './trials.js'
@@ -197,12 +198,19 @@ export function activities(state, item, draw) {
       c.points,
     )
   }
+  make(4, zipGate[1], zipGate[5], () => state.coast(zipGate), 'Ride', [
+    [approach.x, approach.z],
+    [landing.x, landing.z],
+  ])
   for (const s of [...excursions, ...fairStops])
     make(4, s[1], s[5], () => state.coast(s), 'Ride', [s.slice(2, 4)])
   for (const s of launchPads) make(5, s[1], s[5], () => state.coast(s), 'Jump', [s.slice(2, 4)])
   for (const s of stops)
     if (drives.has(s[0])) make(6, s[1], s[5], () => state.coast(s), 'Visit', [s.slice(2, 4)])
   for (const s of bikeStarts) make(6, s[1], s[5], () => state.coast(s), 'Ride', [s.slice(2, 4)])
+  make(7, aquariumGate[1], aquariumGate[5], () => state.coast(aquariumGate), 'Explore', [
+    aquariumGate.slice(2, 4),
+  ])
   make(7, bowlStart[1], bowlStart[5], () => state.coast(bowlStart), 'Bowl', [bowlStart.slice(2, 4)])
   make(7, golfStart[1], golfStart[5], () => state.coast(golfStart), 'Putt', [golfStart.slice(2, 4)])
   for (const c of driftCourses) {

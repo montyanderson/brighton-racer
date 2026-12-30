@@ -1,4 +1,5 @@
 import { customBay } from './leisurePlan.js'
+import { aquariumDoor, atAquarium } from './esplanadePlan.js'
 import { mallDoor } from './coast.js'
 import { shipStreet } from './trading.js'
 import { glazing } from './shopwindow.js'
@@ -71,6 +72,7 @@ export function mallApproach(p) {
   return depth >= -0.65 && depth <= 10 && Math.abs(dx * Math.cos(a) + dz * Math.sin(a)) <= 7.1
 }
 export function atDoor(p) {
+  if (atAquarium(p)) return aquariumDoor
   if (mallApproach(p)) return mallDoor
   let best = 3.22,
     found
