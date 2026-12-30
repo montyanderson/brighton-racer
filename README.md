@@ -4,6 +4,8 @@
 
 Explore Brighton and Hove on foot, by train, on a jet ski, by speedboat or in one of 42 road vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or take a convertible into the Channel. Freeplay opens by default.
 
+**[Race other players](https://brightonracer.com/?start=live)** with the chequered flag or **L**. Start a public grid and copy the invite link, or join one that’s filling up. The Madeira quarter mile takes two players. The other ten courses take up to four, including the jet ski and speedboat races.
+
 **Press M and choose Play** for 110 activities including 11 races against computer drivers, 13 time trials, seven driving jobs, 20 jump starts, 13 pier rides, Brighton Zip, SEA LIFE, Sea Lanes, Madeira Lift, Concorde 2, nine drift challenges and two games at the Marina. **G** opens the garage. **N** switches between day, sunset and night.
 
 [Race up nine levels](https://brightonracer.com/?start=deck-dash) · [Drive down Marina Way](https://brightonracer.com/?start=viaduct-run) · [Race coast to coast](https://brightonracer.com/?start=city-enduro&light=sunset) · [Race jet skis](https://brightonracer.com/?start=kite-cup) · [Pilot a speedboat](https://brightonracer.com/?start=speedboat&light=sunset) · [Drive a taxi](https://brightonracer.com/?start=cab&light=night) · [Rescue swimmers](https://brightonracer.com/?start=beach-patrol) · [Play dodgems](https://brightonracer.com/?start=dodgems) · [Jump on Marine Drive](https://brightonracer.com/?start=jump) · [Drop into the Channel](https://brightonracer.com/?start=cliff-jump) · [Ride Crazy Mouse](https://brightonracer.com/?start=coaster) · [Ride Volk’s Railway](https://brightonracer.com/?start=volks) · [Visit the marina](https://brightonracer.com/?start=marina) · [Go up the i360](https://brightonracer.com/?start=i360)
@@ -46,6 +48,7 @@ See [Freeplay](docs/freeplay.md) for routes, controls, simulation and tests. For
 | Interact, board or leave a ride, quit a race, shift or drift | E |
 | Choose or customise a vehicle | G |
 | Map, activities and destinations | M |
+| Live races while online | L |
 | Change camera or look back | C or Q |
 | Repair, recover or restart an activity | R |
 | Time of day | N |
@@ -71,7 +74,7 @@ Touch controls appear on mobile. Select the online count to leave or rejoin mult
 | Garage and shared paint codes | `src/garage.js`, `src/finish.js`, `src/coachbuilder.js` |
 | Streets, shops and scenery | `src/streets.js`, `src/brighton.js`, `src/frontage.js` |
 | Terrain and districts | `src/grade.js`, `src/districts.js`, `vite.config.mjs` |
-| Live play | `src/online.js`, `worker/live.mjs` |
+| Live play | `src/online.js`, `src/liveRaces.js`, `worker/live.mjs`, `worker/grids.mjs` |
 | Cloudflare release | [Deployment guide](docs/deploy.md), `ops/cloudflare.py` |
 
 ## Map and asset credits

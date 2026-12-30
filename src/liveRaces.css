@@ -1,0 +1,474 @@
+#liveRaces {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: auto;
+  font: 800 14px Barlow;
+  color: var(--mint);
+  padding: 0 15px;
+  border-radius: 22px;
+}
+#liveRaces svg {
+  width: 20px;
+  stroke: currentColor;
+}
+#liveRaces:hover {
+  color: var(--ink);
+}
+#liveRaces[hidden],
+#lineup [hidden],
+#lineup:not([open]),
+#startLights[hidden] {
+  display: none;
+}
+#lineup {
+  color: var(--ivory);
+  width: min(822px, 94vw);
+  max-height: 94dvh;
+  padding: 0;
+  border: 1px solid #c9fff833;
+  border-radius: 18px;
+  background: #0b1925;
+  box-shadow: 0 25px 84px #04151a83;
+  overflow: hidden;
+}
+#lineup::backdrop {
+  background: linear-gradient(105deg, #04121cf2, #0e23389c 75%, #1021359c);
+  backdrop-filter: blur(5px);
+}
+#lineup header {
+  display: flex;
+  position: static;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(107deg, #163540, #102530 66%, #152d38);
+  padding: 20px 28px;
+  border-bottom: 1px solid #bfeeee24;
+  width: auto;
+}
+#lineup header > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+#lineup small,
+#lineup .liveLabel {
+  font: 800 11px/1.22 Barlow;
+  letter-spacing: 0.11em;
+  color: var(--mint);
+  text-transform: uppercase;
+}
+#lineup .liveLabel {
+  padding: 12px 12px 8px;
+}
+#lineup h1,
+#lineup h2 {
+  padding: 0;
+  margin: 0;
+  font: 900 46px/0.94 'Barlow Condensed';
+  letter-spacing: -0.018em;
+  text-transform: uppercase;
+  transform: skewX(-9deg);
+  text-shadow: none;
+}
+#lineup h2 {
+  font-size: 36px;
+  line-height: 1.01;
+  margin: 6px 0;
+}
+#lineup button {
+  font: 800 15px/1 Barlow;
+  border-radius: 9px;
+  min-height: 40px;
+  width: auto;
+  height: auto;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+  box-shadow: none;
+  text-align: left;
+  padding: 10px 13px;
+  backdrop-filter: none;
+  color: var(--ivory);
+}
+#lineup button[data-grid='exit'] {
+  background: #071320a3;
+  border: 1px solid #d5edff38;
+  width: 40px;
+  min-width: 40px;
+  border-radius: 50%;
+  font: 600 24px/1 Barlow;
+  padding: 0;
+}
+#lineup .raceBody {
+  display: grid;
+  grid-template-columns: minmax(260px, 39%) 1fr;
+  max-height: calc(94dvh - 114px);
+}
+#lineup .chooseTrack,
+#lineup .courseInfo {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #8da3ac5c transparent;
+}
+#lineup * {
+  touch-action: pan-y;
+}
+#lineup .chooseTrack {
+  padding: 9px;
+  max-height: min(535px, calc(94dvh - 114px));
+  background: #0a1721;
+  border-right: 1px solid #edf5fe24;
+}
+#lineup .chooseTrack button {
+  width: 100%;
+  min-height: 44px;
+  justify-content: space-between;
+  background: transparent;
+  border: 1px solid transparent;
+}
+#lineup .chooseTrack button span {
+  color: #a5b9c4;
+  font-size: 13px;
+  white-space: nowrap;
+}
+#lineup #openRaces button {
+  background: #1a373e;
+  color: var(--mint);
+  margin-bottom: 2px;
+}
+#lineup button:hover:not(:disabled),
+#lineup .chooseTrack button:hover {
+  background: #193646;
+}
+#lineup .chooseTrack [aria-pressed='true'],
+#lineup #openRaces [aria-pressed='true'],
+#lineup .chooseTrack [aria-pressed='true']:hover {
+  background: var(--sun);
+  color: var(--ink);
+}
+#lineup .chooseTrack [aria-pressed='true'] span {
+  color: #3d3214;
+}
+#lineup .courseInfo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+#lineup canvas {
+  display: block;
+  flex: 1 0 auto;
+  height: clamp(143px, 31vh, 250px);
+  width: 100%;
+  background: #132735;
+}
+#lineup .briefing {
+  padding: 20px 26px 9px;
+}
+#lineup .briefing small {
+  color: var(--sun);
+}
+#lineup p {
+  font-size: 16px;
+  color: #d6e4ed;
+  margin: 0;
+}
+#lineup .matchFoot {
+  padding: 10px 26px 24px;
+  margin-top: auto;
+}
+#lineup .gridButtons {
+  display: flex;
+  gap: 12px;
+}
+#lineup [role='status'] {
+  font-size: 14px;
+  color: #acbec8;
+  margin-bottom: 13px;
+  min-height: 1.25em;
+}
+#lineup input {
+  width: 100%;
+  background: #fff;
+  color: var(--ink);
+  padding: 8px;
+  border: 0;
+  border-radius: 6px;
+  user-select: text;
+}
+#lineup .gridButtons button {
+  flex: 1;
+  font-size: 16px;
+  min-height: 46px;
+}
+#lineup button[data-grid='start'] {
+  background: var(--sun);
+  color: var(--ink);
+  border: 0;
+}
+#lineup button[data-grid='start']:hover:not(:disabled) {
+  background: #ffe692;
+}
+#lineup button:disabled {
+  opacity: 0.475;
+  cursor: default;
+}
+#lineup :focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: -2px;
+}
+#lineup:not([data-screen='browse']) .chooseTrack {
+  display: none;
+}
+#lineup:not([data-screen='browse']) .raceBody {
+  display: block;
+}
+#lineup:not([data-screen='browse']) {
+  width: min(460px, 92vw);
+  margin: auto 5vw auto auto;
+}
+#lineup:not([data-screen='browse'])::backdrop {
+  background: linear-gradient(97deg, #0715201a 20%, #0715205e, #071520cc);
+  backdrop-filter: none;
+}
+#lineup:not([data-screen='browse']) .courseInfo {
+  max-height: calc(94dvh - 114px);
+}
+#lineup:not([data-screen='browse']) canvas {
+  display: none;
+}
+#drivers {
+  padding: 0 17px;
+}
+#drivers > div {
+  display: grid;
+  grid-template-columns: 21px 1fr 1.25fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 12px 9px;
+  border-bottom: 1px solid #98bec230;
+}
+#drivers span {
+  font-size: 13px;
+  color: #bdd0d8;
+  text-align: left;
+}
+#drivers .self {
+  background: #25403f;
+  color: var(--mint);
+  border: 0;
+  border-radius: 9px;
+}
+#drivers b {
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+#startLights {
+  display: grid;
+  position: absolute;
+  top: 23%;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 13px;
+  justify-items: center;
+  pointer-events: none;
+  font: 400 clamp(74px, 12vh, 132px)/0.91 'Racing Sans One';
+  font-style: italic;
+  text-shadow:
+    0 4px #051420c4,
+    0 6px 16px #05142080;
+}
+#startLights[data-step='0'] {
+  color: var(--mint);
+}
+#startLights[data-step='5'] b,
+#startLights[data-step='4'] b {
+  font-size: 0.46em;
+}
+#startLights > div {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+  padding: 9px;
+  background: #071520;
+  border-radius: 0.22em;
+}
+#startLights i {
+  background: #57222a;
+  width: 0.32em;
+  height: 0.32em;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 3px #090e15;
+}
+#startLights[data-step='3'] i:first-child,
+#startLights[data-step='2'] i:not(:last-child),
+#startLights[data-step='1'] i {
+  background: #ff5532;
+  box-shadow:
+    0 0 22px #ff663da8,
+    inset 0 -5px 0 #ec3e18;
+}
+#startLights[data-step='0'] i {
+  background: #56f694;
+  box-shadow: 0 0 20px #34ff7aab;
+}
+
+@media (max-width: 1000px), (pointer: coarse) {
+  #liveRaces {
+    padding: 0;
+    width: 36px;
+    height: 36px;
+  }
+  #liveRaces span {
+    display: none;
+  }
+}
+@media (max-width: 575px) {
+  #lineup .raceBody {
+    display: flex;
+    flex-direction: column;
+  }
+  #lineup header {
+    padding: 13px 17px;
+  }
+  #lineup h1 {
+    font-size: 34px;
+  }
+  #lineup .chooseTrack {
+    min-height: 98px;
+    max-height: 27dvh;
+    border-bottom: 1px solid #adc6d832;
+  }
+  #lineup canvas {
+    height: clamp(86px, 19dvh, 165px);
+  }
+  #lineup .briefing {
+    padding: 13px 17px 5px;
+  }
+  #lineup h2 {
+    font-size: 27px;
+  }
+  #lineup p {
+    font-size: 14px;
+  }
+  #lineup .matchFoot {
+    padding: 10px 17px 17px;
+  }
+  #lineup:not([data-screen='browse']) {
+    margin: auto;
+  }
+  #drivers {
+    padding: 0 10px;
+  }
+  #drivers > div {
+    grid-template-columns: 15px 1fr 1fr auto;
+    font-size: 13px;
+    gap: 6px;
+  }
+  #drivers b {
+    font-size: 12px;
+  }
+  #lineup .gridButtons button {
+    font-size: 14px;
+  }
+  #liveRaces {
+    width: 30px;
+    height: 30px;
+  }
+  #liveRaces svg {
+    width: 15px;
+  }
+}
+@media (max-width: 370px) {
+  #hud:has(#liveRaces:not([hidden])) .top {
+    gap: 3px;
+  }
+  #hud:has(#liveRaces:not([hidden])) #brand {
+    width: 92px;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #lineup {
+    width: min(748px, 94vw);
+    max-height: 94dvh;
+  }
+  #lineup header {
+    padding: 7px 15px;
+  }
+  #lineup h1 {
+    font-size: 25px;
+  }
+  #lineup header small {
+    display: none;
+  }
+  #lineup header button[data-grid='exit'] {
+    width: 31px;
+    min-height: 31px;
+    min-width: 31px;
+  }
+  #lineup .raceBody {
+    display: grid;
+    grid-template-columns: minmax(218px, 40%) 1fr;
+  }
+  #lineup .raceBody,
+  #lineup .chooseTrack,
+  #lineup:not([data-screen='browse']) .courseInfo {
+    max-height: calc(94dvh - 51px);
+  }
+  #lineup .chooseTrack button {
+    min-height: 40px;
+    font-size: 14px;
+    padding: 8px;
+  }
+  #lineup canvas {
+    height: clamp(50px, calc(94dvh - 233px), 140px);
+  }
+  #lineup .briefing {
+    padding: 8px 15px 3px;
+  }
+  #lineup .briefing small {
+    font-size: 10px;
+  }
+  #lineup h2 {
+    font-size: 24px;
+    margin: 4px 0;
+  }
+  #lineup p,
+  #lineup [role='status'] {
+    font-size: 12px;
+  }
+  #lineup [role='status'] {
+    margin-bottom: 7px;
+  }
+  #lineup .matchFoot {
+    padding: 8px 15px 11px;
+  }
+  #lineup .gridButtons button {
+    min-height: 37px;
+    font-size: 15px;
+  }
+  #lineup:not([data-screen='browse']) {
+    width: min(365px, 62vw);
+    margin-right: 4vw;
+  }
+  #drivers {
+    padding: 0 9px;
+  }
+  #drivers > div {
+    padding: 7px 7px;
+    gap: 4px;
+    font-size: 13px;
+  }
+  #drivers b {
+    font-size: 12px;
+  }
+  #startLights {
+    top: 30%;
+  }
+}

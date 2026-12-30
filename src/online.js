@@ -1,3 +1,4 @@
+import { liveRaces } from './liveRaces.js'
 import { showRider } from './motorbikes.js'
 import { watercraft } from './powerboats.js'
 import { materials } from './finish.js'
@@ -13,7 +14,7 @@ const round = (n) => Math.round(n * 100) / 100
 const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 const address = new URL('/live', location.href)
 address.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
-export function multiplayer(scene, state, driver, getCar, redraw, collide) {
+export function multiplayer(scene, state, driver, getCar, redraw, collide, announce) {
   const button = document.querySelector('#online')
   const peers = (state.peers = new Map())
   if (location.hostname !== 'brightonracer.com' && location.port !== '8787') return () => {}
@@ -27,6 +28,13 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide) {
     last = '',
     sent = 0,
     ack = 0
+  const live = (state.live = liveRaces(
+    state,
+    (action, arg) => {
+      if (connected && socket?.readyState === 1) socket.send(JSON.stringify(['race', action, arg]))
+    },
+    announce,
+  ))
   button.hidden = false
   const show = () => {
     state.connected = connected
@@ -50,6 +58,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide) {
   function clear() {
     if (state.wp?.follow?.id && peers.has(state.wp.follow.id)) state.wp = null
     for (const p of peers.values()) remove(p)
+    live.disconnect()
     peers.clear()
     connected = false
     last = ''
@@ -80,7 +89,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide) {
       P.walk ? 0 : round((P.pitch || 0) + (P.spec.bike ? P.tip || 0 : 0)),
       P.walk ? 0 : round((P.bank || 0) + (P.spec.bike ? P.balance || 0 : 0)),
       model,
-      state.paused || state.job || shop ? -1 : state.epoch,
+      state.paused || state.live?.browsing || state.job || shop ? -1 : state.epoch,
       ...(model >= -1 && getCar().styleCode ? [getCar().styleCode] : []),
     ]
   }
@@ -91,6 +100,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide) {
       socket.close()
       return
     }
+    if (live.active && now - sent > 950) force = true
     if (!force && now - sent < 10000 && !peers.size) return
     const message = JSON.stringify(position())
     if (!force && last === message && now - sent < 10000) return
@@ -150,6 +160,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide) {
           first = false
         }
         send(true)
+        live.connect(id)
         timer = setInterval(send, 110)
       } else if (op === 'move') {
         receive(id, pos)
@@ -166,7 +177,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide) {
         if (p && state.wp?.follow === p) state.wp = null
         if (p) remove(p)
         peers.delete(id)
-      } else return
+      } else return live.message(op, id, pos)
       show()
     }
     ws.onclose = () => {
@@ -192,7 +203,15 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide) {
     offline ? stop() : connect()
     button.blur()
   }
-  document.addEventListener('visibilitychange', () => (document.hidden ? stop() : connect()))
+  // Let a host switch apps briefly to send the invitation. A hidden
+  // player still leaves after a short grace period, or on pagehide.
+  let hidden
+  document.addEventListener('visibilitychange', () => {
+    clearTimeout(hidden)
+    if (!document.hidden) return connect()
+    if (live.active) hidden = setTimeout(stop, 32000)
+    else stop()
+  })
   window.addEventListener('pagehide', stop)
   window.addEventListener('pageshow', connect)
   window.addEventListener('online', connect)
@@ -260,7 +279,12 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide) {
         p.look.apply(p.styleCode)
         p.applied = p.styleCode
       }
-      p.root.visible = !close
+      const live = state.trial?.live
+      const rival = live?.rows.find((r) => r.id === p.id)
+      // Spectators can watch the start. Keep other groups occupying the
+      // same boxes out of the race camera and clear the finish line.
+      const obstructs = live && dist < 21 && (!rival || rival.finish || rival.retired)
+      p.root.visible = !close && !obstructs
       p.root.position.set(p.x, p.y, p.z)
       p.root.rotation.set(p.pitch, -p.a, p.bank, 'YXZ')
       if (p.kind === -2) {
@@ -274,9 +298,11 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide) {
         }
       }
       p.sprite.position.set(p.x, p.y + (p.kind === -1 ? 5.2 : 2.52), p.z)
-      const w = Math.max(1.6, dist * (mobile ? 0.19 : 0.14))
+      const w = rival
+        ? Math.max(0.94, dist * (mobile ? 0.137 : 0.105))
+        : Math.max(1.6, dist * (mobile ? 0.19 : 0.14))
       p.sprite.scale.set(w, w * 0.27, 1)
-      p.sprite.visible = !close && dist < (mobile ? 90 : 160)
+      p.sprite.visible = !close && !obstructs && dist < (mobile ? 90 : 160)
     }
   }
 }

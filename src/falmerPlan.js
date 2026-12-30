@@ -1,8 +1,7 @@
-// The 105.6 x 67.1 m court in places.json fixes the centre and bearing.
-export const falmer = { id: 'stadium', x: 3652.2, z: -3934.9, a: Math.PI - 2.6113, w: 205 }
+import { falmer } from '../worker/courses.mjs'
+export { falmer, stadiumPoint } from '../worker/courses.mjs'
 const c = Math.cos(falmer.a),
   s = Math.sin(falmer.a)
-export const stadiumPoint = (x, z) => [falmer.x + x * c - z * s, falmer.z + x * s + z * c]
 export function onPitch(x, z) {
   x -= falmer.x
   z -= falmer.z

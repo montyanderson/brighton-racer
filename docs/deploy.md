@@ -9,7 +9,7 @@ npm run deploy:check
 
 The game uses one Cloudflare Worker named `brighton-racer` on `brightonracer.com`. The client opens a same-origin WebSocket at `/live`. The Worker routes it through the `ROOMS` binding to one shared `Freeplay` Durable Object. The `ASSETS` binding serves the built game. The local equivalent is `npm run multiplayer`.
 
-`worker/live.mjs` and `worker/vehicles.mjs` ship together. The browser imports the same vehicle table for steering, contact dimensions and model IDs. Keep existing primary IDs stable and run `npm run test:room` against the local simulator after editing the table.
+`worker/live.mjs`, `worker/vehicles.mjs`, `worker/grids.mjs`, `worker/courses.mjs` and `worker/roads.mjs` ship together. Keep the module list in `ops/cloudflare.py` in sync with imports. The same socket handles freeplay and opt-in races. Each entrant carries a small grid snapshot in the [WebSocket attachment](https://developers.cloudflare.com/durable-objects/api/hibernatable-websockets-api/), so the room can recover a race after hibernating without a database of players. The browser imports the same vehicle table for steering, contact dimensions and model IDs. Keep existing primary IDs stable and run `npm run test:room` against the local simulator after editing the table.
 
 ## Production
 

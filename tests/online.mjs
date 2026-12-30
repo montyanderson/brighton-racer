@@ -17,12 +17,16 @@ async function join(start) {
     viewport: { width: 844, height: 390 },
     deviceScaleFactor: 1,
   })
+  p.on('response', (r) => {
+    if (r.status() >= 400) console.log('HTTP error', r.status(), new URL(r.url()).pathname)
+  })
   p.on('pageerror', (e) => {
     console.log(e.stack.slice(0, 420))
     errors.push(e.message)
   })
   p.on('console', (m) => {
-    if (m.type() === 'error') console.log('console', m.text().slice(0, 130))
+    if (m.type() === 'error')
+      console.log('console', m.text().slice(0, 130), m.location().url?.split('?')[0].split('/').pop())
   })
   const moves = new Map()
   p.hits = []

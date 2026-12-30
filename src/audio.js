@@ -288,3 +288,19 @@ export function musicRoom(url) {
     },
   }
 }
+
+export function raceSignal(green) {
+  if (!ctx || !bus || ctx.state !== 'running') return
+  const t = ctx.currentTime,
+    o = ctx.createOscillator(),
+    g = ctx.createGain()
+  o.type = 'sine'
+  o.frequency.value = green ? 1040 : 520
+  const end = t + (green ? 0.383 : 0.139)
+  g.gain.setValueAtTime(0, t)
+  g.gain.linearRampToValueAtTime(0.125, t + 0.007)
+  g.gain.exponentialRampToValueAtTime(0.001, end)
+  o.connect(g).connect(bus)
+  o.start(t)
+  o.stop(end + 0.005)
+}

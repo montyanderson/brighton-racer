@@ -106,7 +106,7 @@ function visible(pts, x, z, w, h) {
 }
 // Extend the coastline beyond the surveyed area when a route spans the full map.
 const channel = [[-100000, -484], ...outer.shore, [100000, 4804], [100000, 100000], [-100000, 100000]]
-function paint(canvas, x, z, scale, dpr, small, route) {
+function paint(canvas, x, z, scale, dpr, small, route, plain = false) {
   const g = canvas.getContext('2d'),
     W = canvas.width / dpr,
     H = canvas.height / dpr
@@ -230,6 +230,7 @@ function paint(canvas, x, z, scale, dpr, small, route) {
     for (const [k, u, v] of streetObjects)
       if (on(u, v) && (k === 'stop' || k === 'shelter')) g.fillRect(u - 1, v - 1, 2, 2)
   }
+  if (plain) return
   if (small) {
     g.fillStyle = '#67f3cc'
     for (const [, , u, v] of places) if (on(u, v)) g.fillRect(u - 3, v - 3, 6, 6)
@@ -561,4 +562,46 @@ export function gestures(canvas, state, redraw, dismissPreview) {
     cacheKey = null
     draw()
   })
+}
+
+// A separate canvas lets the starting grid preview a route without
+// overwriting a player's pan, zoom, pins or cached city map.
+export function routeCard(canvas, course) {
+  const dpr = Math.min(2, devicePixelRatio),
+    w = canvas.clientWidth,
+    h = canvas.clientHeight
+  if (!w || !h) return
+  canvas.width = Math.round(w * dpr)
+  canvas.height = Math.round(h * dpr)
+  const route = course.points.slice(0, course.gates + 1)
+  const xs = route.map((p) => p[0]),
+    zs = route.map((p) => p[1])
+  const x = Math.min(...xs),
+    z = Math.min(...zs)
+  const a = Math.max(...xs) - x,
+    b = Math.max(...zs) - z
+  const k = Math.max(0.004, Math.min((w * 0.795) / (a + 12), (h * 0.694) / (b + 12)))
+  paint(canvas, x + a * 0.5, z + b * 0.5, k, dpr, false, null, true)
+  const g = canvas.getContext('2d')
+  g.fillStyle = 'rgba(3,17,27,.23)'
+  g.fillRect(x - w / k, z - h / k, (2 * w) / k, (2 * h) / k)
+  g.beginPath()
+  for (const p of route) g.lineTo(p[0], p[1])
+  g.strokeStyle = '#051724'
+  g.lineWidth = 7.6 / k
+  g.stroke()
+  g.strokeStyle = '#ffd148'
+  g.lineWidth = 4 / k
+  g.stroke()
+  const pin = ([u, v], c) => {
+    g.fillStyle = c
+    g.beginPath()
+    g.arc(u, v, 5.85 / k, 0, Math.PI * 2)
+    g.lineWidth = 2.3 / k
+    g.strokeStyle = '#081825'
+    g.stroke()
+    g.fill()
+  }
+  pin(route.at(-1), '#fff7e6')
+  pin(route[0], '#68f7d1')
 }

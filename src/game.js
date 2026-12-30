@@ -313,7 +313,8 @@ const skidTrails = tyreMarks(scene, playerSurface)
 const populate = suburbs(people)
 const localFleet = neighbourhoodCars(spawn, display)
 const focus = () => (P.walk ? driver.g.position : P)
-const online = multiplayer(scene, state, driver, () => car, draw, playerImpact)
+const online = multiplayer(scene, state, driver, () => car, draw, playerImpact, announce)
+state.stopTrial = trials.clear
 let slide = 0,
   shoveX = 0,
   shoveZ = 0
@@ -738,6 +739,7 @@ function leaveTrain() {
   state.ride = null
 }
 function action(code, down) {
+  if (state.live?.input(code, down)) return
   if (state.garage) return
   if (down && code === 'KeyG') return state.openGarage()
   if (down) {
@@ -1354,7 +1356,7 @@ addEventListener('blur', () => {
   releaseDrift()
   for (let k in keys) keys[k] = false
   drag = null
-  if (started && !state.paused) togglePause()
+  if (started && !state.paused && !state.live?.busy) togglePause()
 })
 for (let el of document.querySelectorAll('[data-key]')) {
   const k = el.dataset.key
@@ -1760,10 +1762,13 @@ function frame(dt) {
   P.bag = Math.max(0, P.bag - dt)
   impactCD -= dt
   grace -= dt
-  drive(dt)
+  if (!state.live?.hold) drive(dt)
+  else {
+    P.vx = P.vz = P.vy = P.yaw = P.speed = 0
+  }
   law.update(focus(), dt)
   cars(dt, focus())
-  if (car.spec.bike) balance(P, keys, dt, setWheelie)
+  if (car.spec.bike && !state.live?.hold) balance(P, keys, dt, setWheelie)
   trials.step(dt)
   jobs.step(dt)
   P.speed = Math.hypot(P.vx, P.vz)
@@ -2181,7 +2186,15 @@ function loop(now) {
   if (latched && (!keys.w || P.walk || state.ride || state.garage || P.afloat)) releaseDrift()
   if (state.garage) return workshop.draw(now)
   if (state.paused) return
-  garageButton.hidden = !!(state.ride || state.job || state.work)
+  state.live?.update()
+  // A race invitation may arrive before the first WebKit frame. Render
+  // once so the startup overlay and recovery watchdog can finish.
+  if (!firstFrame && state.live?.browsing) {
+    last = null
+    audio.update(0, 0, 0, true)
+    return
+  }
+  garageButton.hidden = !!(state.ride || state.job || state.work || state.live?.active)
   if (mobile && last !== null && now - last < 31) return
   // The first RAF timestamp may predate the work of building the city.
   const dt = last === null ? 1 / 60 : clamp((now - last) * 0.001, 0, 0.08)

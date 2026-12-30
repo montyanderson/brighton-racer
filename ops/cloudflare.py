@@ -14,7 +14,7 @@ from release import HOST, ROOT, collect, require
 
 SERVICE = 'brighton-racer'
 MODULE = 'live.mjs'
-MODULES = (MODULE, 'vehicles.mjs')
+MODULES = (MODULE, 'vehicles.mjs', 'grids.mjs', 'courses.mjs', 'roads.mjs')
 API = 'https://api.cloudflare.com/client/v4'
 
 

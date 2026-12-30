@@ -661,7 +661,12 @@ export function hud(state) {
   } else if (state.trial) {
     const { index, course } = state.trial
     const [x, z] = course.points[index]
-    el('help').textContent = course.name + '  ·  ' + Math.round(Math.hypot(x - P.x, z - P.z)) + ' m'
+    el('help').textContent =
+      course.name +
+      '  ·  ' +
+      Math.round(Math.hypot(x - P.x, z - P.z)) +
+      ' m' +
+      (state.trial.live ? '  ·  E  Leave' : '')
   } else if (!P.walk && P.afloat) {
     el('help').textContent = P.spec.jet
       ? 'E  Speedboat   ·   C  View   ·   F  Car'

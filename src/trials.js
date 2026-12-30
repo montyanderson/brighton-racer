@@ -1,4 +1,5 @@
 import { climbPoints, coastalGates } from './deckPlan.js'
+import { startBox } from '../worker/courses.mjs'
 import { buoy } from './buoys.js'
 import { seaTimes } from './oceanPlan.js'
 import { watercraft } from './powerboats.js'
@@ -238,13 +239,23 @@ export function timeTrials(scene, state, announce) {
     })
     count.textContent = index + ' / ' + (course.points.length - 1)
   }
-  function start(course) {
+  function start(course, live = null) {
     if (state.job) return
-    state.coast(['trial', course.name, ...course.start])
+    const box = live ? startBox(course, live.slot) : course.start
+    state.coast(['trial', course.name, ...box])
     const { P } = state
     if (course.boat) state.launchBoat(course.boat)
-    state.trial = { course, index: 1, time: 0, rolling: false, prior: record(course), lastX: P.x, lastZ: P.z }
-    if (course.opponents) {
+    state.trial = {
+      course,
+      live,
+      index: 1,
+      time: 0,
+      rolling: false,
+      prior: record(course),
+      lastX: P.x,
+      lastZ: P.z,
+    }
+    if (course.opponents && !live) {
       const cars = (state.trial.cars = [])
       for (let i = 0; i < course.opponents; i++) {
         let g
@@ -271,13 +282,39 @@ export function timeTrials(scene, state, announce) {
     hud.classList.toggle('distance', !!course.road || !!course.boat)
     time.textContent = 'Ready'
     gate()
-    announce(course.name, 'Accelerate to start  ·  E to quit')
+    if (live) document.querySelector('#announce').style.opacity = 0
+    else announce(course.name, 'Accelerate to start  ·  E to quit')
+  }
+  // Predict the next gate immediately between network samples. Only the
+  // Worker can award it or record the finish. A miss restores the flag.
+  function followGrid(run, p) {
+    const { live, course } = run
+    run.place = live.place
+    const t = live.seconds()
+    if (t < 0) return
+    run.rolling = true
+    run.time = live.me.finish ? live.me.finish / 1000 : t
+    if (live.me.finish) return
+    const i = run.index,
+      confirmed = live.me.index
+    if (confirmed >= i) {
+      run.prediction = null
+      run.index = confirmed
+    } else if (t - run.prediction > 0.975) {
+      run.index = confirmed
+      run.prediction = null
+      run.lastX = p.x
+      run.lastZ = p.z
+    }
+    if (run.index < course.points.length - 1 && passedGate(run, p, course)) run.prediction ??= t
+    if (run.index !== i) gate()
   }
   function step(dt) {
     const run = state.trial
     if (!run) return
     const { P, keys } = state
     if (P.walk || state.shop || state.ride) return clear()
+    if (run.live) return followGrid(run, P)
     if (keys.w || keys.s || P.speed > 1.25) run.rolling = true
     if (!run.rolling) return
     run.time += dt
@@ -370,14 +407,19 @@ export function timeTrials(scene, state, announce) {
     }
     indicator.scale.setScalar(scale)
     if (run.rolling) time.textContent = formatTime(run.time)
-    if (run.cars) {
+    if (run.cars || run.live) {
       const { course, index, place } = run
       if (course.road || course.boat) readAhead(run)
       const progress =
         course.laps === 1
           ? index + ' / ' + course.gates
           : 'Lap ' + Math.ceil(index / course.gates) + ' / ' + course.laps
-      const line = place + ['', 'st', 'nd', 'rd', 'th'][place] + '  ·  ' + progress
+      const line =
+        place +
+        ['', 'st', 'nd', 'rd', 'th'][place] +
+        (run.live ? ' / ' + run.live.rows.length : '') +
+        '  ·  ' +
+        progress
       if (count.textContent !== line) count.textContent = line
     }
     if (run.course.boat && !signal.classList.contains('brake')) {
@@ -387,7 +429,7 @@ export function timeTrials(scene, state, announce) {
       const delta = Math.atan2(dx, dz) - P.angle
       const offset = Math.atan2(Math.sin(delta), Math.cos(delta))
       const distant = Math.hypot(dx, dz) > 180
-      if (Math.abs(offset) > 0.566 || distant || !run.cars) {
+      if (Math.abs(offset) > 0.566 || distant || (!run.cars && !run.live)) {
         const back = Math.abs(offset) > 1.93
         const text = back
           ? 'Turn back'

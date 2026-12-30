@@ -2,6 +2,18 @@
 
 The game starts on St James’s Street. Press **M** or tap the map and choose **Play**. Choose **Races**, **Shifts**, **Timed**, **Rides**, **Jumps**, **Drives** or **Games** to narrow the list. Hover over an entry or tap its map pin to preview the route and stops. Select the name to start. Every activity is optional. A link with a `start` parameter opens directly at that activity.
 
+## Race online
+
+Press **L** or tap the flag while online, or [open the live races](https://brightonracer.com/?start=live). Pick a course to see its distance and route. Choose **Create race** and **Copy link** to invite another player. Grids are public, so anyone in the room can join an open one. Invitation links open the route first. Select **Join race** to take a place on the grid.
+
+- The host chooses **Start race** once two or more players are ready. Hold the accelerator through the three lights. The cars release together on green.
+- Cross the yellow gates in order. The race display shows your place and the next checkpoint or lap. Other entrants can knock you off course. Spectators can’t disrupt a race.
+- Choose **Rematch** after finishing to meet again on a fresh grid. Press **E** or close the results to return to freeplay. Leaving before the finish counts as retiring. If the host leaves before the start, the next player can start the race.
+- Choose your road vehicle in the garage before opening a grid. The two watercraft races put you on the correct craft automatically. Try [Kemp Town](https://brightonracer.com/?start=live&course=kemp-circuit) or [Pier Jet Cup](https://brightonracer.com/?start=live&course=kite-cup).
+- Unstarted races last up to ten minutes. Each driver has one minute after the first finish to get a time. Race sessions end when all entrants leave. No permanent rankings are kept.
+
+## Activities
+
 | Start | What to try |
 | --- | --- |
 | [Sea Lanes](https://brightonracer.com/?start=swim) | Press E by the pool. Swim 50 m against five opponents by alternating A and D or tapping the indicated side as the dot arrives. C switches views. E leaves. |
@@ -117,6 +129,7 @@ Patrols respond to taking someone else’s vehicle, striking a pedestrian or dri
 - `src/tyres.js` samples the mapped and interpolated beach at all four wheels. The promenade, car park ramps and breakwater keep their hard surface below the city datum.
 - Parking positions use mapped bays and estimated off-street rows. A second pass checks the nearest roads, buildings, walls, traffic lanes and other cars. A parked car keeps its colour when the player gets in. `node tests/parking.mjs http://127.0.0.1:4179/ desktop` tests this at Brunswick Square. Use `safe` to run the phone profile.
 - `src/workPlan.js` owns the service stops, clean driving bonus and scoring. `src/work.js` places the passengers and markers on the actual surfaces. These are fictional services and the earnings are local scores.
+- `worker/courses.mjs` shares geometry and gate tests between the Worker, computer drivers and local controls. The room derives progress from movement packets. Vehicle physics runs on each player's device. The game is intended for casual racing. `npm test` simulates driving all routes and restoring from hibernation. With `npm run multiplayer` running, use `node tests/live-race.mjs` for the two-client race and rematch. Pass `http://127.0.0.1:8787/ webkit` for mobile WebKit or `http://127.0.0.1:8787/ safe grid four` for every four-player start.
 - Keep `src/car.js` model numbers consistent between the garage, traffic and multiplayer. The Worker validates every incoming pose. Changes to the wire format also need local two-player checks.
 
 ## Browser tests

@@ -1,3 +1,4 @@
+import { Grids } from './grids.mjs'
 import { networkBody } from './vehicles.mjs'
 import { DurableObject } from 'cloudflare:workers'
 
@@ -134,6 +135,7 @@ export class Freeplay extends DurableObject {
       const info = ws.deserializeAttachment()
       if (info) this.players.set(ws, info)
     }
+    this.grids = new Grids(this.players, (ws, msg) => this.send(ws, msg))
   }
   send(ws, msg) {
     try {
@@ -146,6 +148,7 @@ export class Freeplay extends DurableObject {
     const info = this.players.get(ws)
     if (!info) return
     this.players.delete(ws)
+    this.grids.leave(ws, info, Date.now())
     const event = JSON.stringify(['left', info.id])
     for (const peer of this.players.keys()) this.send(peer, event)
   }
@@ -181,6 +184,10 @@ export class Freeplay extends DurableObject {
     for (const [peer, p] of this.players) {
       if (peer === ws || !p.pos || !(p.epoch >= 0) || p.pos[6] === -3 || now - p.updated >= 14000) continue
       if (Math.abs(pos[0] - p.pos[0]) > distance + 10 || Math.abs(pos[2] - p.pos[2]) > distance + 10) continue
+      // Give each race its own start boxes and collisions. Ordinary
+      // drivers can watch without being knocked off the street.
+      if ((p.grid || info.grid) && (p.grid !== info.grid || !info.grid.go || now < info.grid.go)) continue
+      if (info.grid?.rows.some((r) => (r.id === p.id || r.id === info.id) && r.finish)) continue
       const key = info.id < p.id ? info.id + p.id : p.id + info.id
       if (this.contacts.get(key) > now) continue
       const hit = contact(prev, info, p, now)
@@ -201,11 +208,13 @@ export class Freeplay extends DurableObject {
     if (!info) return
     const now = Date.now()
     if (typeof message !== 'string' || message.length > 140) return this.reject(ws)
-    if (now - info.updated < 70) return
     let pos
     try {
       pos = JSON.parse(message)
     } catch {}
+    if (Array.isArray(pos) && pos[0] === 'race' && pos.length <= 3)
+      return this.grids.command(ws, info, pos, now)
+    if (now - info.updated < 70) return
     if (!valid(pos)) return this.reject(ws)
     // Seven-field clients can still spectate. Negative epochs indicate menu
     // or transition states. Never sweep across a respawn or a vehicle swap.
@@ -224,6 +233,10 @@ export class Freeplay extends DurableObject {
     info.last = info.updated = now
     info.pos = pos
     if (sweep) this.collide(ws, info, prev, distance, now)
+    if (this.grids.grids.size) {
+      this.grids.expire(now)
+      this.grids.move(ws, info, now)
+    }
     ws.serializeAttachment(info)
     const broadcast = JSON.stringify(['move', info.id, pos])
     if (now - last > 3000 || !this.nextPrune || now > this.nextPrune) {
