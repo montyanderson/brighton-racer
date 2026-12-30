@@ -215,3 +215,23 @@ export function paintSquare(surf, f) {
     for (const o of sides) paint(s * 10.034, o * 1.28, 2.411, 0.091, lime, 0.092)
   }
 }
+
+export function hill(f, node, site) {
+  const r = stray(1802)
+  // Areas of rough grass, gorse and the grazed clearings. Leave the main
+  // beaten track past the mill and the path to Greenways open.
+  for (let i = 0; i < (safe ? 98 : mobile ? 342 : 1569); i++) {
+    const u = r() * 2 - 1,
+      v = r() * 2 - 1,
+      x = site.x + 107 * u,
+      z = site.z + 113 * v
+    const distance = Math.abs(x - 5094 - (z - 2265) * 0.308)
+    if (distance < 3.18 || Math.abs(z - 2352 - (x - 5123) * 0.64) < 4 || Math.hypot(x - 5108, z - 2260) < 6)
+      continue
+    if (z > 2344 && x > 5132) continue
+    const y = terrain(x, z) - node.position.y
+    clump(f, x - site.x, y, z - site.z, 0.17 + r() * 0.539, r)
+    if (i % 57 === 8 && distance > 35 && Math.hypot(u, v) > 0.81)
+      thicket(f, x - site.x, y, z - site.z, 1.04 + 1.36 * r(), r)
+  }
+}

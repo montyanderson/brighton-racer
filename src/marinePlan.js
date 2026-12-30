@@ -1,4 +1,4 @@
-// Marine Drive from the eastern end of the Marina to Rottingdean.
+// Marine Drive from the eastern end of the Marina to Saltdean.
 // Road axis in world metres and smoothed centre heights (cm) every 12 m.
 // Based on OpenStreetMap and Environment Agency 1 m LiDAR DTM, see README.
 export const eastRoad = [
@@ -40,6 +40,65 @@ export const eastRoad = [
   [5363.2, 2549.5],
   [5398.1, 2556.6],
   [5411.0, 2558.7],
+  [5419.0, 2559.9],
+  [5434.0, 2561.0],
+  [5454.6, 2560.1],
+  [5465.1, 2557.9],
+  [5479.0, 2553.2],
+  [5502.8, 2542.7],
+  [5524.0, 2534.3],
+  [5530.0, 2532.4],
+  [5536.8, 2531.2],
+  [5550.2, 2532.0],
+  [5556.7, 2532.9],
+  [5568.0, 2536.3],
+  [5574.3, 2539.2],
+  [5586.2, 2545.6],
+  [5617.7, 2564.9],
+  [5645.2, 2585.7],
+  [5649.3, 2588.7],
+  [5670.1, 2605.4],
+  [5673.2, 2608.1],
+  [5720.1, 2640.0],
+  [5734.1, 2648.3],
+  [5748.6, 2655.8],
+  [5763.7, 2662.8],
+  [5778.5, 2668.9],
+  [5814.2, 2682.0],
+  [5851.8, 2691.1],
+  [5868.6, 2693.8],
+  [5875.8, 2695.1],
+  [5903.5, 2698.5],
+  [5916.6, 2699.7],
+  [5929.8, 2700.3],
+  [5989.1, 2701.9],
+  [6025.9, 2703.1],
+  [6062.3, 2706.2],
+  [6081.4, 2708.9],
+  [6118.5, 2716.3],
+  [6136.9, 2720.8],
+  [6148.2, 2723.7],
+  [6159.2, 2727.6],
+  [6176.9, 2732.1],
+  [6188.0, 2735.7],
+  [6298.6, 2765.8],
+  [6412.6, 2793.4],
+  [6476.7, 2802.4],
+  [6503.3, 2807.0],
+  [6554.9, 2817.1],
+  [6581.8, 2822.3],
+  [6635.6, 2837.5],
+  [6651.5, 2841.7],
+  [6669.1, 2846.8],
+  [6681.2, 2850.6],
+  [6695.1, 2855.5],
+  [6729.2, 2866.6],
+  [6797.7, 2890.3],
+  [6821.6, 2898.5],
+  [6880.6, 2919.0],
+  [6922.1, 2934.8],
+  [6986.3, 2962.0],
+  [7022.7, 2978.7],
 ]
 const levels = [
   2158, 2150, 2134, 2117, 2100, 2083, 2066, 2049, 2033, 2017, 2003, 1989, 1975, 1959, 1943, 1925, 1907, 1896,
@@ -52,9 +111,16 @@ const levels = [
   1315, 1375, 1433, 1489, 1546, 1605, 1662, 1718, 1776, 1834, 1894, 1954, 2011, 2069, 2126, 2182, 2236, 2287,
   2333, 2374, 2410, 2441, 2467, 2491, 2510, 2523, 2531, 2537, 2542, 2548, 2553, 2558, 2561, 2562, 2561, 2559,
   2559, 2557, 2554, 2548, 2542, 2535, 2528, 2520, 2510, 2497, 2482, 2460, 2430, 2393, 2351, 2305, 2252, 2192,
-  2127, 2054, 1978, 1900, 1818, 1734, 1650, 1568, 1487, 1408, 1330, 1255, 1180, 1106, 1039, 1007,
+  2127, 2054, 1978, 1900, 1818, 1734, 1650, 1568, 1487, 1408, 1330, 1255, 1180, 1105, 1030, 954, 879, 805,
+  731, 658, 587, 521, 464, 426, 421, 454, 514, 586, 665, 749, 838, 931, 1028, 1125, 1224, 1324, 1427, 1529,
+  1628, 1724, 1816, 1905, 1992, 2076, 2158, 2239, 2318, 2394, 2468, 2538, 2603, 2664, 2724, 2781, 2834, 2884,
+  2931, 2976, 3021, 3064, 3108, 3149, 3190, 3229, 3267, 3302, 3333, 3361, 3387, 3411, 3432, 3450, 3464, 3474,
+  3478, 3473, 3460, 3435, 3403, 3363, 3317, 3263, 3203, 3138, 3069, 2996, 2918, 2837, 2756, 2675, 2595, 2515,
+  2433, 2353, 2273, 2193, 2113, 2033, 1954, 1875, 1796, 1716, 1636, 1556, 1476, 1397, 1318, 1243, 1173, 1106,
+  1040, 977, 917, 862, 816, 781, 758, 743, 738, 745, 766, 801, 851, 910, 976, 1045, 1115, 1182, 1247, 1307,
+  1364, 1418, 1469, 1515, 1556, 1594, 1629, 1662, 1689, 1711, 1726, 1734, 1737, 1734, 1726, 1714, 1698, 1683,
+  1676,
 ]
-
 function ramp(t) {
   const s = Math.min(1, Math.max(0, t))
   return s * s * (3 - 2 * s)
@@ -82,13 +148,13 @@ export function roadLevel(x) {
 }
 
 function strength(x) {
-  return ramp((x - 3060) / 42) * ramp((5400 - x) / 42)
+  return ramp((x - 3060) / 42) * ramp((6996 - x) / 42)
 }
 
 // Keep the meadow above the chalk face off the two lanes and pavement.
 // The narrowest point has less than 17 m from the centre line to the lip.
 export function crestWidth(x, walk) {
-  if (x <= 3060 || x >= 5400) return 40
+  if (x <= 3060 || x >= 6996) return 40
   return 40 - strength(x) * Math.max(0, 40 + 10.7 + divide(x) - walk + eastAxis(x))
 }
 function divide(x) {
@@ -101,12 +167,14 @@ export function marineProfile(x, z, ground) {
   const delta = z - eastAxis(x)
   // Project to the perpendicular section, smoothing direction through the
   // junctions. An outward fall sends rain towards the two kerbs.
-  const tangent = (eastAxis(x + 10) - eastAxis(x - 10)) / 20
+  const junction = ramp((x - 5320) / 30) * ramp((5610 - x) / 30)
+  const half = 10 - 6 * junction
+  const tangent = (eastAxis(x + half) - eastAxis(x - half)) / (2 * half)
   const d = delta / Math.hypot(1, tangent)
   const share = strength(x) * ramp((21 + divide(x) - Math.abs(d)) / 11)
   if (share === 0) return ground
   const centre = roadLevel(x + (delta * tangent) / (1 + tangent * tangent))
-  return ground + share * (centre - 0.012 * Math.min(7, Math.abs(d)) - ground)
+  return ground + share * (centre - (0.012 - 0.003 * junction) * Math.min(7, Math.abs(d)) - ground)
 }
 
 export const school = { id: 'roedean', x: 3565.2, z: 1535.35, a: 0.474, w: 224, level: 1, extent: 113 }
@@ -265,6 +333,8 @@ export const roadsides = [
 for (const [left, right] of [
   [3140, 4358],
   [4641, 5328],
+  [5840, 6476],
+  [6687, 6940],
 ]) {
   const sections = Math.ceil((right - left) / 135)
   for (let i = 0; i < sections; i++) {

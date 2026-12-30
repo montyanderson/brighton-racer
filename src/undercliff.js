@@ -76,6 +76,7 @@ export function chalkWalls() {
   for (let i = 0; i < rows.length - 1; i++) {
     const x = start + i * step
     const [z, y] = rows[i]
+    if (x >= 4496 && x < 4592) continue
     const l = wall([x, z - 5.4], [x + step, rows[i + 1][0] - 5.4], 44)
     l.capY = y + 3.32
   }
@@ -124,12 +125,12 @@ export function chalk(f, node, site) {
   strip(
     cliffs,
     levels,
-    (i, j, x, z, y, d, h) => {
+    (i, j, x, z, y, d, h, toe) => {
       const t = j / (levels - 1)
       const rock = Math.sin(i * 19.5 + j * 4.3)
       const edge = Math.sin(t * Math.PI)
       const ledge = edge * (0.52 * Math.sin(i * 5.19) + 0.417 * Math.cos(i * 0.316 + j * 1.25) + 0.25 * rock)
-      const Z = z - blend(d, 6, t ** 0.79) + ledge
+      const Z = z - blend(d, toe, t ** 0.79) + ledge * (toe > 13 ? 0.14 : 1)
       const Y = blend(h + 0.044, y - 0.557, t) + 0.28 * edge * rock
       const hue = 0.92 + 0.057 * rock + 0.093 * Math.sin(i * 3.201)
       const ao = t > 0.81 ? 1 - (t - 0.81) * 2.536 : t < 0.09 ? 0.72 + t * 3 : 1
@@ -137,8 +138,8 @@ export function chalk(f, node, site) {
     },
     true,
   )
-  strip(pavement, 6, (i, j, x, z, y) => {
-    const d = [-7.5, -5.2, -3.9, 2, 3.7, 4.57][j]
+  strip(pavement, 6, (i, j, x, z, y, run, h, toe) => {
+    const d = [-toe - 1.5, -toe + 0.8, -3.9, 2, 3.7, 4.57][j]
     return [z + d, y, x / 4, d / 4, [0.33, 0.63, 0.92, 1, 0.95, 0.72][j]]
   })
   strip(shingle(), 6, (i, j, x, z, y) => {
@@ -159,8 +160,8 @@ export function chalk(f, node, site) {
       f.b(tone, u, w + h, v + d, L + 0.085, dy, dz, -a, Math.atan2(b - y, L))
     lip(stone, -0.45, 4.427, 0.958, 0.481)
     lip(0x837e74, 0.074, 4.218, 0.178, 0.611)
-    lip(0x938d7f, 0.433, -5.478, 1.08, 0.32)
-    lip(cream, 1.011, -5.466, 0.141, 0.443)
+    if (x < 4496 || x >= 4592) lip(0x938d7f, 0.433, -5.478, 1.08, 0.32)
+    if (x < 4496 || x >= 4592) lip(cream, 1.011, -5.466, 0.141, 0.443)
     if (i % 40 > 3 && i % 40 < 37) {
       if (!safe) {
         f.put(pole, rail, x - site.x, y - Y + 0.491, z + 4.166 - site.z, 0.077, 0.93, 0.077)
@@ -168,6 +169,7 @@ export function chalk(f, node, site) {
         lip(rail, 0.489, 4.166, 0.045, 0.066)
       }
     }
+    if (x >= 4496 && x < 4592) continue
     if (i % 24 === 1) {
       const x0 = x - site.x,
         z0 = z - site.z

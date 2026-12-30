@@ -1,3 +1,4 @@
+import { replacedEast } from './gapPlan.js'
 import { campusFootprint } from './marinePlan.js'
 import { lanesBuilding } from './lanesPlan.js'
 import { madeirafront } from './terracePlan.js'
@@ -74,6 +75,7 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
   const tint = new T.Color()
   for (const [index, [n, style, pts, venue, spec]] of entries) {
     if (
+      replacedEast(pts[0]) ||
       campusFootprint(pts[0]) ||
       lanesBuilding(pts[0]) ||
       madeirafront(pts[0]) ||

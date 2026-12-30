@@ -1,3 +1,4 @@
+import { gapFloor } from './gapPlan.js'
 import { campusFloor } from './marinePlan.js'
 import { sportsFloor } from './volleyPlan.js'
 import { poolFloor } from './lanesPlan.js'
@@ -31,6 +32,8 @@ import { terrain } from './hills.js'
 // change direction continuously without reversing the model in a single tick.
 
 export function floorAt(x, z, prior) {
+  const flight = gapFloor(x, z, prior)
+  if (flight != null) return flight
   const campus = campusFloor(x, z, relief)
   if (campus != null) return campus
   const club = sportsFloor(x, z)

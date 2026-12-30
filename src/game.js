@@ -42,6 +42,7 @@ import { atBay, serviceStop, garageStops } from './workshopPlan.js'
 import { beachVisits, matches, volleyAt } from './volleyPlan.js'
 import { carFootball } from './carFootball.js'
 import { onTurf } from './carPitch.js'
+import { atHatch } from './gapPlan.js'
 import { carBallStart } from './marinePlan.js'
 import { beachMatch } from './volleyGame.js'
 import { sights } from './landmarkPlan.js'
@@ -425,12 +426,23 @@ function launchBoat(kind) {
 state.launchBoat = launchBoat
 let orderTime = null
 const menuPrompts = {
+  coffee: 'E  Salted iced coffee',
   order: 'E  Order meal',
   collect: 'E  Collect meal',
   bucket: 'E  Order chicken',
   meal: 'E  Order meal',
 }
+function nearbyFood(p) {
+  return P.walk && atHatch(p) ? 'coffee' : foodStop(p, P.walk)
+}
 function takeAway(food) {
+  if (food === 'coffee') {
+    state.coffeeUntil = state.time + 45
+    return announce(
+      'Salted iced coffee',
+      mobile ? 'Hold Boost · Faster sprints for 45 s' : 'Hold Shift · Faster sprints for 45 s',
+    )
+  }
   if (!P.walk && P.speed > 1.8) return announce('Slow down', 'Stop by the window')
   if (food === 'order') {
     if (orderTime == null) orderTime = state.time
@@ -446,6 +458,7 @@ function takeAway(food) {
 }
 function reset() {
   orderTime = null
+  state.coffeeUntil = 0
   if (state.job) return
   launchBoat(null)
   if (state.ride) leaveTrain()
@@ -912,7 +925,7 @@ function action(code, down) {
       document.querySelector('#announce').style.opacity = 0
       return
     }
-    const food = !state.job && foodStop(focus(), P.walk)
+    const food = !state.job && nearbyFood(focus())
     if (food) return takeAway(food)
     const lane = P.walk && !state.job ? laneAt(focus()) : null
     if (lane != null) {
@@ -1088,17 +1101,23 @@ state.coast = ([id, name, x, z, a]) => {
     state.visitGarden([name, x, z, a])
     P.eye = true
     P.tilt =
-      id === 'roedean'
-        ? -0.281
-        : id === 'lido'
-          ? -0.08
-          : id === 'peters'
-            ? -0.35
-            : id === 'pavilion'
-              ? -0.144
-              : id === 'pitch'
-                ? -0.05
-                : -0.248
+      id === 'dunstans'
+        ? -0.171
+        : id === 'coffee'
+          ? 0.069
+          : id === 'gap'
+            ? -0.39
+            : id === 'roedean'
+              ? -0.281
+              : id === 'lido'
+                ? -0.08
+                : id === 'peters'
+                  ? -0.35
+                  : id === 'pavilion'
+                    ? -0.144
+                    : id === 'pitch'
+                      ? -0.05
+                      : -0.248
     document.querySelector('#announce').style.opacity = 0
     return
   }
@@ -1765,7 +1784,7 @@ function drive(dt) {
       if (Math.hypot(shoveX, shoveZ) < 0.05) shoveX = shoveZ = 0
     }
     if (turn || gas) {
-      const pace = keys.boost ? 7 : 3
+      const pace = keys.boost ? (state.time < state.coffeeUntil && !state.trial ? 9.65 : 7) : 3
       p.x += Math.sin(dir) * pace * dt
       p.z -= Math.cos(dir) * pace * dt
       driver.g.rotation.y += delta(-dir, driver.g.rotation.y) * (1 - Math.exp(-16 * dt))
@@ -2240,7 +2259,7 @@ function cameraUpdate(dt) {
   state.moved = moved
   state.focus = f
   const lane = P.walk && !state.job ? laneAt(f) : null
-  const food = !state.job && foodStop(f, P.walk)
+  const food = !state.job && nearbyFood(f)
   if (
     orderTime != null &&
     (state.time - orderTime > 210 || f.x < 2140 || f.z < 1540 || f.x > 2240 || f.z > 1620)

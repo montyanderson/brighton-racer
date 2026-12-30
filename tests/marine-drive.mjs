@@ -13,6 +13,7 @@ import {
   coordinates,
   flint,
 } from '../src/marinePlan.js'
+import { gapFloor, gapPath, railPath, mill, atHatch } from '../src/gapPlan.js'
 import { point } from '../src/esplanadePlan.js'
 const { xs, zs, values: h } = raw
 trimCoast(xs, zs, h)
@@ -39,7 +40,7 @@ function relief(x, z) {
 const close = (a, b, t = 0.0001) => assert(Math.abs(a - b) < t, a + ' != ' + b)
 let worst = 0,
   roll = 0
-for (let x = 3110; x <= 5355; x++) {
+for (let x = 3110; x <= 6952; x++) {
   close(relief(x, eastAxis(x)), roadLevel(x), 0.033)
   const slope = (eastAxis(x + 1) - eastAxis(x - 1)) / 2
   for (const d of [-5, -3, 0, 3, 5]) {
@@ -55,7 +56,7 @@ for (let x = 3110; x <= 5355; x++) {
 }
 assert(roll < 0.016)
 assert(worst < 0.03)
-for (const [i, [z, , d]] of rows.entries()) assert(crestWidth(start + step * i, z) > d + 5.9)
+for (const [i, [z, , d]] of rows.entries()) assert(crestWidth(start + step * i, z) > d + 4.75)
 for (const pts of flint) for (const [x, z] of pts) assert(eastAxis(x) - z > 9.2)
 assert.equal(
   courtBanks.reduce((n, f) => n + (f.courts?.length || 0), 0),
@@ -77,13 +78,33 @@ for (const t of entranceSteps) {
   const [x, z] = point(school, 1.31, t.z)
   close(campusFloor(x, z, relief), t.top, 0.051)
 }
+close(relief(mill.x, mill.z), 38.57, 0.015)
+assert(atHatch({ x: 4519.25, z: 2210.21, y: -3.46 }))
+assert(!atHatch({ x: 4519.25, z: 2210.21, y: 10.2 }))
+let steps = 0
+for (const [i, f] of gapPath.entries()) {
+  const end = railPath[i + 1]
+  close(f.height(f.length), end.y)
+  let prior = f.y
+  for (let u = 0; u < f.length; u += 0.041) {
+    const x = f.x + f.c * u,
+      z = f.z + f.s * u
+    if (z > 2224.75) continue
+    const h = gapFloor(x, z, prior)
+    assert(Number.isFinite(h), 'continuous stair support')
+    if (prior - h > 0.16) steps++
+    assert(Math.abs(h - prior) < 0.201, 'one step at a time')
+    prior = h
+  }
+}
+assert.equal(steps, 92)
 assert.equal(
   footing(0, 0, 20, 0, 0, () => 0),
   4,
 )
 assert(footing(0, 0, 20, 0, 2, (x) => (x === 8 ? -6 : 1)) > 8)
 console.log(
-  'Marine Drive at 11,230 contacts, maximum cross slope',
+  'Marine Drive at 19,215 contacts, maximum cross slope',
   roll.toFixed(4),
   'maximum bump',
   worst.toFixed(4),

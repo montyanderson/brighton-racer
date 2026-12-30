@@ -17,6 +17,7 @@ export function plant(block, group, surf) {
   readTrees(block.i, block.j, block.grove, (x, z, h, w, type, d, source) => {
     const a = x * 2.21 - z * 3.07,
       variation = Math.sin(x * 4.69 + z * 1.67)
+    if (x > 5098 && x < 5117 && Math.hypot(x - 5107.8, z - 2259.7) < 7.6) return
     const y = relief(x, z)
     if (source === 2 && parkingArea(x, z)) return
     if (plaza(x, z) || insideDeck(x, z, 1.55) || inTunnel(x, z, 3.55)) return

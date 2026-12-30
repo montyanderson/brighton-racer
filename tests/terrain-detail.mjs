@@ -22,7 +22,7 @@ const { xs, zs, values: h } = terrain
 trimCoast(xs, zs, h)
 const patches = terrainDetail(xs, zs, h)
 const close = (a, b, tol = 0.00012) => assert.ok(Math.abs(a - b) < tol, a + ' vs ' + b)
-assert.ok(patches.size > 2060 && patches.size < 3370)
+assert.ok(patches.size > 2060 && patches.size < 4750)
 const samples = [0.051, 0.379, 0.547, 0.921]
 for (const [k, p] of patches) {
   const right = patches.get(k + 1),
@@ -46,7 +46,7 @@ for (let j = 0; j < zs.length - 40; j += 40)
       nz = 40
     if (
       (xs[i] > 1405 || xs[i + nx] < 142 || zs[j] > 1250 || zs[j + nz] < 685) &&
-      (xs[i] > 5424 || xs[i + nx] < 3040 || zs[j] > 2650 || zs[j + nz] < 1400)
+      (xs[i] > 7040 || xs[i + nx] < 3040 || zs[j] > 3080 || zs[j + nz] < 1400)
     )
       continue
     const g = new T.PlaneGeometry(1, 1, nx, nz)

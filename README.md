@@ -6,7 +6,9 @@ Explore Brighton and Hove on foot, by train, on a jet ski, by speedboat or in on
 
 **[Race other players](https://brightonracer.com/?start=live)** with the chequered flag or **L**. Start a public grid and copy the invite link, or join one that’s filling up. The Madeira quarter mile takes two players. The other ten courses take up to four, including the jet ski and speedboat races.
 
-**Press M and choose Play** for 120 activities including 11 races against computer drivers, 13 time trials, 14 driving jobs, 20 jump starts, 13 pier rides, Brighton Zip, SEA LIFE, Sea Lanes, Madeira Lift, Concorde 2, Car Football, beach volleyball in Brighton and Hove, nine drift challenges and two games at the Marina. **G → Browse** opens the collection. Search by vehicle, filter the 22 new models, or star your favourites. **N** switches between day, sunset and night.
+**Press M and choose Play** for 124 activities including 11 races against computer drivers, 14 time trials, 14 driving jobs, 20 jump starts, 13 pier rides, Brighton Zip, SEA LIFE, Sea Lanes, Madeira Lift, Concorde 2, Car Football, beach volleyball in Brighton and Hove, nine drift challenges and two games at the Marina. **G → Browse** opens the collection. Search by vehicle, filter the 22 new models, or star your favourites. **N** switches between day, sunset and night.
+
+**[Race on Beacon Hill](https://brightonracer.com/?start=beacon-run)** through 26 timed gates on the Downs. In freeplay, [climb the Ovingdean steps](https://brightonracer.com/?start=gap), [order a coffee](https://brightonracer.com/?start=coffee) for 45 seconds of faster sprinting, or [meet the flock](https://brightonracer.com/?start=windmill) by Rottingdean Windmill.
 
 **[Play Car Football](https://brightonracer.com/?start=carball)** at Roedean. Drive into the ball with W and Shift, jump with Space and aim for the orange goal. Win three matches for the cup. Press C for a tactical view and E to return to free roam.
 

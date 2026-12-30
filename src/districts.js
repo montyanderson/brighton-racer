@@ -15,6 +15,7 @@ import { streetObjects, streetDetail } from './streetlife.js'
 import { atStation } from './stationPlan.js'
 import { mobile, far } from './device.js'
 import gardens from './gardens.json'
+import { gapFurniture } from './gapPlan.js'
 import rawFeatures from './places.json?raw'
 import { paintSquare } from './downland.js'
 import { cricket, courtBanks } from './marinePlan.js'
@@ -99,6 +100,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
       (at(row[1], row[2]).street ??= []).push(row)
   for (const row of features)
     if (
+      !gapFurniture(row) &&
       !plaza(row[1], row[2]) &&
       !inTunnel(row[1], row[2], 2.3) &&
       !atStation(row[1], row[2]) &&
@@ -147,7 +149,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
           a + (X - x) / steps,
           b + (Z - z) / steps,
           w,
-          name === 'Marine Drive' && x > 2970 && x < 5410,
+          name === 'Marine Drive' && x > 2970 && x < 7020,
         ])
       }
     }

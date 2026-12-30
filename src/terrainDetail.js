@@ -1,5 +1,6 @@
 // Refine individual terrain cells around the East Cliff and Marine Drive. The tyre contacts,
 // the visible mesh and draped OSM polygons all use the same diagonals.
+import inserts from './downland.json' with { type: 'json' }
 import { BufferAttribute } from 'three'
 import { eastAxis, marineProfile, campusProfile } from './marinePlan.js'
 import { lowerRoad, madeiraProfile } from './terracePlan.js'
@@ -14,12 +15,19 @@ export function triHeight(data, w, i, u, v) {
 function axis(a, b, n) {
   return Array.from({ length: n + 1 }, (_, j) => a + ((b - a) * j) / n)
 }
+function downlandHeight(site, x, z, ground) {
+  const { left, top, right, bottom, values } = site
+  const blend = Math.min(1, (x - left) / 16, (z - top) / 12, (right - x) / 16, (bottom - z) / 12)
+  if (blend <= 0) return ground
+  const j = ((z - top) / 3) * ((right - left) / 4 + 1) + (x - left) / 4
+  return ground + (values[j] * 0.01 - ground) * blend * blend * (3 - 2 * blend)
+}
 export function terrainDetail(xs, zs, h) {
   const patches = new Map()
   for (let i = 0; i < xs.length - 1; i++) {
     const x = xs[i],
       X = xs[i + 1]
-    const coastal = X >= 3060 && x <= 5400
+    const coastal = X >= 3060 && x <= 6996
     if (!coastal && (X < 171 || x > 1382)) continue
     const courts = X >= 3690 && x <= 3930,
       campus = (X >= 3435 && x <= 3680) || courts
@@ -28,7 +36,13 @@ export function terrainDetail(xs, zs, h) {
     for (let j = 0; j < zs.length - 1; j++) {
       const z = zs[j],
         Z = zs[j + 1]
-      if ((Z < north || z > south) && !(campus && Z >= (courts ? 1590 : 1440) && z < (courts ? 1810 : 1660)))
+      const downland =
+        coastal && inserts.find((q) => x >= q.left && X <= q.right && z >= q.top && Z <= q.bottom)
+      if (
+        !downland &&
+        (Z < north || z > south) &&
+        !(campus && Z >= (courts ? 1590 : 1440) && z < (courts ? 1810 : 1660))
+      )
         continue
       const k = j * xs.length + i
       const w = 4,
@@ -38,7 +52,8 @@ export function terrainDetail(xs, zs, h) {
       const data = new Float32Array((w + 1) * (d + 1))
       for (let row = 0; row <= d; row++)
         for (let col = 0; col <= w; col++) {
-          const ground = triHeight(h, xs.length, k, col / w, row / d)
+          let ground = triHeight(h, xs.length, k, col / w, row / d)
+          if (downland) ground = downlandHeight(downland, u[col], v[row], ground)
           data[col + row * (w + 1)] = coastal
             ? marineProfile(u[col], v[row], campus ? campusProfile(u[col], v[row], ground) : ground)
             : madeiraProfile(u[col], v[row], ground)

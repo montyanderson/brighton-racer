@@ -1,4 +1,10 @@
-import { cricket, downland, flintWall, flintWalls } from './downland.js'
+import { gapSteps, stepWalls } from './gapSteps.js'
+import { veterans, chapel, veteranWalls } from './veterans.js'
+import { veterans as centreEast, chapel as easternChapel } from './gapPlan.js'
+import { beaconHub, windmill, millWalls } from './windmill.js'
+import { gap, kiosk, huts, mill, hub, hill as beacon } from './gapPlan.js'
+import { undercliffCafe, gapHuts, cafeWalls } from './undercliffCafe.js'
+import { hill, cricket, downland, flintWall, flintWalls } from './downland.js'
 import { roedean, practice, campusWalls } from './roedean.js'
 import { school, pavilion as fieldHouse, courtBanks, roadsides } from './marinePlan.js'
 import { playingField, fieldWalls } from './playingField.js'
@@ -38,6 +44,14 @@ import { grand, metropole, centre, waterfrontHotel } from './kingsRoad.js'
 import { pavilion, concertHall, church } from './heritage.js'
 
 const builders = {
+  undercliffCafe,
+  gapHuts,
+  veterans,
+  chapel,
+  beaconHub,
+  hill,
+  windmill,
+  gapSteps,
   roedean,
   practice,
   playingField,
@@ -107,6 +121,10 @@ export function landmarkStream(scene) {
   zipWalls()
   stadiumWalls()
   chalkWalls()
+  stepWalls()
+  cafeWalls()
+  millWalls()
+  veteranWalls()
   supports()
   const plans = [
     pool,
@@ -130,6 +148,14 @@ export function landmarkStream(scene) {
     ...shelters,
     ...flights,
     ...sections,
+    gap,
+    kiosk,
+    huts,
+    mill,
+    hub,
+    beacon,
+    centreEast,
+    easternChapel,
     ...skateParks,
   ]
   const live = new Map()
