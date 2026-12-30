@@ -13,6 +13,7 @@
         const key = 'brighton.retry'
         const misses = 'brighton.missing'
         const missing = new Set()
+        const pending = new Set()
         // Safari can reuse a failed modulepreload even after a page reload.
         // Refresh only hashed local scripts that actually failed.
         try {
@@ -31,6 +32,45 @@
           }
         } catch {}
         let handled = false
+        // During a rollout, different requests can briefly see different
+        // hashed URLs. Confirm the current HTML and its entry files are
+        // available together before spending the one automatic reload.
+        async function readyToRefresh() {
+          const controller = new AbortController()
+          const timer = setTimeout(() => controller.abort(), 2200)
+          const options = { cache: 'no-store', signal: controller.signal }
+          try {
+            const shell = await fetch('/', options)
+            if (!shell.ok) return false
+            const html = new DOMParser().parseFromString(await shell.text(), 'text/html')
+            const latest = html.querySelector('script[type=module][src]')?.getAttribute('src')
+            if (!latest) return false
+            const files = new Set([latest])
+            for (const link of html.querySelectorAll('link[rel=stylesheet][href]')) {
+              files.add(link.getAttribute('href'))
+            }
+            const entry = document.querySelector('script[type=module][src]')?.getAttribute('src')
+            if (latest === entry) {
+              for (const url of pending) files.add(url)
+            }
+            const status = await Promise.all(
+              [...files].map(async (path) => {
+                if (!/^\/assets\/[\w-]+\.(js|css)$/.test(path)) return true
+                const result = await fetch(path, { ...options, method: 'HEAD' })
+                // A simple preview server may only support GET.
+                return (
+                  result.status === 405 ||
+                  (result.ok && !result.headers.get('content-type')?.includes('text/html'))
+                )
+              }),
+            )
+            return status.every(Boolean)
+          } catch {
+            return false
+          } finally {
+            clearTimeout(timer)
+          }
+        }
         const recover = () => {
           if (handled) return
           handled = true
@@ -57,17 +97,45 @@
           retry.textContent = 'Reload game'
           retry.style.cssText =
             'display:block;width:auto;height:auto;background:#ffd148;color:#0b1d2b;padding:14px 22px;font:inherit;border:none;border-radius:8px'
-          retry.onclick = () => location.reload()
+          let closed = false
+          retry.onclick = () => {
+            if (closed) return
+            closed = true
+            location.reload()
+          }
           panel.append(message, retry)
           document.documentElement.append(panel)
           if (automatic) {
-            if (navigator.onLine) setTimeout(retry.onclick, 2100)
-            else addEventListener('online', retry.onclick, { once: true })
+            let step = 0
+            const deadline = Date.now() + 18000
+            const check = async () => {
+              if (closed) return
+              if (!navigator.onLine) {
+                message.textContent = 'Reconnect to load Brighton Racer.'
+                addEventListener('online', check, { once: true })
+                return
+              }
+              message.textContent = 'Connecting to Brighton Racer…'
+              if (await readyToRefresh()) return retry.onclick()
+              if (closed) return
+              if (Date.now() >= deadline) return retry.onclick()
+              setTimeout(check, Math.min(3500, 1100 + step++ * 700))
+            }
+            setTimeout(check, 900)
           }
         }
         addEventListener(
           'error',
           (event) => {
+            if (
+              !handled &&
+              (event.target?.rel === 'modulepreload' ||
+                event.target?.matches?.('script[type=module][src],link[rel=stylesheet]'))
+            ) {
+              const url = new URL(event.target.src || event.target.href, location.href)
+              if (url.origin === location.origin && /^\/assets\/[\w-]+\.(js|css)$/.test(url.pathname))
+                pending.add(url.pathname)
+            }
             if (!handled && event.target?.rel === 'modulepreload') {
               const url = new URL(event.target.href)
               if (url.origin === location.origin) {

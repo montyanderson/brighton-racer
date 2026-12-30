@@ -11,7 +11,7 @@ const browser = phone
       args: ['--use-angle=metal', '--enable-unsafe-swiftshader'],
     })
 try {
-  for (const id of ['sound', 'entry', 'chunk', 'blocked', 'style']) {
+  for (const id of ['sound', 'entry', 'chunk', 'style', 'rollout', 'blocked']) {
     if (only && only !== id) continue
     const p = await browser.newPage(
       phone ? { ...devices['iPhone 13'] } : { viewport: { width: 1280, height: 720 } },
@@ -27,10 +27,11 @@ try {
       errors.push(e.message)
       console.log('browser', e.message.slice(0, 126))
     })
+    let probes = 0
     let drops = 0,
       count = 0
     const target =
-      id === 'entry'
+      id === 'entry' || id === 'rollout'
         ? /\/assets\/index-.*\.js$/
         : id === 'style'
           ? /\/assets\/index-.*\.css$/
@@ -39,7 +40,10 @@ try {
             : /\/assets\/game-.*\.js(?:\?.*)?$/
     await p.route(target, (route) => {
       count++
-      if ((id === 'sound' ? count === 1 : navigations <= 1) || (id === 'blocked' && !manual)) {
+      const probe = route.request().method() === 'HEAD'
+      if (probe) probes++
+      const outage = id === 'sound' ? count === 1 : id === 'rollout' ? probes < 3 : !probe && navigations <= 1
+      if (outage || (id === 'blocked' && !manual)) {
         drops++
         return id === 'sound'
           ? route.abort('failed')
@@ -61,7 +65,11 @@ try {
     }
     if (id === 'blocked') {
       await p.locator('#reconnect button').waitFor({ timeout: 15000 })
-      await p.waitForTimeout(3800)
+      await p.waitForTimeout(3530)
+      assert.equal(navigations, 1)
+      const deadline = Date.now() + 26500
+      while (navigations < 2 && Date.now() < deadline) await p.waitForTimeout(200)
+      await p.locator('#reconnect button').waitFor({ timeout: 13000 })
       assert.equal(navigations, 2)
       manual = true
       await p.locator('#reconnect button').click()
@@ -90,7 +98,8 @@ try {
       await p.keyboard.press('w')
       await p.waitForTimeout(2150)
     }
-    console.log(mode, id, { drops, count })
+    if (id === 'rollout') assert.equal(probes, 3)
+    console.log(mode, id, { drops, count, probes })
     assert.equal(navigations, id === 'sound' ? 1 : id === 'blocked' ? 3 : 2)
     assert(drops >= 1 && count > drops)
     assert.deepEqual(errors, [])
