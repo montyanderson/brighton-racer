@@ -149,7 +149,7 @@ export function neighbourhoodCars(spawn, display) {
     Z = Infinity
   const available = (p, x, z, far = 8) =>
     Math.abs(p.x - x) > far || Math.abs(p.z - z) > far || distance(p, x, z) > far
-  function fits(spot, state) {
+  function fits(spot, state, nearby) {
     const { x, z, dx, dz, lane } = spot
     if (inRun(state.launch, spot, lane ? 13 : 0)) return false
     if (!lane && distance(state.P, x, z) < 8.7) return false
@@ -161,7 +161,7 @@ export function neighbourhoodCars(spawn, display) {
     )
       return false
     if (
-      state.traffic.some((t) =>
+      nearby.some((t) =>
         spot.lot && t.lot && t.speed < 0.01
           ? !separateBays(spot, t)
           : !available(t, x, z, lane ? 10 : t.g.userData.spec?.bus ? 8 : spot.mark ? 5.627 : 5.9),
@@ -202,12 +202,18 @@ export function neighbourhoodCars(spawn, display) {
     const free = pool.filter(
       (t) => !t.hit && state.wp?.follow !== t && state.job?.t !== t && distance(t, X, Z) > reach + 31,
     )
+    // A candidate can be at most reach metres from here and the widest
+    // clearance test in fits is ten metres. Include every new arrival
+    // immediately so two candidates never claim the same space.
+    const nearby = state.traffic.filter(
+      (t) => Math.abs(t.x - X) <= reach + 10 && Math.abs(t.z - Z) <= reach + 10,
+    )
     let parked = 0
     for (const t of pool) if (t.lot && distance(t, X, Z) <= reach + 31) parked++
     for (const { s } of candidates) {
       if (s.lot && parked >= lotLimit) continue
       if (!free.length && pool.length >= limit) break
-      if (!fits(s, state)) continue
+      if (!fits(s, state, nearby)) continue
       if (s.lot) parked++
       const angle = Math.atan2(s.dx, -s.dz),
         speed = s.lane ? 6.1 + s.model * 0.066 : 0
@@ -245,6 +251,7 @@ export function neighbourhoodCars(spawn, display) {
         damage: 0,
       })
       car.g.visible = false
+      nearby.push(car)
     }
   }
 }

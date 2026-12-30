@@ -2,7 +2,7 @@ import { doorway, lowerSash, upperSash, roofTrim } from './joinery.js'
 import { upstairs } from './roofSurvey.js'
 import { edging } from './paving.js'
 import * as T from 'three'
-import { scenery, tile, pole, blob } from './art.js'
+import { fixedScenery, scenery, tile, pole, blob } from './art.js'
 import { mobile, safe } from './device.js'
 import { gardenName } from './park.js'
 import { nearest } from './streets.js'
@@ -468,6 +468,7 @@ export function closeStreets(scene, panels, active) {
     }
     finish()
     surf.finish()
+    fixedScenery(group)
     scene.add(group)
     built.set(cell, group)
   }

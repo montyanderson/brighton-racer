@@ -1,3 +1,4 @@
+import { prepareTraffic } from './coachbuilder.js'
 import { groundCover } from './landCover.js'
 import { illuminated } from './illumination.js'
 import { mobile } from './device.js'
@@ -92,6 +93,10 @@ export function createRenderer(renderer, scene, camera) {
   screen.add(new T.Mesh(new T.PlaneGeometry(2, 2), grade))
   const size = new T.Vector2()
   renderer.info.autoReset = false
+  let prepared = false
+  renderer.domElement.addEventListener('webglcontextrestored', () => {
+    prepared = false
+  })
   return function render(wet, world = scene) {
     renderer.info.reset()
     renderer.getDrawingBufferSize(size)
@@ -104,6 +109,11 @@ export function createRenderer(renderer, scene, camera) {
     uniforms.lens.value.set(camera.aspect * lens, lens)
     uniforms.wet.value = wet ? 1 : 0
     renderer.setRenderTarget(target)
+    if (!prepared && world === scene && scene.environment) {
+      // Compile against the actual linear target and street lighting.
+      prepareTraffic(renderer, camera, scene)
+      prepared = true
+    }
     renderer.render(world, camera)
     renderer.setRenderTarget(null)
     renderer.render(screen, ortho)

@@ -28,11 +28,11 @@ try {
     )
   await key('m')
   await p.locator('#modes button').getByText('Controls').click()
-  for (const level of ['balanced', 'high', 'ultra']) {
+  for (const level of ['eco', 'balanced', 'high', 'ultra']) {
     await p.selectOption('select', level)
     const size = await p.locator('body>canvas').evaluate((c) => [c.width, c.height])
     console.log(level, size)
-    assert.equal(size[0], { balanced: 1440, high: 1800, ultra: 2304 }[level])
+    assert.equal(size[0], { eco: 1440, balanced: 1440, high: 1800, ultra: 2304 }[level])
   }
   await key('m')
   await tick()

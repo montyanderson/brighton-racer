@@ -77,6 +77,14 @@ export const blob = new T.MeshBasicMaterial({
 export function shadow(g, w, d) {
   return mesh(g, tile, blob, 0, 0.025, 0, w, 1, d, false)
 }
+// A finished district has only fixed geometry, expressed in world metres.
+// Resolve each transform once, before it can be rendered or reflected.
+export function fixedScenery(group) {
+  group.updateMatrixWorld(true)
+  group.traverse((o) => {
+    o.matrixAutoUpdate = false
+  })
+}
 // Batch scenery by material and district, with colors per instance.
 const scenicWhite = illuminated(new T.MeshLambertMaterial({ color: 0xffffff }))
 export function scenery(scene, singleCell = false) {
@@ -100,6 +108,8 @@ export function scenery(scene, singleCell = false) {
   function finish() {
     for (const { geo, m, cast, data } of batches.values()) {
       let b = new T.InstancedMesh(geo, m, data.length / 2)
+      // Positions are baked into the instance buffer in world space.
+      if (scene.isScene) b.matrixAutoUpdate = false
       b.castShadow = cast
       b.receiveShadow = true
       for (let i = 0; i < data.length; i += 2) {

@@ -32,12 +32,12 @@ const features = JSON.parse(rawFeatures).concat(gardens.filter((r) => r[0] !== '
 // Keep a continuous graph, but only build meshes for nearby blocks.
 import * as T from 'three'
 import { foreshore, shingle } from './channel.js'
-import { scenery, cube, pole, orb, canvas } from './art.js'
+import { fixedScenery, scenery, cube, pole, orb, canvas } from './art.js'
 import { relief } from './grade.js'
 import { districtParts } from './terrainCuts.js'
 import { replacesShop } from './esplanadePlan.js'
 import { brightonBuildings } from './brighton.js'
-import { data, outer, shops, nearest, captureWalls, packedBlocks, unpack } from './streets.js'
+import { data, outer, shops, nearest, wallBatch, packedBlocks, unpack } from './streets.js'
 
 export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
   const blocks = new Map(),
@@ -220,7 +220,10 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
   colors.downs = colors.grass = meadow
   colors.beach = shingle()
   for (const polygon of foreshore()) (at(...polygon[0]).shore ??= []).push(polygon)
-  function make(block) {
+  // Yield between small groups of buildings, furniture and roads. All
+  // buffers remain private until the district can be shown in one piece.
+  function* make(block) {
+    let n = 0
     const group = new T.Group(),
       surf = panels(group),
       batch = scenery(group)
@@ -237,20 +240,29 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
     for (const row of block.kerbs || []) surf.close(row)
     for (const road of block.roads) kerbs(surf.close, ...road)
     for (const row of block.cycles || []) surf.close(row)
+    yield
     plant(block, group, surf)
     allotments(block, batch)
     for (const t of block.paving || []) surf.flat(paving, t, 0.095, 3.41)
-    for (const i of block.shops || []) drawShop(i, surf, along, !block.registered)
+    yield
+    for (const i of block.shops || []) {
+      drawShop(i, surf, along, !block.registered)
+      if (++n % 6 === 0) yield
+    }
     surf.datum = null
-    brightonBuildings(
-      surf,
-      along,
-      put,
-      block.packed ? block.houses.concat(unpack(block.packed)) : block.houses,
-      !block.registered,
-    )
-    for (const f of block.features) outside(f, surf, along, put, !block.registered)
-    for (const row of block.street || []) streetDetail(row, surf, along, put)
+    const houses = block.packed ? block.houses.concat(unpack(block.packed)) : block.houses
+    for (let i = 0; i < houses.length; i += 6) {
+      brightonBuildings(surf, along, put, houses.slice(i, i + 6), !block.registered)
+      yield
+    }
+    for (const f of block.features) {
+      outside(f, surf, along, put, !block.registered)
+      if (++n % 8 === 0) yield
+    }
+    for (const row of block.street || []) {
+      streetDetail(row, surf, along, put)
+      if (++n % 12 === 0) yield
+    }
     for (const [x, z, a] of block.parking || []) {
       put(pole, 0x444a4d, x, 1.37, z, 0.064, 2.74, 0.064)
       along(x, z, a)(parking, 0, 2.55, 0, 0.31, 0.414, 0.039)
@@ -267,16 +279,20 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
         kind === 0 ? 3.41 : 2110,
       )
     for (const polygon of block.shore || []) surf.flat(colors.beach, polygon, 0.026, 3)
-    for (const [kind, pts] of block.land)
+    yield
+    for (const [kind, pts] of block.land) {
       surf.flat(
         colors[kind],
         pts,
         kind === 'downs' ? 0.111 : kind === 'water' ? 0.061 : kind === 'beach' ? 0.054 : 0.042,
         3,
       )
+      if (++n % 12 === 0) yield
+    }
     if (block.square) paintSquare(surf, block.square)
     for (const field of block.pitches || []) paintField(surf, field)
     for (const [x, z, X, Z, w, marine] of block.roads) {
+      if (++n % 12 === 0) yield
       const L = Math.hypot(X - x, Z - z),
         c = (X - x) / L,
         s = (Z - z) / L
@@ -325,12 +341,16 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
     const lines = block.markings
     if (lines)
       for (let p = 0; p < lines.length; p += 3) {
+        if (++n % 12 === 0) yield
         const road = lines[p]
         markStreet(surf, paint.frame(road, lines[p + 1], lines[p + 2]), road < data.coreRoads.length)
       }
-    block.registered = true
+    yield
     batch.finish()
+    yield
     surf.finish()
+    block.registered = true
+    fixedScenery(group)
     scene.add(group)
     active.set(block, group)
   }
@@ -342,51 +362,96 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
   registerAirspace(blocks)
   const trees = woodland(scene, active)
   const close = closeStreets(scene, panels, active)
-  let visible = []
   let lastX = Infinity,
     lastZ = Infinity
+  let job,
+    queue = []
+  const visible = []
+  const distance = (b, p) => Math.hypot((b.i + 0.5) * size - p.x, (b.j + 0.5) * size - p.z)
+
+  function begin(block) {
+    const tasks = make(block)
+    const walls = mobile ? wallBatch() : null
+    const resume = () => tasks.next().done
+    return {
+      block,
+      advance() {
+        const done = walls ? walls.run(resume) : resume()
+        if (done && walls) block.release = walls.release
+        return done
+      },
+    }
+  }
+  // At most one unfinished district. Keep its skyline until the detailed
+  // mesh is complete. Replan the rest in order of distance as we drive.
+  function stream(p) {
+    const d = Math.hypot(lastX - p.x, lastZ - p.z)
+    const cut = d > 150
+    let changed = false
+    if (d >= 36) {
+      if (cut && job) {
+        // Finish registering this block before normal eviction on fast travel.
+        while (!job.advance()) {}
+        job = null
+        changed = true
+      }
+      lastX = p.x
+      lastZ = p.z
+      for (const [b, g] of active)
+        if (distance(b, p) > unloadRadius) {
+          scene.remove(g)
+          for (const o of g.children)
+            if (o.isInstancedMesh) o.dispose()
+            else o.geometry.dispose()
+          if (b.release) {
+            b.release()
+            b.release = null
+            b.registered = false
+          }
+          active.delete(b)
+          changed = true
+        }
+      queue = []
+      const x = cell(p.x),
+        z = cell(p.z)
+      for (let i = x - 4; i <= x + 4; i++)
+        for (let j = z - 4; j <= z + 4; j++) {
+          const b = blocks.get(i * 1000 + j)
+          if (b && b !== job?.block && !active.has(b) && distance(b, p) < loadRadius) queue.push(b)
+        }
+      queue.sort((a, b) => distance(b, p) - distance(a, p))
+    }
+    if (!job && !queue.length) return changed
+    const deadline = performance.now() + (mobile ? 2.6 : 1.7)
+    do {
+      job ??= begin(queue.pop())
+      if (job.advance()) {
+        job = null
+        changed = true
+      }
+      // Initial spawn and travel have no previous streets to fall back on.
+      // During play, the outer ring is still hundreds of metres away.
+    } while ((job || queue.length) && (cut || performance.now() < deadline))
+    return changed
+  }
+
   return (wet, p) => {
     updateBridges(p)
     garage(p)
     tarmac.color.set(wet ? 0x828896 : 0xc4c5c6)
     tarmac.roughness = wet ? 0.42 : 0.83
+    const changed = stream(p)
+    if (changed) {
+      visible.length = 0
+      for (const g of active.values())
+        for (const mesh of g.children) if (mesh.userData.viewRange) visible.push(mesh)
+    }
     for (const mesh of visible) {
       const { x, z, r } = mesh.userData.viewRange
       mesh.visible = (x - p.x) ** 2 + (z - p.z) ** 2 < (r + 48) ** 2
     }
-    if (Math.hypot(lastX - p.x, lastZ - p.z) < 36) {
-      skyline(p, false)
-      trees(p)
-      return close(p, false)
-    }
-    lastX = p.x
-    lastZ = p.z
-    for (const [b, g] of active)
-      if (Math.hypot((b.i + 0.5) * size - p.x, (b.j + 0.5) * size - p.z) > unloadRadius) {
-        scene.remove(g)
-        for (const o of g.children)
-          if (o.isInstancedMesh) o.dispose()
-          else o.geometry.dispose()
-        if (b.release) {
-          b.release()
-          b.release = null
-          b.registered = false
-        }
-        active.delete(b)
-      }
-    for (let i = cell(p.x) - 4; i <= cell(p.x) + 4; i++)
-      for (let j = cell(p.z) - 4; j <= cell(p.z) + 4; j++) {
-        const b = blocks.get(i * 1000 + j)
-        if (b && !active.has(b) && Math.hypot((i + 0.5) * size - p.x, (j + 0.5) * size - p.z) < loadRadius) {
-          if (mobile) b.release = captureWalls(() => make(b))
-          else make(b)
-        }
-      }
-    skyline(p, true)
-    trees(p, true)
-    close(p, true)
-    visible = Array.from(active.values()).flatMap((group) =>
-      group.children.filter((m) => m.userData.viewRange),
-    )
+    skyline(p, changed)
+    trees(p, changed)
+    close(p, changed)
   }
 }

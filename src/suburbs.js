@@ -43,6 +43,7 @@ export function suburbs(people) {
       if (Math.hypot(X - x, Z - z) < 32 || locals.some((o) => Math.hypot(o.x - x, o.z - z) < 5)) continue
       Object.assign(ped, {
         path: { length: lane.length * 2, position: lane.position },
+        distant: false,
         t: distance,
         x,
         z,

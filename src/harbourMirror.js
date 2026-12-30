@@ -47,8 +47,15 @@ export function harbourMirror(renderer, scene, camera) {
       gl_FragColor=vec4(tint.rgb,1.);
     }`,
   })
-  return (focus) => {
-    if (focus.x < 1850 || focus.x > 3100 || focus.z < 1310 || focus.z > 2065 || camera.position.y < -9.1) {
+  return (focus, enabled = true) => {
+    if (
+      !enabled ||
+      focus.x < 1850 ||
+      focus.x > 3100 ||
+      focus.z < 1310 ||
+      focus.z > 2065 ||
+      camera.position.y < -9.1
+    ) {
       if (target) {
         target.dispose()
         target = basin.dockImage.value = null

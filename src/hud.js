@@ -419,7 +419,8 @@ export function draw(state, big) {
   }
   base(g, big, x, z, big ? previewPoints() : null, flight ? 5632 : afloat ? 1940 : 628)
   if (big && previewRoute(g)) return
-  for (let c of state.traffic) if (!big && !flight && c.g.visible) dot('#f6f6f9', c.x, c.z, 3)
+  if (!big && !flight)
+    for (const c of state.nearbyCars ?? state.traffic) if (c.g.visible) dot('#f6f6f9', c.x, c.z, 3)
   g.lineJoin = 'round'
   g.lineWidth = big ? 6 : 4
   g.strokeStyle = '#e8c489'

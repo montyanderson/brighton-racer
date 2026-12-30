@@ -50,6 +50,12 @@ const tint = new T.MeshStandardMaterial({
 })
 tint.userData.coat = 'glass'
 
+// Wheel arches and open windscreens use different shaders from closed
+// cars. Prepare both sides before the first one enters the camera view.
+export function prepareTraffic(renderer, camera, scene) {
+  renderer.compile(new T.Mesh(plane, [well, tint]), camera, scene)
+}
+
 export function coachbuild(opts) {
   const {
     body,

@@ -53,7 +53,7 @@ npm ci
 npm run dev
 ```
 
-Open the address Vite prints for solo play with live editing. If a device struggles with the full scene, append `?safe=1` to the URL.
+Open the address Vite prints for solo play with live editing. On a laptop, try [Power saver](https://brightonracer.com/?power=low) or select it under **Controls → Rendering**. It targets 30 fps with up to 1.44 million pixels, smaller shadows and simpler reflections. Only a menu selection changes the saved setting. For the phone recovery profile, append `?safe=1` to the URL.
 
 For **local multiplayer**, run `npm run multiplayer` and open [127.0.0.1:8787](http://127.0.0.1:8787/) in two tabs. This builds the client, starts an asset server on port 4188 and runs the Worker and its Freeplay Durable Object locally with Miniflare. Restart after edits. The room is separate from the public game.
 

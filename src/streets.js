@@ -95,26 +95,28 @@ const cells = new Map(),
   walls = new Map(),
   segments = []
 const key = (x, z) => Math.floor(x / 32) * 10000 + Math.floor(z / 32)
-// A streamed block owns only the wall entries created during its build.
+// A district can take several frames to build. Capture only walls from
+// its own work, never a landmark or activity built between two slices.
 let owner
-export function captureWalls(build) {
-  const entries = new Set(),
-    keys = new Set()
-  owner = {
-    entries,
-    keys,
-  }
-  try {
-    build()
-  } finally {
-    owner = null
-  }
-  return () => {
-    for (const key of keys) {
-      const keep = walls.get(key).filter((w) => !entries.has(w))
-      if (keep.length) walls.set(key, keep)
-      else walls.delete(key)
-    }
+export function wallBatch() {
+  const group = { entries: new Set(), keys: new Set() }
+  return {
+    run(build) {
+      const previous = owner
+      owner = group
+      try {
+        return build()
+      } finally {
+        owner = previous
+      }
+    },
+    release() {
+      for (const key of group.keys) {
+        const keep = walls.get(key).filter((w) => !group.entries.has(w))
+        if (keep.length) walls.set(key, keep)
+        else walls.delete(key)
+      }
+    },
   }
 }
 function index(map, obj, margin) {

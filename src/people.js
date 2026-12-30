@@ -327,6 +327,7 @@ export function createCrowd(scene, people) {
       const p = {
         ...character(),
         slot: slots.at(-1),
+        distant: false,
         path,
         t,
         pace,
@@ -427,6 +428,7 @@ export function createCrowd(scene, people) {
       path.position(t, p.pt)
       Object.assign(p, {
         slot,
+        distant: false,
         path,
         t,
         pace,
@@ -492,6 +494,14 @@ export function createCrowd(scene, people) {
   scene.add(shadows)
   const ground = new T.Object3D()
   ground.scale.set(0.97, 1, 0.71)
+  // Each batch reserves enough space for the whole town. Only upload
+  // the prefix that was filled for this view, including after a camera cut.
+  function upload(buffer, count) {
+    if (!count || !buffer) return
+    buffer.clearUpdateRanges()
+    buffer.addUpdateRange(0, count * buffer.itemSize)
+    buffer.needsUpdate = true
+  }
   const facing = new T.Vector3()
   function render(focus, dt, camera) {
     camera?.getWorldDirection(facing)
@@ -501,11 +511,13 @@ export function createCrowd(scene, people) {
       const pos = p.g.position
       let dist = 0
       if (p !== driver && p.pt) {
-        dist = Math.hypot(focus.x - p.x, focus.z - p.z)
+        const dx = p.x - focus.x,
+          dz = p.z - focus.z
+        dist = Math.sqrt(dx * dx + dz * dz)
         p.g.visible =
           !p.closed &&
           dist < 122 &&
-          (dist < 24 || !camera || (p.x - focus.x) * facing.x + (p.z - focus.z) * facing.z > dist * 0.22 - 14)
+          (dist < 24 || !camera || dx * facing.x + dz * facing.z > dist * 0.22 - 14)
         if (!p.g.visible) {
           p.travel = 0
           continue
@@ -543,28 +555,25 @@ export function createCrowd(scene, people) {
       }
     }
     for (const { mesh } of batches.values()) {
-      mesh.instanceMatrix.needsUpdate = true
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+      upload(mesh.instanceMatrix, mesh.count)
+      upload(mesh.instanceColor, mesh.count)
     }
-    shadows.instanceMatrix.needsUpdate = true
+    upload(shadows.instanceMatrix, shadows.count)
   }
 
   // Project a step onto the wall tangent. Limit the correction per tick so
   // rejoining a path or dodging a vehicle cannot snap the rig sideways.
   function slide(pos, dx, dz) {
+    let level
     for (const l of localWalls(pos)) {
-      if (
-        l.vehicleOnly ||
-        l.cameraOnly ||
-        pos.y < l.min + (l.fixed ? 0 : terrain(pos.x, pos.z)) - 0.05 ||
-        pos.y > l.h + (l.fixed ? 0 : terrain(pos.x, pos.z))
-      )
-        continue
+      if (l.vehicleOnly || l.cameraOnly) continue
       const t = clamp((pos.x - l.x) * l.c + (pos.z - l.z) * l.s, 0, l.length)
       const x = pos.x - l.x - l.c * t,
         z = pos.z - l.z - l.s * t
       const r2 = x * x + z * z
       if (r2 > 0.68 || r2 < 0.00001) continue
+      const y = pos.y - (l.fixed ? 0 : (level ??= terrain(pos.x, pos.z)))
+      if (y < l.min - 0.05 || y > l.h) continue
       const d = Math.sqrt(r2),
         dot = (dx * x + dz * z) / d
       const push = clamp(0.58 - d - dot, 0, 0.018 + Math.max(0, -dot))
@@ -614,6 +623,10 @@ export function createCrowd(scene, people) {
     p.g.rotation.y += clamp(Math.atan2(Math.sin(aim), Math.cos(aim)), -dt * 4, dt * 4)
     return true
   }
+  // Beyond the render (122 m) and steward (150 m) ranges, walkers only
+  // need a route clock. Stagger their map positions so they can walk back
+  // into range, and recover the exact pose before any interaction or view.
+  let phase = 0
   function step(dt, car, walker, traffic = [], bus = false, event, guide, incident) {
     let hits = 0
     const focus = walker || car
@@ -682,7 +695,34 @@ export function createCrowd(scene, people) {
       pedestrians.get(key).push(p)
     }
     const course = event?.road ? event : null
-    for (const p of people) {
+    const s = Math.sin(car.angle),
+      c = Math.cos(car.angle)
+    phase = (phase + 1) & 31
+    for (let i = 0; i < people.length; i++) {
+      const p = people[i]
+      if (!p.fall && !p.closed && (Math.abs(p.x - focus.x) > 160 || Math.abs(p.z - focus.z) > 160)) {
+        p.distant = true
+        p.t += p.pace * dt
+        if (p.t >= p.path.length) p.t %= p.path.length
+        if ((i & 31) === phase) {
+          p.path.position(p.t, p.pt)
+          p.x = p.pt.x
+          p.z = p.pt.z
+        }
+        continue
+      }
+      if (p.distant) {
+        p.distant = false
+        p.path.position(p.t, p.pt)
+        p.x = p.pt.x
+        p.z = p.pt.z
+        p.g.position.set(p.x, floorAt(p.x, p.z), p.z)
+        p.vx = p.pt.dx * p.pace
+        p.vz = p.pt.dz * p.pace
+        p.g.rotation.set(0, Math.atan2(-p.pt.dx, -p.pt.dz), 0)
+        p.travel = 0
+        p.watching = null
+      }
       if ((course || p.watching) && Math.abs(p.x - focus.x) < 150 && Math.abs(p.z - focus.z) < 150) {
         if (steward(p, course, dt)) continue
       } else if (p.closed) continue
@@ -693,8 +733,6 @@ export function createCrowd(scene, people) {
         side = dz * fx - dx * fz
       const clearance = Math.abs(side)
       // Test the oriented body at physics tick rate, including in reverse.
-      const s = Math.sin(car.angle),
-        c = Math.cos(car.angle)
       if (
         !walker &&
         !p.fall &&
@@ -886,7 +924,7 @@ export function createCrowd(scene, people) {
       }
       const q = p.g.position
       if (close) {
-        const move = slide(p, mx, mz)
+        const move = slide(q, mx, mz)
         const ratio = Math.min(1, (5.5 * dt) / Math.max(0.000001, Math.hypot(...move)))
         mx = move[0] * ratio
         mz = move[1] * ratio

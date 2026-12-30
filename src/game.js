@@ -114,6 +114,7 @@ import { gardenName } from './park.js'
 import { data, cityTraffic, nearest, localWalls, starts } from './streets.js'
 import { makeCity } from './city.js'
 import { createRenderer } from './render.js'
+import { streetReflections } from './reflections.js'
 import { createCrowd, floorAt } from './people.js'
 import { weather } from './weather.js'
 import { terrain } from './hills.js'
@@ -124,15 +125,38 @@ import { catalogue, shuttleSign, trafficCar } from './car.js'
 const people = []
 import * as audio from './audio.js'
 import { setupMap, hud, announce, menu } from './hud.js'
+let quality = safe ? 'safe' : mobile ? 'balanced' : 'high'
+const profiles = mobile
+  ? {
+      safe: [0.72, 0.86, 300000],
+      balanced: [0.85, 1.2, 520000],
+      high: [1, 1.45, 760000],
+    }
+  : {
+      eco: [0.85, 1, 1440000],
+      balanced: [1, 1.25, 2073600],
+      high: [1.25, 2, 4665600],
+      ultra: [1.6, 2.5, 8294400],
+    }
+try {
+  const saved = localStorage.getItem(mobile ? 'brighton.mobileQuality' : 'brighton.quality')
+  if (!safe && Object.prototype.hasOwnProperty.call(profiles, saved)) quality = saved
+} catch {}
+// A share link can request the lighter desktop profile without changing
+// the player's saved preference or switching to a touch layout.
+if (!mobile && new URLSearchParams(location.search).get('power') === 'low') quality = 'eco'
 const renderer = new T.WebGLRenderer({
   antialias: !mobile,
-  powerPreference: mobile ? 'default' : 'high-performance',
+  powerPreference: mobile ? 'default' : quality === 'eco' ? 'low-power' : 'high-performance',
 })
 document.body.prepend(renderer.domElement)
 renderer.shadowMap.enabled = !mobile
 renderer.shadowMap.type = T.PCFSoftShadowMap
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(60, 1, 0.07, far)
+// The world origin stays fixed. Static districts can reuse their matrices
+// while moving objects and the camera still update normally.
+scene.matrixAutoUpdate = false
 scene.background = new T.Color(0x92ceef)
 scene.fog = new T.FogExp2(0xd0dfeb, haze)
 const sun = new T.DirectionalLight(0xffdec1, 3.18)
@@ -164,25 +188,15 @@ new T.TextureLoader().load(mobile ? smallSky : './sky.jpg', (t) => {
   if (!safe) scene.environment = t
   ready = true
 })
-let quality = safe ? 'safe' : compact ? 'balanced' : 'high'
-const profiles = mobile
-  ? {
-      safe: [0.72, 0.86, 300000],
-      balanced: [0.85, 1.2, 520000],
-      high: [1, 1.45, 760000],
-    }
-  : {
-      balanced: [1, 1.25, 2073600],
-      high: [1.25, 2, 4665600],
-      ultra: [1.6, 2.5, 8294400],
-    }
-try {
-  const saved = localStorage.getItem(mobile ? 'brighton.mobileQuality' : 'brighton.quality')
-  if (!safe && Object.prototype.hasOwnProperty.call(profiles, saved)) quality = saved
-} catch {}
 let workshop
 function resize() {
   const [floor, ceiling, budget] = profiles[quality]
+  const shadowEdge = quality === 'eco' ? Math.min(1536, shadowSize) : shadowSize
+  if (sun.shadow.mapSize.x !== shadowEdge) {
+    sun.shadow.map?.dispose()
+    sun.shadow.map = null
+    sun.shadow.mapSize.set(shadowEdge, shadowEdge)
+  }
   const ratio = Math.min(
     Math.max(devicePixelRatio, floor),
     ceiling,
@@ -1550,7 +1564,7 @@ setupMap(state)
 const resolution = document.createElement('label')
 resolution.className = 'resolution'
 resolution.innerHTML =
-  'Rendering <select aria-label="Rendering quality"><option value="balanced">Balanced</option><option value="high">High</option><option value="ultra">Ultra · up to 4K</option></select>'
+  'Rendering <select aria-label="Rendering quality"><option value="eco">Power saver · 30 fps</option><option value="balanced">Balanced</option><option value="high">High</option><option value="ultra">Ultra · up to 4K</option></select>'
 if (mobile)
   resolution.innerHTML =
     'Rendering <select aria-label="Rendering quality"><option value="safe">Low</option><option value="balanced">Balanced</option><option value="high">High</option></select>'
@@ -1574,6 +1588,8 @@ const selector = resolution.querySelector('select')
 selector.value = quality
 selector.onchange = () => {
   quality = selector.value
+  if (quality === 'eco') reflections?.reset()
+  last = null
   try {
     localStorage.setItem(mobile ? 'brighton.mobileQuality' : 'brighton.quality', quality)
   } catch {}
@@ -1771,8 +1787,9 @@ function resolveWorld(obj, r, carHit = false) {
       const t = clamp((x - l.x) * l.c + (z - l.z) * l.s, 0, l.length)
       const X = l.x + t * l.c,
         Z = l.z + t * l.s
-      const d = Math.hypot(x - X, z - Z)
-      if (d >= r || d < 0.00001) continue
+      const d2 = (x - X) ** 2 + (z - Z) ** 2
+      if (d2 >= r * r || d2 < 1e-10) continue
+      const d = Math.sqrt(d2)
       const nx = (x - X) / d,
         nz = (z - Z) / d
       obj.x += nx * (r - d)
@@ -2097,7 +2114,6 @@ function frame(dt) {
 const lightDir = v(-69, 53, 39).normalize().multiplyScalar(94),
   right = v(0, 1, 0).cross(lightDir).normalize(),
   up = lightDir.clone().cross(right).normalize()
-const texel = 92 / shadowSize
 function roadLevel(x, z, actor, fresh = false) {
   const entering = fresh && actor?.lane
   return drivingSurface(
@@ -2327,14 +2343,15 @@ function cameraUpdate(dt) {
     const ax = -sn * length * Math.cos(viewTilt) + offset * cs,
       az = cs * length * Math.cos(viewTilt) + offset * sn
     let t = 1
+    const level = terrain(x, z)
     for (const l of localWalls(f)) {
       const cross = ax * l.s - az * l.c
       if (
         l.vehicleOnly ||
         y > l.capY ||
         Math.abs(cross) < 1e-5 ||
-        y < l.min + (l.fixed ? 0 : terrain(x, z)) - 0.05 ||
-        l.h + (l.fixed ? 0 : terrain(x, z)) < y + 1
+        y < l.min + (l.fixed ? 0 : level) - 0.05 ||
+        l.h + (l.fixed ? 0 : level) < y + 1
       )
         continue
       const a = ((l.x - x) * l.s - (l.z - z) * l.c) / cross,
@@ -2408,6 +2425,7 @@ function cameraUpdate(dt) {
   lightDir.copy(evening.solar.value).multiplyScalar(94)
   right.set(0, 1, 0).cross(lightDir).normalize()
   up.copy(lightDir).cross(right).normalize()
+  const texel = 92 / sun.shadow.mapSize.x
   const aim = sun.target.position.set(x + sn * 12, y, z - cs * 12)
   for (const axis of [right, up]) {
     const d = aim.dot(axis)
@@ -2511,48 +2529,7 @@ function cameraUpdate(dt) {
                                     ? 'Brighton Racecourse'
                                     : gardenName(x, z) || nearest(x, z).name
 }
-// Refresh reflections after changing neighbourhood, car or weather.
-// Keep a single target and exclude the road mirror during all six passes.
-const environment = new T.WebGLCubeRenderTarget(compact ? 128 : 256, {
-  generateMipmaps: true,
-  minFilter: T.LinearMipmapLinearFilter,
-})
-const probeCamera = new T.CubeCamera(0.26, 123, environment)
-const mirror = scene.children.find((o) => o.isReflector)
-let lastRig, lastRain, lastLight
-function probe() {
-  const visible = car.root.visible
-  const reflected = mirror?.visible
-  if (mirror) mirror.visible = false
-  car.root.visible = false
-  const f = focus()
-  probeCamera.position.set(f.x, f.y + (P.walk ? 1.64 : car.spec.height + 0.14), f.z)
-  const shadows = renderer.shadowMap.autoUpdate
-  renderer.shadowMap.autoUpdate = false
-  camera.visible = false
-  windows.visible = false
-  try {
-    probeCamera.update(renderer, scene)
-    windows.uniforms.skyMap.value = environment.texture
-    windows.uniforms.ready.value = 1
-  } finally {
-    windows.visible = true
-    camera.visible = true
-    renderer.shadowMap.autoUpdate = shadows
-    if (mirror) mirror.visible = reflected
-    car.root.visible = visible
-  }
-  if (car !== lastRig) {
-    for (const m of [car.paint, car.glass]) {
-      m.envMap = environment.texture
-      m.envMapIntensity = 1.56
-      m.needsUpdate = true
-    }
-  }
-  lastRig = car
-  lastRain = raining
-  if (!cycle.transitioning) lastLight = cycle.mode
-}
+const reflections = mobile ? null : streetReflections(renderer, scene, camera, windows)
 let lost = false,
   firstFrame = true
 renderer.domElement.addEventListener('webglcontextlost', () => {
@@ -2561,7 +2538,7 @@ renderer.domElement.addEventListener('webglcontextlost', () => {
 })
 renderer.domElement.addEventListener('webglcontextrestored', () => {
   lost = false
-  lastRig = null
+  reflections?.reset()
   last = null
   resize()
 })
@@ -2596,7 +2573,7 @@ function loop(now) {
     if (beaconButton.getAttribute('aria-pressed') !== next) beaconButton.setAttribute('aria-pressed', next)
   }
   signal(car.root, available && state.beacons, state.time)
-  if (mobile && last !== null && now - last < 31) return
+  if ((mobile || quality === 'eco') && last !== null && now - last < 31) return
   // The first RAF timestamp may predate the work of building the city.
   const dt = last === null ? 1 / 60 : clamp((now - last) * 0.001, 0, 0.08)
   last = now
@@ -2680,15 +2657,15 @@ function loop(now) {
     state,
     shoreDistance,
   )
-  if (
-    !mobile &&
-    ready &&
-    (lastRig !== car ||
-      lastRain !== raining ||
-      (!cycle.transitioning && lastLight !== cycle.mode) ||
-      near(focus(), probeCamera.position) > (state.ride?.flight ? 165 : 47))
-  )
-    probe()
+  if (ready && quality !== 'eco')
+    reflections?.update(
+      car,
+      focus(),
+      P.walk ? 1.64 : car.spec.height + 0.14,
+      raining,
+      cycle,
+      state.ride?.flight,
+    )
   rain.layer.hidden =
     !raining ||
     underGlass(focus().x, focus().z, focus().y) != null ||
@@ -2715,7 +2692,7 @@ function loop(now) {
   jobs.draw(dt, raining, car.root)
   hud(state)
   tricks.draw()
-  if (!indoors && !state.ride?.golf && !state.ride?.cabinet) harbourImage(focus())
+  if (!indoors && !state.ride?.golf && !state.ride?.cabinet) harbourImage(focus(), quality !== 'eco')
   render(raining)
   if (firstFrame) {
     firstFrame = false

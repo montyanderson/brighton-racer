@@ -13,7 +13,9 @@ Use `src/shopfront.js` for the display box and glazing, `src/frontage.js` for bo
 ## Performance
 
 - Each 192 m district owns 48 m cells for small objects. Only the closest cells are built. The renderer spreads the work over frames, with a wider boundary for unloading. Moving away disposes the instance buffers and unique surfaces. Shared geometry, materials and atlases remain available.
-- Desktop glazing samples the existing car reflection cube. The probe skips the window material during capture. Phones and safe mode use an analytic reflection with no new render target. The detailed Gardner Street row has a separate, bounded capture.
+- While driving, new districts are built from the nearest outwards in small batches. The skyline stays visible until its replacement is ready. On phones, each district owns its collision walls across all build steps. Travel and initial spawn load the immediate surroundings together.
+- A pedestrian beyond both the interaction and drawing distances still advances along their path. The animation and terrain checks resume before they come into view. Only the visible part of each crowd buffer is sent to the GPU.
+- Desktop glazing and paint keep sampling the last complete reflection while the renderer draws a single face of the next cube each frame. The probe skips the window material during capture. Phones and safe mode use an analytic reflection with no new render target. The detailed Gardner Street row has a separate, bounded capture.
 - Paving and kerb strips use the same terrain cuts as the street mesh. The central survey defines pavement polygons over continuous asphalt. The outer survey draws road ribbons over ground cover. New roads outside the centre need an explicit road surface.
 
 ## Reproducing the review
@@ -24,6 +26,8 @@ Follow the [browser setup](../CONTRIBUTING.md#browser-checks). Run this checkout
 node tests/shop-plan.mjs
 node tests/city-stream.mjs http://127.0.0.1:5173/
 node tests/city-drive.mjs http://127.0.0.1:5173/
+DRIVE=james-run DRIVE_MS=16000 node tests/city-drive.mjs http://127.0.0.1:5173/ laptop
+DRIVE=coast-run DRIVE_MS=16000 node tests/city-drive.mjs http://127.0.0.1:5173/ laptop
 node tests/gardner-stream.mjs http://127.0.0.1:5173/
 for profile in desktop phone safe
 do
@@ -34,7 +38,7 @@ done
 
 Open `/tests/city-review.html` on the updated development server. The images and frame samples live under the ignored `checks/city/` directory. The city captures include 27 desktop views and eight each in phone and safe modes. The viewer uses the same camera field of view for each pair. Vehicles, clouds, waves and pedestrians can vary between screenshots.
 
-The driving test holds the accelerator for 8.4 seconds and measures intervals between rendered frames. The comparison viewer’s frame samples cover short settled views. They omit loading and travel between districts. WebKit emulation is useful for checking rendering and controls. Use physical phones to assess sustained heat, memory pressure and Safari reloads.
+The default driving test holds the accelerator for 8.4 seconds. The laptop runs steer through checkpoints with a 1440 × 900 viewport at 2× device scale. Each run reports the 95th and 99th percentile intervals between displayed frames and checks that the renderer schedules at most one cube face per frame. Compare runs on the same machine and power setting with other game instances closed. The comparison viewer’s frame samples cover short settled views. They omit loading and travel between districts. WebKit emulation is useful for checking rendering and controls. Use physical phones to assess sustained heat, memory pressure and Safari reloads.
 
 ## Buildings and coastline
 

@@ -49,7 +49,7 @@ export function followCamera(state) {
       up = Math.max(up, Math.min(4.23, target - height))
     }
     if (state.P.walk) avoid(state.P, state.P.spec)
-    for (const t of state.traffic) {
+    for (const t of state.nearbyCars ?? state.traffic) {
       if (!t.g.visible) continue
       avoid(t, t.rig?.spec || t.g.userData.spec)
     }
