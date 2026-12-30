@@ -60,8 +60,36 @@ try {
                 : course.id === 'surf-cup'
                   ? 13
                   : 57
-        let separated = true,
-          ready = true,
+        // A centre-distance threshold misses head-on overlaps and rejects
+        // parallel jet skis. Check the four axes of the actual hulls.
+        let penetration = 0,
+          closest = Infinity
+        function checkGap(t, u) {
+          const dx = u.x - t.x,
+            dz = u.z - t.z
+          if (!t.shape || !u.shape || t.y + t.shape.h < u.y || u.y + u.shape.h < t.y) return
+          const d = Math.hypot(dx, dz)
+          closest = Math.min(d, closest)
+          if (d > t.shape.l + t.shape.w + u.shape.l + u.shape.w) return
+          const a = t.angle - u.angle,
+            sin = Math.abs(Math.sin(a)),
+            cos = Math.abs(Math.cos(a))
+          let depth = Infinity
+          for (const [v, w] of [
+            [t, u],
+            [u, t],
+          ]) {
+            const c = Math.cos(v.angle),
+              s = Math.sin(v.angle)
+            depth = Math.min(
+              depth,
+              v.shape.w + w.shape.w * cos + w.shape.l * sin - Math.abs(dx * c + dz * s),
+              v.shape.l + w.shape.l * cos + w.shape.w * sin - Math.abs(dx * s - dz * c),
+            )
+          }
+          penetration = Math.max(depth, penetration)
+        }
+        let ready = true,
           finite = true
         for (const t of trial.cars) if (Math.abs(t.vx) + Math.abs(t.vz) > 0.02 || !t.g.visible) ready = false
         keys.w = true
@@ -91,11 +119,10 @@ try {
           keys.boost = keys.w && !stadium
           frame(0.01)
           heat = Math.max(heat, P.heat)
-          for (const t of field) {
+          for (let j = 0; j < field.length; j++) {
+            const t = field[j]
             if (!Number.isFinite(t.x + t.y + t.z + t.angle)) finite = false
-            for (const u of field)
-              if (t !== u && Math.abs(u.y - t.y) < 1.31 && Math.hypot(u.x - t.x, u.z - t.z) < 1.8)
-                separated = false
+            for (let k = 0; k < j; k++) checkGap(t, field[k])
           }
           if (idle && trial.cars.every((t) => t.finish)) break
           if ((course.road || course.boat) && i % 191 === 0) await new Promise(requestAnimationFrame)
@@ -103,7 +130,9 @@ try {
         keys.a = keys.d = keys.w = keys.s = keys.boost = false
         return {
           ready,
-          separated,
+          separated: penetration < 0.02 && Number.isFinite(closest),
+          penetration,
+          closest,
           finite,
           other: trial.cars.map((t) => +t.finish.toFixed(2)),
           result: idle ? null : state.result,

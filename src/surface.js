@@ -1,3 +1,4 @@
+import { parkingArea } from './lotPlan.js'
 import { plaza } from './leisurePlan.js'
 import { parkingFloor } from './deckPlan.js'
 import { bridgeHeight, inTunnel } from './viaductPlan.js'
@@ -10,11 +11,28 @@ import { terrain } from './hills.js'
 import { relief } from './grade.js'
 import { onPier } from './pier.js'
 import { gardenHeight } from './park.js'
-import { nearest } from './streets.js'
+import { foreshore } from './channel.js'
+import { shingleIndex } from './tyres.js'
+import { cliffHeight } from './cliffPlan.js'
+import { survey, nearest } from './streets.js'
 import { inMarket } from './marketPlan.js'
 import { jumpHeight } from './jumps.js'
 import { across, along } from './gardnerPlan.js'
 
+const beach = shingleIndex(survey.land, foreshore())
+export function shingleAt(x, z) {
+  if (
+    !beach(x, z) ||
+    onPier(x, z) ||
+    deckHeight(x, z) != null ||
+    jumpHeight(x, z) > 0 ||
+    skateHeight(x, z) != null
+  )
+    return false
+  if (x >= 3040 && z >= 1496 && cliffHeight(x, z, relief) != null) return false
+  const r = nearest(x, z, true)
+  return r.distance > r.width * 0.5 + 0.16
+}
 // Terrain is the road surface in the centre. Paving and the road ribbons in
 // the outer districts are raised above the triangulated landscape.
 export function grade(x, z) {
@@ -27,6 +45,7 @@ export function grade(x, z) {
   if (deckHeight(x, z) != null) return y
   if (inPool(x, z)) return y - 0.05
   if (onPitch(x, z)) return y + 0.078
+  if (parkingArea(x, z)) return Math.max(y, relief(x, z) + 0.177)
   if (y < -5 || onPier(x, z)) return y
   const r = nearest(x, z, true)
   const outer = x < -2250 || x > 2670 || z < -897 || z > 1590

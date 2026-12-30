@@ -335,3 +335,34 @@ export function treeForm(type, level) {
   }
   return [crown.done(), far && !palm ? null : limbs.done(), near || palm ? fronds.done() : null]
 }
+// Soften only leaves and branches between the chase camera and the car.
+// Thin branches, a close tree or the camera inside a crown can otherwise
+// obscure the whole picture. The trees still cast shadows on the road.
+const lead = { value: new T.Vector4() }
+export function treeSight(p, enabled) {
+  lead.value.set(p.x, p.y + 1.13, p.z, enabled ? 1 : 0)
+}
+for (const mat of [bark, canopy, sprays]) {
+  const prior = mat.onBeforeCompile
+  const key = mat.customProgramCacheKey() + '-sight'
+  mat.customProgramCacheKey = () => key
+  mat.onBeforeCompile = function (shader, ...args) {
+    prior.call(this, shader, ...args)
+    shader.uniforms.driverPoint = lead
+    shader.fragmentShader =
+      'uniform vec4 driverPoint;\n' +
+      shader.fragmentShader.replace(
+        '#include <clipping_planes_fragment>',
+        `
+  #include <clipping_planes_fragment>
+  if(driverPoint.w>.5 && vViewPosition.z<20.){
+    vec3 ray=driverPoint.xyz-cameraPosition;
+    vec3 rel=litPosition-cameraPosition;
+    float t=clamp(dot(ray,rel)/max(.02,dot(ray,ray)),0.,1.);
+    float radius=mix(.78,1.71,t);
+    float clear=smoothstep(radius*.79,radius*1.39,length(rel-t*ray));
+    if(clear<1.&&clear<=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837)))))discard;
+  }`,
+      )
+  }
+}

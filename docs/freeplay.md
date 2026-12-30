@@ -45,6 +45,16 @@ In **Play**, pick a shift. The satnav follows the left-hand lane to the next sto
 | [Marina supper run](https://brightonracer.com/?start=supper-run) | Order at the intercom, collect at the next window and serve Cineworld, David Lloyd and The West Quay. |
 | [Beach Patrol](https://brightonracer.com/?start=beach-patrol) | Drive into the Channel, slow down by each swimmer and return to the beach. |
 
+## Drift challenges
+
+Select **Play → Games**. Try [The Bridge](https://brightonracer.com/?start=drift) first. Hold **W** and **Space** together, then steer with **D** to start a right-hand slide. On a phone hold **↑**, tap **DRIFT** and steer with your other thumb. The button turns gold until you tap it again or release **↑**. Release the handbrake to straighten out. Switch from left to right or right to left during a slide to multiply your score, up to five times. A crash costs the unbanked points. The gold bar counts down until the points are safe.
+
+The 45-second clock starts when you move. Slide past the gold flags for bonus points. The arrow and the gold line on the minimap show the next gate. After one and a half circles in one direction, straighten out or switch sides to start scoring again. **R** retries the course. **E** leaves the challenge. Freeplay also scores individual chains. Best scores stay on this device.
+
+- **East** includes [Bennetts Field](https://brightonracer.com/?start=falmer-slide), [Moulsecoomb](https://brightonracer.com/?start=moulsecoomb-slide) and [the Marina](https://brightonracer.com/?start=marina-slide&light=sunset).
+- **North** includes [Hollingbury](https://brightonracer.com/?start=retail-slide) and [Withdean](https://brightonracer.com/?start=withdean-slide).
+- **West** includes [West Hove](https://brightonracer.com/?start=west-slide), [Old Shoreham Road](https://brightonracer.com/?start=goldstone-slide) and [King Alfred](https://brightonracer.com/?start=seafront-slide).
+
 ## Marina Way
 
 Take [Marina Way](https://brightonracer.com/?start=marina-road) through the tunnels and keep right at the fork to reach the [roof](https://brightonracer.com/?start=rooftop&light=sunset). Take the other branch down and follow the parallel road back up to the A259. A separate [ground entrance](https://brightonracer.com/?start=multistorey) leads into the car park from the waterfront. Freeplay has no timer.
@@ -91,7 +101,8 @@ Patrols respond to taking someone else’s vehicle, striking a pedestrian or dri
 - `src/jumps.js` describes the 20 two-way ramps. The positions are fixed so online players can line up for the same jump. `src/trials.js` builds 13 time trials. `src/rivals.js` defines 11 optional races and drives the opposition. `src/fairground.js` animates the 13 boardable pier rides and attaches the cameras to their seats.
 - `src/planing.js` steers the jet ski and launch. Hulls sample the wave at four points and bank into turns. `src/wash.js` tracks foam from local drivers, rivals and online players in one small single-channel texture. The fragment shader reads this field at the actual moving water surface.
 - Traffic follows 52 directional circuits covering 278 km. The fleet includes 3,610 vehicles on those circuits plus parked cars and shorter local journeys. The browser simulates close vehicles individually and advances distant drivers in larger steps. `src/motoring.js` checks for space and adjusts the initial closing speed when a car joins the local simulation.
-- Parking positions come from mapped bays. A second pass checks the nearest roads, buildings, walls, traffic lanes and other cars. A parked car keeps its colour when the player gets in. `node tests/parking.mjs http://127.0.0.1:4179/ desktop` tests this at Brunswick Square. Use `safe` to run the phone profile.
+- `src/tyres.js` samples the mapped and interpolated beach at all four wheels. The promenade, car park ramps and breakwater keep their hard surface below the city datum.
+- Parking positions use mapped bays and estimated off-street rows. A second pass checks the nearest roads, buildings, walls, traffic lanes and other cars. A parked car keeps its colour when the player gets in. `node tests/parking.mjs http://127.0.0.1:4179/ desktop` tests this at Brunswick Square. Use `safe` to run the phone profile.
 - `src/workPlan.js` owns the service stops, clean driving bonus and scoring. `src/work.js` places the passengers and markers on the actual surfaces. These are fictional services and the earnings are local scores.
 - Keep `src/car.js` model numbers consistent between the garage, traffic and multiplayer. The Worker validates every incoming pose. Changes to the wire format also need local two-player checks.
 
@@ -115,6 +126,9 @@ node tests/activities.mjs
 node tests/work.mjs
 node tests/supper.mjs
 node tests/boardwalk.mjs
+node tests/drifting.mjs
+node tests/touch-drift.mjs
+node tests/touch-drift.mjs http://127.0.0.1:4179/ portrait
 node tests/alley.mjs
 node tests/putting.mjs http://127.0.0.1:4179/ portrait
 node tests/daylight.mjs
@@ -125,7 +139,9 @@ node tests/fleet.mjs http://127.0.0.1:4179/ wide
 node tests/fleet.mjs http://127.0.0.1:4179/ safe
 ```
 
-The gameplay test drives on land and water, boards each ride, changes camera and checks pursuit triggers. The competition test steers through all 11 events using the player controls and checks rival finishes in separate runs. The route test accelerates from the jump starts, crosses the stadium and leaves the cliff. It also moves the car across checkpoint triggers to verify scoring. The timed test steers the full length of all nine courses and checks each saved time. The fleet test checks preview isolation, renderer resource counts, selection and persistence across reloads.
+The gameplay test drives on land and water, boards each ride, changes camera and checks pursuit triggers. The competition test steers through all 11 events using the player controls and checks rival finishes in separate runs. It projects each pair of cars or boats onto both sets of axes to catch overlapping bumpers and hulls. The route test accelerates from the jump starts, crosses the stadium and leaves the cliff. It also moves the car across checkpoint triggers to verify scoring. The timed test steers the full length of all nine courses and checks each saved time. The fleet test checks preview isolation, renderer resource counts, selection and persistence across reloads.
+
+The drifting test visits all nine sites and plays a full round at The Bridge. The touch test presses the throttle and drift button at once, then steers and checks that lifting off the throttle releases the handbrake.
 
 The bridges test checks every span and tunnel in both directions, including the actual streamed collision walls and terrain. The decks test steers through each entrance and walks the footbridge. It removes moving traffic for a repeatable clearance test and keeps parked cars in place. Both accept `desktop` and `safe` profiles.
 

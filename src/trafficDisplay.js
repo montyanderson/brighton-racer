@@ -39,7 +39,8 @@ export function trafficDisplay(scene) {
     }
     const model = t.g,
       i = model.userData.i
-    const distant = distance > detail + (model.userData.distant ? 0 : 14)
+    const threshold = t.lot ? (safe ? 23 : mobile ? 29 : 47) : detail
+    const distant = distance > threshold + (model.userData.distant ? 0 : t.lot ? 7 : 14)
     const old = !!model.userData.distant
     if (model.isObject3D && (!visible || old !== distant)) {
       model.removeFromParent()

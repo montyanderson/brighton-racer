@@ -1,3 +1,7 @@
+import { treeSight } from './treeModel.js'
+import { driftGames } from './driftPark.js'
+import { driftCourses } from './drift.js'
+import { tyreSmoke } from './tyreSmoke.js'
 import { plazaFleet } from './boulevard.js'
 import { leisure } from './leisure.js'
 import { atBowl, atCafe, atGolf, golfStart, bowlStart, foodStop, laneAt } from './leisurePlan.js'
@@ -28,7 +32,8 @@ import { followSurface, resetChassis } from './chassis.js'
 import { parkingFleet } from './parkingHouse.js'
 import { parkingCeiling, parkingHeight } from './deckPlan.js'
 import { bridges, tunnels, ceiling } from './viaductPlan.js'
-import { grade, drivingSurface, swell } from './surface.js'
+import { looseGround } from './tyres.js'
+import { grade, drivingSurface, swell, shingleAt } from './surface.js'
 import { buildJumps } from './rampArt.js'
 import { motorPool, prepareRun } from './motoring.js'
 import { police } from './pursuit.js'
@@ -67,7 +72,7 @@ import { cockpit } from './tailor.js'
 import { portrait } from './showroom.js'
 import { visit, atDoor, mallApproach } from './interiors.js'
 import { shipStreet, tradingPost } from './trading.js'
-import { gardenHeight, gardenName } from './park.js'
+import { gardenName } from './park.js'
 import { data, cityTraffic, nearest, localWalls, starts } from './streets.js'
 import { makeCity } from './city.js'
 import { createRenderer } from './render.js'
@@ -160,6 +165,7 @@ addEventListener('resize', () => {
 })
 const sea = channel(scene)
 const seaSpray = spindrift(scene)
+const tyreCloud = tyreSmoke(scene)
 promenade(scene)
 const observationTower = observation(scene)
 const fair = fairground(scene)
@@ -288,6 +294,8 @@ const jobs = drivingJobs(scene, state, announce, (type, active) => {
 state.startWork = jobs.start
 const trials = timeTrials(scene, state, announce)
 state.startTrial = trials.start
+const drifting = driftGames(scene, state, announce)
+state.startDrift = drifting.start
 const skidTrails = tyreMarks(scene, playerSurface)
 const populate = suburbs(people)
 const localFleet = neighbourhoodCars(spawn, display)
@@ -297,6 +305,7 @@ let slide = 0,
   shoveX = 0,
   shoveZ = 0
 function resetContact() {
+  releaseDrift()
   state.epoch++
   state.nearbyCars = null
   slide = shoveX = shoveZ = 0
@@ -315,7 +324,16 @@ const controls = {
   ShiftRight: 'boost',
   KeyQ: 'rear',
 }
+const driftControl = document.querySelector('#touch [data-key=Space]')
+let latched = false
+function releaseDrift() {
+  if (!latched) return
+  latched = false
+  driftControl.classList.remove('latched')
+  keys.brake = false
+}
 function togglePause(map = false) {
+  releaseDrift()
   state.paused = !state.paused
   state.epoch++
   if (state.paused) {
@@ -391,6 +409,7 @@ function reset() {
   if (state.ride) leaveTrain()
   jobs.clear()
   trials.clear()
+  drifting.clear()
   resetContact()
   let f = focus(),
     x = clamp(Math.round(f.x / 120) * 120, -600, 0),
@@ -699,6 +718,7 @@ function action(code, down) {
   if (down && code === 'Digit8') return state.visitMarket()
   if (down && !state.paused && state.shop?.key?.(code)) return
   if (controls[code]) {
+    if ((!down && controls[code] === 'w') || (down && controls[code] === 's')) releaseDrift()
     keys[controls[code]] = down
     if (down) moved = true
     return
@@ -728,6 +748,9 @@ function action(code, down) {
     return
   }
   if (state.paused) return
+  if (state.drift && code === 'KeyR') return drifting.start(state.drift.course)
+  if (state.drift && code === 'KeyE') return drifting.leave()
+  if (state.drift && code === 'KeyF') return drifting.leave()
   if (state.work && code === 'KeyR') return jobs.start(state.work.route)
   if (state.work && code === 'KeyE') {
     jobs.clear()
@@ -1161,6 +1184,7 @@ state.openGarage = () => {
   audio.update(0, 0, 0, true)
   drag = null
   if (car.spec.boat) {
+    if (state.drift) return announce('Drift in progress', 'E  Quit to return to freeplay')
     if (state.trial) return announce('Finish the race', 'E  Quit to return to freeplay')
     launchBoat(null)
   }
@@ -1223,6 +1247,7 @@ addEventListener('keydown', (e) => {
 })
 addEventListener('keyup', (e) => action(e.code, false))
 addEventListener('blur', () => {
+  releaseDrift()
   for (let k in keys) keys[k] = false
   drag = null
   if (started && !state.paused) togglePause()
@@ -1237,9 +1262,27 @@ for (let el of document.querySelectorAll('[data-key]')) {
   else {
     el.onpointerdown = (e) => {
       el.setPointerCapture(e.pointerId)
+      // With a thumb on the accelerator, the other thumb needs to be
+      // free to steer. Releasing the throttle always releases this latch.
+      if (
+        k === 'Space' &&
+        e.pointerType === 'touch' &&
+        keys.w &&
+        !P.walk &&
+        !P.spec?.boat &&
+        !P.spec?.bus &&
+        !state.ride
+      ) {
+        if (latched) return releaseDrift()
+        latched = true
+        driftControl.classList.add('latched')
+      }
       action(k, true)
     }
-    el.onlostpointercapture = () => action(k, false)
+    el.onpointercancel = releaseDrift
+    el.onlostpointercapture = () => {
+      if (k !== 'Space' || !latched) action(k, false)
+    }
   }
 }
 const view = renderer.domElement
@@ -1439,7 +1482,7 @@ function drive(dt) {
   const s = Math.sin(P.angle),
     c = Math.cos(P.angle),
     gas = +!!keys.w - !!keys.s
-  const sand = P.y < -5.2,
+  const sand = (P.loose = looseGround(P, shingleAt)),
     wet = P.y < -8.96 && !P.air
   const turn = +!!keys.d - !!keys.a
   if (car.spec.boat) pilot(P, keys, dt, raining)
@@ -1480,17 +1523,6 @@ function drive(dt) {
   }
   P.speed = Math.hypot(P.vx, P.vz)
   P.dist += fwd * dt
-  if (!car.spec.boat && !wet && (sand || P.skid > 2) && speed > 4 && !P.air && !P.walk && rand() < dt * 46) {
-    burst(
-      P.x - 1.6 * s + pick([-0.9, 0.9]) * c,
-      P.y + 0.15,
-      P.z + 1.6 * c,
-      3,
-      4.6,
-      sand ? dust : spray,
-      0.065,
-    )
-  }
   if (P.walk) {
     if (state.job) {
       takeStep(dt)
@@ -1621,9 +1653,10 @@ function frame(dt) {
     P.walk ? driver.g.position : null,
     state.nearbyCars ?? traffic,
     car.spec.bus,
-    state.trial?.course,
+    state.trial?.course ?? state.drift?.course,
     state.work ? state.wp?.guide : null,
   )
+  drifting.step(dt, hits > 0 || slide > 0.09)
   if (hits) {
     if (grace <= 0 && !P.walk) law.offence('Pedestrian hit')
     P.vx *= 0.91
@@ -1700,7 +1733,8 @@ function cameraUpdate(dt) {
       (i === 0 || i === 3 ? 1 : -1) * (P.twist || 0) -
       Math.min(0.078, P.air * 0.48)
     if (i % 2 === 0) hub.rotation.y = -P.steer * 0.38
-    rim.rotation.x = -P.dist / (car.spec.bus ? 0.469 : (car.spec.radius ?? 0.35))
+    rim.rotation.x =
+      -(P.dist + (i % 2 ? P.spinDist || 0 : 0)) / (car.spec.bus ? 0.469 : (car.spec.radius ?? 0.35))
   })
   for (let m of car.bags) {
     const size = P.bag ? Math.min(0.659, (2.6 - P.bag) * 7, P.bag * 0.74) : 0.001
@@ -1993,6 +2027,7 @@ document.addEventListener('visibilitychange', () => {
 function loop(now) {
   requestAnimationFrame(loop)
   if (lost || document.hidden) return
+  if (latched && (!keys.w || P.walk || state.ride || state.garage || P.afloat)) releaseDrift()
   if (state.garage) return workshop.draw(now)
   if (state.paused) return
   garageButton.hidden = !!(state.ride || state.job || state.work)
@@ -2034,6 +2069,7 @@ function loop(now) {
   if (!state.ride) for (let i = 0; i < count; i++) frame(dt / count)
   const shoreDistance = sea?.(raining, focus(), state.time, state.ride?.pod, expanse, state)
   seaSpray(P, dt)
+  tyreCloud(P, dt, state.epoch, raining)
   if (P.walk && !state.ride && !state.job) {
     const p = focus(),
       [x, z, a] = mallDoor
@@ -2053,6 +2089,7 @@ function loop(now) {
   }
   state.entrance = car.spec.bus ? null : forecourt(P)
   cameraUpdate(dt)
+  treeSight(focus(), !state.ride && !P.eye && P.mode !== 2)
   eveningLights(state, camera, car, renderer.domElement.height)
   for (const o of detailGroups) {
     const { x, z, r } = o.userData.viewRange
@@ -2072,6 +2109,7 @@ function loop(now) {
     probe()
   rain.layer.hidden = !raining || indoors || !!state.ride || state.inMarket || atStation(focus().x, focus().z)
   if (!rain.layer.hidden) rain.draw(state.time, P.mode === 2 && !keys.rear, P.speed)
+  drifting.draw()
   trials.draw(raining)
   jobs.draw(dt, raining)
   hud(state)
@@ -2095,6 +2133,8 @@ function loop(now) {
     if (pad) state.coast(pad)
     const trial = [...courses, ...races].find((t) => t.id === key)
     if (trial) trials.start(trial)
+    const slideCourse = driftCourses.find((c) => c.id === key)
+    if (slideCourse) drifting.start(slideCourse)
     const work = shifts.find((s) => s.id === key)
     if (work) jobs.start(work)
   }

@@ -54,6 +54,8 @@ The public build uses the processed files in `src/`. To update the geometry, run
 
 There are 12,368 possible parking positions off the through lanes and job routes on 945 streets. The game fills a subset near the player after local clearance checks. `src/distantCars.js` simplifies each vehicle mesh once and shares the lower detail version among distant vehicles. The near and far models use the same collision shape.
 
+An additional 578 open parking surfaces contain 12,835 potential bays. The outlines and aisle geometry come from the Sussex OpenStreetMap extracts. Individual bays are used where mapped. The remaining rows are estimates based on aisle direction, building footprints, entry clearance and available space. Run `python3 ops/carparks.py` with osmium and Shapely 2.1 or later to rebuild `src/carparks.json`, then `node tests/carparks.mjs` to check the decoded corners. The optional intermediate cache lives in `data/brighton/parking/`. The car park and roadside candidates share a pool, with a separate limit on the number of cars parked off the street. The cones, flags and challenges belong to the game.
+
 ### Bridges and split levels
 
 The 31 raised road sections and five covered links use OpenStreetMap ways and the Environment Agency laser survey. The scan only sees the highest surface. Lower roads use interpolated portal heights and approach gradients. Each wheel samples the nearest reachable level. The same section index gives the chase camera headroom and keeps street furniture out of the tunnels.

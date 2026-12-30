@@ -36,7 +36,8 @@ export function tyreMarks(scene, level) {
     until = 0,
     nextFade = 0
   return (p, bus, now, epoch, rain) => {
-    if (p.walk || p.air || p.speed < 4 || p.skid < 1.7 || p.y < -5.2) previous = null
+    if (p.walk || p.air || p.speed < 4 || p.skid < 1.7 || p.afloat || p.loose >= 0.5 || p.spec?.boat)
+      previous = null
     else {
       const s = Math.sin(p.angle),
         c = Math.cos(p.angle),
@@ -51,7 +52,7 @@ export function tyreMarks(scene, level) {
             const d = side * (bus ? 0.98 : (p.spec?.track ?? 0.8)) + edge * (bus ? 0.14 : 0.11)
             const X = x + c * d,
               Z = z + s * d
-            ends.push([X, level(X, Z) + 0.116, Z])
+            ends.push([X, level(X, Z) + 0.033, Z])
           }
         if (dist < 3.2 && epoch === previous.epoch) {
           const a = Math.min(0.59, 0.14 + p.skid * 0.049) * (rain ? 0.55 : 1)

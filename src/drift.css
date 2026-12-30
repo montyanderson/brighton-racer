@@ -1,0 +1,111 @@
+#slide:not([hidden]) {
+  position: absolute;
+  top: max(27px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--ivory);
+  background: rgba(8, 19, 30, 0.9);
+  border: 1px solid #fff4;
+  border-radius: 12px;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto auto;
+  gap: 1px 16px;
+  text-align: left;
+  font:
+    900 16px/1.06 'Barlow Condensed',
+    sans-serif;
+  padding: 9px 15px 11px;
+  text-transform: uppercase;
+  overflow: hidden;
+  text-shadow: none;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#slide small {
+  letter-spacing: 0.06em;
+}
+#slide b,
+#slide strong {
+  font:
+    400 25px/0.98 'Racing Sans One',
+    sans-serif;
+}
+#slide b {
+  grid-column: 2;
+  grid-row: 1/3;
+  font-size: 29px;
+}
+#slide b:empty {
+  display: none;
+}
+#slide strong {
+  color: var(--sun);
+  grid-column: 1;
+}
+#slide span {
+  grid-column: 1;
+  color: #b5f9e4;
+  font-size: 15px;
+}
+#slide i {
+  grid-row: 1/4;
+  grid-column: 3;
+  width: 22px;
+  height: 24px;
+  background: var(--sun);
+  clip-path: polygon(50% 0, 100% 100%, 50% 75%, 0 100%);
+}
+#slide em {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: #ffd043;
+  transform-origin: left;
+}
+@media (max-width: 840px), (max-height: 460px) {
+  #slide:not([hidden]) {
+    top: calc(env(safe-area-inset-top) + 10px);
+    padding: 6px 10px 7px;
+    gap: 1px 9px;
+    font-size: 13px;
+    border-radius: 8px;
+  }
+  #slide b,
+  #slide strong {
+    font-size: 18px;
+  }
+  #slide span {
+    font-size: 12px;
+  }
+  #slide i {
+    width: 17px;
+    height: 20px;
+  }
+}
+@media (max-width: 620px) {
+  #slide:not([hidden]) {
+    top: calc(env(safe-area-inset-top) + 66px);
+  }
+}
+
+#touch i[data-key='Space'].latched {
+  color: #111d2b;
+  background: var(--sun);
+  box-shadow:
+    0 0 0 2px #fff9 inset,
+    0 2px 9px #141e3677;
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  #slide:not([hidden]) + #help:not(:empty) {
+    top: auto;
+    bottom: calc(16.5% + env(safe-area-inset-bottom));
+    left: 50%;
+    max-width: 46%;
+  }
+  #touch i[data-key='ShiftLeft'] {
+    font-size: 10px;
+  }
+}

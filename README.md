@@ -4,13 +4,13 @@
 
 Explore Brighton and Hove on foot, by train, on a jet ski, by speedboat or in one of 32 road vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or take a convertible into the Channel. Freeplay opens by default.
 
-**Press M and choose Play** for 11 races against computer drivers, 13 time trials, seven driving jobs, 20 jump starts, 13 pier rides and two games at the Marina. **G** opens the garage. **N** switches between day, sunset and night.
+**Press M and choose Play** for 100 activities including 11 races against computer drivers, 13 time trials, seven driving jobs, 20 jump starts, 13 pier rides, nine drift challenges and two games at the Marina. **G** opens the garage. **N** switches between day, sunset and night.
 
 [Race up nine levels](https://brightonracer.com/?start=deck-dash) · [Drive down Marina Way](https://brightonracer.com/?start=viaduct-run) · [Race coast to coast](https://brightonracer.com/?start=city-enduro&light=sunset) · [Race jet skis](https://brightonracer.com/?start=kite-cup) · [Pilot a speedboat](https://brightonracer.com/?start=speedboat&light=sunset) · [Drive a taxi](https://brightonracer.com/?start=cab&light=night) · [Rescue swimmers](https://brightonracer.com/?start=beach-patrol) · [Play dodgems](https://brightonracer.com/?start=dodgems) · [Jump on Marine Drive](https://brightonracer.com/?start=jump) · [Drop into the Channel](https://brightonracer.com/?start=cliff-jump) · [Ride Crazy Mouse](https://brightonracer.com/?start=coaster) · [Ride Volk’s Railway](https://brightonracer.com/?start=volks) · [Visit the marina](https://brightonracer.com/?start=marina) · [Go up the i360](https://brightonracer.com/?start=i360)
 
 [![St James’s Street at night](docs/brighton-night.jpg)](https://brightonracer.com/?start=james&light=night)
 
-[Go bowling](https://brightonracer.com/?start=bowling) · [Play 12 holes of crazy golf](https://brightonracer.com/?start=crazy-golf) · [Run evening deliveries](https://brightonracer.com/?start=supper-run&light=sunset)
+[Learn to drift](https://brightonracer.com/?start=drift) · [Go bowling](https://brightonracer.com/?start=bowling) · [Play 12 holes of crazy golf](https://brightonracer.com/?start=crazy-golf) · [Run evening deliveries](https://brightonracer.com/?start=supper-run&light=sunset)
 
 ## Run locally
 
@@ -36,9 +36,10 @@ See [Freeplay](docs/freeplay.md) for routes, controls, simulation and tests. For
 | Drive or walk | W A S D |
 | Boost or sprint | Shift |
 | Handbrake | Space |
+| Power slide | Hold W and Space, then steer |
 | Enter or leave a car, return to the car from a boat | F |
 | Switch between car, jet ski and speedboat in open water | E |
-| Interact, board or leave a ride, quit a race or shift | E |
+| Interact, board or leave a ride, quit a race, shift or drift | E |
 | Choose or customise a vehicle | G |
 | Map, activities and destinations | M |
 | Change camera or look back | C or Q |
@@ -56,6 +57,7 @@ Touch controls appear on mobile. Select the online count to leave or rejoin mult
 | Area | Start here |
 | --- | --- |
 | Loading, device limits, rendering | `src/boot.js`, `src/device.js`, `src/render.js` |
+| Drift challenges and tyres | `src/drift.js`, `src/driftPark.js`, `src/tyres.js` |
 | Simulation and driving | `src/game.js`, `src/dynamics.js`, `src/chassis.js`, `src/contacts.js` |
 | Kerb markings and parking | `src/kerbPlan.js`, `src/roadPaint.js`, `src/neighbourhoodCars.js` |
 | Traffic, service routes and jobs | `src/trafficPlan.js`, `src/workPlan.js`, `src/work.js` |

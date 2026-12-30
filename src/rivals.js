@@ -208,6 +208,7 @@ function closure(course) {
   return road
 }
 export function onStrip(course, p, margin) {
+  if (course?.flags) return Math.hypot(p.x - course.x, p.z - course.z) < course.r + (margin ?? 5.7)
   return course && (closures.get(course) || closure(course))(p, margin)
 }
 export function rivalStart(course, i) {

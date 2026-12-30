@@ -66,6 +66,7 @@ export function damageModel(bus = false, spec = {}) {
   return { wear, strike, shape }
 }
 export function suspension(P) {
+  P.powerSlide = P.wheelspin = P.spinDist = P.slip = 0
   P.lean = P.dive = P.brakeDelay = P.rpm = 0
   P.gear = 1
   P.stopping = false
@@ -78,7 +79,8 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining) {
   const speed = Math.abs(fwd),
     gas = +!!keys.w - !!keys.s,
     hand = !!keys.brake
-  const pavement = wet ? 0.48 : sand ? 0.71 : raining ? 0.82 : 1
+  const loose = Number(sand) || 0
+  const pavement = wet ? 0.48 : (raining ? 0.82 : 1) * (1 - 0.29 * loose)
   const grip = spec.grip * pavement * (1 - 0.23 * Math.max(wear.left, wear.right))
   const steer = +!!keys.d - !!keys.a
   const ease = (a, b, k) => a + (b - a) * (1 - Math.exp(-dt * k))
@@ -86,11 +88,20 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining) {
   if (!gas) P.brakeDelay = 0
   if (braking && speed > 0.4) P.brakeDelay = gas < 0 ? 0.36 : 0.14
   else P.brakeDelay = Math.max(0, P.brakeDelay - dt)
-  const hold = braking || P.brakeDelay > 0 || hand
+  // Squeeze throttle against the handbrake with a steering input to
+  // break rear traction. The front tyres stay in contact. Let the back
+  // step through centre as the driver changes direction or lifts off.
+  const canSlide = hand && gas > 0 && !wet && !spec.bus && !braking && !P.brakeDelay && P.bag < 0.1
+  const powerSlide = !!(canSlide && (steer || (P.powerSlide > 0.6 && Math.abs(side) > 1.83)))
+  const spinning = canSlide && (powerSlide || speed < 1)
+  P.powerSlide = ease(P.powerSlide || 0, powerSlide ? 1 : 0, powerSlide ? 9 : 5.7)
+  P.wheelspin = ease(P.wheelspin || 0, spinning ? (keys.boost ? 28 : 16) : 0, spinning ? 12 : 8)
+  P.spinDist = ((P.spinDist || 0) + P.wheelspin * dt) % (2000 * Math.PI)
+  const hold = braking || P.brakeDelay > 0 || (hand && !powerSlide)
   const engine = (1 - 0.42 * wear.front - 0.0015 * wear.total) * spec.power
-  const power = gas < 0 ? 8.6 : keys.boost ? 20.2 : 12.1
+  const power = gas < 0 ? 8.6 : powerSlide ? (keys.boost ? 15.64 : 11.42) : keys.boost ? 20.2 : 12.1
   const throttle = hold || P.bag > 1.45 ? 0 : gas * power * engine * (0.78 + 0.22 * pavement)
-  P.stopping = braking || hand || P.brakeDelay > 0
+  P.stopping = hold
   const last = fwd
   if (hold) {
     const slow = (hand ? 10.2 : 16.8) * pavement * (spec.bus ? 0.77 : 1)
@@ -100,20 +111,32 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining) {
     if (speed > 0.18 || gas) fwd -= 9.81 * Math.sin(P.pitch) * dt
     if (!gas) fwd = Math.sign(fwd) * Math.max(0, Math.abs(fwd) - dt * 1.23)
   }
-  fwd *= Math.exp(-dt * ((gas ? 0.043 : 0.13) + speed * 0.00375 + (wet ? 1.22 : sand ? 0.36 : 0)))
+  fwd *= Math.exp(-dt * ((gas ? 0.043 : 0.13) + speed * 0.00375 + (wet ? 1.22 : 0.36 * loose)))
   fwd = Math.max(-13, fwd)
   P.steer = ease(P.steer, steer, steer ? 7.2 : 10.6)
   const rate = Math.min(speed * 0.31, 2.11 / (1 + speed * 0.032))
-  const yaw = spec.steer * P.steer * Math.sign(fwd) * rate * (hand ? 1.72 : 1) * (0.73 + 0.27 * grip)
-  P.yaw = ease(P.yaw, yaw, slide ? 3.6 : hand ? 4.6 : 8.4)
-  side *= Math.exp(-dt * grip * (hand ? 1.47 : slide ? 2.38 : 10.3))
+  const yaw =
+    spec.steer *
+    P.steer *
+    Math.sign(fwd) *
+    rate *
+    (powerSlide ? 0.979 : hand ? 1.72 : 1) *
+    (0.73 + 0.27 * grip)
+  P.yaw = ease(P.yaw, yaw, slide ? 3.6 : powerSlide ? 6.6 : hand ? 4.6 : 8.4)
+  const rear = powerSlide ? 2.14 : hand ? 1.47 : slide ? 2.38 : 10.3 - 8.16 * P.powerSlide
+  side *= Math.exp(-dt * grip * rear)
+  P.slip = Math.atan2(side, Math.max(1.5, Math.abs(fwd)))
   P.vx = s * fwd + c * side
   P.vz = -c * fwd + s * side
   P.angle += P.yaw * dt
-  P.skid = Math.max(0, Math.abs(side) - 3.25, hand ? speed * 0.48 : 0)
+  P.skid = Math.max(0, P.wheelspin * 0.39, Math.abs(side) - 3.25, hand ? speed * 0.48 : 0)
   P.dive = ease(P.dive, clamp(((fwd - last) / dt) * 0.0021, -0.04, 0.031), 9)
   P.lean = ease(P.lean, clamp(P.yaw * fwd * 0.002, -0.062, 0.062), 7)
   const tier = clamp(Math.floor(speed / 10), 0, 5)
   P.gear = fwd < -0.15 ? 'R' : tier + 1
-  P.rpm = ease(P.rpm, clamp(0.115 + (speed - tier * 10) * 0.066 + (throttle ? 0.18 : 0), 0.1, 1), 10)
+  P.rpm = ease(
+    P.rpm,
+    clamp(0.115 + (speed - tier * 10) * 0.066 + P.wheelspin * 0.029 + (throttle ? 0.18 : 0), 0.1, 1),
+    10,
+  )
 }

@@ -1,3 +1,4 @@
+import { addLots, forecourts } from './parkingLanes.js'
 import { boulevardPaving } from './boulevard.js'
 import { plaza } from './leisurePlan.js'
 import { tunnelPaving } from './marinaTunnels.js'
@@ -40,6 +41,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
   function at(x, z) {
     return block(cell(x), cell(z))
   }
+  addLots(at)
   for (const { id, shop, skip, fixture } of shops.units) {
     if (skip || id < 6) continue
     const [x, z, , , , type, , , X, Z] = shop
@@ -226,6 +228,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
       along(x, z, a)(parking, 0, 2.55, 0, 0.31, 0.414, 0.039)
     }
     surf.datum = null
+    forecourts(block, surf, put, along, [tarmac, colors.beach, paving], line, parking)
     for (const [polygon, paint] of block.bores || [])
       surf.flat(paint ? line : tarmac, polygon, paint ? 0.197 : 0.186, 2110)
     for (const [polygon, kind] of block.boulevard || [])

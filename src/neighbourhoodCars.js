@@ -1,4 +1,6 @@
-import { mixedCar } from './vehicleMix.js'
+import { bounds, trafficInfo } from '../worker/vehicles.mjs'
+import { aprons, carParkSpaces, parkingArea, separateBays } from './lotPlan.js'
+import { mixedCar, roadTint } from './vehicleMix.js'
 import { kerbIndex, bays } from './kerbPlan.js'
 import { throughLane } from './trafficPlan.js'
 import { mobile, safe } from './device.js'
@@ -37,7 +39,41 @@ export function neighbourhoodCars(spawn, display) {
     if (!waiting.has(key)) waiting.set(key, [])
     waiting.get(key).push(i, j, offset)
   })
+  // Add bays to the same streaming pool as kerbside cars. Do not
+  // allocate a rig until a driver actually approaches this car park.
+  const unbuilt = new Map()
+  for (const q of aprons) {
+    const key = Math.floor((q.x + q.endX) / 2 / size) * 1000 + Math.floor((q.z + q.endZ) / 2 / size)
+    if (!unbuilt.has(key)) unbuilt.set(key, [])
+    unbuilt.get(key).push(q)
+  }
   function fill(key) {
+    if (unbuilt.has(key)) {
+      for (const site of unbuilt.get(key))
+        carParkSpaces(site, (x, z, dx, dz, seed, width, length) => {
+          if ((seed >>> 13) % 13 < 7 || width < 2.268 || length < 4.51 || throughLane(x, z, 5.12)) return
+          let model = width < 2.52 || length < 4.75 ? 9 : mixedCar(seed)
+          let shape = bounds(trafficInfo(model).spec)
+          if (shape.w * 2 + 0.14 > width || shape.l * 2 + 0.14 > length) {
+            model = 9
+            shape = bounds(trafficInfo(model).spec)
+            if (shape.w * 2 > width || shape.l * 2 > length) return
+          }
+          put(x, z, {
+            x,
+            z,
+            dx,
+            dz,
+            model,
+            w: shape.w + 0.068,
+            l: shape.l + 0.08,
+            offset: 3.33,
+            tint: roadTint(seed, model),
+            lot: site.id,
+          })
+        })
+      unbuilt.delete(key)
+    }
     const list = waiting.get(key)
     if (!list) return
     for (let p = 0; p < list.length; p += 3) {
@@ -107,6 +143,7 @@ export function neighbourhoodCars(spawn, display) {
   }
   const pool = []
   const limit = safe ? 43 : mobile ? 74 : 146
+  const lotLimit = safe ? 14 : mobile ? 24 : 53
   const reach = safe ? 139 : mobile ? 189 : 265
   let X = Infinity,
     Z = Infinity
@@ -116,21 +153,25 @@ export function neighbourhoodCars(spawn, display) {
     const { x, z, dx, dz, lane } = spot
     if (inRun(state.launch, spot, lane ? 13 : 0)) return false
     if (!lane && distance(state.P, x, z) < 8.7) return false
-    if (inMarket(x, z) || terrain(x, z) < -4.45) return false
+    if (inMarket(x, z) || terrain(x, z) < (spot.lot ? -8.23 : -4.45)) return false
+    if (spot.lot && state.drift?.course.site === spot.lot) return false
     if (
       starts.some(([u, v]) => Math.hypot(x - u, z - v) < (lane ? 32 : 12)) ||
       jumps.some((j) => distance(j, x, z) < (lane ? 72 : 17))
     )
       return false
     if (
-      state.traffic.some(
-        (t) => !available(t, x, z, lane ? 10 : t.g.userData.spec?.bus ? 8 : spot.mark ? 5.627 : 5.9),
+      state.traffic.some((t) =>
+        spot.lot && t.lot && t.speed < 0.01
+          ? !separateBays(spot, t)
+          : !available(t, x, z, lane ? 10 : t.g.userData.spec?.bus ? 8 : spot.mark ? 5.627 : 5.9),
       )
     )
       return false
     for (const step of [-1.63, 0, 1.63]) {
       const u = x + dx * step,
         v = z + dz * step
+      if (spot.lot && !parkingArea(u, v)) return false
       if (!lane && nearest(u, v, true).distance < spot.offset - 0.27) return false
       for (const l of localWalls({ x: u, z: v })) {
         if (l.cameraOnly || l.min > 1.6) continue
@@ -154,16 +195,20 @@ export function neighbourhoodCars(spawn, display) {
         for (const s of spots.get(i * 1000 + j) || []) {
           const d = distance(s, X, Z)
           if (d > reach || d < (moved > 150 ? (s.lane ? 29 : 9) : reach * 0.62)) continue
-          candidates.push({ s, d: d * (s.lane ? 0.78 : 1) })
+          candidates.push({ s, d: d * (s.lane ? 0.78 : s.lot ? 1.52 : 1) })
         }
     candidates.sort((a, b) => a.d - b.d)
     for (let i = pool.length - 1; i >= 0; i--) if (!state.traffic.includes(pool[i])) pool.splice(i, 1)
     const free = pool.filter(
       (t) => !t.hit && state.wp?.follow !== t && state.job?.t !== t && distance(t, X, Z) > reach + 31,
     )
+    let parked = 0
+    for (const t of pool) if (t.lot && distance(t, X, Z) <= reach + 31) parked++
     for (const { s } of candidates) {
+      if (s.lot && parked >= lotLimit) continue
       if (!free.length && pool.length >= limit) break
       if (!fits(s, state)) continue
+      if (s.lot) parked++
       const angle = Math.atan2(s.dx, -s.dz),
         speed = s.lane ? 6.1 + s.model * 0.066 : 0
       let car = free.pop()
@@ -171,6 +216,7 @@ export function neighbourhoodCars(spawn, display) {
         car = spawn(s.model, s.x, s.z, angle, speed)
         pool.push(car)
       } else if (car.g.userData.i !== s.model || car.tint !== s.tint) {
+        display.expose(car, false)
         display.expose(car, false)
         car.g = display.reserve(s.model)
       }
@@ -193,6 +239,7 @@ export function neighbourhoodCars(spawn, display) {
         seenAt: state.time,
         tint: s.tint,
         marking: s.mark || 0,
+        lot: s.lot,
         physical: false,
         detour: false,
         damage: 0,

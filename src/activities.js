@@ -1,3 +1,4 @@
+import { driftCourses, priorDrift } from './drift.js'
 import { bowlStart, golfStart } from './leisurePlan.js'
 import { shifts, priorShift, pounds } from './workPlan.js'
 import { excursions } from './excursionPlan.js'
@@ -202,6 +203,17 @@ export function activities(state, item, draw) {
     if (drives.has(s[0])) make(6, s[1], s[5], () => state.coast(s), 'Visit', [s.slice(2, 4)])
   make(7, bowlStart[1], bowlStart[5], () => state.coast(bowlStart), 'Bowl', [bowlStart.slice(2, 4)])
   make(7, golfStart[1], golfStart[5], () => state.coast(golfStart), 'Putt', [golfStart.slice(2, 4)])
+  for (const c of driftCourses) {
+    const best = priorDrift(c)
+    make(
+      7,
+      c.name,
+      'Drift · 45 s · Gold at ' + c.target + ' pts',
+      () => state.startDrift(c),
+      best ? best + ' pts' : 'Drift',
+      c.flags.map(([x, z]) => [x, z]),
+    )
+  }
   function filter(k) {
     for (let i = 0; i < bar.children.length; i++)
       bar.children[i].setAttribute('aria-pressed', String(i === k))

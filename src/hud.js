@@ -350,6 +350,7 @@ const commands = [
   ['W A S D', 'Drive / walk'],
   ['Shift', 'Boost / sprint'],
   ['Space', 'Handbrake'],
+  ['W + Space', 'Steer to drift'],
   ['F', 'Exit / enter / steal'],
   ['E', 'Enter shop / interact'],
   ['G', 'Garage · Customise car'],
@@ -381,7 +382,13 @@ export function draw(state, big) {
   const canvas = el(big ? 'map' : 'mini')
   if (big) resizeMap(canvas)
   const g = canvas.getContext('2d'),
-    scale = big ? view.scale * view.dpr : afloat ? 0.463 : 1.55,
+    scale = big
+      ? view.scale * view.dpr
+      : state.drift
+        ? Math.min(4.82, 148 / state.drift.course.r)
+        : afloat
+          ? 0.463
+          : 1.55,
     a = big ? 0 : camAngle,
     x = big ? view.x : focus.x,
     z = big ? view.z : focus.z
@@ -433,6 +440,27 @@ export function draw(state, big) {
     if (afloat) r *= 1.55 / scale
     dot('#14182a', X, Z, r + (big ? 2 / view.scale : 2))
     dot(c, X, Z, r)
+  }
+  if (state.drift) {
+    const { course, index } = state.drift
+    g.beginPath()
+    g.arc(course.x, course.z, course.r, 0, Math.PI * 2)
+    g.fillStyle = '#c2cedd32'
+    g.fill()
+    g.strokeStyle = '#ffce43'
+    g.lineWidth = 3.1 / scale
+    g.stroke()
+    const [x, z, r] = course.flags[index]
+    for (let j = 0; j < course.flags.length; j++) {
+      if (j !== index) dot('#f1efe8', course.flags[j][0], course.flags[j][1], 3.25 / scale)
+    }
+    g.beginPath()
+    g.moveTo(x - Math.sin(r) * 5.3, z + Math.cos(r) * 5.3)
+    g.lineTo(x + Math.sin(r) * 5.3, z - Math.cos(r) * 5.3)
+    g.strokeStyle = '#ffc635'
+    g.lineWidth = 7.66 / scale
+    g.stroke()
+    dot('#ffdb64', x, z, 7 / scale)
   }
   if (state.trial) {
     const { course, index } = state.trial
@@ -591,7 +619,14 @@ export function hud(state) {
       : d
         ? '◆ &nbsp; ' + d + ' m'
         : ''
-  if (state.work) {
+  if (state.drift) {
+    const msg = state.drift.started
+      ? 'Slide through gold gates  ·  E  Leave'
+      : matchMedia('(pointer:coarse)').matches
+        ? 'Hold ↑, tap Drift, then steer'
+        : 'Hold W + Space, then steer  ·  E  Leave'
+    if (el('help').textContent !== msg) el('help').textContent = msg
+  } else if (state.work) {
     const msg = state.work.hint || state.work.route.name
     if (el('help').textContent !== msg) el('help').textContent = msg
   } else if (state.railHelp) {

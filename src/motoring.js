@@ -169,7 +169,7 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
       const range = distance(t, focus)
       const closed =
         !t.rig &&
-        (onStrip(state.trial?.course, t) ||
+        (onStrip(state.trial?.course ?? state.drift?.course, t) ||
           (t.lane && !t.hit && inRun(state.launch, t)) ||
           (t.detour && range < 65))
       if (closed && !t.detour) {
