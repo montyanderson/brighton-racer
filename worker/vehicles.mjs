@@ -1,4 +1,9 @@
 // Shared by the browser and the Freeplay room. Keep this module free of rendering and DOM dependencies.
+// Ride 1 is the helicopter. Horse silks use 2–9. The plane stays outside
+// road collision sweeps in both the room and the renderer.
+export const seaplaneRide = 10
+export const seaplaneKind = -3 - seaplaneRide
+
 // Reuse colour variants from the original 40-slot fleet. All old primary
 // model IDs, the bus and the default car keep their network identity.
 // Wheelbase and track here are the centre-to-wheel distances in metres.

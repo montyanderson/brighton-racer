@@ -1,11 +1,20 @@
 import { thoroughbred } from './thoroughbred.js'
 import { tempo } from './stride.js'
+import { kestrel } from './kestrel.js'
 import { rescueCraft } from './airRescue.js'
 import { deck } from './rotor.js'
 import { spectacle } from './towRig.js'
 import { airPose } from './airFrame.js'
 import { signal } from './beacons.js'
-import { lightFlag, roadSlot, recoveryTruck, loadPosition, networkBody } from '../worker/vehicles.mjs'
+import {
+  seaplaneKind,
+  seaplaneRide,
+  lightFlag,
+  roadSlot,
+  recoveryTruck,
+  loadPosition,
+  networkBody,
+} from '../worker/vehicles.mjs'
 import { liveRaces } from './liveRaces.js'
 import { showRider } from './motorbikes.js'
 import { watercraft } from './powerboats.js'
@@ -114,10 +123,10 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
         round(pilot.z),
         round(turn(pilot.angle)),
         round(pilot.pitch),
-        round(pilot.bank),
+        round(pilot.plane ? turn(pilot.bank + pilot.roll) : pilot.bank),
         -3,
         state.paused ? -1 : state.epoch,
-        riding ? 2 + riding.style : 1,
+        riding ? 2 + riding.style : pilot.plane ? seaplaneRide : 1,
       ]
     const f = P.walk ? driver.g.position : P
     const id = getCar().root.userData.i
@@ -175,7 +184,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
     }
     if (!pos) return
     const [x, y, z, a, pitch, bank, model] = pos
-    const kind = model === -3 && pos[7] >= 1 && pos[7] <= 9 ? -3 - pos[7] : model
+    const kind = model === -3 && pos[7] >= 1 && pos[7] <= seaplaneRide ? -3 - pos[7] : model
     const [flip, roll] = pos.length === 10 ? pos.slice(8) : [0, 0]
     if (p.kind !== kind || Math.hypot(x - p.x, z - p.z) > 18 || !p.target) {
       if (p.kind !== kind) remove(p)
@@ -288,7 +297,11 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
   }, 500)
 
   function make(p) {
-    if (p.kind <= -5) {
+    if (p.kind === seaplaneKind) {
+      p.root = kestrel()
+      p.prop = p.thrust = 0
+      scene.add(p.root)
+    } else if (p.kind <= -5) {
       p.root = thoroughbred(-p.kind - 5, true, true)
       p.phase = p.pace = 0
       scene.add(p.root)
@@ -339,19 +352,21 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
       const oldX = p.x,
         oldZ = p.z,
         t = 1 - Math.exp(-dt * 16)
-      for (const k of ['x', 'y', 'z', 'pitch', 'bank']) p[k] += (p.target[k] - p[k]) * t
+      for (const k of ['x', 'y', 'z', 'pitch']) p[k] += (p.target[k] - p[k]) * t
+      // The bank angle crosses ±π during an aileron roll.
+      p.bank = turn(p.bank + turn(p.target.bank - p.bank) * t)
       p.a += turn(p.target.a - p.a) * t
       for (const k of ['flip', 'roll']) {
         const v = turn(p[k] + turn(p.target[k] - p[k]) * t)
         p[k] = Math.abs(v) < 0.004 ? 0 : v
       }
       const dist = Math.hypot(focus.x - p.x, focus.z - p.z)
-      if (p.kind === -3 || dist > (p.kind === -4 ? (mobile ? 386 : 914) : Math.min(far, 320))) {
+      const aircraft = p.kind === -4 || p.kind === seaplaneKind
+      if (p.kind === -3 || dist > (aircraft ? (mobile ? 386 : 914) : Math.min(far, 320))) {
         if (p.root) remove(p)
         continue
       }
-      const close =
-        p.kind === -4 ? Math.hypot(dist, focus.y - p.y) < 7.14 : dist < (p.kind === -2 ? 0.42 : 0.95)
+      const close = aircraft ? Math.hypot(dist, focus.y - p.y) < 7.14 : dist < (p.kind === -2 ? 0.42 : 0.95)
       if (!p.root) make(p)
       if (p.kind >= -1 && p.styleCode !== (p.applied || 0)) {
         p.look ??= materials(p.root)
@@ -371,14 +386,20 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
         p.gear += (gear - p.gear) * (1 - Math.exp(-dt * 2.21))
         p.root.fly(state.time * 31.71, p.gear, state.time)
       }
-      if (p.kind <= -5) {
+      if (p.kind === seaplaneKind) {
+        const speed = Math.hypot(p.x - oldX, p.z - oldZ) / Math.max(0.001, dt)
+        p.thrust += (Math.min(1, 0.17 + speed / 46) - p.thrust) * (1 - Math.exp(-dt * 5))
+        p.prop = turn(p.prop + dt * 109.7 * p.thrust)
+        p.root.fly(p.prop, p.pitch, state.time, p.thrust)
+      } else if (p.kind <= -5) {
         const speed = Math.min(21, Math.hypot(p.x - oldX, p.z - oldZ) / Math.max(0.001, dt))
         p.pace += (speed - p.pace) * (1 - Math.exp(-dt * 5.882))
         p.phase = (p.phase + (dt * Math.min(1, p.pace)) / tempo(p.pace)) % 1
         if (p.root.visible) p.root.stride(p.phase, p.pace, state.time, Math.max(0, p.pace - 16) / 5)
       }
       signal(p.root, p.beacons, state.time)
-      p.root.rotation.set(p.pitch, -p.a, p.bank, 'YXZ')
+      if (p.kind === seaplaneKind) p.root.pose(p, p.a, p.bank)
+      else p.root.rotation.set(p.pitch, -p.a, p.bank, 'YXZ')
       if (p.kind >= -1)
         airPose(p.root, networkBody(p.kind), p.pitch, p.a, p.bank, p.flip, p.roll, p.root.userData.spec?.bike)
       if (p.load || p.target.cargo) drawLoad(p, t)
@@ -394,7 +415,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
       }
       p.sprite.position.set(
         p.x,
-        p.y + (p.kind === -4 ? 6.588 : p.kind <= -5 ? 3.156 : p.kind === -1 ? 5.2 : 2.52),
+        p.y + (aircraft ? 6.588 : p.kind <= -5 ? 3.156 : p.kind === -1 ? 5.2 : 2.52),
         p.z,
       )
       const w = rival

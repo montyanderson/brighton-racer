@@ -2,7 +2,7 @@
 
 [Play Brighton Racer](https://brightonracer.com) · [Contribute](CONTRIBUTING.md) · [Report a bug](https://github.com/montyanderson/brighton-racer/issues/new)
 
-Explore Brighton and Hove on foot, on horseback, by helicopter, by train, on a jet ski, by speedboat or in one of 100 road vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or take a convertible into the Channel. Freeplay opens by default.
+Explore Brighton and Hove on foot, on horseback, by helicopter, by seaplane, by train, on a jet ski, by speedboat or in one of 100 road vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or take a convertible into the Channel. Freeplay opens by default.
 
 **[Drive through the Palace of Fun](https://brightonracer.com/?start=arcade-drive)** or walk in from [the clock tower](https://brightonracer.com/?start=pier). Collect nine dashboard souvenirs in [Prize Grabber](https://brightonracer.com/?start=claw), [2p Pusher](https://brightonracer.com/?start=pusher) and [Hook a Duck](https://brightonracer.com/?start=ducks). Use WASD or drag to aim, then press Space or tap the action button.
 
@@ -18,7 +18,9 @@ Press **C** twice in a car to see its bonnet, steering wheel and working instrum
 
 **[Race other players](https://brightonracer.com/?start=live)** with the chequered flag or **L**. Start a public grid and copy the invite link, or join one that’s filling up. The Madeira quarter mile takes two players. The other eleven courses take up to four, including the jet ski and speedboat races.
 
-**Press M and choose Play** for 178 activities including ten drag heats, five riding options, 11 flight options, 12 races against computer drivers, 15 time trials, 27 driving jobs, 20 jump starts, 13 pier rides, Brighton Zip, SEA LIFE, Sea Lanes, Madeira Lift, Concorde 2, Car Football, beach volleyball in Brighton and Hove, nine drift challenges and two games at the Marina. **G → Browse** opens the collection. Search by vehicle, filter by category or star your favourites. **N** switches between day, sunset and night.
+**Press M and choose Play** for 180 activities including ten drag heats, five riding options, 13 flight options, 12 races against computer drivers, 15 time trials, 27 driving jobs, 20 jump starts, 13 pier rides, Brighton Zip, SEA LIFE, Sea Lanes, Madeira Lift, Concorde 2, Car Football, beach volleyball in Brighton and Hove, nine drift challenges and two games at the Marina. **G → Browse** opens the collection. Search by vehicle, filter by category or star your favourites. **N** switches between day, sunset and night.
+
+**[Fly the Kestrel 07 seaplane](https://brightonracer.com/?start=seaplane)** off Brighton Beach. Hold W to take off, bank with A and D, pitch with Shift and Space and hold S over open water to land. Try the [Two Piers Run](https://brightonracer.com/?start=two-piers) for 14 airborne gates and a splashdown between the buoys.
 
 **[Fly a helicopter](https://brightonracer.com/?start=helicopter)** from the Royal Sussex helipad. Hold W to lift off, use A and D to turn and Shift or Space to change height. Try a [rescue at the pier](https://brightonracer.com/?start=air-rescue) or take the [Skyline dash](https://brightonracer.com/?start=skyline) through 19 rings. Find the other flights under **M → Play → Air**.
 
@@ -103,7 +105,7 @@ Touch controls appear on mobile. Select the online count to leave or rejoin mult
 | Garage and shared paint codes | `src/garage.js`, `src/motorShow.js`, `src/finish.js`, `src/coachbuilder.js` |
 | Streets, shops and scenery | `src/streets.js`, `src/brighton.js`, `src/frontage.js` |
 | Terrain and districts | `src/grade.js`, `src/districts.js`, `vite.config.mjs` |
-| Flight and rescue | `src/rotor.js`, `src/airspace.js`, `src/airMission.js`, `src/flightPlan.js` |
+| Flight and rescue | `src/rotor.js`, `src/floatplane.js`, `src/kestrel.js`, `src/airspace.js`, `src/airMission.js`, `src/flightPlan.js` |
 | Live play | `src/online.js`, `src/liveRaces.js`, `worker/live.mjs`, `worker/grids.mjs` |
 | Cloudflare release | [Deployment guide](docs/deploy.md), `ops/cloudflare.py` |
 

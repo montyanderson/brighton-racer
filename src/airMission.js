@@ -1,6 +1,9 @@
 import * as T from 'three'
 import { group, box, mesh, pole, orb, clamp, tau } from './art.js'
-import { raceSignal } from './audio.js'
+import { mooring, boarding, snapRoll } from './floatplane.js'
+import { kestrel } from './kestrel.js'
+import { cockpitView, landingZone, floatSpray } from './seaFlight.js'
+import { raceSignal, splash } from './audio.js'
 import { mobile } from './device.js'
 import { swell } from './surface.js'
 import { rescueCraft } from './airRescue.js'
@@ -43,7 +46,7 @@ function gates(holder) {
           m = run.plan.route[run.index + i]
         g.visible = !!m && run.stage === 'gates'
         if (!g.visible) continue
-        const prev = run.plan.route[run.index + i - 1] || deck
+        const prev = run.plan.route[run.index + i - 1] || (run.plan.plane ? mooring : deck)
         g.position.set(m.x, m.y, m.z)
         g.rotation.y = -bearingTo(prev, m)
         g.scale.setScalar(m.r)
@@ -189,10 +192,15 @@ export function airMission(scene, state, driver, plan, weather) {
   const ui = instruments(),
     height = altimeter()
   const g = group(scene),
-    craft = rescueCraft()
+    craft = plan.plane ? kestrel() : rescueCraft()
   g.add(craft)
-  const fx = [gates(g), operation(g, craft)],
-    water = wash(g)
+  const fx = []
+  if (plan.mode === 'gates') fx.push(gates(g))
+  if (plan.mode === 'rescue') fx.push(operation(g, craft))
+  if (plan.landing) fx.push(landingZone(g))
+  const water = plan.plane ? floatSpray(g) : wash(g)
+  const cockpit = plan.plane && cockpitView(g)
+  const waves = (x, z) => swell(x, z, state.time, weather())
   const pos = driver.g.position
   pos.flying = true
   let run,
@@ -207,14 +215,20 @@ export function airMission(scene, state, driver, plan, weather) {
     const { p } = run
     pos.set(p.x, p.y, p.z)
     driver.g.rotation.y = -p.angle
-    craft.position.copy(pos)
-    craft.rotation.set(p.pitch, -p.angle, p.bank, 'YXZ')
-    craft.fly(p.spin, p.gear, state.time)
+    if (plan.plane) {
+      craft.pose(p, p.angle, p.bank + p.roll)
+      craft.fly(p.spin, p.pitch, state.time, p.rotor)
+    } else {
+      craft.position.copy(pos)
+      craft.rotation.set(p.pitch, -p.angle, p.bank, 'YXZ')
+      craft.fly(p.spin, p.gear, state.time)
+    }
     for (const effect of fx) effect.draw(run, state.time, weather())
     water.draw(p, state.time)
   }
   function reset() {
     run = startFlight(plan)
+    if (plan.plane) run.p.y = waves(run.p.x, run.p.z)
     spin = tilt = auto = high = show = 0
     follow = 1
     yaw = run.p.angle
@@ -237,7 +251,10 @@ export function airMission(scene, state, driver, plan, weather) {
         run.view = (run.view + 1) % 3
         spin = tilt = 0
       }
-      if (k === 'KeyF') assist(run)
+      if (k === 'KeyF') {
+        if (!plan.plane) assist(run)
+        else if (!snapRoll(run.p, state.keys) && !run.p.rollDir) run.rollHint = 2
+      }
     },
     look(dx, dy) {
       spin = angle(spin + dx * 0.0062)
@@ -248,7 +265,10 @@ export function airMission(scene, state, driver, plan, weather) {
       const { p } = run
       const before = run.stage,
         n = run.index
-      advanceFlight(run, keys, dt, height)
+      const inAir = !p.landed
+      advanceFlight(run, keys, dt, height, waves)
+      if (p.plane && inAir && p.landed) splash(p.landingSpeed)
+      if (run.rollHint) run.rollHint = Math.max(0, run.rollHint - dt)
       if (run.index !== n || run.stage !== before) raceSignal(run.won)
       auto -= dt
       if (auto < 0 && p.speed > 2) {
@@ -273,20 +293,34 @@ export function airMission(scene, state, driver, plan, weather) {
         c = Math.cos(turn)
       craft.visible = run.view !== 1
       if (run.view === 1) {
-        cam.position.set(p.x + 2.72 * s, p.y + 2.163, p.z - 2.72 * c)
+        cam.position.set(p.x + 2.72 * s, p.y + (p.plane ? 2.91 : 2.163), p.z - 2.72 * c)
         cam.lookAt(
           cam.position.x + s,
           cam.position.y - 0.134 - tilt + p.pitch * 0.625 - high * 0.25,
           cam.position.z - c,
         )
-        cam.rotation.z += p.bank * 0.387
-        cam.fov = 72
+        cam.rotateZ(p.plane ? p.bank * 0.71 + p.roll : p.bank * 0.387)
+        cam.fov = 72 + (p.plane ? portrait * 12 : 0)
       } else if (run.view === 2) {
         cam.position.set(p.x - s * 2.37, p.y + 46 + 14 * portrait, p.z + c * 2.37)
         cam.up.set(s, 0, -c)
         cam.lookAt(p.x, p.y, p.z)
         cam.up.set(0, 1, 0)
         cam.fov = 47 + 12 * portrait
+      } else if (p.plane) {
+        // Swing round from a broadside view at the mooring. Chase the
+        // flight path without spinning the horizon through an aileron roll.
+        const a = turn + 0.905 * follow - 0.057 * p.bank
+        const reach = (16.83 + portrait * 16.92 + 0.029 * p.speed) * (1 - 0.114 * follow)
+        const h = clamp(0.247 + tilt + 0.057 * follow - p.pitch * 0.47, -0.335, 1.268)
+        const x = p.x - reach * Math.cos(h) * Math.sin(a),
+          z = p.z + reach * Math.cos(h) * Math.cos(a)
+        const y = Math.max(p.y + 1.63 + reach * Math.sin(h), height(x, z) + 1.072)
+        cam.position.set(x, y, z)
+        const ahead = (1 - follow) * 3.54
+        cam.lookAt(p.x + s * ahead, p.y + 2.014 + ahead * (p.pitch * 0.41 + 0.081), p.z - c * ahead)
+        cam.fov = 54 + portrait * 18 + 0.113 * p.speed
+        cam.rotateZ(p.bank * 0.124)
       } else {
         const a = turn - 0.24 - 0.749 * follow + 0.842 * high
         const reach = (21.31 + 14.84 * portrait + high * 5.71) * (1 - 0.114 * follow)
@@ -305,6 +339,7 @@ export function airMission(scene, state, driver, plan, weather) {
         cam.fov = 54.4 + p.speed * 0.114 + portrait * 16.571
         cam.rotation.z += p.bank * 0.102
       }
+      if (cockpit) cockpit(cam, p, run.view === 1 && !reverse && Math.abs(spin) < 0.5)
       cam.updateProjectionMatrix()
       ui.aim(cam, run)
     },
@@ -313,7 +348,7 @@ export function airMission(scene, state, driver, plan, weather) {
       for (const effect of [...fx, water]) effect.dispose()
       ui.remove()
       delete pos.flying
-      return hospitalLift
+      return plan.plane ? boarding : hospitalLift
     },
   }
 }

@@ -1,5 +1,6 @@
 import { aircraft, deck, hover, bearingTo, distanceTo } from './rotor.js'
-// All events use the same airframe, running in the main Brighton scene.
+import { floatplane, fly, mooring, launchBearing } from './floatplane.js'
+// Both aircraft run in the main Brighton scene.
 // Rescue buoys and timing gates are game objectives, not real incidents.
 const flights = [
   {
@@ -124,13 +125,53 @@ course('coast-flight', 'Channel sprint', 'Palace Pier to Shoreham Harbour', [
   [-6873, -205, 73],
   [-7302, -357, 49],
 ])
+// Leave a wide, straight final approach on the open water east of the pier.
+export const seaplane = {
+  id: 'seaplane',
+  name: 'Seaplane free flight',
+  info: 'Take off from Brighton Beach',
+  mode: 'free',
+  plane: true,
+  route: [],
+}
+export const splashdown = {
+  id: 'two-piers',
+  name: 'Two Piers Run',
+  info: 'Seaplane · Fly the gates and land at sea',
+  mode: 'gates',
+  plane: true,
+  landing: { x: 667, z: 1397, y: mooring.y, r: 130 },
+  route: [
+    [-524, 849, 27, 33],
+    [-868, 856, 41, 38],
+    [-1185, 836, 54, 45],
+    [-1551, 706, 65, 49],
+    [-1750, 479, 91, 52],
+    [-1614, 298, 101, 50],
+    [-1283, 288, 104, 50],
+    [-991, 367, 91, 48],
+    [-654, 536, 73, 44],
+    [-418, 810, 63, 46],
+    [-279, 1112, 68, 49],
+    [-69, 1336, 56, 42],
+    [184, 1383, 35, 38],
+    [392, 1395, 14, 26],
+  ].map(([x, z, y, r]) => ({ x, z, y, r })),
+}
+flights.splice(1, 0, seaplane, splashdown)
 for (const plan of flights) {
-  const path = [deck, ...plan.route, ...(plan.mode === 'rescue' ? [deck] : [])]
+  const base = plan.plane ? mooring : deck
+  const path = [
+    base,
+    ...plan.route,
+    ...(plan.mode === 'rescue' ? [deck] : plan.landing ? [plan.landing] : []),
+  ]
   plan.points = path.map(({ x, z }) => [x, z])
-  plan.start = plan.route.length ? bearingTo(deck, plan.route[0]) : -1.85
+  plan.start = plan.plane ? launchBearing : plan.route.length ? bearingTo(deck, plan.route[0]) : -1.85
   plan.distance = path.slice(1).reduce((sum, q, i) => sum + distanceTo(q, path[i]), 0)
 }
 export { flights }
+export const seaFlight = [seaplane.id, seaplane.name, mooring.x, mooring.z, launchBearing, seaplane.info]
 export const hangar = ['helicopter', flights[0].name, deck.x, deck.z, flights[0].start, flights[0].info]
 export const flightKey = (plan) => 'brighton.air.v1.' + plan.id
 export function flightRecord(plan) {
@@ -150,7 +191,7 @@ export function clock(t) {
 export function startFlight(plan) {
   return {
     plan,
-    p: aircraft(deck, plan.start),
+    p: plan.plane ? floatplane(plan.start) : aircraft(deck, plan.start),
     index: 0,
     elapsed: 0,
     current: plan.route[0],
@@ -189,7 +230,7 @@ export function assist(run) {
   run.flash = 0
   run.assisted = true
 }
-export function advanceFlight(run, keys, dt, h) {
+export function advanceFlight(run, keys, dt, h, swell) {
   const { p, plan } = run
   run.flash = Math.max(0, run.flash - dt)
   const mark = run.current
@@ -197,9 +238,10 @@ export function advanceFlight(run, keys, dt, h) {
   // then the winch operator can trim the hover for the final few metres.
   let lock = null
   if (run.assisted && mark) lock = run.stage === 'return' ? { ...deck, land: true } : { ...mark, y: 16.5 }
-  hover(p, keys, dt, h, lock)
+  if (plan.plane) fly(p, keys, dt, h, swell)
+  else hover(p, keys, dt, h, lock)
   if (run.stage === 'free') return
-  if (p.rolling) run.elapsed += dt
+  if (p.plane ? p.started : p.rolling) run.elapsed += dt
   if (!mark) return
   const gap = distanceTo(p, mark)
   run.reach = gap
@@ -209,8 +251,13 @@ export function advanceFlight(run, keys, dt, h) {
       run.index++
       run.flash = 0.764
       run.current = plan.route[run.index]
-      if (!run.current) finish(run)
+      if (!run.current && plan.landing) {
+        run.stage = 'landing'
+        run.current = plan.landing
+      } else if (!run.current) finish(run)
     }
+  } else if (run.stage === 'landing') {
+    if (p.landed && gap <= mark.r) finish(run)
   } else if (run.stage === 'rescue') {
     const steady = gap < 8.8 && p.speed < 3.176 && Math.abs(p.vy) < 2.43 && p.y >= 5 && p.y <= 26
     run.progress = Math.max(0, Math.min(1, run.progress + dt * (steady ? 1 / 5.43 : -0.53)))

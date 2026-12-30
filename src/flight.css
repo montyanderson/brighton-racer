@@ -209,7 +209,9 @@
     width: 16px;
   }
   #flight .fPlate {
+    width: max-content;
     min-width: 208px;
+    max-width: 94vw;
     top: max(10px, env(safe-area-inset-top));
     grid-template-columns: 27px auto auto;
     gap: 2px 8px;
@@ -259,6 +261,6 @@
     bottom: 174px;
   }
   .flying #help:not(:empty) {
-    bottom: 131px;
+    bottom: max(78px, calc(env(safe-area-inset-bottom) + 66px));
   }
 }

@@ -16,3 +16,23 @@ export function command(run) {
     brake: diff < -3 && gap < 220 && p.radar > 8,
   }
 }
+
+// Account for turn inertia and level out before reaching each ring.
+// Approach the buoys on reduced power so the floats settle inside them.
+export function seaplaneCommand(run) {
+  const { p, current: q, stage } = run
+  if (!q) return {}
+  const gap = Math.hypot(q.x - p.x, q.z - p.z)
+  const delta = Math.atan2(q.x - p.x, p.z - q.z) - p.angle
+  const error = Math.atan2(Math.sin(delta), Math.cos(delta)) - p.yaw * 0.38
+  const diff = q.y - p.y - p.vy * 0.41
+  const landing = stage === 'landing'
+  return {
+    w: landing ? p.landed || gap > 248 : Math.abs(error) < 0.32,
+    a: error < -0.021,
+    d: error > 0.021,
+    boost: !landing && diff > 3.5,
+    brake: !landing && diff < -3.5 && gap < 230,
+    s: landing && !p.landed && gap <= 248,
+  }
+}

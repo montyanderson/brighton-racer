@@ -2,6 +2,7 @@ import './flight.css'
 import { Vector3 } from 'three'
 import { clamp } from './art.js'
 import { bearingError, distanceTo } from './rotor.js'
+import { rotationSpeed } from './floatplane.js'
 import { clock } from './flightPlan.js'
 const text = (el, t) => {
   if (el.textContent !== t) el.textContent = t
@@ -71,7 +72,11 @@ export function instruments() {
     pointer.style.transform = 'rotate(' + (q ? bearingError(p, q) : -p.angle).toFixed(4) + 'rad)'
     text(
       time,
-      run.won ? clock(run.time) : stage === 'free' ? Math.round(p.y + 9.16) + ' m' : clock(run.elapsed),
+      run.won
+        ? clock(run.time)
+        : stage === 'free'
+          ? Math.max(0, Math.round(p.y + 9.16)) + ' m'
+          : clock(run.elapsed),
     )
     let label = plan.name,
       sub,
@@ -79,7 +84,7 @@ export function instruments() {
       hint = ''
     const view = touch ? 'C  View  ·  E  Exit' : 'C  View  ·  Drag to look  ·  E  Exit'
     const lift = touch ? 'UP / DOWN' : 'Shift / Space'
-    const near = q && stage !== 'gates' && distanceTo(p, q) <= 115
+    const near = !p.plane && q && stage !== 'gates' && distanceTo(p, q) <= 115
     panel.classList.toggle('canLock', !!near)
     win.hidden = !run.won || age > 5.83
     if (run.won) {
@@ -98,6 +103,11 @@ export function instruments() {
       hint = run.flash
         ? 'Gate cleared  ·  ' + run.index + ' / ' + plan.route.length
         : lift + '  Altitude  ·  Fly through the rings'
+    } else if (stage === 'landing') {
+      label = 'Splashdown'
+      sub = 'Land in the ring · ' + range(distanceTo(p, q))
+      hint = (touch ? '↓' : 'S') + '  Slow down and land inside the buoys'
+      progress = 1
     } else {
       const returning = stage === 'return'
       label = returning ? 'Royal Sussex' : q.title
@@ -120,10 +130,42 @@ export function instruments() {
             : 'Fly to within 115 m'
           : (touch ? '↑  Fly' : 'W  Fly') + '  ·  ' + lift + '  Altitude  ·  E  Exit'
     }
+    if (p.plane) {
+      const throttle = touch ? '↑' : 'W',
+        slow = touch ? '↓' : 'S',
+        bank = touch ? '‹  ›' : 'A / D'
+      if (stage === 'free' && !run.won) {
+        label = 'Kestrel 07'
+        sub = p.landed
+          ? p.speed < 1
+            ? 'On the water'
+            : p.speed < 15
+              ? 'Taxi'
+              : 'Takeoff run'
+          : p.guard
+            ? 'Terrain ahead'
+            : p.rollDir
+              ? 'Aileron roll'
+              : p.vy > 2
+                ? 'Climbing'
+                : p.vy < -2
+                  ? 'Descending'
+                  : 'Cruise'
+        progress = p.landed ? p.speed / rotationSpeed : p.collective
+        hint = lift + '  Pitch  ·  ' + slow + '  Land  ·  F  Roll  ·  C  View  ·  E  Exit'
+      }
+      if (stage === 'gates' && !run.flash) hint = bank + '  Bank  ·  ' + lift + '  Pitch  ·  C  View'
+      if (p.landed && stage !== 'landing' && !run.won)
+        hint = throttle + '  Take off  ·  ' + bank + '  Steer  ·  C  View  ·  E  Exit'
+      if (p.touchdown > 0.1 && !run.won) hint = 'Touchdown  ·  ' + throttle + '  Take off  ·  E  Exit'
+      if (p.guard && p.landed) hint = bank + '  Turn towards open water'
+      if (run.rollHint) hint = 'Roll above 24 m at 72 mph or faster'
+    }
     text(title, label)
     text(detail, sub)
     bar.style.transform = 'scaleX(' + clamp(progress, 0, 1) + ')'
     if (p.limit) return 'Map edge  ·  Turn back'
+    if (p.plane) return hint
     if (!p.rolling)
       return !p.started
         ? touch

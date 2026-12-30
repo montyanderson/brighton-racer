@@ -104,9 +104,18 @@ Choose **M → Play → Turf** or press **E** at the parade ring to [ride out](h
 - Change runner with **A** or **D** in the stalls. Hold **W** to break and keep pace. The horse follows the bends. Move across with **A** and **D** to find cover behind a runner, then pick a gap to pass. **Shift** consumes the stamina bar. Come off it to recover and save enough for the last furlong.
 - For [Downs Hurdles](https://brightonracer.com/?start=brush-run), jump six brush fences with **Space** when the marker turns green. A clip costs speed. The fences are temporary props for this arcade race.
 - **C** switches between chase, riding and trackside views. **Q** looks back. **R** resets, **E** dismounts. On a phone use the arrows, **Kick**, **Silk** and **Jump**. Your silks, best times and wins stay in this browser.
-- Horse races run locally. Other people in the room can see your rider in the same streets. Ride packets use subtype 1 for the rescue helicopter and 2–9 for the runners. These subtypes are excluded from vehicle impacts.
+- Horse races run locally. Other people in the room can see your rider in the same streets. Ride packets use subtype 1 for the rescue helicopter, 2–9 for the runners and 10 for the seaplane. These subtypes are excluded from vehicle impacts.
 
 The original articulated model shares one geometry per detail level and rider configuration. A four-beat gallop follows the sequence in [Muybridge’s 1878 motion study](https://commons.wikimedia.org/wiki/File:The_Horse_in_Motion.jpg). Stance durations at 9 and 17 m/s use [field measurements of racehorses at gallop](https://pubmed.ncbi.nlm.nih.gov/17050854/). The joint poses, interpolated gaits, jockey movements and fictional race programme are game approximations.
+
+## Seaplane
+
+Choose **M → Play → Air → Seaplane free flight** or [launch from the beach](https://brightonracer.com/?start=seaplane). You can also press E by the flight board west of Palace Pier or beside the moored plane in the water.
+
+- Hold W through the takeoff run. The floats lift at about 56 mph. Release W in the air to cruise. Bank with A and D. Shift pitches up and Space pitches down. The touch buttons use arrows, UP and DOWN.
+- Hold S over open water to slow down and land. Use the rudder to turn on the water, then hold W for another takeoff. The terrain assist climbs over rising ground.
+- Press F above 24 m at 72 mph or more to roll. Use A or D to pick a side. C cycles through chase, cockpit and overhead views. R resets at the mooring. E steps back onto Brighton Beach.
+- [Two Piers Run](https://brightonracer.com/?start=two-piers) starts the clock when you throttle up. Fly through the 14 yellow rings, then land inside the buoy circle east of the pier. Your best time is saved on this device.
 
 ## Flying over Brighton
 
@@ -348,7 +357,11 @@ The drifting test visits all nine sites and plays a full round at The Bridge. Th
 
 The bridges test checks every span and tunnel in both directions, including the actual streamed collision walls and terrain. The decks test steers through each entrance and walks the footbridge. It removes moving traffic for a repeatable clearance test and keeps parked cars in place. Both accept `desktop` and `safe` profiles.
 
-Run `node tests/rotor.mjs` to fly every route at 20, 45 and 120 Hz and check obstacle clearance. With the dev server running, `node tests/flight.mjs` repeats all ten missions over the city, using the same controls as a human pilot. It checks the winch, landing, camera changes and the hospital lift. Use `node tests/flight.mjs http://127.0.0.1:4179/ portrait` or replace `portrait` with `safe` for mobile WebKit. Run `node tests/flight-live.mjs` against `node tests/runtime.mjs --dev` to check the second player's view.
+Run `node tests/floatplane.mjs` for fixed-wing controls and repeatable landings at five frame rates. With the dev server running, use `node tests/seaplane.mjs` for the whole course in rain, cameras, aileron roll and reboarding. Add `http://127.0.0.1:4179/ portrait` for the safe-mode WebKit run.
+
+For the two-player seaplane check, start `node tests/runtime.mjs --dev` and run `node tests/seaplane-live.mjs` in another terminal.
+
+Run `node tests/rotor.mjs` to fly every helicopter route at 20, 45 and 120 Hz and check obstacle clearance. With the dev server running, `node tests/flight.mjs` repeats all ten missions over the city, using the same controls as a human pilot. It checks the winch, landing, camera changes and the hospital lift. Use `node tests/flight.mjs http://127.0.0.1:4179/ portrait` or replace `portrait` with `safe` for mobile WebKit. Run `node tests/flight-live.mjs` against `node tests/runtime.mjs --dev` to check the second player's view.
 
 Use `node tests/medical.mjs` on the dev server to check the transfers, camera clearance and dashboard. Add the server URL and `safe` or `portrait` for mobile WebKit. Run `node tests/drive-shift.mjs http://127.0.0.1:4179/ ambulance` to check the whole route under engine power.
 

@@ -1,6 +1,6 @@
 import { stable } from './horsePlan.js'
 import { raceHill, viewStand } from './turfPlan.js'
-import { hangar } from './flightPlan.js'
+import { hangar, seaFlight } from './flightPlan.js'
 import { carBallStart } from './marinePlan.js'
 import { swim, fika, bison } from './lanesPlan.js'
 import { terraceStops, concordeStart } from './terracePlan.js'
@@ -116,6 +116,7 @@ export const stops = [
   bison,
   ...excursions,
   hangar,
+  seaFlight,
   ...fairStops,
   ...sights,
   ...garageStops,

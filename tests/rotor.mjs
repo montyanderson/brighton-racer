@@ -4,11 +4,12 @@ import { aircraft, hover, deck, distanceTo } from '../src/rotor.js'
 import { flights, startFlight, advanceFlight, assist } from '../src/flightPlan.js'
 
 const h = (x, z) => (distanceTo({ x, z }, deck) < 22 ? deck.y : -8.91)
-assert.equal(flights.length, 11)
+const helicopters = flights.filter((plan) => !plan.plane)
+assert.equal(helicopters.length, 11)
 let total = 0,
   hoists = 0,
   marks = 0
-for (const { id, route, mode, distance } of flights) {
+for (const { id, route, mode, distance } of helicopters) {
   if (mode === 'gates') marks += route.length
   else if (mode === 'rescue') hoists++
   total += distance

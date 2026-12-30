@@ -85,7 +85,9 @@ export function update(rpm, gas, skid, quiet, state, shoreDistance) {
   if (!ctx) return
   let t = ctx.currentTime
   ambience(state, shoreDistance, t)
-  rotorNoise(state?.ride?.flight?.p, t)
+  const craft = state?.ride?.flight?.p
+  rotorNoise(craft?.plane ? null : craft, t)
+  propeller(craft?.plane ? craft : null, t)
   const spec = state?.P?.spec
   const { electric, pitch: ratio } = driveProfile(spec)
   if (electric) inverter ??= electricDrive()
@@ -175,10 +177,11 @@ export function splash(speed) {
 }
 function ambience(state, distance, t) {
   const p = state?.focus
-  const wet = state?.P.afloat && !state.P.walk
+  const hull = state?.ride?.flight?.p.plane ? state.ride.flight.p : state?.P
+  const wet = hull?.afloat && !hull.walk
   const shore = p && Number.isFinite(distance) ? Math.min(1, Math.max(0, 1 + distance / 84)) : 0
   if (shore || wash) {
-    const spray = wet ? Math.min(0.21, state.P.speed * 0.012) : 0
+    const spray = wet ? Math.min(0.21, hull.speed * 0.012) : 0
     const sea = breakers()
     sea.g.setTargetAtTime(
       shore * (0.086 + 0.031 * Math.sin(t * 1.61) + 0.015 * Math.sin(t * 2.28)) + spray,
@@ -376,6 +379,28 @@ export function courtSound(kind) {
   }
   const s = play(sample)
   s.g.setValueAtTime(whistle ? 0.143 : kind === 'toss' ? 0.093 : 0.421, ctx.currentTime)
+}
+
+// A three-bladed prop and staggered cylinder pulses. One seamless
+// buffer through the same mute bus as the engine and water effects.
+let propLoop
+function propeller(p, t) {
+  if (!p && !propLoop) return
+  if (!propLoop) {
+    const sample = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
+    const data = sample.getChannelData(0)
+    let air = 0
+    for (let i = 0; i < data.length; i++) {
+      const rotation = (2 * Math.PI * 34 * i) / data.length
+      air += 0.074 * (Math.random() * 2 - 1 - air)
+      const blade = Math.sin(3 * rotation)
+      const exhaust = Math.sin(4.5 * rotation + 0.41 * Math.sin(rotation))
+      data[i] = 0.18 * blade + 0.23 * exhaust + 0.052 * Math.sin(9 * rotation) + air * (0.68 + 0.27 * blade)
+    }
+    propLoop = play(sample, true)
+  }
+  propLoop.g.setTargetAtTime(p ? 0.23 + p.collective * 0.29 : 0, t, 0.109)
+  if (p) propLoop.s.playbackRate.setTargetAtTime(0.224 + 0.871 * p.rotor, t, 0.077)
 }
 
 // Five pressure pulses per revolution over broadband turbine and rotor

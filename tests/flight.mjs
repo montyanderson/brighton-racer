@@ -142,7 +142,7 @@ try {
   const hit = async (e) => (phone ? e.tap() : e.click())
   await hit(p.locator('#modes').getByText('Play', { exact: true }))
   await hit(p.locator('#activityTypes').getByText('Air', { exact: true }))
-  assert.equal(await p.locator('.eventRow:visible').count(), 11)
+  assert.equal(await p.locator('.eventRow:visible').count(), 13)
   await pic('menu')
   await hit(p.locator('#directory strong').getByText('Skyline dash', { exact: true }).last())
   await p.waitForFunction(() => playa.state.ride?.flight?.plan.id === 'skyline' && !playa.state.paused)
@@ -158,7 +158,7 @@ try {
     const { flights } = await import('/src/flightPlan.js')
     const { state } = playa
     return flights
-      .filter((plan) => plan.mode !== 'free')
+      .filter((plan) => !plan.plane && plan.mode !== 'free')
       .map((plan) => {
         state.startFlight(plan)
         const s = state.ride,

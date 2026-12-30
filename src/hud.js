@@ -1,3 +1,4 @@
+import { seaplaneKind } from '../worker/vehicles.mjs'
 import { visiblePortraits } from './showroom.js'
 import { mapMenu } from './mapMenu.js'
 import { airScale, flightChart } from './flightChart.js'
@@ -200,16 +201,23 @@ function directory(state) {
     for (const player of state.peers.values()) {
       const name = 'Driver ' + player.id.slice(0, 4).toUpperCase()
       const tag =
-        player.kind === -4
-          ? 'Flying'
-          : player.kind === -3
-            ? 'In a shop'
-            : player.kind === -2
-              ? 'On foot'
-              : 'Driving'
+        player.kind === seaplaneKind
+          ? 'Seaplane'
+          : player.kind <= -5
+            ? 'Riding'
+            : player.kind === -4
+              ? 'Flying'
+              : player.kind === -3
+                ? 'In a shop'
+                : player.kind === -2
+                  ? 'On foot'
+                  : 'Driving'
+      const overWater = player.kind === seaplaneKind && player.target?.y < -8.5
       item(
         name,
-        player.target ? tag + ' · ' + nearest(player.target.x, player.target.z).name : 'Joining…',
+        player.target
+          ? tag + ' · ' + (overWater ? 'English Channel' : nearest(player.target.x, player.target.z).name)
+          : 'Joining…',
         () => {
           if (!state.peers.has(player.id) || !player.target) return
           state.wp = {

@@ -1,3 +1,4 @@
+import { mooring } from './floatplane.js'
 import { deck } from './rotor.js'
 
 // The navigator uses straight legs. Trying to route from the nearest
@@ -5,11 +6,21 @@ import { deck } from './rotor.js'
 export const airScale = 0.162
 export function flightChart(g, flight, scale, a, mini, mark) {
   const { index, stage, plan, p, current } = flight
+  const base = plan.plane ? mooring : deck
   const w = mini ? 6 : 3.6
   const shade = '#071728',
     home = '#79ffe4',
     gold = '#ffd146'
   g.save()
+  if (stage === 'landing') {
+    g.beginPath()
+    g.arc(current.x, current.z, current.r, 0, Math.PI * 2)
+    g.fillStyle = '#ffd1464a'
+    g.fill()
+    g.lineWidth = 2 / scale
+    g.strokeStyle = gold
+    g.stroke()
+  }
   if (current) {
     g.beginPath()
     g.moveTo(p.x, p.z)
@@ -38,9 +49,9 @@ export function flightChart(g, flight, scale, a, mini, mark) {
       }
     }
   }
-  if (stage !== 'return' && Math.hypot(p.x - deck.x, p.z - deck.z) * scale > 38) {
+  if (stage !== 'return' && Math.hypot(p.x - base.x, p.z - base.z) * scale > 38) {
     g.save()
-    g.translate(deck.x, deck.z)
+    g.translate(base.x, base.z)
     g.rotate(a)
     g.scale(1 / scale, 1 / scale)
     g.beginPath()
@@ -54,7 +65,7 @@ export function flightChart(g, flight, scale, a, mini, mark) {
     g.textBaseline = 'middle'
     g.fillStyle = home
     g.font = '900 ' + Math.round(w * 5.3) + 'px Barlow'
-    g.fillText('H', 0, 0)
+    g.fillText(plan.plane ? 'S' : 'H', 0, 0)
     g.restore()
   }
   g.restore()

@@ -1,6 +1,7 @@
 import { Grids } from './grids.mjs'
 import {
   airBody,
+  seaplaneRide,
   networkBody,
   lastVehicle,
   lightFlag,
@@ -58,9 +59,8 @@ function valid(p) {
     return false
   if (
     p.length >= 9 &&
-    // Ride 1 is the rescue helicopter, 2–9 are horse silks. These actors
-    // are visible, with no vehicle sweep. Older tabs ignore the variant.
-    !(p.length === 9 && p[6] === -3 && Number.isInteger(p[8]) && p[8] >= 1 && p[8] <= 9) &&
+    // Earlier clients hide unknown ride variants.
+    !(p.length === 9 && p[6] === -3 && Number.isInteger(p[8]) && p[8] >= 1 && p[8] <= seaplaneRide) &&
     (!Number.isSafeInteger(p[8]) || p[8] < 0 || p[8] >= lightFlag * (hasBeacons(p[6]) ? 2 : 1) || p[6] < -1)
   )
     return false
@@ -74,7 +74,7 @@ function valid(p) {
     y <= 550 &&
     Math.abs(a) <= 3.15 &&
     Math.abs(pitch) <= 2 &&
-    Math.abs(bank) <= 2 &&
+    Math.abs(bank) <= (model === -3 && p[8] === seaplaneRide ? 3.15 : 2) &&
     Number.isInteger(model) &&
     model >= -3 &&
     model <= lastVehicle

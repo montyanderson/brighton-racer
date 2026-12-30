@@ -1,7 +1,9 @@
 import { raceDay } from './raceDay.js'
 import { meetings, onMount } from './horsePlan.js'
 import { airMission } from './airMission.js'
-import { flights, hangar } from './flightPlan.js'
+import { beachFlights } from './seaFlight.js'
+import { boarding, mooring } from './floatplane.js'
+import { flights, hangar, seaplane } from './flightPlan.js'
 import { bayCeiling, hospitalLift } from './hospitalPlan.js'
 import { signal } from './beacons.js'
 import { sprint } from './freestyle.js'
@@ -440,6 +442,7 @@ function togglePause(map = false) {
 let stowed = null
 let expanse = 0
 const gripLoss = (x, z) => (turfAt(x, z) ? (raining ? 0.85 : 0.52) : shingleAt(x, z))
+const beachAircraft = beachFlights(scene, state, terrain)
 const seaLevel = (x, z) => swell(x, z, state.time, raining)
 function launchBoat(kind) {
   if (!kind && !stowed) return
@@ -852,6 +855,15 @@ function playFootball() {
   if (loan) state.ride.returnId = prior
   document.querySelector('#announce').style.opacity = 0
 }
+const bySeaplane = (f) =>
+  !state.job &&
+  !state.ride &&
+  !state.work &&
+  !state.trial &&
+  !state.drift &&
+  !P.air &&
+  (Math.hypot(f.x - boarding[0], f.z - boarding[1]) < 9 ||
+    (P.afloat && !P.walk && Math.hypot(f.x - mooring.x, f.z - mooring.z) < 11))
 const atHospitalLift = (f) =>
   P.walk && !f.flying && Math.hypot(f.x - hospitalLift[0], f.z - hospitalLift[1]) < 5.6
 function ridingContact(p, s, c) {
@@ -878,7 +890,7 @@ state.startRide = (plan = meetings[0]) => {
 }
 state.startFlight = (plan = flights[0]) => {
   if (state.job) return
-  state.visitGarden([plan.name, ...hospitalLift])
+  state.visitGarden([plan.name, ...(plan.plane ? boarding : hospitalLift)])
   state.ride = airMission(scene, state, driver, plan, () => raining)
   state.camAngle = plan.start
   state.wp = null
@@ -915,7 +927,7 @@ function leaveTrain() {
     return
   }
   stationStep(...state.ride.leave())
-  if (state.ride.flight) P.tilt = -0.24
+  if (state.ride.flight) P.tilt = state.ride.flight.plan.plane ? 0.05 : -0.24
   state.ride = null
 }
 function action(code, down) {
@@ -989,6 +1001,7 @@ function action(code, down) {
     announce(state.beacons ? 'Blue lights on' : 'Blue lights off', 'J  Lights and siren')
     return
   }
+  if (code === 'KeyE' && bySeaplane(focus())) return state.startFlight(seaplane)
   if (code === 'KeyT') {
     raining = rain.change()
     announce(raining ? 'Rain' : 'Clear skies', 'Weather')
@@ -1160,6 +1173,7 @@ state.coast = ([id, name, x, z, a]) => {
   }
   if (id === meetings[0].id) return state.startRide()
   if (id === hangar[0]) return state.startFlight()
+  if (id === seaplane.id) return state.startFlight(seaplane)
   if (id === carBallStart[0]) return playFootball()
   if (id === concordeStart[0]) {
     state.visitGarden([name, x, z, a, 887.4, 996.84])
@@ -2554,6 +2568,7 @@ function cameraUpdate(dt) {
                               : ticket
                                 ? 'E  Ride ' + (terraceStops.includes(ticket) ? 'Madeira Lift' : ticket[1])
                                 : !state.job && stationAction(f, P.walk)?.[1]
+  if (bySeaplane(f)) state.railHelp = 'E  Fly seaplane'
   state.district =
     P.afloat && !P.walk
       ? 'English Channel'
@@ -2690,6 +2705,7 @@ function loop(now) {
     crowd.step(dt, P, focus(), state.nearbyCars ?? traffic, car.spec.bus)
   }
   const shoreDistance = sea?.(raining, focus(), state.time, state.ride?.pod, expanse, state)
+  beachAircraft(focus(), raining)
   seaSpray(P, dt)
   tyreCloud(P, dt, state.epoch, raining)
   if (P.walk && !state.ride && !state.job) {

@@ -315,11 +315,12 @@ export function channel(scene) {
   water.frustumCulled = false
   scene.add(water)
   return (wet, p, t, panoramic, expanse, state) => {
-    tracks.update(p, t, state)
+    const hull = state.ride?.flight?.p.plane ? state.ride.flight.p : p
+    tracks.update(hull, t, state)
     const extent = 1 + (mobile ? 3.58 : 2.02) * (panoramic ? 1 : expanse)
     uniforms.horizon.value = extent
     uniforms.time.value = t
-    uniforms.wake.value.set(p.x, p.z, p.afloat ? p.vx : 0, p.afloat ? p.vz : 0)
+    uniforms.wake.value.set(hull.x, hull.z, hull.afloat ? hull.vx : 0, hull.afloat ? hull.vz : 0)
     uniforms.rain.value = wet ? 1 : 0
     water.position.set(Math.round(p.x / 4) * 4, -9.16, Math.round(p.z / 4) * 4)
     const line = profile[Math.max(0, Math.min(profile.length - 1, Math.round((p.x + 8192) / spacing)))]
