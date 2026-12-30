@@ -1,18 +1,3 @@
-#openGarage {
-  display: flex;
-  gap: 6px;
-  width: auto;
-  padding: 0 15px;
-  border-radius: 24px;
-  font: 800 14px Barlow;
-}
-#openGarage svg {
-  stroke: #ffda55;
-  width: 20px;
-}
-#openGarage:hover svg {
-  stroke: var(--ink);
-}
 .shopping #openGarage,
 #openGarage[hidden],
 .customising #hud,
@@ -84,7 +69,9 @@
   min-width: 0;
   min-height: 0;
   cursor: grab;
-  color: var(--ink);
+  color: var(--ivory);
+  background:
+    linear-gradient(165deg, #020c15a6, transparent 37%), linear-gradient(transparent 70%, #04101aa8);
   overflow: hidden;
 }
 #showcar.turning {
@@ -92,8 +79,10 @@
 }
 .modelname {
   position: absolute;
-  left: 5%;
-  top: 6%;
+  left: max(5%, env(safe-area-inset-left));
+  right: 5%;
+  top: max(6%, env(safe-area-inset-top));
+  text-shadow: 0 2px 10px #07182770;
   pointer-events: none;
 }
 .modelname small {
@@ -104,29 +93,21 @@
   align-items: center;
   gap: 10px;
 }
-.modelname small i {
-  width: 25px;
-  height: 13px;
-  display: block;
-  transform: skew(-23deg);
-  background: linear-gradient(
-    90deg,
-    var(--ink) 25%,
-    transparent 25% 37%,
-    var(--ink) 37% 62%,
-    transparent 62% 74%,
-    #e79800 74%
-  );
+#family:not(:empty) {
+  color: var(--mint);
+  border-left: 1px solid #ffffff80;
+  padding-left: 10px;
 }
 #garage .modelname h2 {
   font:
-    400 clamp(42px, min(6.1vw, 11vh), 118px)/1 'Racing Sans One',
+    900 clamp(40px, min(5.4vw, 9vh), 100px)/0.94 'Barlow Condensed',
+    Impact,
     sans-serif;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.02em;
   margin: 8px 0 0;
   color: inherit;
   text-transform: uppercase;
-  display: block;
+  text-wrap: balance;
 }
 .views {
   position: absolute;
@@ -142,31 +123,35 @@
   display: flex;
   gap: 6px;
   align-items: center;
-  color: #42515a;
+  color: var(--ivory);
+  text-shadow: 0 1px 5px #09151b;
   font: 600 13px Barlow;
 }
 .views div {
   display: flex;
-  background: var(--ink);
+  background: #09151cef;
   padding: 4px;
-  border-radius: 30px;
+  border: 1px solid #ffffff38;
+  border-radius: 12px;
   box-shadow: 0 4px 12px #152a3526;
 }
 #garage .views button {
   padding: 10px 20px;
   color: white;
-  border-radius: 30px;
+  border-radius: 9px;
 }
 #garage .views button:hover,
+#garage .views button[aria-pressed='true'],
 #garage .views button:focus-visible {
-  background: var(--sun);
+  background: var(--mint);
   color: var(--ink);
 }
 #garage .workbench {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: linear-gradient(145deg, #142735, #091521 50%);
+  background: linear-gradient(155deg, #192e38, var(--sheet) 41%, #0a151e);
+  border-left: 1px solid var(--line);
   box-shadow: -5px 0 32px #08152122;
   z-index: 1;
 }
@@ -187,14 +172,32 @@
   text-transform: uppercase;
   margin: 0;
 }
-#garage-title::after {
-  content: '';
+#garage #compare {
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  color: var(--mint);
+  margin-left: auto;
+  margin-right: 12px;
+  font-size: 13px;
+}
+#garage #compare:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+#garage #compare[aria-pressed='true'] {
+  background: var(--mint);
+  color: var(--ink);
+}
+#showcar:has(+ .workbench #compare[aria-pressed='true']) .modelname::after {
+  content: 'Original look';
   display: inline-block;
-  width: 0.17em;
-  height: 0.66em;
-  transform: skew(-17deg);
-  background: var(--sun);
-  margin-left: 0.18em;
+  margin-top: 9px;
+  padding: 5px 9px;
+  font: 800 12px/1 Barlow;
+  background: var(--mint);
+  border-radius: 5px;
+  color: var(--ink);
+  text-shadow: none;
 }
 #garage #dismiss {
   width: 36px;
@@ -250,7 +253,7 @@
 }
 #garage .colourpick svg {
   width: 15px;
-  color: var(--sun);
+  color: var(--mint);
 }
 #options input[type='color'] {
   position: absolute;
@@ -299,8 +302,8 @@
 }
 #garage .segments button,
 #garage .details button {
-  border: 1px solid #354654;
-  background: #172735;
+  border: 1px solid #afccd52b;
+  background: #1d2c36;
   color: #cfdae1;
   min-width: 0;
   padding: 0 2px;
@@ -314,9 +317,9 @@
 }
 #garage .segments button[aria-pressed='true'],
 #garage .details button[aria-pressed='true'] {
-  border-color: var(--sun);
-  color: var(--sun);
-  background: #ffd14812;
+  border-color: var(--mint);
+  color: var(--mint);
+  background: #85f6d614;
 }
 #garage .details button {
   height: clamp(53px, 7.65vh, 86px);
@@ -386,12 +389,12 @@
 #garage #applyLook {
   flex: 1;
   color: var(--ink);
-  background: var(--sun);
+  background: var(--mint);
   font: 800 clamp(14px, 1.17vw, 20px) Barlow;
   gap: 7px;
 }
 #garage #applyLook:hover {
-  background: #ffe38c;
+  background: #c5ffed;
 }
 #garage #applyLook svg {
   stroke-width: 3;
@@ -403,7 +406,7 @@
     --gap: 5vw;
   }
   .modelname {
-    top: 6%;
+    top: max(6%, env(safe-area-inset-top));
   }
   .modelname small {
     font-size: 10px;
@@ -501,26 +504,7 @@
     padding: 9px 0;
   }
 }
-@media (max-width: 620px), (pointer: coarse) {
-  #openGarage {
-    width: 34px;
-    height: 34px;
-    padding: 0;
-    border-radius: 50%;
-  }
-  #openGarage span {
-    display: none;
-  }
-}
 @media (max-width: 359px) {
-  .top {
-    gap: 4px;
-  }
-  .top button,
-  #openGarage {
-    height: 31px;
-    width: 31px;
-  }
   #garage .garage-actions button {
     font-size: 12px;
     gap: 4px;
@@ -529,12 +513,16 @@
     width: 15px;
   }
 }
-@media (min-width: 721px) and (max-height: 775px) {
+@media (min-width: 721px) and (min-height: 565px) and (max-height: 860px) {
+  .shophead,
+  .garage-actions {
+    padding-block: 1.85vh;
+  }
   .setting {
-    padding: 10px 0;
+    padding: clamp(5px, calc(4vh - 23px), 12px) 0;
   }
   #options .setting > div:last-child {
-    margin-top: 8px;
+    margin-top: 6px;
   }
 }
 @media (max-width: 720px) and (orientation: portrait) and (max-height: 925px) {
@@ -573,7 +561,7 @@
   font: 700 13px Barlow;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.065em;
-  color: var(--sun);
+  color: var(--mint);
 }
 #garage .chooser {
   display: grid;
@@ -591,7 +579,7 @@
   cursor: pointer;
 }
 #garage .chooser button:hover {
-  color: var(--sun);
+  color: var(--mint);
   background: #324551;
 }
 #modelList {
@@ -621,11 +609,6 @@
   border-radius: 1px;
   background: linear-gradient(to right, var(--mint) var(--rating), #394953 var(--rating));
 }
-#garage .modelname h2 {
-  max-width: 13.8ch;
-  text-wrap: balance;
-  font-size: clamp(34px, min(5.45vw, 9vh), 94px);
-}
 @media (max-width: 650px) {
   #garage .modelname h2 {
     font-size: clamp(24px, 7vw, 42px);
@@ -647,5 +630,47 @@
   }
   #ratings {
     margin-top: 6px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #garage[open] .workbench {
+    animation: garage-in 0.19s ease-out;
+  }
+  #garage[open] .modelname,
+  #motorShow:not([hidden]) {
+    animation: menu-in 0.18s ease-out;
+  }
+}
+@keyframes garage-in {
+  from {
+    opacity: 0.45;
+    translate: 12px 0;
+  }
+}
+@media (max-height: 565px), (max-width: 420px) {
+  #garage #compare {
+    font-size: 12px;
+    padding: 6px 9px;
+    margin-right: 8px;
+  }
+  #showcar:has(+ .workbench #compare[aria-pressed='true']) .modelname::after {
+    font-size: 10px;
+    margin-top: 5px;
+  }
+}
+@media (max-height: 565px) and (orientation: landscape) {
+  #garage .workbench {
+    padding-right: env(safe-area-inset-right);
+  }
+}
+@media (max-width: 720px) and (orientation: portrait) {
+  #garage .workbench {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #garage button {
+    transition: none;
   }
 }

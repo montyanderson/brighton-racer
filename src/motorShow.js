@@ -24,6 +24,9 @@ const classes = [
   ],
 ]
 const storage = 'brighton.garage.saved.v1'
+export function vehicleClasses(type) {
+  return classes.filter(([, types]) => types.split(' ').includes(type)).map(([name]) => name)
+}
 const star =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.6 7.1 1-5.2 5 .9 7.1L12 18.3l-6.1 3.4 1.2-7.1-5.2-5L9 8.5Z"/></svg>'
 // The sheet is in catalogue order. Only the open drawer requests the image.
@@ -68,6 +71,9 @@ export function motorShow(garage, catalogue, choose, current) {
      .join('')}
    <p hidden></p>
  </div>`
+  const tags = catalogue.map(({ spec, type }) =>
+    (spec.name + ' ' + type + ' ' + vehicleClasses(type).join(' ')).toLowerCase(),
+  )
   const cards = panel.querySelector('#showCards')
   const message = cards.querySelector('p')
   const tabs = [...panel.querySelectorAll('[data-cat]')]
@@ -83,17 +89,13 @@ export function motorShow(garage, catalogue, choose, current) {
     let total = 0
     tabs.forEach((button, i) => button.setAttribute('aria-pressed', i === filter))
     entries.forEach((entry, i) => {
-      const { type, spec, id } = catalogue[i]
-      const family = classes
-        .filter(([, types]) => types.split(' ').includes(type))
-        .map(([n]) => n)
-        .join(' ')
+      const { type, id } = catalogue[i]
       const available =
         filter === 0 ||
         (filter === 1 && saved.has(type)) ||
         (filter === 2 && id >= 73) ||
         inClass?.includes(type)
-      entry.hidden = !available || !(spec.name + ' ' + type + ' ' + family).toLowerCase().includes(query)
+      entry.hidden = !available || !tags[i].includes(query)
       if (!entry.hidden) total++
       entry.firstElementChild.setAttribute('aria-current', i === current())
       entry.lastElementChild.setAttribute('aria-pressed', saved.has(type))

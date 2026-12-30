@@ -124,6 +124,7 @@ import { trafficDisplay } from './trafficDisplay.js'
 import { catalogue, shuttleSign, trafficCar } from './car.js'
 const people = []
 import * as audio from './audio.js'
+import { framePacer } from './framePacing.js'
 import { setupMap, hud, announce, menu } from './hud.js'
 let quality = safe ? 'safe' : mobile ? 'balanced' : 'high'
 const profiles = mobile
@@ -190,6 +191,7 @@ new T.TextureLoader().load(mobile ? smallSky : './sky.jpg', (t) => {
 })
 let workshop
 function resize() {
+  if (!innerWidth || !innerHeight) return
   const [floor, ceiling, budget] = profiles[quality]
   const shadowEdge = quality === 'eco' ? Math.min(1536, shadowSize) : shadowSize
   if (sun.shadow.mapSize.x !== shadowEdge) {
@@ -214,7 +216,11 @@ resize()
 let pendingResize
 addEventListener('resize', () => {
   clearTimeout(pendingResize)
-  pendingResize = setTimeout(resize, mobile ? 140 : 0)
+  // A quarter turn changes both the drawing buffer and the garage viewport.
+  // Apply it together before the next paint. Keep debouncing small changes
+  // from mobile browser chrome to avoid repeatedly reallocating the canvas.
+  if (mobile && innerWidth > innerHeight !== camera.aspect > 1) resize()
+  else pendingResize = setTimeout(resize, mobile ? 140 : 0)
 })
 const sea = channel(scene)
 const seaSpray = spindrift(scene)
@@ -410,6 +416,8 @@ function releaseDrift() {
 function togglePause(map = false) {
   releaseDrift()
   if (state.work?.spray) state.work.spray.pointer = false
+  // Resuming a moving car must not simulate the time the map was open.
+  last = null
   state.paused = !state.paused
   state.shop?.pause?.(state.paused)
   state.epoch++
@@ -1545,7 +1553,7 @@ state.replaceVehicle = (incoming, remember = true) => {
   if (!P.air) resetChassis(P)
   state.target = null
 }
-workshop = garage(renderer, state, () => car, announce)
+workshop = garage(renderer, state, () => car, announce, menu)
 const beaconButton = document.querySelector('#beacons')
 const garageButton = document.getElementById('openGarage')
 state.openGarage = () => {
@@ -2396,6 +2404,10 @@ function cameraUpdate(dt) {
       y + targetY + P.pitch * 2.6,
       z - cs * (P.walk ? 1.63 * t : ahead * t * t) - sn * aim,
     )
+    // The tall phone layout puts steering and pedals on their own row.
+    // Keep the chase view above them without changing camera collisions.
+    if (portrait && mobile && innerHeight >= 660 && !state.ride && !state.work?.spray)
+      camera.rotateX(-(P.walk ? 0.055 : 0.106) * portrait)
   }
   camera.position.y += (rand() - 0.5) * P.shake
   camera.rotation.z += (rand() - 0.5) * P.shake * 0.16
@@ -2551,6 +2563,7 @@ document.addEventListener('visibilitychange', () => {
   last = null
   for (const k of Object.keys(keys)) keys[k] = false
 })
+const readyToDraw = framePacer()
 function loop(now) {
   requestAnimationFrame(loop)
   if (lost || document.hidden) return
@@ -2565,7 +2578,9 @@ function loop(now) {
     audio.update(0, 0, 0, true)
     return
   }
-  garageButton.hidden = !!(state.ride || state.job || state.work || state.live?.active || state.trial?.book)
+  if ((mobile || quality === 'eco') && !readyToDraw(now, last)) return
+  const hideGarage = !!(state.ride || state.job || state.work || state.live?.active || state.trial?.book)
+  if (garageButton.hidden !== hideGarage) garageButton.hidden = hideGarage
   const available = !!(P.spec?.blues && !state.ride && !P.walk && !state.shop && !state.job)
   if (beaconButton.hidden === available) beaconButton.hidden = !available
   if (available) {
@@ -2573,7 +2588,6 @@ function loop(now) {
     if (beaconButton.getAttribute('aria-pressed') !== next) beaconButton.setAttribute('aria-pressed', next)
   }
   signal(car.root, available && state.beacons, state.time)
-  if ((mobile || quality === 'eco') && last !== null && now - last < 31) return
   // The first RAF timestamp may predate the work of building the city.
   const dt = last === null ? 1 / 60 : clamp((now - last) * 0.001, 0, 0.08)
   last = now

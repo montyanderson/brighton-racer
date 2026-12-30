@@ -2,6 +2,16 @@
 
 The game starts on St James’s Street. Press **M** or tap the map and choose **Play**. Choose **Races**, **Shifts**, **Timed**, **Rides**, **Jumps**, **Drives**, **Games**, **Air**, **Turf** or **Drag** to narrow the list. Hover over an entry or tap its map pin to preview the route and stops. Select the name to start. Every activity is optional. A link with a `start` parameter opens directly at that activity.
 
+![Preview of the Madeira quarter mile on the activity map](activities.jpg)
+
+## Getting around
+
+The minimap turns with the camera. The white arrow shows your heading and the **N** marker points north. Tap the minimap or press **M** for the full map. Use **←** and **→** to switch sections, **↑** and **↓** to browse a list and **Enter** to select.
+
+Press **/** while the map is open to jump to **Places**. Search for a shop or street, then choose a result to set your destination. For example, try “Pearls” to find the shop on Gardner Street. Drag the map to look around. Use the crosshair to centre it again.
+
+To reduce the rendering load, choose **Controls → Rendering → Power saver**. [Try it for one visit](https://brightonracer.com/?power=low) before saving a preference.
+
 ## Race online
 
 Press **L** or tap the flag while online, or [open the live races](https://brightonracer.com/?start=live). Pick a course to see its distance and route. Choose **Create race** and **Copy link** to invite another player. Grids are public, so anyone in the room can join an open one. Invitation links open the route first. Select **Join race** to take a place on the grid.
@@ -226,6 +236,10 @@ Press **N** or use **Map → Controls → Time of day**. Rain toggles independen
 ## Personal records and multiplayer
 
 Open **G → Browse** to see all 100 road vehicles. Use the category buttons or type a name to narrow the grid. Star a vehicle to pin it under **Saved** on this device. Each preview keeps its own paint and trim while you browse.
+
+Use **Compare** in the garage to check the original finish, then **Show changes** to see your edits. **Save look** applies the new finish even while you’re viewing the original. Close with **×** or **Esc** to discard the edits.
+
+![A Kestrel S6 in Obsidian in the garage](garage.jpg)
 
 Select **New** to see the 28 latest additions.
 

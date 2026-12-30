@@ -1,6 +1,6 @@
 #garage #browseModels {
   font-size: 13px;
-  color: var(--sun);
+  color: var(--mint);
   display: flex;
   height: 32px;
   background: #273746;
@@ -9,7 +9,7 @@
   margin-left: auto;
 }
 #garage #browseModels:hover {
-  background: var(--sun);
+  background: var(--mint);
   color: var(--ink);
 }
 #garage #browseModels svg {
@@ -30,8 +30,8 @@
   position: absolute;
   inset: 0;
   z-index: 5;
-  background: linear-gradient(155deg, #172d40, #0a1826 44%, #0a1823);
-  color: #fcf6e3;
+  background: linear-gradient(125deg, #142731, #0a141d 70%);
+  color: var(--ivory);
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
@@ -63,7 +63,7 @@
 #garage #motorShow h2 {
   color: inherit;
   font:
-    900 italic clamp(31px, 4.4vw, 64px)/1 'Barlow Condensed',
+    900 clamp(31px, 4.4vw, 64px)/1 'Barlow Condensed',
     sans-serif;
   text-transform: uppercase;
   margin: 0;
@@ -75,7 +75,7 @@
 #motorShow h2 small {
   font: 800 clamp(14px, 1.3vw, 18px)/1 Barlow;
   font-variant-numeric: tabular-nums;
-  color: var(--sun);
+  color: var(--mint);
 }
 #motorShow label {
   display: flex;
@@ -134,7 +134,7 @@
   color: #c7d4db;
 }
 #showClasses button[aria-pressed='true'] {
-  background: var(--sun);
+  background: var(--mint);
   color: var(--ink);
   border-color: transparent;
 }
@@ -201,9 +201,9 @@
   background: #304c64;
 }
 #garage #showCards [data-model][aria-current='true'] {
-  background: var(--sun);
+  background: var(--mint);
   color: var(--ink);
-  box-shadow: 0 0 0 3px var(--sun);
+  box-shadow: 0 0 0 3px var(--mint);
 }
 #garage #showCards [data-save] {
   position: absolute;
@@ -222,8 +222,8 @@
   color: #fff;
 }
 #garage #showCards [data-save][aria-pressed='true'] svg {
-  fill: var(--sun);
-  color: var(--sun);
+  fill: var(--mint);
+  color: var(--mint);
 }
 #garage #showCards [aria-current='true'] + [data-save] {
   color: var(--ink);

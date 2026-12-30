@@ -1,4 +1,5 @@
 import { chromium, webkit, devices } from 'playwright'
+import { muteTestPage } from './quiet.mjs'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 const [base = 'http://127.0.0.1:4179/', mode = 'desktop'] = process.argv.slice(2)
@@ -20,6 +21,7 @@ try {
       : { width: 1376, height: 810 },
     deviceScaleFactor: 1,
   })
+  await page.addInitScript(muteTestPage)
   const errors = [],
     pics = []
   page.on('pageerror', (e) => errors.push(e.message))

@@ -14,7 +14,11 @@ let browser
 try {
   browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
-    args: ['--enable-unsafe-swiftshader'],
+    args: [
+      '--mute-audio',
+      ...(process.platform === 'darwin' ? ['--use-angle=metal'] : []),
+      '--enable-unsafe-swiftshader',
+    ],
   })
   const width = 768,
     height = 544,

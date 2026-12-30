@@ -37,15 +37,15 @@ import { relief } from './grade.js'
 import { districtParts } from './terrainCuts.js'
 import { replacesShop } from './esplanadePlan.js'
 import { brightonBuildings } from './brighton.js'
-import { data, outer, shops, nearest, wallBatch, packedBlocks, unpack } from './streets.js'
+import { districtSize as size, districtKey } from './cityGrid.js'
+import { data, outer, shops, nearest, wallBatch, houseBlocks, unpack } from './streets.js'
 
 export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
   const blocks = new Map(),
-    active = new Map(),
-    size = 192
+    active = new Map()
   const cell = (x) => Math.floor(x / size)
   function block(i, j) {
-    const key = i * 1000 + j
+    const key = districtKey(i, j)
     if (!blocks.has(key)) blocks.set(key, { key, i, j, features: [], houses: [], roads: [], land: [] })
     return blocks.get(key)
   }
@@ -97,7 +97,6 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
       g.fillText('Solo m/c', 9, 151, 112)
     }),
   })
-  for (const [i, j, text] of packedBlocks) block(i, j).packed = text
   tunnelPaving(at)
   boulevardPaving(at)
   ambulancePaving(at)
@@ -114,9 +113,10 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
       !(row[0] === 'bench' && Math.hypot(row[1] + 406, row[2] + 254) < 12)
     )
       at(row[1], row[2]).features.push(row)
-  for (const [i, b] of data.buildings.entries()) {
-    const [x, z] = b[2][0]
-    at(x, z).houses.push([i, b])
+  for (const { i, j, houses, packed } of houseBlocks.values()) {
+    const group = block(i, j)
+    group.houses = houses
+    group.packed = packed
   }
   for (const [i, j, payload] of planting) block(i, j).grove = payload
   function kerbs(add, x, z, X, Z, w) {

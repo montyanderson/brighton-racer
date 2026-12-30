@@ -1,21 +1,3 @@
-#liveRaces {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  width: auto;
-  font: 800 14px Barlow;
-  color: var(--mint);
-  padding: 0 15px;
-  border-radius: 22px;
-}
-#liveRaces svg {
-  width: 20px;
-  stroke: currentColor;
-}
-#liveRaces:hover {
-  color: var(--ink);
-}
 #liveRaces[hidden],
 #lineup [hidden],
 #lineup:not([open]),
@@ -32,6 +14,11 @@
   background: #0b1925;
   box-shadow: 0 25px 84px #04151a83;
   overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #lineup[open] {
+    animation: menu-in 0.18s ease-out;
+  }
 }
 #lineup::backdrop {
   background: linear-gradient(105deg, #04121cf2, #0e23389c 75%, #1021359c);
@@ -70,7 +57,7 @@
   font: 900 46px/0.94 'Barlow Condensed';
   letter-spacing: -0.018em;
   text-transform: uppercase;
-  transform: skewX(-9deg);
+  font-style: normal;
   text-shadow: none;
 }
 #lineup h2 {
@@ -148,7 +135,7 @@
 #lineup .chooseTrack [aria-pressed='true'],
 #lineup #openRaces [aria-pressed='true'],
 #lineup .chooseTrack [aria-pressed='true']:hover {
-  background: var(--sun);
+  background: var(--mint);
   color: var(--ink);
 }
 #lineup .chooseTrack [aria-pressed='true'] span {
@@ -171,7 +158,7 @@
   padding: 20px 26px 9px;
 }
 #lineup .briefing small {
-  color: var(--sun);
+  color: var(--mint);
 }
 #lineup p {
   font-size: 16px;
@@ -207,7 +194,7 @@
   min-height: 46px;
 }
 #lineup button[data-grid='start'] {
-  background: var(--sun);
+  background: var(--mint);
   color: var(--ink);
   border: 0;
 }
@@ -319,16 +306,6 @@
   box-shadow: 0 0 20px #34ff7aab;
 }
 
-@media (max-width: 1000px), (pointer: coarse) {
-  #liveRaces {
-    padding: 0;
-    width: 36px;
-    height: 36px;
-  }
-  #liveRaces span {
-    display: none;
-  }
-}
 @media (max-width: 575px) {
   #lineup .raceBody {
     display: flex;
@@ -376,21 +353,6 @@
   }
   #lineup .gridButtons button {
     font-size: 14px;
-  }
-  #liveRaces {
-    width: 30px;
-    height: 30px;
-  }
-  #liveRaces svg {
-    width: 15px;
-  }
-}
-@media (max-width: 370px) {
-  #hud:has(#liveRaces:not([hidden])) .top {
-    gap: 3px;
-  }
-  #hud:has(#liveRaces:not([hidden])) #brand {
-    width: 92px;
   }
 }
 @media (orientation: landscape) and (max-height: 560px) {

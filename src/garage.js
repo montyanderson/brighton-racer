@@ -4,7 +4,7 @@ import { restoreLook } from './finish.js'
 import { palette, alloys, tints, finishes, stripes, encode, decode, hex, saveLook } from './finish.js'
 import { studio } from './studio.js'
 import './garage.css'
-import { motorShow } from './motorShow.js'
+import { motorShow, vehicleClasses } from './motorShow.js'
 
 const svg = (path) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg>'
 const cross = svg('M6 6l12 12M6 18L18 6')
@@ -30,13 +30,13 @@ const icons = {
   rim: (colour) => '<i class="rim" style="--tone:' + hex(colour || 0x99a4ac) + '"></i>',
   tint: (colour) => '<i class="pane" style="--tone:' + hex(colour || 0x243847) + '"></i>',
 }
-export function garage(renderer, state, getCar, announce) {
+export function garage(renderer, state, getCar, announce, menu) {
   const dialog = document.createElement('dialog')
   dialog.id = 'garage'
   dialog.setAttribute('aria-labelledby', 'garage-title')
   dialog.innerHTML = `
     <div id="showcar">
-      <div class="modelname"><small><i></i> Brighton Racer</small><h2></h2></div>
+      <div class="modelname"><small>Brighton Racer<span id="family"></span></small><h2></h2></div>
       <div class="views">
         <div role="group" aria-label="Camera view">
           <button data-view=".91">Front</button>
@@ -49,6 +49,7 @@ export function garage(renderer, state, getCar, announce) {
     <div class="workbench">
       <div class="shophead">
         <h1 id="garage-title">Garage</h1>
+        <button id="compare" type="button" aria-pressed="false" title="Compare with the saved look">Compare</button>
         <button id="dismiss" aria-label="Cancel changes" title="Cancel changes (Esc)">${cross}</button>
       </div>
       <div id="options">
@@ -98,6 +99,14 @@ export function garage(renderer, state, getCar, announce) {
   document.body.append(dialog)
   const find = (q) => dialog.querySelector(q)
   const picker = find('input')
+  const compare = find('#compare')
+  const views = [...dialog.querySelectorAll('[data-view]')]
+  function activeView(view) {
+    for (const b of views) b.setAttribute('aria-pressed', String(b === view))
+  }
+  find('#showcar').addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('button')) activeView(null)
+  })
   let car, draft, wasPaused, preview
   const list = find('#modelList')
   const drafts = new Map()
@@ -105,7 +114,9 @@ export function garage(renderer, state, getCar, announce) {
   const collection = motorShow(dialog, catalogue, chooseCar, () => list.selectedIndex)
   function modelName() {
     const { spec } = car
+    activeView(views[0])
     find('.modelname h2').textContent = spec.name
+    find('#family').textContent = vehicleClasses(car.root.userData.type)[0] || ''
     list.value = car.root.userData.type
     find('#modelNumber').textContent =
       String(list.selectedIndex + 1).padStart(2, '0') + ' / ' + catalogue.length
@@ -147,8 +158,17 @@ export function garage(renderer, state, getCar, announce) {
   list.onchange = () => chooseCar(list.selectedIndex)
   find('#previousCar').onclick = () => chooseCar(list.selectedIndex - 1)
   find('#nextCar').onclick = () => chooseCar(list.selectedIndex + 1)
+  // Comparison is a preview only. Save always applies the current draft.
+  function original(show) {
+    compare.setAttribute('aria-pressed', String(show))
+    compare.textContent = show ? 'Show changes' : 'Compare'
+    car.look.apply(show ? car.styleCode : encode(draft))
+    preview.invalidate()
+  }
+  compare.onclick = () => original(compare.getAttribute('aria-pressed') !== 'true')
   function update() {
-    car.look.apply(encode(draft))
+    compare.disabled = encode(draft) === car.styleCode
+    original(false)
     const paint = draft.paint === -1 ? car.stock : draft.paint
     for (const group of dialog.querySelectorAll('[data-field]')) {
       const key = group.dataset.field
@@ -161,7 +181,6 @@ export function garage(renderer, state, getCar, announce) {
     const label = palette.find(([, value]) => value === paint)?.[0] || hex(paint).toUpperCase()
     find('.colourpick span').textContent = label
     find('.colourpick i').style.backgroundColor = hex(paint)
-    preview.invalidate()
   }
   function open() {
     if (state.garage || state.shop || state.ride || state.job) return
@@ -185,6 +204,7 @@ export function garage(renderer, state, getCar, announce) {
   function close(save) {
     if (!state.garage) return
     if (collection.shown()) collection.hide()
+    if (compare.getAttribute('aria-pressed') === 'true') original(false)
     preview.unload()
     if (save) {
       const stored = saveLook(car, encode(draft))
@@ -201,7 +221,7 @@ export function garage(renderer, state, getCar, announce) {
     document.body.classList.remove('customising')
     state.garage = false
     state.paused = wasPaused && !save
-    document.getElementById('pause').hidden = !state.paused
+    if (wasPaused && save) menu(state)
     state.epoch++
     car = null
   }
@@ -216,8 +236,11 @@ export function garage(renderer, state, getCar, announce) {
     draft.paint = parseInt(picker.value.slice(1), 16)
     update()
   }
-  for (const b of dialog.querySelectorAll('[data-view]'))
-    b.onclick = () => preview.pose(Number(b.dataset.view))
+  for (const b of views)
+    b.onclick = () => {
+      activeView(b)
+      preview.pose(Number(b.dataset.view))
+    }
   find('#factory').onclick = () => {
     draft = decode(0)
     update()
@@ -250,6 +273,7 @@ export function garage(renderer, state, getCar, announce) {
         if (!e.repeat) close(false)
       } else if (['ArrowLeft', 'ArrowRight'].includes(e.code) && e.target !== picker && e.target !== list) {
         e.preventDefault()
+        activeView(null)
         preview.orbit(e.code === 'ArrowLeft' ? -0.31 : 0.31)
       }
     },

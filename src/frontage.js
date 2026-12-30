@@ -38,9 +38,10 @@ const paints = [
   '#9d432b',
 ]
 const image = new Image()
-export function logoCard(name, c = document.createElement('canvas')) {
+export function logoCard(name, c) {
   const src = marks[name]
   if (!src) return
+  c ??= document.createElement('canvas')
   const [x, y, w, h, dark] = src
   c.width = 152
   c.height = 98

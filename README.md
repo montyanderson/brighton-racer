@@ -72,6 +72,8 @@ See [Freeplay](docs/freeplay.md) for routes, controls, simulation and tests. For
 | Interact, board or leave a ride, quit a race, shift or drift | E |
 | Choose or customise a vehicle | G |
 | Map, activities and destinations | M |
+| Change map section or move through the list | ← → or ↑ ↓ |
+| Find a place while the map is open | / |
 | Live races while online | L |
 | Change camera or look back | C or Q |
 | Repair, recover or restart an activity | R |
@@ -79,6 +81,8 @@ See [Freeplay](docs/freeplay.md) for routes, controls, simulation and tests. For
 | Time of day | N |
 | Rain, sound, HUD | T, V, H |
 | Pause | Esc |
+
+Press **G** to change your car’s look. Use **Compare** to see its original paint and trim, then **Show changes** to return to the preview. **Save look** applies your edits.
 
 Touch controls appear on mobile. Select the online count to leave or rejoin multiplayer.
 

@@ -1,3 +1,5 @@
+import { visiblePortraits } from './showroom.js'
+import { mapMenu } from './mapMenu.js'
 import { airScale, flightChart } from './flightChart.js'
 import { activities, dismissPreview, previewRoute, previewPoints, fitPreview } from './activities.js'
 import { jumps } from './jumps.js'
@@ -6,21 +8,17 @@ import { stops } from './coast.js'
 import { stores } from './interiors.js'
 import { navigation } from './routes.js'
 import { logoCard } from './frontage.js'
-import { data, survey, starts, nearest, outer, shops } from './streets.js'
-import { transit } from './streetlife.js'
+import { data, survey, starts, nearest } from './streets.js'
+import { findPlaces } from './placeSearch.js'
 import { models } from './car.js'
-import { base, chart as view, resizeMap, locate, gestures } from './atlas.js'
+import { base, chart as view, resizeMap, locate, gestures, closeMap, radarLandmarks } from './atlas.js'
 let mode = 'Streets',
   query = ''
-// Search uses the same frontage objects as the enter/leave system. Keep
-// the original points for businesses that do not have a mapped frontage.
-const districtPlaces = outer.shops.slice()
-outer.fronts.forEach(([index], j) => {
-  districtPlaces[index] = shops.outer[j]
-})
 const walkIn = new Set(stores)
-let roadIndex
+let portraits
 function directory(state) {
+  portraits?.stop()
+  portraits = null
   const list = el('directory')
   dismissPreview(state, mode === 'Play' ? null : draw)
   el('activityTypes').hidden = mode !== 'Play'
@@ -51,7 +49,13 @@ function directory(state) {
         button.className = 'marked'
       }
     }
-    button.onclick = fn
+    button.onclick = () => {
+      if (mode === 'Places' || mode === 'Players' || mode === 'Cars') {
+        list.querySelector('[aria-current]')?.removeAttribute('aria-current')
+        button.setAttribute('aria-current', 'true')
+      }
+      fn()
+    }
     list.append(button)
     return button
   }
@@ -59,8 +63,14 @@ function directory(state) {
   el('findPlace').setAttribute('aria-label', 'Find a business or street')
   el('findPlace').placeholder = mode === 'Parks' ? 'Find a park or garden' : 'Find a business or street'
   el('controls').hidden = mode !== 'Controls'
-  el('mapTitle').textContent = mode
-  document.querySelectorAll('#modes button').forEach((b) => b.classList.toggle('hot', mode === b.textContent))
+  el('mapTitle').textContent = mode === 'Play' ? 'Activities' : mode
+  el('count').textContent = ''
+  if (list.dataset.mode !== mode) list.dataset.mode = mode
+  document.querySelectorAll('#modes button').forEach((button) => {
+    const selected = mode === button.textContent
+    button.classList.toggle('hot', selected)
+    button.setAttribute('aria-pressed', String(selected))
+  })
   if (mode === 'Streets') {
     starts.forEach((entry, i) =>
       item(
@@ -83,6 +93,7 @@ function directory(state) {
     for (const shop of data.shops.slice(0, 4)) {
       item(shop[4], shop[7] + ' ' + shop[6] + ' · Visit on foot', () => state.visitFront(shop), 'Walk')
     }
+    el('count').textContent = list.childElementCount + ' stops'
   } else if (mode === 'Play') {
     if (state.work)
       item(
@@ -114,63 +125,9 @@ function directory(state) {
       )
     }
   } else if (mode === 'Places') {
-    const sights = [
-      ...survey.sites.map(([name, x, z]) => [name, nearest(x, z).name, x, z]),
-      ...stops.map(([, name, x, z, , label]) => [name, label, x, z]),
-    ].map(([name, street, x, z]) => [x, z, 0, 0, name, 'landmark', street, '', x, z])
-    const normalize = (s) =>
-      s
-        .toLowerCase()
-        .replace(/[’'.]/g, '')
-        .replace(/jamess/g, 'james')
-        .replace(/old stine/g, 'old steine')
-        .replace(/gardener/g, 'gardner')
-    const term = normalize(query)
-    if (term) {
-      if (!roadIndex) {
-        roadIndex = new Map()
-        for (const [name, , pts] of data.roads) {
-          if (!name) continue
-          const [x, z] = pts[Math.floor(pts.length / 2)]
-          if (!roadIndex.has(name))
-            roadIndex.set(name, [x, z, 0, 0, name, 'street', 'Brighton & Hove', '', x, z])
-        }
-      }
-      sights.push(...roadIndex.values())
-      for (const [kind, x, z, name] of transit) {
-        if (kind === 'rail' && ['Brighton Station', 'Hove Station'].includes(name)) continue
-        sights.push([
-          x,
-          z,
-          0,
-          0,
-          name,
-          kind === 'rail' ? 'station' : 'bus stop',
-          nearest(x, z).name,
-          '',
-          x,
-          z,
-        ])
-      }
-    }
-    const results = [...listings, ...data.shops, ...districtPlaces, ...sights].filter((p) =>
-      normalize([p[4], p[5], p[6], p[7]].join(' ')).includes(term),
-    )
-    const found = [],
-      seen = new Map()
-    for (const p of results) {
-      const key = normalize(p[4])
-      const group = seen.get(key) || []
-      if (group.some((t) => Math.hypot(t[0] - p[0], t[1] - p[1]) < 18)) continue
-      group.push(p)
-      seen.set(key, group)
-      found.push(p)
-    }
-    const dist = (p) => Math.hypot(p[8] - state.focus.x, p[9] - state.focus.z)
-    const score = (p) => (term && !normalize(p[4]).startsWith(term) ? 1 : 0)
-    found.sort((a, b) => score(a) - score(b) || dist(a) - dist(b))
-    el('count').textContent = found.length + ' places'
-    for (let place of found.slice(0, 250)) {
+    const found = findPlaces(query, state.focus)
+    el('count').textContent = found.length + (found.length === 1 ? ' place' : ' places')
+    function addResult({ place, distance }) {
       const [x, z, , , name, kind, street, num] = place
       if (listings.includes(place)) {
         const n = place[10]
@@ -180,7 +137,7 @@ function directory(state) {
           () => state.visitMarket(n),
           state.marketStops.has(n) ? 'Visited' : 'Walk',
         )
-        continue
+        return
       }
       item(
         name,
@@ -210,9 +167,28 @@ function directory(state) {
           draw(state, true)
           el('caption').textContent = name + ' · ' + street
         },
-        Math.round(dist(place)) + ' m',
+        Math.round(distance) + ' m',
       )
     }
+    // Mount a small first page while typing. Keep the complete set
+    // reachable, including less central results.
+    let shown = 0
+    function more() {
+      const end = Math.min(found.length, shown + 60)
+      while (shown < end) addResult(found[shown++])
+      if (shown === found.length) return
+      const next = document.createElement('button')
+      next.className = 'more'
+      next.textContent = 'Show more places'
+      next.onclick = () => {
+        const last = list.lastElementChild.previousElementSibling
+        next.remove()
+        more()
+        last.nextElementSibling?.focus({ preventScroll: true })
+      }
+      list.append(next)
+    }
+    more()
   } else if (mode === 'Players') {
     if (!state.peers.size) {
       const empty = document.createElement('p')
@@ -250,7 +226,10 @@ function directory(state) {
       )
     }
   } else if (mode === 'Cars') {
-    for (const spec of Object.values(models).filter((s) => s.power)) {
+    portraits = visiblePortraits(list, state)
+    const available = Object.values(models).filter((s) => s.power)
+    available.sort((a, b) => Number(b.name === state.vehicle) - Number(a.name === state.vehicle))
+    for (const spec of available) {
       const active = spec.name === state.vehicle
       const owned = state.traffic.find((c) => c.rig?.spec === spec)
       const car =
@@ -293,51 +272,42 @@ function directory(state) {
         },
       )
       card.classList.add('auto')
-      if (active || car) card.append(state.portrait(active ? null : car))
+      if (active || car) portraits.add(card, active ? null : car)
+      if (active) card.setAttribute('aria-current', 'true')
     }
+    el('count').textContent = list.childElementCount + ' vehicles'
+  }
+  if (!el('search').hidden && !list.childElementCount) {
+    const empty = document.createElement('p')
+    empty.textContent = 'No matches. Try a shorter name.'
+    list.append(empty)
   }
 }
 export function setupMap(state) {
   document.body.classList.add('brighton')
-  const panel = document.querySelector('#pause section>div')
-  panel.querySelector('h1').id = 'mapTitle'
-  panel.querySelector('.legend').remove()
-  panel.querySelector('h2').remove()
-  const nav = document.createElement('div')
-  nav.id = 'modes'
-  for (let name of ['Streets', 'Play', 'Places', 'Parks', 'Cars', 'Players', 'Controls']) {
-    let btn = document.createElement('button')
-    btn.textContent = name
-    btn.onclick = () => {
-      if (mode !== name) el('findPlace').value = query = ''
-      mode = name
-      directory(state)
-    }
-    nav.append(btn)
-  }
-  panel.querySelector('h1').after(nav)
-  nav.insertAdjacentHTML(
-    'afterend',
-    '<div id="activityTypes" role="group" aria-label="Activity type" hidden></div><div id="search"><input id="findPlace" placeholder="Find a business or street" type="search" aria-label="Find a business or street"><small id="count"></small></div><div id="directory"></div>',
-  )
+  el('mapSide').onanimationend = () => el('mapSide').classList.remove('entering')
+  mapMenu((name) => {
+    if (mode === name) return
+    el('findPlace').value = query = ''
+    mode = name
+    directory(state)
+    el('mapSide').classList.add('entering')
+  })
   el('findPlace').oninput = (e) => {
     query = e.target.value
     directory(state)
   }
-  el('map').width = el('map').height = 1200
-  const article = document.createElement('article')
-  el('map').replaceWith(article)
-  article.append(elMap)
-  article.insertAdjacentHTML(
-    'beforeend',
-    '<div id="caption">Click the map to mark a destination</div><small class="attribution">© OpenStreetMap contributors · ODbL</small><small class="credit"></small>',
-  )
   window.addEventListener('resize', fitPreview)
   gestures(elMap, state, draw, () => dismissPreview(state))
   el('mini').onclick = () => state.action('KeyM', true)
+  el('mini').onkeydown = (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
+      e.stopPropagation()
+      e.preventDefault()
+      el('mini').click()
+    }
+  }
   el('caption').textContent = 'Drag to pan · Tap a pin or street to route'
-  article.querySelector('.credit').textContent =
-    'Brighton · LiDAR © Environment Agency 2022 · Open Market trader map © Brighton Open Market'
 }
 const elMap = document.getElementById('map')
 const el = (id) => document.getElementById(id)
@@ -350,10 +320,94 @@ export function announce(a, b) {
   clearTimeout(timeout)
   timeout = setTimeout(() => (node.style.opacity = 0), 2300)
 }
-for (let i = 0; i < 24; i++)
-  el('rpm')
-    .appendChild(document.createElement('b'))
-    .style.setProperty('--deg', -125 + (i * 250) / 23 + 'deg')
+const bars = Array.from({ length: 24 }, () => el('rpm').appendChild(document.createElement('b')))
+let lit = 0
+const bearings = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
+const coarse = matchMedia('(pointer:coarse)')
+function label(id, value) {
+  const node = el(id)
+  if (node.textContent !== String(value)) node.textContent = value
+}
+function hide(id, off) {
+  const node = el(id)
+  if (node.hidden !== off) node.hidden = off
+}
+function instruments(state) {
+  const { P, keys } = state
+  const cockpit = P.mode === 2 && !keys.rear
+  const mode = cockpit ? 'block' : 'none'
+  if (el('cockpit').style.display !== mode) el('cockpit').style.display = mode
+  if (cockpit) el('bag').style.transform = 'scale(' + Math.min(1, P.bag, (2.6 - P.bag) * 10) + ')'
+  label('location', state.district)
+  const angle = P.walk ? state.facing : P.angle
+  label('heading', bearings[Math.round((angle * 4) / Math.PI) & 7])
+  hide('gauges', !!P.walk)
+  if (!P.walk) {
+    label('speed', Math.round(P.speed * 2.237))
+    if (state.vehicle) label('vehicle', state.vehicle)
+    label('gear', P.gear)
+    label('damage', P.damage > 6 ? Math.floor(P.damage) + '% damage  ·  R to repair' : '')
+    const revs = Math.min(bars.length, Math.max(0, Math.ceil(P.rpm * bars.length)))
+    while (lit < revs) bars[lit++].classList.add('lit')
+    while (lit > revs) bars[--lit].classList.remove('lit')
+  }
+  hide('heat', !P.heat)
+  if (!P.heat) return
+  const stars = el('wanted')
+  if (stars.childElementCount !== state.patrol.length) {
+    stars.innerHTML =
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8L15 8.5L22 9.2L16.7 14.2L18.2 21.6L12 17.8L5.8 21.6L7.3 14.2L2 9.2L9 8.5Z"/></svg>'.repeat(
+        state.patrol.length,
+      )
+  }
+  if (stars.dataset.level !== String(P.heat)) {
+    stars.dataset.level = P.heat
+    stars.setAttribute('aria-label', 'Wanted level ' + P.heat + ' of ' + state.patrol.length)
+    for (let i = 0; i < stars.children.length; i++) stars.children[i].classList.toggle('active', i < P.heat)
+  }
+  const status = P.custody > 0 ? 'arrest' : P.timer < 8 + 2 * P.heat ? 'evading' : 'pursuit'
+  if (el('heat').dataset.status !== status) el('heat').dataset.status = status
+  label(
+    'charge',
+    status === 'arrest'
+      ? 'Move! Arrest in ' + (3 - P.custody).toFixed(1) + ' s'
+      : status === 'evading'
+        ? 'Losing patrol · ' + Math.ceil(P.timer) + ' s'
+        : P.charge,
+  )
+}
+
+// A parked player still sees approaching friends and patrols. Only moving
+// the vehicle or camera needs a new radar image on every rendered frame.
+let radarX = Infinity,
+  radarZ = Infinity,
+  radarYaw = Infinity,
+  radarTime = -Infinity,
+  radarDirection = Infinity
+function radar(state) {
+  const { focus, camAngle, time, P } = state
+  const angle = P.walk ? state.facing : P.angle
+  if (
+    !state.wp &&
+    !state.ride &&
+    !state.trial &&
+    !state.drift &&
+    !P.heat &&
+    time >= radarTime &&
+    time - radarTime < 0.095 &&
+    Math.abs(radarX - focus.x) < 0.06 &&
+    Math.abs(radarZ - focus.z) < 0.06 &&
+    Math.abs(camAngle - radarYaw) < 0.00055 &&
+    Math.abs(angle - radarDirection) < 0.001
+  )
+    return
+  radarTime = time
+  radarX = focus.x
+  radarZ = focus.z
+  radarYaw = camAngle
+  radarDirection = angle
+  draw(state, false)
+}
 const commands = [
   ['W A S D', 'Drive / walk'],
   ['Shift', 'Boost / sprint'],
@@ -370,6 +424,9 @@ const commands = [
   ['H', 'Hide or show HUD'],
   ['R', 'Repair & recover'],
   ['M · Esc', 'Map / pause'],
+  ['← →', 'Switch map sections'],
+  ['↑ ↓', 'Browse destinations'],
+  ['/', 'Find a place on the map'],
 ]
 el('controls').innerHTML = commands.map(([k, v]) => '<div>' + v + '<kbd>' + k + '</kbd></div>').join('')
 export function draw(state, big) {
@@ -400,10 +457,13 @@ export function draw(state, big) {
           ? Math.min(4.82, 148 / state.drift.course.r)
           : afloat
             ? 0.463
-            : 1.55,
+            : 1.47,
     a = big ? 0 : camAngle,
-    x = big ? view.x : focus.x,
-    z = big ? view.z : focus.z
+    // Let drivers see further up the road. Keep walking and specialist
+    // displays centred, especially the gates on the flight chart.
+    lead = big || flight || state.drift || afloat || P.walk || state.ride ? 0 : 31,
+    x = big ? view.x : focus.x + (Math.sin(a) * lead) / scale,
+    z = big ? view.z : focus.z - (Math.cos(a) * lead) / scale
   g.resetTransform()
   g.fillStyle = '#192630'
   g.fillRect(0, 0, canvas.width, canvas.height)
@@ -419,8 +479,14 @@ export function draw(state, big) {
   }
   base(g, big, x, z, big ? previewPoints() : null, flight ? 5632 : afloat ? 1940 : 628)
   if (big && previewRoute(g)) return
-  if (!big && !flight)
-    for (const c of state.nearbyCars ?? state.traffic) if (c.g.visible) dot('#f6f6f9', c.x, c.z, 3)
+  if (!big && !flight && !afloat && !state.drift) {
+    for (const c of state.nearbyCars ?? state.traffic) {
+      if (!c.occupied || !c.g.visible) continue
+      dot('#12202ac9', c.x, c.z, 3.4)
+      dot('#ffffffe0', c.x, c.z, 2.1)
+    }
+    if (!wp && !state.trial && !state.work) radarLandmarks(g, x, z, a, scale, lead)
+  }
   g.lineJoin = 'round'
   g.lineWidth = big ? 6 : 4
   g.strokeStyle = '#e8c489'
@@ -430,10 +496,10 @@ export function draw(state, big) {
     g.moveTo(focus.x, focus.z)
     for (const n of path) g.lineTo(n.x, n.z)
     g.lineTo(wp.x, wp.z)
-    g.lineWidth = big ? 6 / view.scale : 11
+    g.lineWidth = big ? 6 / view.scale : 15 / scale
     g.strokeStyle = '#241f16'
     g.stroke()
-    g.lineWidth = big ? 3.4 / view.scale : 7
+    g.lineWidth = big ? 3.4 / view.scale : 10 / scale
     g.strokeStyle = '#ffce43'
     g.stroke()
     g.strokeStyle = '#e8c489'
@@ -449,10 +515,12 @@ export function draw(state, big) {
         )
       X = x + dx / d
       Z = z + dz / d
+      r = Math.min(15, r * 1.55) / scale
     } else r = (c === '#ffce43' ? 7 : 5) / view.scale
-    if (afloat || (!big && flight)) r *= 1.55 / scale
-    dot('#14182a', X, Z, r + (big ? 2 / view.scale : flight ? 4 / scale : 2))
+    const border = big ? 2 / view.scale : 4 / scale
+    dot('#0b131d', X, Z, r + border)
     dot(c, X, Z, r)
+    if (c === '#ffce43') dot('#241d0e', X, Z, r * 0.39)
   }
   if (state.drift) {
     const { course, index } = state.drift
@@ -524,50 +592,69 @@ export function draw(state, big) {
   g.rotate(P.walk ? state.facing : P.angle)
   if (big) g.scale(0.86 / view.scale, 0.86 / view.scale)
   else {
-    const s = (flight ? 1.731 : 2.4335) / scale
+    const s = (flight ? 1.731 : 2.04) / scale
     g.scale(s, s)
+    g.beginPath()
+    g.arc(0, 0, 19.5, 0, Math.PI * 2)
+    g.fillStyle = '#1228329c'
+    g.fill()
+    g.strokeStyle = '#e9fff3b0'
+    g.lineWidth = 1.45
+    g.stroke()
   }
   g.beginPath()
-  g.moveTo(0, -14)
-  g.lineTo(10, 10)
+  g.moveTo(0, -15)
+  g.lineTo(11, 11)
   g.lineTo(0, 6)
-  g.lineTo(-10, 10)
+  g.lineTo(-11, 11)
   g.closePath()
   g.fillStyle = '#fff'
-  g.strokeStyle = '#101321'
-  g.lineWidth = 4
+  g.strokeStyle = '#061820'
+  g.lineWidth = 3.3
   g.stroke()
   g.fill()
   if (!big) {
     g.resetTransform()
     g.fillStyle = '#fff'
-    g.font = '800 25px Barlow'
+    g.font = '800 26px Barlow'
     g.textAlign = 'center'
     const d = Math.min(223 / (Math.abs(Math.sin(a)) || 0.001), 137 / (Math.abs(Math.cos(a)) || 0.001)),
       X = 250 - Math.sin(a) * d,
       Y = 164 - Math.cos(a) * d
-    dot('#151b29df', X, Y, 19)
+    dot('#fefefbcb', X, Y, 21)
+    dot('#101c24', X, Y, 18.8)
     g.fillStyle = '#fff'
     g.fillText('N', X, Y + 9)
   }
 }
 export function menu(state) {
   el('pause').hidden = !state.paused
-  if (!state.paused) return dismissPreview(state)
+  el('hud').inert = state.paused
+  if (!state.paused) {
+    portraits?.stop()
+    portraits = null
+    closeMap(elMap)
+    return dismissPreview(state)
+  }
   locate(elMap, state.focus, state.wp)
   el('caption').textContent = state.wp
     ? state.wp.label || 'Waypoint'
     : 'Drag to pan · Tap a pin or street to route'
   directory(state)
-  draw(state, true)
+  if (!previewPoints()) draw(state, true)
+  if (!coarse.matches) el('modes').querySelector('.hot').focus({ preventScroll: true })
 }
 export function hud(state) {
-  const { P, moved, keys, focus } = state
+  const { P, moved, focus } = state
   if (state.wp?.follow) {
     state.wp.x = state.wp.follow.x
     state.wp.z = state.wp.follow.z
   }
-  draw(state, false)
+  if (document.body.classList.contains('cinematic')) {
+    if (state.wp && !state.ride?.flight) navigation(focus, state.wp)
+    return
+  }
+  radar(state)
   const wp = state.wp,
     sign = el('turn')
   const routePoint = !P.walk && wp?.path?.find((q) => Math.hypot(q.x - P.x, q.z - P.z) > 12)
@@ -576,7 +663,7 @@ export function hud(state) {
     (routePoint.x - P.x) * Math.sin(P.angle) - (routePoint.z - P.z) * Math.cos(P.angle) <
       -0.58 * Math.hypot(routePoint.x - P.x, routePoint.z - P.z)
   const turn = wp?.turn
-  sign.hidden = P.walk || (!turn && !wrongWay)
+  hide('turn', !!P.walk || (!turn && !wrongWay))
   if (!sign.hidden) {
     const metres = wrongWay ? 0 : Math.max(0, wp.remaining - turn.remaining)
     sign.classList.toggle('left', !wrongWay && !turn.right)
@@ -592,30 +679,7 @@ export function hud(state) {
     if (b.textContent !== distance) b.textContent = distance
     if (label.textContent !== road) label.textContent = road
   }
-  el('cockpit').style.display = P.mode === 2 && !keys.rear ? 'block' : 'none'
-  el('bag').style.transform = 'scale(' + Math.min(1, P.bag, (2.6 - P.bag) * 10) + ')'
-  el('location').textContent = state.district
-  el('gauges').hidden = P.walk
-  const speed = String(Math.round(P.speed * 2.237)).padStart(3, '0')
-  if (el('speed').dataset.shown !== speed) {
-    el('speed').dataset.shown = speed
-    el('speed').innerHTML = speed.replace(/^0{1,2}/, '<em>$&</em>')
-  }
-  if (state.vehicle && el('vehicle').textContent !== state.vehicle) el('vehicle').textContent = state.vehicle
-  el('gear').textContent = P.gear
-  const heat = el('heat')
-  heat.textContent = '★'.repeat(P.heat)
-  heat.dataset.status = !P.heat
-    ? ''
-    : P.custody > 0
-      ? 'Move!  ·  Arrest in ' + (3 - P.custody).toFixed(1) + ' s'
-      : P.timer < 8 + 2 * P.heat
-        ? 'Losing patrol  ·  ' + Math.ceil(P.timer) + ' s'
-        : P.charge
-  el('damage').textContent = P.damage > 6 ? 'DAMAGE  ' + Math.floor(P.damage) + '%   ·   R TO REPAIR' : ''
-  Array.from(el('rpm').children).forEach(
-    (b, i) => (b.style.background = i < P.rpm * 24 ? (i > 19 ? '#ff5940' : '#ffce43') : '#ffffff45'),
-  )
+  instruments(state)
   const d = state.wp ? Math.round(Math.hypot(state.wp.x - focus.x, state.wp.z - focus.z)) : 0
   const { job, target } = state
   let help = P.walk
@@ -631,38 +695,38 @@ export function hud(state) {
           ? ''
           : 'Walk up to a car to get in'
     : !moved
-      ? matchMedia('(pointer:coarse)').matches
+      ? coarse.matches
         ? ''
         : '<kbd>WASD</kbd> Drive <kbd>F</kbd> Exit <kbd>M</kbd> Map'
       : d
         ? '◆ &nbsp; ' + d + ' m'
         : ''
   if (!P.walk && P.spec?.bike && !state.trial && !state.work && !state.drift && !d && !P.afloat && !moved) {
-    help = matchMedia('(pointer:coarse)').matches
+    help = coarse.matches
       ? 'Hold ↑ and Boost for a wheelie'
       : '<kbd>W + Shift</kbd> Wheelie <kbd>F</kbd> Dismount'
   }
+  let hint
   if (state.drift) {
     const msg = state.drift.started
       ? 'Slide through gold gates  ·  E  Leave'
-      : matchMedia('(pointer:coarse)').matches
+      : coarse.matches
         ? 'Hold ↑, tap Drift, then steer'
         : 'Hold W + Space, then steer  ·  E  Leave'
-    if (el('help').textContent !== msg) el('help').textContent = msg
+    hint = msg
   } else if (state.work) {
     const msg = state.work.hint || state.work.route.name
-    if (el('help').textContent !== msg) el('help').textContent = msg
+    hint = msg
   } else if (state.serviceHelp) {
-    if (el('help').textContent !== state.serviceHelp) el('help').textContent = state.serviceHelp
+    hint = state.serviceHelp
   } else if (state.railHelp) {
-    if (el('help').textContent !== state.railHelp) el('help').textContent = state.railHelp
+    hint = state.railHelp
   } else if (!P.walk && P.air > 0.14) {
-    el('help').textContent =
-      'Airborne  ·  ' + Math.round(Math.hypot(P.x - P.takeoffX, P.z - P.takeoffZ)) + ' m'
+    hint = 'Airborne  ·  ' + Math.round(Math.hypot(P.x - P.takeoffX, P.z - P.takeoffZ)) + ' m'
   } else if (!P.walk && P.spec?.bike && P.stunt > 1 && !P.afloat) {
-    el('help').textContent = 'Wheelie  ·  ' + P.stunt.toFixed(1) + ' m'
+    hint = 'Wheelie  ·  ' + P.stunt.toFixed(1) + ' m'
   } else if (!P.walk && state.stunt?.until > state.time) {
-    el('help').textContent =
+    hint =
       (state.stunt.record ? 'New best  ' : 'Jump  ') +
       state.stunt.metres.toFixed(1) +
       ' m  ·  ' +
@@ -671,7 +735,7 @@ export function hud(state) {
       (state.stunt.record ? '' : '  ·  Best ' + state.best.toFixed(1) + ' m')
   } else if (!P.walk && P.spec?.bike && state.wheelie?.until > state.time && !P.afloat && !state.trial) {
     const r = state.wheelie
-    el('help').textContent =
+    hint =
       (r.record ? 'New best  ·  ' : 'Wheelie  ·  ') +
       r.m.toFixed(1) +
       ' m  ·  ' +
@@ -681,41 +745,42 @@ export function hud(state) {
   } else if (state.trial) {
     const { index, course } = state.trial
     const [x, z] = course.points[index]
-    el('help').textContent =
+    hint =
       course.name +
       '  ·  ' +
       Math.round(Math.hypot(x - P.x, z - P.z)) +
       ' m' +
       (state.trial.live ? '  ·  E  Leave' : '')
   } else if (!P.walk && P.afloat) {
-    el('help').textContent = P.spec.jet
+    hint = P.spec.jet
       ? 'E  Speedboat   ·   C  View   ·   F  Car'
       : P.spec.boat
         ? 'E  Return to car   ·   C  View'
         : 'E  Jet ski   ·   Drive to shore or recover'
   } else if (state.trader) {
-    el('help').textContent =
-      'E  ' + state.trader.name + '  ·  Unit ' + state.trader.n + '  ·  ' + state.trader.kind
+    hint = 'E  ' + state.trader.name + '  ·  Unit ' + state.trader.n + '  ·  ' + state.trader.kind
   } else if (state.inMarket && !state.target && !state.job && !state.door) {
-    el('help').textContent =
+    hint =
       focus.y > 3.95
         ? 'Studios   ·   Stairs at either end'
         : P.walk
           ? 'C  View   ·   E  Visit a counter   ·   M  Find a trader'
           : 'F  Get out   ·   Visit the market'
   } else if (!P.walk && Math.hypot(P.x - starts[4][0], P.z - starts[4][1]) < 6) {
-    el('help').textContent = 'F  Get out  ·  Walk to the Black Dove and press E'
+    hint = 'F  Get out  ·  Walk to the Black Dove and press E'
   } else if (state.entrance) {
-    el('help').textContent = 'Drive toward ' + state.entrance[4] + '  ·  E  Enter by car'
+    hint = 'Drive toward ' + state.entrance[4] + '  ·  E  Enter by car'
   } else if (state.door && !job) {
     const line =
       'E  Enter ' + state.door[4] + (target ? '   ·   F  ' + target.label + ' ' + target.spec.name : '')
-    if (el('help').textContent !== line) el('help').textContent = line
+    hint = line
   } else if (P.walk && state.district === 'Gardner Street' && !target && !job && !d) {
-    el('help').textContent = 'Walk up to a shop  ·  E  Enter'
+    hint = 'Walk up to a shop  ·  E  Enter'
   } else if (d && !target && !job) {
     const dest = state.wp.label || state.wp.name || 'Waypoint'
     const line = '◆  ' + dest + '  ·  ' + (state.wp.remaining ?? d) + ' m'
-    if (el('help').textContent !== line) el('help').textContent = line
-  } else if (el('help').innerHTML !== help) el('help').innerHTML = help
+    hint = line
+  }
+  if (hint !== undefined) label('help', hint)
+  else if (el('help').innerHTML !== help) el('help').innerHTML = help
 }

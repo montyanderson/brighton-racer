@@ -547,7 +547,7 @@ function interact({
       }
       camera.fov = 73
       const speed = Math.abs(p.v)
-      document.querySelector('#speed').textContent = String(Math.round(speed * 2.237)).padStart(3, '0')
+      document.querySelector('#speed').textContent = String(Math.round(speed * 2.237))
       document.querySelector('#gear').textContent = p.v < -0.05 ? 'R' : '1'
       audio.update(speed * 0.073, keys.w, 0, false)
     } else {

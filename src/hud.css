@@ -1,0 +1,728 @@
+/* Keep the windscreen clear. Small translucent surfaces avoid blurring
+   a new frame of the entire game behind every control. */
+#hud {
+  --pad: clamp(20px, 2.65vw, 50px);
+  --edge: max(3.6%, env(safe-area-inset-bottom));
+  --bar: max(3.2%, env(safe-area-inset-top));
+  --smoke: rgba(9, 19, 26, 0.88);
+  --hairline: 1px solid #eefeff38;
+  --shadow: 0 2px 3px #060e17cc, 0 2px 12px #050f18b8;
+  --radar: clamp(188px, 27.5vh, 272px);
+  --button: 38px;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(#05101a63 0%, transparent 20%, transparent 72%, #030a1459 100%);
+  color: var(--ivory);
+  text-shadow: var(--shadow);
+}
+#hud > header {
+  position: absolute;
+  top: var(--bar);
+  left: max(var(--pad), env(safe-area-inset-left));
+  right: max(var(--pad), env(safe-area-inset-right));
+}
+.identity,
+.top,
+#online:not([hidden]) {
+  display: flex;
+  align-items: center;
+}
+.identity {
+  gap: 14px;
+  position: relative;
+}
+#brand {
+  width: clamp(158px, 14.6vw, 225px);
+}
+#brand svg,
+#mapBrand svg,
+#startup svg {
+  width: 100%;
+  display: block;
+  filter: drop-shadow(0 1px 2px #08131bab);
+}
+#brand text,
+#mapBrand text,
+#startup text {
+  font:
+    900 31px/1 'Barlow Condensed',
+    Impact,
+    sans-serif;
+  letter-spacing: -0.02em;
+  text-shadow: none;
+}
+#hud button,
+#hud i[data-key] {
+  backdrop-filter: none;
+}
+#online {
+  background: #07141fcc;
+  gap: 7px;
+  padding: 0 10px;
+  height: 26px;
+  width: auto;
+  color: var(--ivory);
+  font: 800 12px/1 Barlow;
+  border-radius: 18px;
+  white-space: nowrap;
+}
+#online::before {
+  content: '';
+  height: 7px;
+  width: 7px;
+  border-radius: 100%;
+  background: var(--sun);
+}
+#online[data-live='yes']::before {
+  background: var(--mint);
+  box-shadow: 0 0 8px #74f8de66;
+}
+.top,
+#help:not(:empty),
+#race:not([hidden]),
+#shift:not([hidden]) {
+  background: var(--smoke);
+  border: var(--hairline);
+  box-shadow: 0 3px 9px #09131e32;
+  border-radius: 10px;
+  text-shadow: none;
+}
+.top {
+  padding: 3px;
+  gap: 1px;
+}
+.top button {
+  width: var(--button);
+  height: var(--button);
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  color: var(--ivory);
+  padding: 0;
+}
+.top svg {
+  stroke: currentColor;
+  width: 19px;
+  stroke-width: 1.85;
+}
+.top :where(#liveRaces, #openGarage):not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  width: auto;
+  font: 800 14px/1 Barlow;
+}
+#liveRaces svg {
+  color: var(--mint);
+}
+#openGarage svg {
+  color: #ffda76;
+}
+@media (hover: hover) {
+  .top button:hover,
+  #online:hover {
+    color: white;
+    background: #354753;
+  }
+}
+.top button:active {
+  background: #48606a;
+}
+:where(button, select, canvas, input):focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: -2px;
+}
+
+/* Street radar */
+#nav {
+  position: absolute;
+  left: max(var(--pad), env(safe-area-inset-left));
+  bottom: var(--edge);
+  width: var(--radar);
+}
+#mini {
+  width: 100%;
+  display: block;
+  pointer-events: auto;
+  cursor: pointer;
+  border: 2px solid #e5f5f8a6;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 3px #04101ad9,
+    0 6px 19px #03101aad;
+}
+#street {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 11px;
+  width: max-content;
+  max-width: 123%;
+}
+#heading {
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  background: var(--mint);
+  color: var(--ink);
+  text-shadow: none;
+  font: 800 12px/1 Barlow;
+  min-width: 24px;
+  height: 20px;
+  padding: 0 4px;
+  box-shadow: 0 2px 5px #08172755;
+}
+#location {
+  font: 800 clamp(15px, 2.15vh, 22px)/1.1 Barlow;
+  letter-spacing: -0.01em;
+}
+
+/* Speed, drivetrain and recovery */
+#gauges {
+  position: absolute;
+  right: max(var(--pad), env(safe-area-inset-right));
+  bottom: var(--edge);
+  width: 1em;
+  font-size: clamp(146px, 20.8vh, 220px);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#gauges::before {
+  content: '';
+  position: absolute;
+  inset: -0.16em -0.2em -0.1em -0.3em;
+  background: radial-gradient(ellipse at 60% 58%, #05121ec9, transparent 67%);
+}
+#spd {
+  display: flex;
+  position: relative;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0.055em;
+}
+#speed {
+  color: #fffffc;
+  font:
+    900 0.476em/.92 'Barlow Condensed',
+    Impact,
+    sans-serif;
+  letter-spacing: -0.025em;
+  transform: skewX(-5deg);
+}
+#spd span {
+  font: 800 0.083em/1 Barlow;
+  letter-spacing: 0.085em;
+}
+#gear {
+  display: grid;
+  place-items: center;
+  position: relative;
+  bottom: 0.14em;
+  border: 1.5px solid var(--mint);
+  color: var(--mint);
+  border-radius: 0.3em;
+  background: #08141db8;
+  font: 800 0.122em/1 Barlow;
+  width: 1.53em;
+  height: 1.53em;
+  flex-shrink: 0;
+}
+#rpm {
+  display: flex;
+  width: 100%;
+  gap: 1.2%;
+  height: 0.04em;
+  margin: 0.045em 0 0.053em;
+  transform: skewX(-12deg);
+  border-radius: 0.005em;
+  overflow: hidden;
+  box-shadow: 0 2px 5px #07131c40;
+}
+#rpm b {
+  flex: 1;
+  background: #f2f7fa59;
+}
+#rpm b:nth-last-child(-n + 4) {
+  background: #fe947e7a;
+}
+#rpm .lit {
+  background: var(--mint);
+}
+#rpm b.lit:nth-last-child(-n + 7) {
+  background: var(--sun);
+}
+#rpm b.lit:nth-last-child(-n + 4) {
+  background: #ff624b;
+}
+#vehicle {
+  position: relative;
+  font: 800 0.085em/1.12 Barlow;
+  letter-spacing: 0.065em;
+  text-transform: uppercase;
+}
+#damage:not(:empty) {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  display: block;
+  white-space: nowrap;
+  font: 800 max(11px, 0.078em)/1.2 Barlow;
+  padding: 0.42em 0.8em;
+  color: #ffb59d;
+  background: var(--smoke);
+  border-radius: 0.5em;
+}
+
+/* Pursuit, navigation and event feedback */
+#heat {
+  position: absolute;
+  top: calc(var(--bar) + var(--button) + 20px);
+  right: max(var(--pad), env(safe-area-inset-right));
+  text-align: right;
+  --signal: #ffe17b;
+}
+#wanted {
+  display: flex;
+  gap: 4px;
+  justify-content: flex-end;
+  margin-bottom: 5px;
+}
+#wanted svg {
+  width: 26px;
+  fill: #0916229c;
+  stroke: #fffbefbd;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 3px #10182092);
+}
+#wanted svg.active {
+  fill: var(--signal);
+  stroke: #091622;
+  stroke-width: 1.45;
+}
+#heat[data-status='arrest'] {
+  --signal: #ff8973;
+}
+#heat[data-status='evading'] {
+  --signal: var(--mint);
+}
+#charge {
+  display: inline-block;
+  font: 800 13px/1.2 Barlow;
+  font-variant-numeric: tabular-nums;
+  background: var(--smoke);
+  color: var(--signal);
+  padding: 6px 10px;
+  border-radius: 5px;
+}
+#help,
+#race,
+#announce {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+}
+#help:not(:empty) {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 14px;
+  bottom: var(--edge);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--pad) - 2.52 * var(--radar));
+  font: 600 clamp(14px, 1vw, 18px)/1.35 Barlow;
+}
+#help kbd {
+  box-shadow: inset 0 -2px 0 #10202b4f;
+  padding: 4px 7px;
+}
+#help kbd:not(:first-child) {
+  margin-left: 8px;
+}
+#race:not([hidden]) {
+  top: var(--bar);
+  white-space: nowrap;
+  font: 800 clamp(17px, 1.45vw, 23px)/1.25 Barlow;
+  font-variant-numeric: tabular-nums;
+  padding: 10px 16px;
+  letter-spacing: 0.015em;
+}
+#race b {
+  color: var(--sun);
+  border-right: var(--hairline);
+  padding-right: 12px;
+  margin-right: 9px;
+}
+#announce {
+  top: 19%;
+  width: min(60%, 750px);
+  transition: opacity 0.3s;
+  text-shadow:
+    0 2px 2px #051321c4,
+    0 4px 14px #001119bd;
+}
+#announce strong {
+  display: block;
+  color: var(--ivory);
+  font:
+    900 clamp(32px, 3.55vw, 62px)/1 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+}
+#announce small {
+  display: inline-block;
+  font: 800 clamp(11px, 1vw, 17px)/1.25 Barlow;
+  margin-top: 7px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--mint);
+}
+#hud:has(:is(#race, #slide, #shift):not([hidden])) #announce {
+  top: max(18%, calc(var(--bar) + 94px));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .top button,
+  #online {
+    transition:
+      color 0.14s,
+      background-color 0.14s;
+  }
+  #heat:not([hidden]),
+  #turn:not([hidden]) {
+    animation: signal-in 0.16s ease-out;
+  }
+}
+@keyframes signal-in {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+/* Short windscreens and touch controls */
+#online[hidden],
+#heat[hidden],
+#gauges[hidden] {
+  display: none;
+}
+@media (max-width: 1000px), (pointer: coarse) {
+  #hud {
+    --button: 35px;
+  }
+  .top :where(#liveRaces, #openGarage):not([hidden]) {
+    width: var(--button);
+    padding: 0;
+  }
+  .top button span {
+    display: none;
+  }
+  #brand {
+    width: clamp(104px, 17vw, 147px);
+  }
+  .identity {
+    gap: 9px;
+  }
+  #online {
+    font-size: 11px;
+    height: 25px;
+    padding: 0 8px;
+  }
+}
+@media (max-width: 740px), (max-height: 560px), (pointer: coarse) {
+  #hud {
+    --pad: 3vw;
+    --radar: clamp(119px, 25vh, 164px);
+  }
+  #street {
+    margin-top: 7px;
+    gap: 5px;
+    max-width: 120%;
+  }
+  #heading {
+    font-size: 10px;
+    height: 16px;
+    min-width: 18px;
+    padding: 0 3px;
+    border-radius: 3px;
+  }
+  #location {
+    font-size: 13px;
+  }
+  #gauges {
+    font-size: clamp(112px, 22vh, 134px);
+  }
+  #gear {
+    font-size: 0.13em;
+  }
+  #spd span,
+  #vehicle {
+    font-size: max(10px, 0.087em);
+  }
+  #damage:not(:empty) {
+    font-size: 10px;
+    padding: 4px 7px;
+    bottom: calc(100% + 5px);
+  }
+  #mini {
+    border-width: 1.25px;
+    border-radius: 9px;
+    box-shadow:
+      0 0 0 2px #06141daa,
+      0 4px 11px #0914227d;
+  }
+  #announce strong {
+    font-size: clamp(24px, 4vw, 31px);
+  }
+  #announce small {
+    font-size: 10px;
+    margin-top: 4px;
+  }
+  #heat {
+    top: calc(var(--bar) + var(--button) + 15px);
+  }
+  #charge {
+    font-size: 11px;
+    padding: 4px 7px;
+  }
+  #wanted svg {
+    width: 21px;
+  }
+  #help:not(:empty) {
+    font-size: 12px;
+    padding: 7px 9px;
+    line-height: 1.22;
+    gap: 5px;
+  }
+  #help kbd {
+    font-size: 10px;
+  }
+  #help kbd:not(:first-child) {
+    margin-left: 3px;
+  }
+  #race:not([hidden]) {
+    font-size: 15px;
+    padding: 8px 12px;
+  }
+}
+@media (pointer: coarse) {
+  #hud {
+    --key: clamp(40px, 6.2vw, 67px);
+    --foot: max(2.4%, env(safe-area-inset-bottom));
+    --edge: calc(var(--foot) + var(--key) + 4%);
+  }
+  #touch,
+  #touch div {
+    display: flex;
+    gap: clamp(4px, 0.7vw, 10px);
+  }
+  #touch {
+    position: absolute;
+    left: max(var(--pad), env(safe-area-inset-left));
+    right: max(var(--pad), env(safe-area-inset-right));
+    bottom: var(--foot);
+    justify-content: space-between;
+  }
+  #touch i[data-key] {
+    width: var(--key);
+    height: var(--key);
+    font: 800 clamp(14px, 2vw, 24px) Barlow;
+    background: #0a1823cb;
+    box-shadow:
+      inset 0 1px #f8fdff28,
+      0 2px 4px #04101f47;
+    border: 1px solid #ffffff59;
+    text-shadow: none;
+  }
+  #touch i:is([data-key='KeyA'], [data-key='KeyD']) {
+    font-size: 24px;
+  }
+  #touch i:is([data-key='ShiftLeft'], [data-key='Space']) {
+    font-size: clamp(9px, 1.24vw, 13px);
+  }
+  #touch i[data-key='ShiftLeft'] {
+    color: var(--mint);
+  }
+  #touch i:is([data-key='KeyS'], [data-key='KeyW']) {
+    font-size: 22px;
+  }
+  #touch i[data-key='KeyW'] {
+    color: var(--ink);
+    background: var(--mint);
+  }
+  #touch i[data-key]:active {
+    color: var(--ink);
+    background: var(--ivory);
+  }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  #hud {
+    --radar: clamp(116px, 31vh, 174px);
+  }
+  #help:not(:empty) {
+    top: var(--bar);
+    bottom: auto;
+    left: 49%;
+    max-width: 35%;
+    font-size: 11px;
+  }
+  #hud:has(#race:not([hidden])) #help:not(:empty) {
+    top: auto;
+    bottom: var(--edge);
+    max-width: 44%;
+    left: 50%;
+  }
+  #hud:has(:is(#race, #slide, #shift):not([hidden])) #announce {
+    top: calc(var(--bar) + 76px);
+  }
+  #location {
+    font-size: 12px;
+  }
+}
+@media (max-width: 740px) {
+  .identity {
+    flex-direction: column;
+    gap: 4px;
+    align-items: flex-start;
+  }
+  #online {
+    position: absolute;
+    top: calc(100% + 5px);
+  }
+  #hud > header {
+    align-items: flex-start;
+  }
+  #brand {
+    margin-top: 5px;
+  }
+  #race:not([hidden]) {
+    top: calc(var(--bar) + 46px);
+  }
+  #help:not(:empty) {
+    max-width: 90%;
+  }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  #hud {
+    --key: min(9vw, 58px);
+    --edge: calc(var(--foot) + var(--key) + max(8%, 63px));
+    --radar: clamp(118px, 32vw, 198px);
+  }
+  #touch,
+  #touch div {
+    gap: 0.42vw;
+  }
+  #touch i:is([data-key='ShiftLeft'], [data-key='Space']) {
+    font-size: clamp(8px, 2.12vw, 10px);
+  }
+  #help:not(:empty) {
+    bottom: calc(var(--foot) + var(--key) + 12px);
+    max-width: 93%;
+  }
+  #street {
+    max-width: 132%;
+  }
+  #gauges {
+    font-size: clamp(110px, 30vw, 158px);
+  }
+  #announce {
+    width: 90%;
+    top: calc(var(--bar) + 120px);
+  }
+  #hud:has(:is(#race, #slide, #shift):not([hidden])) #announce {
+    top: calc(var(--bar) + 127px);
+  }
+  #heat {
+    top: calc(var(--bar) + 49px);
+  }
+  #hud:has(#race:not([hidden])) #heat {
+    top: calc(var(--bar) + 85px);
+  }
+  #hud:has(#turn:not([hidden])) #heat {
+    top: calc(var(--bar) + 105px);
+  }
+  #hud:has(#heat:not([hidden])) #announce {
+    top: calc(var(--bar) + 160px);
+  }
+}
+@media (max-width: 390px) {
+  #hud {
+    --button: 32px;
+  }
+  #brand {
+    width: 99px;
+  }
+  .top svg {
+    width: 17px;
+  }
+  .top {
+    padding: 2px;
+  }
+}
+@media (max-width: 359px) {
+  #hud {
+    --pad: 2.3vw;
+    --button: 30px;
+  }
+  #brand {
+    width: 94px;
+  }
+  #online {
+    height: 22px;
+  }
+  #location {
+    font-size: 12px;
+  }
+  #gauges {
+    font-size: 103px;
+  }
+}
+
+/* Give each thumb a pair of large driving targets. Activities with
+   bespoke touch controls keep their own layouts. */
+@media (pointer: coarse) and (orientation: portrait) and (min-height: 660px) {
+  :where(body:not(.football, .flying, .jockey, .pumping, .sprinting)) #hud {
+    --key: clamp(33px, 9.7vw, 52px);
+    --pedal: clamp(44px, 13.25vw, 65px);
+    --spacing: clamp(4px, 1.14vw, 7px);
+    --controls: calc(var(--foot) + var(--pedal) + var(--key) + var(--spacing));
+    --edge: calc(var(--controls) + 57px);
+  }
+  :where(body:not(.football, .flying, .jockey, .pumping, .sprinting)) #touch div {
+    display: grid;
+    grid-template-columns: repeat(4, var(--key));
+    grid-template-rows: var(--key) var(--pedal);
+    gap: var(--spacing);
+  }
+  :where(body:not(.football, .flying, .jockey, .pumping, .sprinting)) #touch i[data-key] {
+    width: auto;
+    height: auto;
+    border-radius: 12px;
+  }
+  :where(body:not(.football, .flying, .jockey, .pumping, .sprinting)) #touch div:first-child i,
+  :where(body:not(.football, .flying, .jockey, .pumping, .sprinting))
+    #touch
+    :is([data-key='KeyS'], [data-key='KeyW']) {
+    grid-column: span 2;
+  }
+  :where(body:not(.football, .flying, .jockey, .pumping, .sprinting))
+    #touch
+    i:is([data-key='Space'], [data-key='ShiftLeft']) {
+    font-size: clamp(11px, 3vw, 14px);
+    letter-spacing: 0.045em;
+  }
+  :where(body:not(.football, .flying, .jockey, .pumping, .sprinting))
+    #touch
+    i:is([data-key='KeyA'], [data-key='KeyD']) {
+    grid-row: 2;
+    font-size: 32px;
+  }
+  :where(body:not(.football, .flying, .jockey, .pumping, .sprinting)) #help:not(:empty) {
+    bottom: calc(var(--controls) + 10px);
+    max-width: 91%;
+  }
+}

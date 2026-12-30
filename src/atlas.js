@@ -18,13 +18,14 @@ export const chart = {
 }
 let inset,
   background,
-  cacheKey,
+  tile,
+  manipulating = false,
   miniX = Infinity,
   miniZ = Infinity
 const pins = []
-const sea = '#175068',
-  land = '#192630',
-  ink = '#0c1923'
+const sea = '#27657c',
+  land = '#1a2229',
+  ink = '#0f171d'
 const shopKinds = {
   restaurant: 'food',
   pub: 'bar',
@@ -88,6 +89,46 @@ const paths = {
   food: 'M-5 -6V-1Q-3 2 -1 -1V-6M-3 -6V6M4 6V-6Q1 -3 2 1H4',
 }
 const icons = Object.fromEntries(Object.entries(paths).map(([k, v]) => [k, new Path2D(v)]))
+// Keep landmarks upright while the street map turns. Resolve overlaps in
+// world space once, so the chosen landmarks don't flicker at junctions.
+const landmarks = []
+for (const [kind, , u, v] of [
+  ...places,
+  ...data.shops.slice(0, 6).map(([u, v, , , name, k]) => [shopKinds[k] || 'shop', name, u, v]),
+]) {
+  if (!landmarks.some((p) => (p.u - u) ** 2 + (p.v - v) ** 2 < 46 ** 2))
+    landmarks.push({ icon: icons[kind], u, v })
+}
+
+export function radarLandmarks(g, x, z, angle, scale, lead) {
+  const c = Math.cos(angle) * scale,
+    s = Math.sin(angle) * scale
+  g.save()
+  g.resetTransform()
+  g.lineCap = 'round'
+  g.lineJoin = 'round'
+  g.lineWidth = 1.8
+  for (const { icon, u, v } of landmarks) {
+    const dx = u - x,
+      dz = v - z
+    const X = dx * c + dz * s,
+      Y = dz * c - dx * s
+    if (Math.abs(X) > 232 || Math.abs(Y) > 146) continue
+    const d2 = X * X + (Y - lead) ** 2
+    if (d2 < 44 ** 2) continue
+    g.globalAlpha = Math.min(1, (d2 - 44 ** 2) / 1900, (232 - Math.abs(X)) / 24, (146 - Math.abs(Y)) / 24)
+    g.setTransform(1.95, 0, 0, 1.95, 250 + X, 164 + Y)
+    g.fillStyle = '#b2ffea'
+    g.strokeStyle = ink
+    g.beginPath()
+    g.arc(0, 0, 11, 0, Math.PI * 2)
+    g.fill()
+    g.stroke()
+    g.stroke(icon)
+  }
+  g.restore()
+}
+
 const bounds = new WeakMap()
 function visible(pts, x, z, w, h) {
   let r = bounds.get(pts)
@@ -141,7 +182,7 @@ function paint(canvas, x, z, scale, dpr, small, route, plain = false) {
   g.lineCap = 'round'
   for (const [k, p, r] of survey.land)
     if (k === 'sea') fill(channel, sea)
-    else if (inView(p)) fill(p, k === 'beach' ? '#c5a578' : k === 'water' ? '#237492' : '#275749', r)
+    else if (inView(p)) fill(p, k === 'beach' ? '#b59870' : k === 'water' ? '#2a748f' : '#306153', r)
   for (const [p, ...holes] of growing.fields) if (inView(p)) fill(p, '#385f47', holes)
   if (x + w >= 1515 && x - w < 3192 && z + h >= -1024 && z - h < 116) {
     fill(courseShape, '#669c52')
@@ -174,14 +215,14 @@ function paint(canvas, x, z, scale, dpr, small, route, plain = false) {
   if ((small && scale > 0.21) || scale > 0.26) {
     g.beginPath()
     for (const pts of footprints(x, z, Math.max(w, h) + 155)) if (inView(pts)) trace(pts, true)
-    g.fillStyle = '#344754'
+    g.fillStyle = small ? '#39454d' : '#35434d'
     g.fill()
-    if (scale > 1.25) {
-      stroke('#172733', 0.62 / scale)
+    if (scale > 1.25 && !small) {
+      stroke('#15222c', 0.62 / scale)
     }
     g.beginPath()
     for (const p of survey.walks) if (inView(p)) trace(p)
-    stroke('#708983', 1.25)
+    stroke(small ? '#65736f' : '#748882', 1.25)
   }
   if (scale > 0.9 && on(20, -588)) {
     const rect = (l, t, r, b, c) =>
@@ -205,6 +246,7 @@ function paint(canvas, x, z, scale, dpr, small, route, plain = false) {
       rect(t.u - a, t.v - b, t.u + a, t.v + b, '#e8c174')
     }
   }
+  const roadColours = small ? ['#77848e', '#b3bdbe', '#f3f1e7'] : ['#6b7d87', '#98a7af', '#dadfd9']
   const roads = []
   for (const [name, width, pts] of data.roads)
     if (inView(pts)) {
@@ -223,7 +265,7 @@ function paint(canvas, x, z, scale, dpr, small, route, plain = false) {
       g.beginPath()
       trace(pts)
       const size = Math.max([0.52, 0.95, 1.95][tier] / scale, width)
-      stroke(outline ? ink : ['#687c85', '#8c9ca3', '#d4d5ce'][tier], size + (outline ? 1.36 / scale : 0))
+      stroke(outline ? ink : roadColours[tier], size + (outline ? 1.36 / scale : 0))
     }
   }
   g.beginPath()
@@ -237,12 +279,7 @@ function paint(canvas, x, z, scale, dpr, small, route, plain = false) {
     for (const [k, u, v] of streetObjects)
       if (on(u, v) && (k === 'stop' || k === 'shelter')) g.fillRect(u - 1, v - 1, 2, 2)
   }
-  if (plain) return
-  if (small) {
-    g.fillStyle = '#67f3cc'
-    for (const [, , u, v] of places) if (on(u, v)) g.fillRect(u - 3, v - 3, 6, 6)
-    return
-  }
+  if (plain || small) return
   g.setTransform(dpr, 0, 0, dpr, 0, 0)
   const X = (u) => W / 2 + (u - x) * scale,
     Z = (v) => H / 2 + (v - z) * scale
@@ -391,6 +428,7 @@ function paint(canvas, x, z, scale, dpr, small, route, plain = false) {
     g.fillStyle = '#acdce5'
     g.fillText('E N G L I S H   C H A N N E L', X(-460), Z(seaZ))
   }
+  if (manipulating) return
   const len = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].filter((n) => n * scale < 90).at(-1) || 5
   g.textAlign = 'left'
   g.font = '800 11px Barlow'
@@ -398,14 +436,15 @@ function paint(canvas, x, z, scale, dpr, small, route, plain = false) {
   g.fillStyle = '#fff'
   g.fillRect(17, H - 19, len * scale, 3)
 }
-let lastRoute,
-  insetSpan = 0
+let insetSpan = 0
 export function base(g, big, x, z, route, span = 628) {
   if (!big) {
     if (insetSpan !== span || Math.hypot(x - miniX, z - miniZ) > span * 0.14) {
       insetSpan = span
-      inset ??= document.createElement('canvas')
-      inset.width = inset.height = mobile ? 576 : 832
+      if (!inset) {
+        inset = document.createElement('canvas')
+        inset.width = inset.height = mobile ? 576 : 832
+      }
       paint(inset, x, z, inset.width / span, 1, true)
       miniX = x
       miniZ = z
@@ -413,26 +452,49 @@ export function base(g, big, x, z, route, span = 628) {
     g.drawImage(inset, miniX - span / 2, miniZ - span / 2, span, span)
     return
   }
-  const { w, h, dpr, scale } = chart,
-    key = [x, z, w, h, scale, dpr].join()
-  if (key !== cacheKey || route !== lastRoute) {
+  const { w, h, dpr, scale } = chart
+  const width = w / (dpr * scale),
+    height = h / (dpr * scale)
+  // Reuse a wider crop during a drag or pinch. Redrawing all the labels
+  // on every pointer event is expensive. Keep the pixel budget fixed,
+  // and restore street-level detail as soon as the gesture ends.
+  const cached =
+    background &&
+    background.width === w &&
+    background.height === h &&
+    tile &&
+    tile.route === route &&
+    tile.moving === manipulating
+  const covered =
+    cached &&
+    (manipulating
+      ? 2 * Math.abs(x - tile.x) + width <= tile.width &&
+        2 * Math.abs(z - tile.z) + height <= tile.height &&
+        scale < tile.scale * 1.32
+      : x === tile.x && z === tile.z && dpr === tile.dpr && scale === tile.scale)
+  if (!covered) {
     background ??= document.createElement('canvas')
     if (background.width !== w || background.height !== h) {
       background.width = w
       background.height = h
     }
-    paint(background, x, z, scale, dpr, false, route)
-    lastRoute = route
-    cacheKey = key
+    const span = manipulating ? 1.36 : 1
+    paint(background, x, z, scale, dpr / span, false, route)
+    tile = { x, z, width: width * span, height: height * span, scale, dpr, route, moving: manipulating }
   }
-  g.drawImage(
-    background,
-    x - w / (2 * dpr * scale),
-    z - h / (2 * dpr * scale),
-    w / (dpr * scale),
-    h / (dpr * scale),
-  )
+  g.drawImage(background, tile.x - tile.width / 2, tile.z - tile.height / 2, tile.width, tile.height)
 }
+
+export function closeMap(canvas) {
+  manipulating = false
+  if (!mobile) return
+  // WebKit retains canvas backing stores after a menu is hidden.
+  // Return both full-map buffers to the browser before driving again.
+  if (background) background.width = background.height = 1
+  canvas.width = canvas.height = 1
+  tile = null
+}
+
 export function resizeMap(canvas) {
   const W = canvas.clientWidth,
     H = canvas.clientHeight
@@ -472,13 +534,19 @@ export function gestures(canvas, state, redraw, dismissPreview) {
   const pointers = new Map()
   let moving = false,
     start,
+    wheelEnd,
     requested = false
+  function settle() {
+    if (!manipulating || pointers.size) return
+    manipulating = false
+    draw()
+  }
   function draw() {
     if (requested) return
     requested = true
     requestAnimationFrame(() => {
       requested = false
-      if (state.paused) redraw(state, true)
+      if (state.paused && !state.garage) redraw(state, true)
     })
   }
   function zoom(f, x = 0, z = 0) {
@@ -510,6 +578,9 @@ export function gestures(canvas, state, redraw, dismissPreview) {
   }
   canvas.onwheel = (e) => {
     e.preventDefault()
+    manipulating = true
+    clearTimeout(wheelEnd)
+    wheelEnd = setTimeout(settle, 110)
     zoom(Math.exp(-0.0035 * e.deltaY), ...point(e))
   }
   canvas.onpointerdown = (e) => {
@@ -524,7 +595,7 @@ export function gestures(canvas, state, redraw, dismissPreview) {
     if (!prev) return
     const p = point(e)
     if (!moving && Math.hypot(p[0] - start[0], p[1] - start[1]) < 5) return
-    moving = true
+    moving = manipulating = true
     canvas.classList.add('dragging')
     const other = [...pointers].find(([id]) => id !== e.pointerId)?.[1]
     if (other) {
@@ -540,7 +611,7 @@ export function gestures(canvas, state, redraw, dismissPreview) {
   canvas.onpointerup = (e) => {
     if (!pointers.delete(e.pointerId)) return
     if (!pointers.size) canvas.classList.remove('dragging')
-    if (moving) return
+    if (moving) return settle()
     const [dx, dz] = point(e),
       x = chart.x + dx / chart.scale,
       z = chart.z + dz / chart.scale
@@ -563,10 +634,11 @@ export function gestures(canvas, state, redraw, dismissPreview) {
   canvas.onlostpointercapture = (e) => {
     pointers.delete(e.pointerId)
     if (!pointers.size) canvas.classList.remove('dragging')
+    settle()
   }
   window.addEventListener('resize', draw)
   document.fonts.ready.then(() => {
-    cacheKey = null
+    tile = null
     draw()
   })
 }

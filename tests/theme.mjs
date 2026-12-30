@@ -1,3 +1,4 @@
+import { muteTestPage } from './quiet.mjs'
 import assert from 'node:assert/strict'
 const { chromium, webkit, devices } = await import(process.env.PLAYWRIGHT_PATH || 'playwright')
 const [base, kind = 'desktop', mode = 'ride'] = process.argv.slice(2)
@@ -20,6 +21,7 @@ try {
         }
       : { viewport: { width: 1240, height: 710 } },
   )
+  await p.addInitScript(muteTestPage)
   p.on('pageerror', (e) => {
     console.log(e.stack?.slice(0, 280))
     errors.push(e.message)

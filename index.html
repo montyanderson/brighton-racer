@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
     <meta name="theme-color" content="#091620" />
-    <link rel="icon" href="data:," />
+    <link rel="icon" type="image/svg+xml" href="/src/gull.svg?inline" />
     <title>Brighton Racer</title>
     <script>
       // Keep the fallback in the HTML so it also works if the entry
@@ -215,7 +215,10 @@
           </button>
         </div>
       </header>
-      <div id="heat"></div>
+      <div id="heat" hidden>
+        <div id="wanted" role="img"></div>
+        <span id="charge"></span>
+      </div>
       <div id="announce"><strong></strong><small></small></div>
       <div id="cockpit">
         <div id="bag"></div>
@@ -225,12 +228,19 @@
           <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 24V13Q5 8 10 8H23M17 2L23 8L17 14" /></svg>
           <span><b></b><small></small></span>
         </div>
-        <canvas id="mini" width="500" height="328" aria-label="Nearby streets"></canvas>
-        <div id="location">St James’s Street</div>
+        <canvas
+          id="mini"
+          width="500"
+          height="328"
+          role="button"
+          tabindex="0"
+          aria-label="Open street map"
+        ></canvas>
+        <div id="street"><b id="heading"></b><span id="location">St James’s Street</span></div>
       </div>
       <div id="gauges">
+        <div id="spd"><strong id="speed">0</strong><span>MPH</span><i id="gear" aria-label="Gear">1</i></div>
         <div id="rpm" aria-hidden="true"></div>
-        <div id="spd"><i id="gear">1</i><strong id="speed">000</strong><span>MPH</span></div>
         <div id="vehicle"></div>
         <div id="damage"></div>
       </div>
@@ -239,26 +249,61 @@
       <div id="help"></div>
       <div id="touch">
         <div>
-          <i data-key="KeyA">‹</i><i data-key="KeyD">›</i><i data-key="Space">DRIFT</i
-          ><i data-key="ShiftLeft">BOOST</i>
+          <i data-key="KeyA" aria-label="Steer left">‹</i><i data-key="KeyD" aria-label="Steer right">›</i
+          ><i data-key="Space">DRIFT</i><i data-key="ShiftLeft">BOOST</i>
         </div>
         <div>
-          <i data-key="KeyC">C</i><i data-key="KeyR">R</i><i data-key="KeyF">F</i><i data-key="KeyE">E</i
-          ><i data-key="KeyS">↓</i><i data-key="KeyW">↑</i>
+          <i data-key="KeyC" aria-label="Change camera">C</i
+          ><i data-key="KeyR" aria-label="Recover or retry">R</i
+          ><i data-key="KeyF" aria-label="Enter or exit vehicle">F</i
+          ><i data-key="KeyE" aria-label="Interact">E</i
+          ><i data-key="KeyS" aria-label="Brake and reverse">↓</i
+          ><i data-key="KeyW" aria-label="Accelerate">↑</i>
         </div>
       </div>
     </div>
-    <div id="pause" hidden>
+    <div id="pause" role="dialog" aria-modal="true" aria-label="City map" hidden>
       <section>
-        <div>
-          <div class="kicker">Brighton Racer <span>Free roam</span></div>
-          <h1>City map</h1>
-          <div class="legend"><b>◆</b> Select a destination to set a waypoint.</div>
-          <h2>Controls</h2>
-          <div id="controls"></div>
-          <button data-key="Escape" class="resume">Resume <span>▶</span></button>
+        <div class="mapBar">
+          <div id="mapBrand"></div>
+          <nav id="modes" aria-label="Map sections"></nav>
+          <button data-key="Escape" class="resume">
+            Resume <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" /></svg>
+          </button>
         </div>
-        <canvas id="map" aria-label="Brighton street map" width="1200" height="1200"></canvas>
+        <div id="mapSide">
+          <div class="mapHeading">
+            <h1 id="mapTitle">Streets</h1>
+            <small id="count"></small>
+          </div>
+          <div id="activityTypes" role="group" aria-label="Activity type" hidden></div>
+          <div id="search" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10" cy="10" r="6.5" />
+              <path d="m15 15 6 6" />
+            </svg>
+            <input
+              id="findPlace"
+              placeholder="Find a business or street"
+              type="search"
+              aria-label="Find a business or street"
+              autocomplete="off"
+            />
+          </div>
+          <div id="directory" role="group" aria-labelledby="mapTitle"></div>
+          <div id="controls" hidden></div>
+        </div>
+        <article>
+          <canvas id="map" aria-label="Brighton street map" width="1200" height="1200"></canvas>
+          <div id="caption" role="status"></div>
+          <div class="sourceLine">
+            <small class="attribution">© OpenStreetMap contributors · ODbL</small>
+            <small class="credit"
+              >Brighton · LiDAR © Environment Agency 2022 · Open Market trader map © Brighton Open
+              Market</small
+            >
+          </div>
+        </article>
       </section>
     </div>
     <script type="module" src="/src/boot.js"></script>

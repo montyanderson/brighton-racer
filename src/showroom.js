@@ -45,3 +45,45 @@ export function portrait(renderer, scene, source) {
   target.dispose()
   return out
 }
+
+// The directory can list the entire fleet. Waiting for the GPU to read
+// back every car before opening the map used to stall the menu. Only
+// paint cards in view, with at most one readback per frame.
+export function visiblePortraits(list, state) {
+  const pending = new Set()
+  const cars = new WeakMap()
+  let frame = 0
+  function paint() {
+    frame = 0
+    if (!state.paused || state.garage || !pending.size) return
+    const button = pending.values().next().value
+    pending.delete(button)
+    if (button.isConnected) button.append(state.portrait(cars.get(button)))
+    if (pending.size) frame = requestAnimationFrame(paint)
+  }
+  const observer = new window.IntersectionObserver(
+    (entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (isIntersecting && !target.querySelector('canvas')) pending.add(target)
+        else if (!isIntersecting) {
+          pending.delete(target)
+          target.querySelector('canvas')?.remove()
+        }
+      }
+      if (!frame && pending.size) frame = requestAnimationFrame(paint)
+    },
+    { root: list, rootMargin: '96px 0px' },
+  )
+  return {
+    add(button, car) {
+      cars.set(button, car)
+      observer.observe(button)
+    },
+    stop() {
+      observer.disconnect()
+      if (frame) cancelAnimationFrame(frame)
+      pending.clear()
+      list.querySelectorAll('canvas.portrait').forEach((c) => c.remove())
+    },
+  }
+}

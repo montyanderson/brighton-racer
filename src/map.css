@@ -1,0 +1,783 @@
+/* The atlas, destination list and controls share a single navigation bar.
+   Keep the map's CSS pixel rect stationary for hit testing during transitions. */
+#pause {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(115deg, #142731f7, #0a141dfc 60%, #0b1922fc);
+  color: var(--ivory);
+  --space: clamp(18px, 2.3vw, 52px);
+  --inset: clamp(16px, 2.9vh, 36px);
+  --rule: 1px solid var(--line);
+}
+#pause section {
+  display: grid;
+  height: 100%;
+  grid-template-columns: clamp(335px, 31vw, 480px) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  column-gap: var(--space);
+  row-gap: var(--inset);
+  padding: max(var(--inset), env(safe-area-inset-top)) max(var(--space), env(safe-area-inset-right))
+    max(var(--inset), env(safe-area-inset-bottom)) max(var(--space), env(safe-area-inset-left));
+}
+#pause [hidden] {
+  display: none;
+}
+#pause button {
+  width: auto;
+  height: auto;
+  padding: 0;
+  color: inherit;
+  border: 0;
+  background: none;
+  backdrop-filter: none;
+  border-radius: 7px;
+  font: 800 15px/1.2 Barlow;
+}
+#pause svg:not(#mapBrand svg) {
+  stroke: currentColor;
+}
+#pause .mapBar {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: var(--inset);
+  border-bottom: var(--rule);
+}
+#mapBrand {
+  width: clamp(150px, 14vw, 244px);
+}
+#modes {
+  display: flex;
+  justify-content: center;
+  gap: clamp(2px, 0.45vw, 13px);
+}
+#modes button {
+  display: flex;
+  gap: 0.44em;
+  align-items: center;
+  justify-content: center;
+  padding: 0 clamp(8px, 0.84vw, 20px);
+  height: clamp(39px, 5.7vh, 54px);
+  color: #c1d1d9;
+  font-size: clamp(14px, 1.12vw, 19px);
+}
+#modes svg {
+  width: 1.28em;
+}
+#modes .hot {
+  background: #85f6d61e;
+  color: var(--mint);
+  box-shadow: inset 0 0 0 1px #85f6d640;
+}
+#pause .resume {
+  padding: 0 15px;
+  height: clamp(38px, 5.3vh, 51px);
+  background: var(--mint);
+  color: var(--ink);
+  font-size: clamp(14px, 1.06vw, 18px);
+  gap: 14px;
+}
+#pause .resume svg {
+  fill: currentColor;
+  stroke-linejoin: round;
+  width: 15px;
+}
+#mapSide,
+#pause article {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.mapHeading {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: clamp(11px, 2vh, 22px);
+  gap: 10px;
+}
+#mapTitle {
+  margin: 0;
+  font:
+    900 clamp(42px, 7.6vh, 82px)/0.98 'Barlow Condensed',
+    Impact,
+    sans-serif;
+  letter-spacing: -0.017em;
+  text-transform: uppercase;
+}
+#count {
+  color: var(--mint);
+  font: 800 clamp(11px, 0.9vw, 15px)/1.2 Barlow;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+#directory,
+#controls {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #7a929f69 transparent;
+  padding-right: 4px;
+}
+#directory,
+#directory *,
+#controls,
+#controls * {
+  touch-action: pan-y;
+}
+#directory:empty {
+  display: none;
+}
+#directory > p {
+  line-height: 1.53;
+  color: #b3c8d4;
+}
+#directory button {
+  position: relative;
+  display: block;
+  text-align: left;
+  justify-items: stretch;
+  align-items: stretch;
+  width: 100%;
+  border-bottom: var(--rule);
+  border-radius: 0;
+  padding: clamp(12px, 1.89vh, 24px) 62px clamp(12px, 1.89vh, 24px) 13px;
+  font-size: clamp(16px, 1.2vw, 21px);
+  overflow-wrap: anywhere;
+}
+#directory button.more {
+  color: var(--mint);
+  text-align: center;
+  padding: 15px 5px;
+  background-color: #e4faff09;
+}
+#directory strong {
+  display: block;
+  width: 100%;
+  font-weight: 800;
+  letter-spacing: -0.012em;
+}
+#directory small {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  font: 600 clamp(13px, 0.95vw, 16px)/1.25 Barlow;
+  color: #adc1cd;
+}
+#directory b {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  right: 10px;
+  color: var(--mint);
+  font: 800 clamp(11px, 0.9vw, 15px)/1.2 Barlow;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+#directory[data-mode='Streets'] b {
+  background: #d2edff10;
+  padding: 5px 7px;
+  font-size: 0.78em;
+  border-radius: 6px;
+  min-width: 26px;
+  text-align: center;
+}
+#directory button.marked {
+  padding-left: 83px;
+  min-height: 64px;
+}
+#directory .shopmark {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 64px;
+  height: 42px;
+  border-radius: 4px;
+}
+#directory button.auto {
+  padding: 12px 12px 12px 39%;
+  background: #c9f4ff09;
+  margin-bottom: 5px;
+  border-radius: 8px;
+}
+#directory button.auto strong {
+  padding-right: 23px;
+}
+#directory button.auto b {
+  top: 20px;
+}
+#directory .portrait {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 0;
+  width: 39%;
+  height: auto;
+}
+#directory .meter {
+  width: 100%;
+  margin-top: 3px;
+  color: var(--quiet);
+  font: 600 11px/14px Barlow;
+  background: linear-gradient(90deg, var(--mint) var(--stat), var(--line) var(--stat)) right center /
+    calc(100% - 60px) 4px no-repeat;
+}
+#directory button:is([aria-current], :focus-visible) {
+  background: #85f6d617;
+  box-shadow: inset 3px 0 var(--mint);
+}
+#search {
+  position: relative;
+  margin: 0 0 9px;
+}
+#search svg {
+  position: absolute;
+  width: 19px;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--quiet);
+  fill: none;
+  stroke-width: 2;
+}
+#search input,
+.resolution select {
+  background: #1d303b;
+  border: 1px solid #b0cad335;
+  border-radius: 8px;
+  color: var(--ivory);
+  font: 600 16px/1.2 Barlow;
+  padding: 11px 14px;
+  color-scheme: dark;
+}
+#search input {
+  width: 100%;
+  user-select: text;
+  padding-left: 42px;
+}
+#search input::placeholder {
+  color: #b1c5ce;
+}
+#controls div,
+.resolution {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: var(--rule);
+  padding: 7px 3px;
+  gap: 6px;
+}
+#controls div {
+  color: #d1e0e6;
+}
+#controls kbd {
+  box-shadow: none;
+  background: #244050;
+  color: var(--ivory);
+  padding: 5px 9px;
+  white-space: nowrap;
+}
+.resolution select {
+  font-size: inherit;
+  cursor: pointer;
+  padding: 8px;
+  max-width: 71%;
+}
+#activityTypes:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 3px;
+  margin-bottom: 10px;
+}
+#activityTypes button {
+  width: 100%;
+  height: clamp(32px, 4.2vh, 43px);
+  background: #c6edfc0e;
+  font-size: clamp(12px, 0.92vw, 16px);
+  color: #c2d5de;
+  border-radius: 6px;
+}
+#activityTypes button:first-child {
+  grid-row: span 2;
+  height: auto;
+}
+#activityTypes button[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--cat);
+}
+#directory .eventRow:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px;
+  border-bottom: var(--rule);
+}
+#directory .eventRow button {
+  min-width: 0;
+  padding-left: 46px;
+  padding-right: 62px;
+  border-bottom: none;
+}
+#directory .eventRow b {
+  color: var(--cat);
+  right: 2px;
+}
+#directory .eventSymbol {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  width: 21px;
+  color: var(--cat);
+}
+#directory .eventRow .eventPin {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--quiet);
+}
+#directory .eventRow.peek {
+  box-shadow: inset 3px 0 var(--cat);
+  background: linear-gradient(90deg, #d7f3f315, #d7f3f309);
+}
+#directory .eventRow.peek .eventPin {
+  color: var(--cat);
+}
+#pause article {
+  position: relative;
+}
+#map {
+  flex: 1;
+  width: 100%;
+  height: 0;
+  min-height: 0;
+  border-radius: 11px;
+  outline: 1px solid #d9fbff2e;
+  outline-offset: -1px;
+  background: #172731;
+  cursor: crosshair;
+}
+#map.dragging {
+  cursor: grabbing;
+}
+.maptools {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  border-radius: 10px;
+  padding: 3px;
+  background: #0b1a22ec;
+  border: var(--rule);
+  box-shadow: 0 3px 11px #08131f80;
+}
+#pause .maptools button {
+  color: var(--ivory);
+  width: 38px;
+  height: 38px;
+  font: 600 24px/1 Barlow;
+}
+#caption {
+  font: 800 clamp(14px, 1.09vw, 19px)/1.35 Barlow;
+  margin-top: 12px;
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#caption::before {
+  content: '';
+  display: inline-block;
+  background: var(--mint);
+  width: 8px;
+  height: 8px;
+  transform: translateY(-1px) rotate(45deg);
+  margin-right: 10px;
+}
+.sourceLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-top: 4px;
+  font: 600 11px/1.18 Barlow;
+  color: var(--quiet);
+}
+.sourceLine small {
+  font-size: inherit;
+}
+@media (hover: hover) {
+  #modes button:not(.hot):hover,
+  #activityTypes button[aria-pressed='false']:hover,
+  #directory button:hover,
+  .maptools button:hover {
+    color: #fff;
+    background-color: #e9faff14;
+  }
+  #pause .resume:hover {
+    background: #c5ffed;
+  }
+  #directory .eventRow .eventPin:hover {
+    color: var(--cat);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #pause button {
+    transition:
+      color 0.12s ease-out,
+      background-color 0.12s ease-out;
+  }
+  #pause:not([hidden]) {
+    animation: map-in 0.15s ease-out;
+  }
+  #mapSide.entering {
+    animation: menu-in 0.18s ease-out;
+  }
+}
+@keyframes map-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes menu-in {
+  from {
+    opacity: 0.32;
+    translate: -7px 0;
+  }
+}
+
+@media (max-width: 1120px), (max-height: 570px) {
+  #pause {
+    --space: 2.1vw;
+    --inset: 2.3vh;
+  }
+  #pause section {
+    grid-template-columns: clamp(262px, 34vw, 340px) minmax(0, 1fr);
+  }
+  #pause .mapBar {
+    gap: 10px;
+  }
+  #mapBrand {
+    width: 130px;
+  }
+  #modes {
+    gap: 2px;
+  }
+  #modes button {
+    padding: 0 8px;
+    height: 35px;
+    font-size: 13px;
+  }
+  #pause .resume {
+    height: 35px;
+    gap: 7px;
+    padding: 0 10px;
+  }
+  #activityTypes button {
+    font-size: 11px;
+    height: 30px;
+  }
+  #directory button {
+    padding: 11px 54px 11px 10px;
+    font-size: 15px;
+  }
+  #directory small {
+    font-size: 12px;
+  }
+  #directory .eventRow:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr) 34px;
+  }
+  #directory .eventRow button {
+    padding-left: 36px;
+    padding-right: 46px;
+  }
+  #directory .eventSymbol {
+    width: 18px;
+    left: 9px;
+  }
+  #directory b {
+    font-size: 10px;
+    right: 6px;
+  }
+  #mapTitle {
+    font-size: clamp(34px, 6.4vh, 53px);
+  }
+  #pause .maptools button {
+    width: 34px;
+    height: 34px;
+  }
+  #caption {
+    margin-top: 8px;
+    font-size: 13px;
+  }
+  .sourceLine {
+    font-size: 10px;
+  }
+}
+@media (min-width: 741px) and (max-width: 965px) {
+  #mapBrand {
+    width: 119px;
+  }
+  #modes button {
+    padding: 0 9px;
+    font-size: 14px;
+  }
+  #modes svg {
+    display: none;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape), (max-width: 740px) and (orientation: landscape) {
+  #pause {
+    --inset: clamp(7px, 2.4vh, 12px);
+  }
+  #pause section {
+    grid-template-columns: clamp(228px, 34vw, 345px) minmax(0, 1fr);
+  }
+  #pause .mapBar {
+    padding-bottom: var(--inset);
+  }
+  #modes button {
+    height: 31px;
+  }
+  #pause .resume {
+    height: 31px;
+  }
+  .mapHeading {
+    margin-bottom: 7px;
+  }
+  #mapTitle {
+    font-size: 30px;
+  }
+  #count {
+    font-size: 10px;
+  }
+  #directory button {
+    font-size: 14px;
+    padding: 8px 49px 8px 9px;
+  }
+  #directory small {
+    margin-top: 2px;
+    font-size: 11px;
+  }
+  #directory button.marked {
+    padding-left: 59px;
+    min-height: 49px;
+  }
+  #directory .shopmark {
+    width: 45px;
+    height: 30px;
+  }
+  #directory .eventRow button {
+    padding-left: 9px;
+  }
+  #directory .eventSymbol {
+    display: none;
+  }
+  #activityTypes:not([hidden]) {
+    margin-bottom: 6px;
+    gap: 2px;
+  }
+  #activityTypes button {
+    font-size: 10px;
+    height: 25px;
+    border-radius: 4px;
+  }
+  #controls {
+    font-size: 12px;
+  }
+  #controls kbd {
+    font-size: 10px;
+  }
+  #search input {
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+  .maptools {
+    top: 8px;
+    right: 8px;
+  }
+  #pause .maptools button {
+    width: 32px;
+    height: 32px;
+    font-size: 21px;
+  }
+  #caption {
+    font-size: 12px;
+  }
+  .sourceLine {
+    font-size: 9px;
+    line-height: 1.06;
+  }
+}
+@media (max-width: 840px) and (orientation: landscape) {
+  #mapBrand {
+    display: none;
+  }
+  #modes {
+    flex: 1;
+    justify-content: space-between;
+  }
+  #modes button {
+    font-size: 13px;
+    padding: 0 6px;
+  }
+  #modes svg {
+    display: none;
+  }
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  #pause {
+    --space: 3.6vw;
+    --inset: clamp(10px, 1.65vh, 17px);
+  }
+  #pause section {
+    grid-template-columns: 100%;
+    grid-template-rows: auto minmax(0, 1fr) 42%;
+  }
+  #pause .mapBar {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-bottom: 0;
+    border: 0;
+  }
+  #mapBrand {
+    width: 144px;
+  }
+  #modes {
+    width: 100%;
+    order: 1;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+  }
+  #modes button {
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    height: 48px;
+    font-size: clamp(10px, 2.9vw, 14px);
+    padding: 0;
+  }
+  #modes svg {
+    width: 18px;
+  }
+  #pause .resume {
+    font-size: 13px;
+    height: 32px;
+  }
+  .mapHeading {
+    margin-bottom: 8px;
+  }
+  #mapTitle {
+    font-size: clamp(34px, 4.8vh, 49px);
+  }
+  #activityTypes:not([hidden]) {
+    margin-bottom: 6px;
+  }
+  #activityTypes button {
+    height: 29px;
+    font-size: clamp(11px, 2.94vw, 14px);
+  }
+  #directory button {
+    padding-top: 9px;
+    padding-bottom: 9px;
+  }
+  .maptools {
+    right: 8px;
+    top: 8px;
+  }
+  #caption {
+    margin-top: 8px;
+  }
+  .sourceLine {
+    font-size: 9px;
+  }
+  .resolution select {
+    font-size: 16px;
+  }
+}
+@media (max-height: 670px) and (orientation: portrait) {
+  #pause section {
+    grid-template-rows: auto minmax(0, 1fr) 39%;
+  }
+  #pause .mapBar {
+    gap: 6px;
+  }
+  #mapTitle {
+    font-size: 29px;
+  }
+  #count {
+    font-size: 10px;
+  }
+  #modes button {
+    height: 40px;
+  }
+  #modes svg {
+    width: 15px;
+  }
+  #pause .maptools button {
+    width: 30px;
+    height: 30px;
+  }
+  #activityTypes button {
+    height: 26px;
+  }
+  #controls {
+    font-size: 13px;
+  }
+}
+@media (max-width: 617px) and (orientation: landscape) {
+  #pause .resume {
+    font-size: 11px;
+    padding: 0 8px;
+  }
+  #pause .resume svg {
+    display: none;
+  }
+  #modes button {
+    padding: 0 4px;
+    font-size: 12px;
+  }
+  #pause section {
+    grid-template-columns: 44% minmax(0, 1fr);
+  }
+  #activityTypes button {
+    font-size: 9px;
+  }
+  #directory .meter {
+    font-size: 10px;
+  }
+  #count {
+    font-size: 9px;
+  }
+}
+@media (max-width: 359px), (max-height: 339px) {
+  .maptools {
+    right: 5px;
+    top: 5px;
+    padding: 2px;
+  }
+  #pause .maptools button {
+    width: 27px;
+    height: 27px;
+    font-size: 19px;
+  }
+  #directory {
+    padding-right: 0;
+  }
+  #directory .eventSymbol {
+    display: none;
+  }
+  #directory .eventRow button {
+    padding-left: 8px;
+  }
+  #caption {
+    font-size: 11px;
+    margin-top: 4px;
+  }
+}

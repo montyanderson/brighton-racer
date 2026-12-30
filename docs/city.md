@@ -12,6 +12,8 @@ Use `src/shopfront.js` for the display box and glazing, `src/frontage.js` for bo
 
 ## Performance
 
+- The map and minimap share the district index. For a local view the map visits only intersecting districts. The phone version can read a compressed district’s building outlines without creating any 3D meshes. Run `node tests/city-grid.mjs` to check the index against the source footprints.
+- Power saver targets 30 fps. The frame scheduler carries fractional time between display refreshes and drops missed frames after a stall. Run `node tests/frame-pacing.mjs` to check the cadence at different refresh rates and after tab changes.
 - Each 192 m district owns 48 m cells for small objects. Only the closest cells are built. The renderer spreads the work over frames, with a wider boundary for unloading. Moving away disposes the instance buffers and unique surfaces. Shared geometry, materials and atlases remain available.
 - While driving, new districts are built from the nearest outwards in small batches. The skyline stays visible until its replacement is ready. On phones, each district owns its collision walls across all build steps. Travel and initial spawn load the immediate surroundings together.
 - A pedestrian beyond both the interaction and drawing distances still advances along their path. The animation and terrain checks resume before they come into view. Only the visible part of each crowd buffer is sent to the GPU.

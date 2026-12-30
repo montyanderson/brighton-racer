@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { workshopBay } from './workshopBay.js'
 
 // Compact light tent for the paint reflections. No second renderer or city capture.
 function softboxes() {
@@ -25,66 +26,18 @@ function softboxes() {
   return map
 }
 
-function floor() {
-  const material = new T.ShaderMaterial({
-    uniforms: { size: { value: 1 }, breadth: { value: 1 } },
-    vertexShader: `
-    varying vec2 ground;
-    void main(){
-      vec4 world=modelMatrix*vec4(position,1.);
-      ground=world.xz;
-      gl_Position=projectionMatrix*viewMatrix*world;
-    }
-  `,
-    fragmentShader: `
-    varying vec2 ground;
-    uniform float size, breadth;
-    float band(float d,float width){
-      float a=max(.001,fwidth(d)*.66);
-      return 1.-smoothstep(width-a,width+a,abs(d));
-    }
-    void main(){
-      vec2 p=ground/size;
-      float r=length(p);
-      float ang=atan(p.y,p.x);
-      vec3 c=mix(vec3(.77,.81,.83),vec3(.53,.60,.64),smoothstep(.8,6.,r));
-      c+=.08*(1.-smoothstep(2.84,2.86,r));
-      c-=.17*band(r-2.873,.009)+.05*band(r-2.96,.005);
-      float ticks=band(sin(ang*90.),.07)*band(r-2.79,.036);
-      c-=vec3(.19)*ticks;
-      c=mix(c,vec3(.99,.68,.055),band(r-2.87,.022)*smoothstep(.2,.25,cos(ang*4.)));
-      vec2 grid=abs(fract(p+.5)-.5)/max(fwidth(p),vec2(.0001));
-      c-=.048*(1.-min(min(grid.x,grid.y),1.))*smoothstep(2.98,3.,r);
-      c=mix(c,vec3(.846,.875,.891),smoothstep(4.,14.,r));
-      vec2 q=abs(ground/vec2(breadth,size));
-      vec2 shadow=max(q-vec2(.67,1.74),vec2(0.));
-      float occlusion=.77*exp(-dot(shadow,shadow)*5.);
-      vec2 wheel=q-vec2(.94,1.435);
-      wheel.y*=.85;
-      occlusion+=.52*exp(-dot(wheel,wheel)*36.);
-      vec2 castArea=max(abs(ground/vec2(breadth,size)-vec2(-.56,.28))-vec2(.65,1.67),vec2(0.));
-      occlusion+=.25*exp(-dot(castArea,castArea)*1.2);
-      gl_FragColor=vec4(c*(1.-min(.965,occlusion)),1.);
-    }
-  `,
-  })
-  const mesh = new T.Mesh(new T.PlaneGeometry(400, 400), material)
-  mesh.rotation.x = -Math.PI / 2
-  return mesh
-}
-
 export function studio(renderer, stage) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(24, 1, 0.1, 250)
-  scene.background = new T.Color(0xd8dfe3)
+  scene.background = new T.Color(0x152731)
   scene.environment = softboxes()
   scene.environmentIntensity = 1.12
-  const deck = floor()
+  const fitBay = workshopBay(scene)
   const key = new T.DirectionalLight(0xfff2de, 2.58)
   key.position.set(5, 6, -4)
   const rim = new T.DirectionalLight(0xdbecff, 3.65)
   rim.position.set(-3, 3, 4)
-  scene.add(deck, key, rim, new T.HemisphereLight(0xf4faff, 0xacb0b2, 1.02))
+  scene.add(key, rim, new T.HemisphereLight(0xf4faff, 0xacb0b2, 1.02))
   let yaw,
     pitch,
     model,
@@ -100,9 +53,7 @@ export function studio(renderer, stage) {
     car = vehicle
     yaw = angle = 0.91
     pitch = incline = 0.235
-    const bus = car.spec.bus
-    deck.material.uniforms.size.value = bus ? 2.01 : (car.spec.halfLength ?? 2.31) / 2.31
-    deck.material.uniforms.breadth.value = bus ? 1.24 : (car.spec.halfWidth ?? 1.037) / 1.037
+    fitBay(car.spec)
     model = car.root.clone()
     model.getObjectByName('Seated driver')?.removeFromParent()
     model.getObjectByName('Clocks')?.removeFromParent()

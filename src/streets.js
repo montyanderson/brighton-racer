@@ -1,3 +1,4 @@
+import { buildingGrid, nearbyFootprints } from './cityGrid.js'
 import { venueDoors } from './lanesPlan.js'
 import { point } from './esplanadePlan.js'
 import { liftSite } from './terracePlan.js'
@@ -16,20 +17,11 @@ if (outer?.packed && !mobile) {
   for (const [, , text] of outer.packed) for (const [i, b] of JSON.parse(text)) outer.buildings[i] = b
   delete outer.packed
 }
-export const packedBlocks = outer?.packed || []
+const packedBlocks = outer?.packed || []
 export function unpack(text) {
   const rows = JSON.parse(text)
   for (const row of rows) row[0] += data.buildings.length
   return rows
-}
-export function* footprints(x, z, radius) {
-  for (const [, , pts] of data.buildings) {
-    if (Math.abs(pts[0][0] - x) <= radius && Math.abs(pts[0][1] - z) <= radius) yield pts
-  }
-  for (const [i, j, text] of packedBlocks) {
-    if (Math.abs((i + 0.5) * 192 - x) > radius + 96 || Math.abs((j + 0.5) * 192 - z) > radius + 96) continue
-    for (const [, [, , pts]] of JSON.parse(text)) yield pts
-  }
 }
 const coast = {
   ...centre,
@@ -62,6 +54,8 @@ const survey = {
 }
 export { data, survey }
 const data = fitMarket(coast)
+export const houseBlocks = buildingGrid(data.buildings, packedBlocks)
+export const footprints = (x, z, radius) => nearbyFootprints(houseBlocks, x, z, radius)
 export const rooflines = indexSurvey(JSON.parse(rawSurvey), centre.buildings, data.buildings)
 export const shops = planShops(data.shops, outer)
 export const streets = [
