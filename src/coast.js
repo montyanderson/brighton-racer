@@ -1,3 +1,5 @@
+import { swim, fika, bison } from './lanesPlan.js'
+import { terraceStops, concordeStart } from './terracePlan.js'
 import { plazaStops } from './leisurePlan.js'
 import { parkingStops } from './deckPlan.js'
 import { boatStops } from './oceanPlan.js'
@@ -57,7 +59,7 @@ export const stops = [
   ['bandstand', 'Brighton Bandstand', -1356.2, 423.7, 3.395, 'King’s Road · Victorian bandstand'],
   ['beach-huts', 'Hove Beach Huts', -3299, 130, 1.57, 'Hove promenade · West of the lawns'],
   ['lagoon', 'Hove Lagoon', -4465, -173, 2.98, 'Kingsway · Lagoon and foreshore'],
-  ['madeira', 'Madeira Drive', 836, 1033, -1.66, 'Kemp Town waterfront'],
+  ['madeira', 'Madeira Drive', 837, 984.71, -1.272, 'Kemp Town waterfront'],
   ['marina', 'Brighton Marina', 2424, 1603.2, 4.109, 'Waterfront · Marina berths'],
   ...marinaStops,
   ...parkingStops,
@@ -99,6 +101,11 @@ export const stops = [
   ['sea', 'Drive into the sea', -200, 795, Math.PI + 0.13, 'Brighton Beach · Surf the waves'],
   aquariumGate,
   zipGate,
+  ...terraceStops,
+  concordeStart,
+  swim,
+  fika,
+  bison,
   ...excursions,
   ...fairStops,
   ...sights,

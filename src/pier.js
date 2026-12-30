@@ -1,3 +1,5 @@
+import { pool } from './lanesPlan.js'
+import { point as beachPoint } from './esplanadePlan.js'
 import { illuminated, lantern } from './illumination.js'
 import { start, rows, step } from './cliffPlan.js'
 import * as T from 'three'
@@ -40,13 +42,8 @@ export const pierWalks = [
     [-1058, 594],
     [-1032, 599],
   ],
-  [
-    [766, 1008],
-    [789, 1016],
-    [816, 1025],
-    [844, 1034],
-    [861, 1039],
-  ],
+  // Follow the shingle side of the pool instead of the old open beach.
+  [-57, -31, -9, 14, 43].map((x) => beachPoint(pool, x, 14.87)),
   ...[96, 207, 367, 621, 745].map((i) =>
     Array.from({ length: 12 }, (_, n) => [start + (i + n) * step, rows[i + n][0] + 2.29]),
   ),
@@ -315,8 +312,8 @@ export function promenade(scene) {
     [-188, 797],
     [-161, 805],
     [-224, 789],
-    [786, 1038],
-    [812, 1041],
+    [761, 1049],
+    [812, 1065],
     [-3318, 145],
     [-3283, 153],
     [5386, 2615],

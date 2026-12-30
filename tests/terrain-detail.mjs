@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import { terrainDetail, triHeight, refineTile, refinedHeight } from '../src/terrainDetail.js'
+import terrain from '../src/terrain.json' with { type: 'json' }
+import {
+  staircase,
+  stepPoint,
+  stairFloor,
+  terraceFloor,
+  terraceY,
+  parade,
+  cliffEdge,
+  esplanade,
+  liftAt,
+  terraceStops,
+  liftFloors,
+  ironBay,
+  bayCount,
+} from '../src/terracePlan.js'
+const { xs, zs, values: h } = terrain
+const patches = terrainDetail(xs, zs, h)
+const close = (a, b, tol = 0.00012) => assert.ok(Math.abs(a - b) < tol, a + ' vs ' + b)
+assert.ok(patches.size > 800 && patches.size < 1800)
+const samples = [0.051, 0.379, 0.547, 0.921]
+for (const [k, p] of patches) {
+  const right = patches.get(k + 1),
+    below = patches.get(k + xs.length)
+  for (const t of samples) {
+    close(refinedHeight(p, 1, t), right ? refinedHeight(right, 0, t) : triHeight(h, xs.length, k, 1, t))
+    close(refinedHeight(p, t, 1), below ? refinedHeight(below, t, 0) : triHeight(h, xs.length, k, t, 1))
+    if (!patches.has(k - 1)) close(refinedHeight(p, 0, t), triHeight(h, xs.length, k, 0, t))
+    if (!patches.has(k - xs.length)) close(refinedHeight(p, t, 0), triHeight(h, xs.length, k, t, 0))
+  }
+}
+// Check an interior point of every triangle against the heights used
+// by the simulation, including cells next to unedited terrain.
+const prev = new Map()
+let cells = 0,
+  triangles = 0,
+  seams = 0
+for (let j = 0; j < zs.length - 40; j += 40)
+  for (let i = 0; i < xs.length - 32; i += 32) {
+    const nx = 32,
+      nz = 40
+    if (xs[i] > 1405 || xs[i + nx] < 142 || zs[j] > 1250 || zs[j + nz] < 685) continue
+    const g = new T.PlaneGeometry(1, 1, nx, nz)
+    for (let b = 0; b <= nz; b++)
+      for (let a = 0; a <= nx; a++) {
+        g.attributes.position.setXYZ(b * (nx + 1) + a, xs[i + a], -zs[j + b], h[(j + b) * xs.length + i + a])
+      }
+    refineTile(g, patches, xs.length, i, j, nx, nz)
+    const { position, normal } = g.attributes
+    const A = new T.Vector3(),
+      B = A.clone(),
+      C = A.clone()
+    let total = 0
+    for (let t = 0; t < g.index.count; t += 3) {
+      const ids = [0, 1, 2].map((o) => g.index.getX(t + o))
+      for (const [q, m] of [A, B, C].entries()) {
+        m.fromBufferAttribute(position, ids[q])
+        const n = new T.Vector3().fromBufferAttribute(normal, ids[q])
+        close(n.length(), 1)
+        if (ids[q] > (nx + 1) * (nz + 1) - 1) {
+          const key = m.x + ',' + m.y
+          const other = prev.get(key)
+          if (other) {
+            close(other[0], m.z)
+            if (other[2] !== g.id) {
+              close(other[1].distanceTo(n), 0)
+              seams++
+            }
+          } else prev.set(key, [m.z, n, g.id])
+        }
+      }
+      const area = ((B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x)) * 0.5
+      assert.ok(area > 0, 'No degenerates or reversed faces')
+      total += area
+      const x = (A.x + 2 * B.x + 3 * C.x) / 6,
+        z = -(A.y + 2 * B.y + 3 * C.y) / 6
+      const a = xs.findLastIndex((u) => u < x),
+        b = zs.findLastIndex((v) => v < z)
+      const p = patches.get(b * xs.length + a)
+      if (p) {
+        const y = refinedHeight(p, (x - p.u[0]) / (p.u.at(-1) - p.u[0]), (z - p.v[0]) / (p.v.at(-1) - p.v[0]))
+        close((A.z + 2 * B.z + 3 * C.z) / 6, y)
+        cells += 1 / (p.w * p.d * 2)
+      }
+      triangles++
+    }
+    close(total, (xs[i + nx] - xs[i]) * (zs[j + nz] - zs[j]))
+    g.dispose()
+  }
+assert.equal(cells, patches.size)
+assert.ok(seams > 100)
+for (const s of staircase) {
+  let prior = stepPoint(s, 0)[2]
+  for (const sign of [1, -1]) {
+    for (let k = 0; k <= s.treads; k++) {
+      const [x, z, y] = stepPoint(s, sign === 1 ? k : s.treads - k)
+      const h = stairFloor(x, z, prior)
+      close(h, y, 0.255)
+      close(terraceFloor(x, z, prior), h)
+      assert.ok(Math.abs(h - prior) < 0.365)
+      prior = h
+    }
+  }
+}
+for (let k = 0; k <= bayCount; k++) {
+  const [x] = ironBay(k)
+  close(terraceFloor(x, cliffEdge(x) - 1.02, parade(x)), parade(x), 0.251)
+  close(terraceFloor(x, esplanade(x) - 0.91, terraceY), terraceY, 0.061)
+  assert.equal(terraceFloor(x, esplanade(x) - 0.91, -2), undefined)
+}
+for (const [i, t] of terraceStops.entries()) {
+  assert.equal(liftAt({ x: t[2], z: t[3], y: liftFloors[i] }), t)
+  assert.equal(liftAt({ x: t[2], z: t[3], y: liftFloors[(i + 1) % 3] }), undefined)
+}
+console.log(
+  cells,
+  'refined cells,',
+  triangles,
+  'triangles,',
+  seams,
+  'matching normals across terrain tiles, 2 staircases and 3 lift stops',
+)

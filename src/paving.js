@@ -14,7 +14,9 @@ function aggregate(g, rand, contrast) {
   }
   g.putImageData(image, 0, 0)
 }
+let stone
 export function pavement() {
+  if (stone) return stone
   const rand = dice(2213)
   const map = canvas(1024, 1024, (g) => {
     g.fillStyle = '#635f56'
@@ -70,6 +72,7 @@ export function pavement() {
     : new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 0.017, roughness: 0.88 })
   m.side = T.DoubleSide
   m.userData.floor = true
+  stone = m
   return m
 }
 

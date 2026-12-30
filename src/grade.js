@@ -8,7 +8,7 @@ import { bisect } from './terrainCuts.js'
 import { cutTile } from './skatePlan.js'
 import { trimCoast } from './cliffPlan.js'
 import { levelLido } from './lidoPlan.js'
-import { levelMadeira } from './terracePlan.js'
+import { triHeight, terrainDetail, refinedHeight, refineTile } from './terrainDetail.js'
 import { gradeStadium } from './falmerPlan.js'
 import { gradeStation } from './stationPlan.js'
 import { mobile } from './device.js'
@@ -18,7 +18,6 @@ import terrain from './terrain.json?raw'
 const { xs, zs, values: h } = JSON.parse(terrain)
 gradeStation(xs, zs, h)
 gradeStadium(xs, zs, h)
-levelMadeira(xs, zs, h)
 levelLido(xs, zs, h)
 trimCoast(xs, zs, h)
 dredge(xs, zs, h)
@@ -26,6 +25,7 @@ parkingGrade(xs, zs, h)
 leisureGrade(xs, zs, h)
 gradeBank(xs, zs, h)
 gradeQuay(xs, zs, h)
+const terrainCells = terrainDetail(xs, zs, h)
 prepareCrossings(xs, zs, h, relief)
 
 // The centre uses 16m cells. Wider cells near the Downs keep the mesh compact.
@@ -48,11 +48,8 @@ export function relief(x, z) {
     k = j * xs.length + i
   const u = fraction(xs, i, x),
     v = fraction(zs, j, z)
-  const a = h[k],
-    b = h[k + 1],
-    c = h[k + xs.length],
-    d = h[k + xs.length + 1]
-  return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v)
+  const patch = x > 142 && x < 1405 && z > 685 && z < 1250 && terrainCells.get(k)
+  return patch ? refinedHeight(patch, u, v) : triHeight(h, xs.length, k, u, v)
 }
 export function roadGrid(material) {
   const group = new T.Group()
@@ -132,6 +129,8 @@ export function roadGrid(material) {
         }
       }
     if (xs[i] <= 176 && xs[i + nx] >= 144 && zs[j] <= -496 && zs[j + nz] >= -528) cutTile(g, nx, nz)
+    if (xs[i] < 1405 && xs[i + nx] > 142 && zs[j] < 1250 && zs[j + nz] > 685)
+      refineTile(g, terrainCells, xs.length, i, j, nx, nz)
     const tile = new T.Mesh(g, material)
     tile.receiveShadow = true
     return tile
@@ -161,6 +160,14 @@ export function drape(tri) {
   strips(tri, xs, 0, (strip, i) =>
     strips(strip, zs, 1, (poly, j) => {
       const k = i + j * xs.length
+      const patch = terrainCells.get(k)
+      if (patch) {
+        return strips(poly, patch.u, 0, (slice, a) =>
+          strips(slice, patch.v, 1, (p, b) => {
+            parts.push(...bisect(p, ([x, z]) => fraction(patch.u, a, x) + fraction(patch.v, b, z) - 1))
+          }),
+        )
+      }
       if (Math.abs(h[k] + h[k + xs.length + 1] - h[k + 1] - h[k + xs.length]) < 1e-8) parts.push(poly)
       else parts.push(...bisect(poly, ([x, z]) => fraction(xs, i, x) + fraction(zs, j, z) - 1))
     }),

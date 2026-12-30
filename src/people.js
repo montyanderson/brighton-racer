@@ -1,3 +1,5 @@
+import { poolFloor } from './lanesPlan.js'
+import { terraceFloor } from './terracePlan.js'
 import { parkingArea } from './lotPlan.js'
 import { atBowl, atCafe, plaza, leisureY } from './leisurePlan.js'
 import { parkingFloor, parkPoint } from './deckPlan.js'
@@ -25,6 +27,10 @@ import { terrain } from './hills.js'
 // change direction continuously without reversing the model in a single tick.
 
 export function floorAt(x, z, prior) {
+  const pool = poolFloor(x, z)
+  if (pool != null) return pool
+  const walk = terraceFloor(x, z, prior)
+  if (walk != null) return walk
   const floor = prior == null ? null : parkingFloor(x, z, prior)
   if (floor != null) return floor + 0.02
   if (plaza(x, z)) return atBowl({ x, z }) || atCafe({ x, z }) ? leisureY + 0.02 : terrain(x, z) + 0.215

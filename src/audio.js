@@ -237,3 +237,54 @@ export function puttSound(kind) {
   const sound = play(wave)
   sound.g.setValueAtTime(cup ? 0.37 : 0.298, t)
 }
+
+// Stream the live-room loop only while inside the venue. Feeding the
+// element into the existing bus keeps mute consistent on entry, on
+// return from a background tab and after a change of camera.
+export function musicRoom(url) {
+  if (!ctx || !bus || !ctx.createMediaElementSource) return
+  const track = new Audio(url)
+  track.loop = true
+  track.preload = 'auto'
+  const gain = ctx.createGain(),
+    filter = ctx.createBiquadFilter()
+  const source = ctx.createMediaElementSource(track)
+  gain.gain.value = 0.36
+  filter.type = 'lowpass'
+  filter.frequency.value = 13700
+  source.connect(filter).connect(gain).connect(bus)
+  let paused = false,
+    closing = false
+  function update() {
+    if (document.hidden || paused || closing) track.pause()
+    else track.play().catch(() => {})
+  }
+  document.addEventListener('visibilitychange', update)
+  update()
+  return {
+    get time() {
+      return track.currentTime
+    },
+    get playing() {
+      return !track.paused && track.readyState >= 2
+    },
+    mix(factor) {
+      gain.gain.setTargetAtTime(0.204 + 0.174 * factor, ctx.currentTime, 0.121)
+      filter.frequency.setTargetAtTime(1042 + 13907 * factor, ctx.currentTime, 0.216)
+    },
+    pause(on) {
+      paused = on
+      update()
+    },
+    dispose() {
+      closing = true
+      document.removeEventListener('visibilitychange', update)
+      track.pause()
+      track.removeAttribute('src')
+      track.load()
+      source.disconnect()
+      filter.disconnect()
+      gain.disconnect()
+    },
+  }
+}

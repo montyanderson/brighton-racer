@@ -13,7 +13,7 @@ STATIC = {
     '/index.html', '/brighton.png', '/sky.jpg', '/asphalt.jpg', '/fronts.jpg',
     '/audio/motor.wav', '/audio/slide.wav', '/audio/hit.wav',
 }
-EXTENSIONS = {'.js', '.woff', '.woff2', '.css', '.jpg', '.png'}
+EXTENSIONS = {'.mp3', '.js', '.woff', '.woff2', '.css', '.jpg', '.png'}
 
 
 def require(ok, message):

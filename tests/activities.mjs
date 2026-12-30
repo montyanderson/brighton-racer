@@ -125,11 +125,11 @@ try {
     Races: 11,
     Shifts: 7,
     Timed: 13,
-    Rides: 18,
+    Rides: 19,
     Jumps: 20,
-    Drives: 25,
-    Games: 12,
-    All: 106,
+    Drives: 26,
+    Games: 14,
+    All: 110,
   })
   assert.deepEqual(errors, [])
 } finally {

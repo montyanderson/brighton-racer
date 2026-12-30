@@ -1,0 +1,281 @@
+.beachGame :is(#nav, #touch, #gauges, #help, #heat, #announce) {
+  display: none !important;
+}
+#beachGame {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font:
+    800 16px Barlow,
+    system-ui,
+    sans-serif;
+  text-shadow: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--ivory);
+  --paper: #081824eb;
+}
+.raceStrip {
+  position: absolute;
+  top: max(3.3%, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  border-radius: 9px;
+  background: var(--paper);
+  overflow: hidden;
+  padding: 9px 17px 13px;
+  box-shadow: 0 4px 11px #02081144;
+  white-space: nowrap;
+}
+.raceStrip strong {
+  text-transform: uppercase;
+  color: var(--mint);
+  letter-spacing: 0.075em;
+  font-size: 0.84em;
+}
+.raceStrip b {
+  font: var(--title);
+  font-size: 1.61em;
+  color: var(--sun);
+}
+.raceStrip span,
+.raceStrip time {
+  min-width: 4.75em;
+  text-align: center;
+}
+.raceStrip time {
+  border-left: 1px solid #ffffff4a;
+  padding-left: 11px;
+}
+.raceStrip > div {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: #0007;
+}
+.raceStrip i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--mint);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.playResult {
+  position: absolute;
+  top: 27%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+.playResult.complete {
+  top: 40%;
+  padding: 22px;
+  background: var(--paper);
+  border-radius: 14px;
+  min-width: 260px;
+}
+.playResult > b {
+  display: block;
+  font: var(--title);
+  font-size: clamp(38px, 6vmin, 88px);
+  transform: skewX(-8deg);
+  text-transform: uppercase;
+  text-shadow:
+    0 4px 0 #091621,
+    0 4px 12px #001a2ec7;
+  color: var(--sun);
+}
+.playResult > span {
+  display: block;
+  border-radius: 5px;
+  padding: 5px 11px;
+  margin-top: 9px;
+  background: var(--paper);
+  white-space: nowrap;
+}
+#beachGame button {
+  width: auto;
+  height: auto;
+  border: 1px solid #ffffff59;
+  border-radius: 9px;
+  font:
+    800 0.95em Barlow,
+    sans-serif;
+  color: inherit;
+  min-height: 46px;
+  min-width: 60px;
+  box-shadow: 0 3px 7px #030d1844;
+  background: var(--paper);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#beachGame button:hover,
+#beachGame button:focus-visible {
+  border-color: #fff;
+}
+#beachGame button:active {
+  scale: 0.94;
+}
+#beachGame button[data-act='again'] {
+  margin-inline: auto;
+  background: var(--mint);
+  color: var(--ink);
+  padding: 8px 24px;
+  margin-top: 14px;
+}
+.playResult:not(.complete) button {
+  display: none;
+}
+.beachKeys {
+  position: absolute;
+  bottom: max(4%, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  justify-content: center;
+  max-width: 98%;
+}
+.strokeMeter {
+  display: grid;
+  grid-template-columns: 72px minmax(168px, 20vw) 72px;
+  gap: 6px;
+  background: var(--paper);
+  border: 1px solid #ffffff40;
+  border-radius: 14px;
+  padding: 6px;
+}
+#beachGame .strokeMeter button {
+  min-height: 63px;
+  min-width: 54px;
+  font: var(--title);
+  font-size: 1.86em;
+  background: #274358;
+}
+#beachGame .strokeMeter .due {
+  color: var(--ink);
+  background: var(--sun);
+  box-shadow: inset 0 0 0 4px #ffffff4a;
+}
+.strokeMeter > div {
+  display: grid;
+  place-items: center;
+  padding: 0 11px;
+}
+.strokeMeter b {
+  font-size: 0.942em;
+  color: var(--mint);
+  white-space: nowrap;
+}
+.strokeMeter small {
+  font-size: 0.75em;
+  color: #cbd8dc;
+}
+.strokeMeter i {
+  width: 100%;
+  height: 6px;
+  border-radius: 8px;
+  position: relative;
+  margin: 4px 0;
+  background: linear-gradient(to right, var(--sun) 8%, #ffffff38 8%, #ffffff38 92%, var(--sun) 92%);
+}
+.strokeMeter em {
+  position: absolute;
+  display: block;
+  top: 50%;
+  border-radius: 50%;
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  background: white;
+  box-shadow: 0 1px 4px #031427;
+}
+@media (max-width: 1040px) {
+  #beachGame {
+    font-size: 14px;
+  }
+  .raceStrip {
+    gap: 9px;
+    padding: 9px 12px 11px;
+    left: 46%;
+  }
+  .strokeMeter {
+    grid-template-columns: 67px minmax(132px, 36vw) 67px;
+  }
+}
+@media (max-width: 740px) {
+  .raceStrip {
+    top: max(71px, 10%);
+    left: 50%;
+    font-size: 0.91em;
+  }
+  .beachKeys {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .strokeMeter {
+    order: 3;
+    grid-template-columns: 66px minmax(122px, 39vw) 66px;
+  }
+  #beachGame button {
+    min-height: 42px;
+  }
+  #beachGame .strokeMeter button {
+    min-height: 58px;
+  }
+}
+@media (max-width: 550px) {
+  .playResult.complete {
+    min-width: 280px;
+  }
+  .beachKeys {
+    width: 100%;
+  }
+  .raceStrip {
+    top: max(98px, 12%);
+  }
+}
+@media (max-height: 520px) {
+  .playResult {
+    top: 35%;
+  }
+  .playResult.complete {
+    top: 43%;
+    padding: 10px;
+  }
+  .raceStrip {
+    font-size: 0.86em;
+  }
+  .beachKeys {
+    bottom: max(9px, env(safe-area-inset-bottom));
+  }
+  .strokeMeter {
+    grid-template-columns: 60px 164px 60px;
+  }
+  #beachGame .strokeMeter button {
+    min-height: 49px;
+  }
+  .playResult span {
+    font-size: 0.92em;
+  }
+}
+@media (max-width: 740px) and (orientation: landscape) {
+  .beachGame #brand {
+    visibility: hidden;
+  }
+  .raceStrip {
+    top: 14px;
+    left: max(7px, env(safe-area-inset-left));
+    transform: none;
+  }
+  .strokeMeter {
+    order: initial;
+  }
+}

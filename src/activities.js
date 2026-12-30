@@ -1,3 +1,5 @@
+import { swim } from './lanesPlan.js'
+import { terraceStops, concordeStart } from './terracePlan.js'
 import { bikeStarts } from './balance.js'
 import { driftCourses, priorDrift } from './drift.js'
 import { bowlStart, golfStart } from './leisurePlan.js'
@@ -13,6 +15,7 @@ import { chart, locate, resizeMap } from './atlas.js'
 const types = ['All', 'Races', 'Shifts', 'Timed', 'Rides', 'Jumps', 'Drives', 'Games']
 const marks = ['', '#ffd148', '#6af3d3', '#ff9a65', '#ffadb1', '#acceff', '#fff8de', '#a3ccff']
 const drives = new Set([
+  'walk',
   'sea',
   'jet-ski',
   'speedboat',
@@ -202,7 +205,7 @@ export function activities(state, item, draw) {
     [approach.x, approach.z],
     [landing.x, landing.z],
   ])
-  for (const s of [...excursions, ...fairStops])
+  for (const s of [terraceStops[0], ...excursions, ...fairStops])
     make(4, s[1], s[5], () => state.coast(s), 'Ride', [s.slice(2, 4)])
   for (const s of launchPads) make(5, s[1], s[5], () => state.coast(s), 'Jump', [s.slice(2, 4)])
   for (const s of stops)
@@ -211,6 +214,10 @@ export function activities(state, item, draw) {
   make(7, aquariumGate[1], aquariumGate[5], () => state.coast(aquariumGate), 'Explore', [
     aquariumGate.slice(2, 4),
   ])
+  make(7, concordeStart[1], concordeStart[5], () => state.coast(concordeStart), 'Visit', [
+    concordeStart.slice(2, 4),
+  ])
+  make(7, swim[1], swim[5], () => state.coast(swim), 'Swim', [swim.slice(2, 4)])
   make(7, bowlStart[1], bowlStart[5], () => state.coast(bowlStart), 'Bowl', [bowlStart.slice(2, 4)])
   make(7, golfStart[1], golfStart[5], () => state.coast(golfStart), 'Putt', [golfStart.slice(2, 4)])
   for (const c of driftCourses) {

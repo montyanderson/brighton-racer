@@ -1,3 +1,6 @@
+import { seaVillage, villageWalls, hotHut, beachLockers } from './seaVillage.js'
+import { pool, club, lockers, sauna, beachStore } from './lanesPlan.js'
+import { lanes, poolWalls } from './seaLanes.js'
 import { volksClub, pirates, anchor, shelter, retailWalls } from './volksClub.js'
 import { seaLife, terraces, terraceWalls } from './terraces.js'
 import { zipSites, shoreSites } from './esplanadePlan.js'
@@ -11,7 +14,10 @@ import { skate } from './skate.js'
 import { sections } from './cliffPlan.js'
 import { chalk, chalkWalls } from './undercliff.js'
 import { lido } from './lido.js'
-import { viaduct, terrace, supports, wrought } from './ironwork.js'
+import { terrace, terraceWalls as cliffSupports, landing, flights } from './madeira.js'
+import { concorde, venueWalls } from './concorde.js'
+import { galleries, shelters, liftSite } from './terracePlan.js'
+import { viaduct, supports, wrought } from './ironwork.js'
 import { falmer } from './falmerPlan.js'
 import { stadium, stadiumWalls } from './falmer.js'
 import * as T from 'three'
@@ -23,6 +29,12 @@ import { grand, metropole, centre, waterfrontHotel } from './kingsRoad.js'
 import { pavilion, concertHall, church } from './heritage.js'
 
 const builders = {
+  seaVillage,
+  hotHut,
+  beachLockers,
+  beachStore: beachLockers,
+  lanes,
+  concorde,
   seaLife,
   terraces,
   volksClub,
@@ -43,6 +55,7 @@ const builders = {
   chalk,
   lido,
   terrace,
+  landing,
   viaduct,
   stadium,
   grand,
@@ -55,26 +68,39 @@ const builders = {
 }
 export function landmarkStream(scene) {
   terraceWalls()
+  villageWalls()
+  poolWalls()
+  cliffSupports()
+  venueWalls()
   retailWalls()
   zipWalls()
   stadiumWalls()
   chalkWalls()
   supports()
   const plans = [
+    pool,
+    club,
+    ...lockers,
+    sauna,
+    beachStore,
+    liftSite,
     ...zipSites,
     ...shoreSites,
     ...buildings,
     ...sites,
     falmer,
     ...wrought,
+    ...galleries,
+    ...shelters,
+    ...flights,
     ...sections,
     ...skateParks,
   ]
   const live = new Map()
   let prevX = Infinity,
     prevZ = Infinity
-  return function update(p) {
-    for (const node of live.values()) node.userData.update?.()
+  return function update(p, heat) {
+    for (const node of live.values()) node.userData.update?.(p, heat)
     if (Math.hypot(prevX - p.x, prevZ - p.z) < 15) return
     prevX = p.x
     prevZ = p.z

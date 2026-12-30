@@ -1,3 +1,4 @@
+import { lanesBusinesses } from './lanesPlan.js'
 import { addLots, forecourts } from './parkingLanes.js'
 import { boulevardPaving } from './boulevard.js'
 import { plaza } from './leisurePlan.js'
@@ -44,7 +45,8 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
   }
   addLots(at)
   for (const { id, shop, skip, fixture } of shops.units) {
-    if (skip || id < 6 || replacesShop(shop)) continue
+    if (skip || id < 6 || lanesBusinesses.has(shop[4]) || shop[4] === 'Concorde 2' || replacesShop(shop))
+      continue
     const [x, z, , , , type, , , X, Z] = shop
     if (fixture) {
       if (

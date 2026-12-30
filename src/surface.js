@@ -1,3 +1,4 @@
+import { upperLip } from './terracePlan.js'
 import { parkingArea } from './lotPlan.js'
 import { plaza } from './leisurePlan.js'
 import { parkingFloor } from './deckPlan.js'
@@ -37,6 +38,8 @@ export function shingleAt(x, z) {
 // Terrain is the road surface in the centre. Paving and the road ribbons in
 // the outer districts are raised above the triangulated landscape.
 export function grade(x, z) {
+  const lip = upperLip(x, z)
+  if (lip != null) return lip
   const deckY = esplanadeHeight(x, z)
   if (deckY != null) return deckY
   const station = platformHeight(x, z, relief)

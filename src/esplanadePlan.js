@@ -64,8 +64,6 @@ export const shoreSites = [
   { id: 'volksClub', x: 179.8, z: 763.8, a: 0.3175, w: 142 },
   { id: 'pirates', x: 116.8, z: 795.2, a: 0.126, w: 58 },
   { id: 'anchor', x: 345.9, z: 841.5, a: 0.312, w: 45 },
-  { id: 'shelter', x: 348.8, z: 804.49, a: 0.248, w: 7 },
-  { id: 'shelter', x: 382.85, z: 820.59, a: 0.26, w: 15.99 },
 ]
 const custom = new Set([
   '24.3,750.4',

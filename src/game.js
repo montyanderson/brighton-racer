@@ -1,3 +1,8 @@
+import { sprint } from './freestyle.js'
+import { swim, atSwim, fika, bison } from './lanesPlan.js'
+import { clubNight } from './clubNight.js'
+import { terraceStops, liftAt, liftFloors, concordeStart } from './terracePlan.js'
+import { lift } from './madeiraLift.js'
 import { treeSight } from './treeModel.js'
 import { driftGames } from './driftPark.js'
 import { driftCourses } from './drift.js'
@@ -174,6 +179,7 @@ const tyreCloud = tyreSmoke(scene)
 promenade(scene)
 const observationTower = observation(scene)
 const zip = skyride(scene)
+const madeiraLift = lift(scene)
 const fair = fairground(scene)
 const updateSights = landmarkStream(scene)
 buildJumps(scene, grade)
@@ -344,6 +350,7 @@ function releaseDrift() {
 function togglePause(map = false) {
   releaseDrift()
   state.paused = !state.paused
+  state.shop?.pause?.(state.paused)
   state.epoch++
   if (state.paused) {
     if (state.ride) audio.railSound(0)
@@ -694,17 +701,19 @@ function shopToggle(entrance, footDoor) {
       })
     }
     state.shop =
-      item === aquariumDoor
-        ? aquariumRoom(announce)
-        : shipStreet(item)
-          ? tradingPost(scene.environment, announce)
-          : item === pearls
-            ? teaRoom(item, scene.environment, scene, renderer, announce)
-            : item === mallDoor
-              ? churchill(scene.environment)
-              : customShop(item)
-                ? venue(item, scene.environment, entrance ? car : null, scene, announce, renderer)
-                : visit(item, scene.environment, scene, renderer)
+      item[4] === concordeStart[1]
+        ? clubNight(announce)
+        : item === aquariumDoor
+          ? aquariumRoom(announce)
+          : shipStreet(item)
+            ? tradingPost(scene.environment, announce)
+            : item === pearls
+              ? teaRoom(item, scene.environment, scene, renderer, announce)
+              : item === mallDoor
+                ? churchill(scene.environment)
+                : customShop(item)
+                  ? venue(item, scene.environment, entrance ? car : null, scene, announce, renderer)
+                  : visit(item, scene.environment, scene, renderer)
     state.shop.entrance = item
     document.body.classList.add('shopping')
     if (item !== pearls) announce(item[4], [item[7], item[6]].filter(Boolean).join(' '))
@@ -712,13 +721,13 @@ function shopToggle(entrance, footDoor) {
     audio.update(0, 0, 0, true)
   }
 }
-function stationStep(x, z, a) {
+function stationStep(x, z, a, prior) {
   resetContact()
   P.eye = P.walk = true
   P.look = a - P.cam
   P.tilt = 0
   driver.g.rotation.y = -a
-  driver.g.position.set(x, floorAt(x, z), z)
+  driver.g.position.set(x, floorAt(x, z, prior), z)
   state.focus = driver.g.position
   state.wp = null
   document.querySelector('#announce').style.opacity = 0
@@ -739,6 +748,7 @@ function action(code, down) {
   if (down && code === 'Digit8') return state.visitMarket()
   if (down && !state.paused && state.shop?.key?.(code)) return
   if (controls[code]) {
+    if (down && !state.paused) state.ride?.input?.(code)
     if ((!down && controls[code] === 'w') || (down && controls[code] === 's')) releaseDrift()
     keys[controls[code]] = down
     if (down) moved = true
@@ -761,7 +771,7 @@ function action(code, down) {
   if (!state.paused && state.shop) {
     if (/^Digit[1-7]$/.test(code)) return travel(Number(code.slice(-1)) - 1)
     if (['KeyE', 'Escape', 'KeyF', 'KeyM'].includes(code)) shopToggle()
-    if (code !== 'KeyM' && code !== 'KeyV') return
+    if (code !== 'KeyM' && code !== 'KeyV' && code !== 'KeyP') return
   }
   if (code === 'KeyM' || code === 'Escape' || code === 'KeyP') return togglePause(code === 'KeyM')
   if (code === 'KeyV') {
@@ -807,6 +817,13 @@ function action(code, down) {
   if (code === 'KeyF' && car.spec.boat) return
   if (code === 'KeyF') enter()
   if (code === 'KeyE') {
+    if (P.walk && !state.job && atSwim(focus())) {
+      resetContact()
+      P.eye = true
+      state.ride = sprint(driver.g.position)
+      document.querySelector('#announce').style.opacity = 0
+      return
+    }
     if (P.walk && !state.job && atGolf(focus())) {
       resetContact()
       P.eye = true
@@ -824,7 +841,7 @@ function action(code, down) {
       document.querySelector('#announce').style.opacity = 0
       return
     }
-    const ticket = !state.job && (gate(focus()) || excursionAt(focus()) || zipAt(focus()))
+    const ticket = !state.job && (gate(focus()) || excursionAt(focus()) || zipAt(focus()) || liftAt(focus()))
     if (ticket) {
       if (!P.walk) {
         if (P.speed > 3) return announce('Slow down', 'Park to board ' + ticket[1])
@@ -833,8 +850,9 @@ function action(code, down) {
       }
       resetContact()
       P.eye = true
-      const operator =
-        ticket[0] === zipGate[0]
+      const operator = terraceStops.includes(ticket)
+        ? madeiraLift
+        : ticket[0] === zipGate[0]
           ? zip
           : ticket[0] === 'i360'
             ? observationTower
@@ -929,6 +947,35 @@ function travel(index) {
 state.travel = travel
 state.coast = ([id, name, x, z, a]) => {
   if (state.job) return
+  if (id === concordeStart[0]) {
+    state.visitGarden([name, x, z, a, 887.4, 996.84])
+    P.eye = false
+    P.tilt = -0.417
+    document.querySelector('#announce').style.opacity = 0
+    return
+  }
+  if (id === fika[0] || id === bison[0]) {
+    state.visitGarden([name, x, z, a, 782.61, 965.1])
+    P.eye = true
+    P.tilt = -0.277
+    document.querySelector('#announce').style.opacity = 0
+    return
+  }
+  if (id === swim[0]) {
+    state.visitGarden([name, x, z, a, 852.9, 986.1])
+    P.eye = true
+    P.tilt = 0.141
+    document.querySelector('#announce').style.opacity = 0
+    return
+  }
+  const landing = terraceStops.findIndex((s) => s[0] === id)
+  if (landing >= 0) {
+    state.visitGarden([name, x, z, a, 893.4, 999.2])
+    stationStep(x, z, a, liftFloors[landing])
+    P.eye = landing === 2
+    P.tilt = landing === 1 ? -0.368 : landing === 0 ? -0.425 : -0.28
+    return
+  }
   const bikes = bikeStarts.find((b) => b[0] === id)
   if (bikes) {
     if (state.shop) shopToggle()
@@ -1077,7 +1124,6 @@ state.coast = ([id, name, x, z, a]) => {
       'undercliff',
       'saltdean',
       'rottingdean',
-      'madeira',
     ].includes(id)
   ) {
     state.visitGarden([name, x, z, a, id === 'pier-head' ? -65.8 : r.x, id === 'pier-head' ? 731 : r.z])
@@ -2007,28 +2053,30 @@ function cameraUpdate(dt) {
     (state.time - orderTime > 210 || f.x < 2140 || f.z < 1540 || f.x > 2240 || f.z > 1620)
   )
     orderTime = null
-  const ticket = !P.afloat && !state.job && (gate(f) || excursionAt(f) || zipAt(f))
+  const ticket = !P.afloat && !state.job && (gate(f) || excursionAt(f) || zipAt(f) || liftAt(f))
   state.railHelp = state.trial
     ? null
     : state.ride
       ? state.rideHint
-      : P.walk && !state.job && atGolf(f)
-        ? 'E  Play crazy golf  ·  12 holes'
-        : food === 'collect'
-          ? orderTime == null
-            ? 'Order at the intercom first'
-            : menuPrompts.collect
-          : orderTime != null
-            ? 'Follow the arrows to the collection window'
-            : food
-              ? menuPrompts[food]
-              : lane != null
-                ? 'E  Bowl  ·  Lane ' + (lane + 1)
-                : P.walk && atBowl(f)
-                  ? 'Walk up to a lane to bowl'
-                  : ticket
-                    ? 'E  Ride ' + ticket[1]
-                    : !state.job && stationAction(f, P.walk)?.[1]
+      : P.walk && !state.job && atSwim(f)
+        ? 'E  Swim  ·  50 m freestyle'
+        : P.walk && !state.job && atGolf(f)
+          ? 'E  Play crazy golf  ·  12 holes'
+          : food === 'collect'
+            ? orderTime == null
+              ? 'Order at the intercom first'
+              : menuPrompts.collect
+            : orderTime != null
+              ? 'Follow the arrows to the collection window'
+              : food
+                ? menuPrompts[food]
+                : lane != null
+                  ? 'E  Bowl  ·  Lane ' + (lane + 1)
+                  : P.walk && atBowl(f)
+                    ? 'Walk up to a lane to bowl'
+                    : ticket
+                      ? 'E  Ride ' + (terraceStops.includes(ticket) ? 'Madeira Lift' : ticket[1])
+                      : !state.job && stationAction(f, P.walk)?.[1]
   state.district =
     P.afloat && !P.walk
       ? 'English Channel'
@@ -2164,7 +2212,7 @@ function loop(now) {
   boulevard.update(focus())
   updateStation(focus())
   updateRoad(raining, focus())
-  updateSights(focus())
+  updateSights(focus(), state.ride?.heat)
   crowd.stream?.(focus())
   populate?.(focus())
   localFleet(focus(), state)

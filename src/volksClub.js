@@ -28,7 +28,6 @@ const stations = [
   [73.63, 'OFF THE HOOK', '#22252d', 0xf4be3c],
 ]
 const cove = new T.TorusGeometry(0.5, 0.034, 4, mobile ? 12 : 22, Math.PI)
-const stone = new T.IcosahedronGeometry(0.5, 0)
 const cone = new T.ConeGeometry(0.5, 1, 9)
 export function retailWalls() {
   const [club, pirates, anchor] = shoreSites.slice(2)
@@ -142,46 +141,6 @@ export function volksClub(f, node, site) {
       put(orb, glow, x, y + 5.262, d, 0.446, 0.66, 0.441)
       put(pole, spruce, x, y + 5.579, d, 0.558, 0.112, 0.552)
       put(cone, spruce, x, y + 5.73, d, 0.458, 0.328, 0.466)
-    }
-  }
-  // Max Miller Walk runs along the top of the kiosks. Vegetation and flint
-  // follow the exposed bank beyond the end of the colonnade.
-  for (let i = 0; i < 21; i++) {
-    const x = 107.8 + i * 6.608,
-      d = -2 - 0.054 * i
-    const y = relief(...point(site, x, d)) - node.position.y
-    const t = relief(...point(site, x, d - 9.14)) - node.position.y
-    const top = Math.max(y + 3.84, t + 0.63)
-    const H = top - y
-    b(0x847a6b, x, y + H * 0.5 - 0.74, d - 1.159, 6.621, H + 1.476, 1.783)
-    b(0xb4a387, x, top - 0.171, d - 1.077, 6.624, 0.401, 2.126)
-    rail(f, spruce, x - 3.32, d - 0.178, x + 3.32, d - 0.178, top, 1.091, 1.649)
-    if (!safe)
-      for (let j = 0; j < 34; j++) {
-        const a = x - 2.976 + ((j * 3.117) % 5.986),
-          b = y + 0.423 + ((j * 0.674) % (H - 0.964))
-        put(stone, [0x52574a, 0x45433c, 0x546036, 0x6b614c][j % 4], a, b, d - 0.26, 0.831, 0.34, 0.21)
-      }
-    for (let k = 0; k < 7; k++) {
-      const l = 0.887 + 2.976 * (0.52 + 0.48 * Math.sin(i * 1.35 + k * 0.136))
-      const colors = [0x46602d, 0x5e662e, 0x3d4e2d, 0x485124]
-      put(stone, colors[(i + k) % 4], x - 3.04 + k * 0.996, top - l * 0.339, d - 0.132, 1.943, l, 0.993, i)
-      const n = safe ? 2 : mobile ? 4 : 8
-      for (let j = 0; j < n; j++) {
-        const wobble = Math.sin(i * 71.311 + k * 8 + j * 12.987)
-        put(
-          stone,
-          colors[(i + j + 2 * k) % 4],
-          x - 3.04 + k * 0.996 + 0.48 * wobble,
-          top - l * ((j + 0.3) / n),
-          d + 0.255 + 0.151 * wobble,
-          0.881,
-          0.833,
-          0.742,
-          j,
-          i,
-        )
-      }
     }
   }
 }

@@ -1,3 +1,5 @@
+import { outfitCafe } from './seaVillage.js'
+import { lanesBusinesses } from './lanesPlan.js'
 import { customBay } from './leisurePlan.js'
 import { aquariumDoor, atAquarium } from './esplanadePlan.js'
 import { mallDoor } from './coast.js'
@@ -82,6 +84,7 @@ export function atDoor(p) {
       sn = Math.sin(a)
     const u = (p.x - x) * c + (p.z - z) * sn,
       depth = (p.z - z) * c - (p.x - x) * sn
+    if (lanesBusinesses.has(s[4]) && Math.abs(u) < w * 0.5 && depth >= 0 && depth < 5.954) return s
     if (shipStreet(s) && Math.abs(u) < 3.6 && depth >= 0 && depth < 5.65) return s
     if (depth < 0.02 || Math.abs(u) > w * 0.5 + 0.14) continue
     const d = Math.hypot(0.26 * u, depth - 0.4)
@@ -224,6 +227,8 @@ export function visit(shop, sky, scene, renderer) {
     b(color, 0, 0.431, 4.758, 7.73 * span, 0.862, 0.178)
     b(color, 0, 2.656, 4.758, 7.73 * span, 0.117, 0.178)
   }
+  const beachCafe = lanesBusinesses.has(name) && dining
+  if (beachCafe) outfitCafe({ b, put }, width, name)
   if (kind === 'pub' && width >= 7.8) {
     for (let side of [-1, 1]) {
       b(wood, side * 3.693, 2.37, 0, 0.074, 1.866, 9.986)
@@ -283,18 +288,19 @@ export function visit(shop, sky, scene, renderer) {
   const fascia = new T.MeshBasicMaterial({
     map: sign,
   })
-  mesh(
-    room,
-    screen,
-    fascia,
-    0,
-    2.742,
-    -4.778,
-    4.79 * Math.min(1, span * 1.32),
-    1.195 * Math.min(1, span * 1.32),
-    1,
-    false,
-  )
+  if (!beachCafe)
+    mesh(
+      room,
+      screen,
+      fascia,
+      0,
+      2.742,
+      -4.778,
+      4.79 * Math.min(1, span * 1.32),
+      1.195 * Math.min(1, span * 1.32),
+      1,
+      false,
+    )
   for (let j = 0; j < 4; j++) {
     b(wood, 0, 0.46 + j * 0.387, -4.559, 6.48 * span, 0.058, 0.52)
     for (let k = 0; k < 37; k++) {
@@ -333,7 +339,7 @@ export function visit(shop, sky, scene, renderer) {
     const e = new T.Euler().setFromQuaternion(q, 'YXZ')
     put(part.geo, part.color, p.x, p.y, p.z, s.x, s.y, s.z, e.y, e.z, e.x)
   }
-  if (bake || dining) {
+  if (bake || (dining && !name.startsWith('Bison Beer Bar'))) {
     b(glass, -0.79 * span, 1.297, -2.144, 3.68 * span, 0.585, 0.026)
     b(glass, -0.79 * span, 1.61, -2.57, 3.68 * span, 0.023, 0.875)
     for (let x of [-2.62, -0.79, 1.04]) bar(brass, x * span, 1.315, -2.169, 0.029, 0.621)
@@ -471,7 +477,7 @@ export function visit(shop, sky, scene, renderer) {
       const f = +!!keys.w - !!keys.s,
         r = +!!keys.d - !!keys.a,
         step = (dt * 2.25) / Math.max(1, Math.hypot(f, r))
-      const limit = (dining ? (tiny ? 2.36 : 1.22) : clothes ? 2.18 : 2.57) - inset
+      const limit = Math.max(0.142, (dining ? (tiny ? 2.36 : 1.22) : clothes ? 2.18 : 2.57) - inset)
       const left = dining && compact ? 2.64 - inset : limit
       x = clamp(x + step * (Math.sin(angle) * f + Math.cos(angle) * r), -left, limit)
       z = clamp(z + step * (Math.sin(angle) * r - Math.cos(angle) * f), -1.62, 4.18)

@@ -1,0 +1,124 @@
+// Refine individual terrain cells around the East Cliff. The tyre contacts,
+// the visible mesh and draped OSM polygons all use the same diagonals.
+import { BufferAttribute } from 'three'
+import { lowerRoad, madeiraProfile } from './terracePlan.js'
+
+export function triHeight(data, w, i, u, v) {
+  const a = data[i],
+    b = data[i + 1],
+    c = data[i + w],
+    d = data[i + w + 1]
+  return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v)
+}
+function axis(a, b, n) {
+  return Array.from({ length: n + 1 }, (_, j) => a + ((b - a) * j) / n)
+}
+export function terrainDetail(xs, zs, h) {
+  const patches = new Map()
+  for (let i = 0; i < xs.length - 1; i++) {
+    const x = xs[i],
+      X = xs[i + 1]
+    if (X < 171 || x > 1382) continue
+    for (let j = 0; j < zs.length - 1; j++) {
+      const z = zs[j],
+        Z = zs[j + 1]
+      if (Z < lowerRoad(x) - 53 || z > lowerRoad(X) + 30) continue
+      const k = j * xs.length + i
+      const w = 4,
+        d = 8
+      const u = axis(x, X, w),
+        v = axis(z, Z, d)
+      const data = new Float32Array((w + 1) * (d + 1))
+      for (let row = 0; row <= d; row++)
+        for (let col = 0; col <= w; col++) {
+          const ground = triHeight(h, xs.length, k, col / w, row / d)
+          data[col + row * (w + 1)] = madeiraProfile(u[col], v[row], ground)
+        }
+      patches.set(k, { u, v, data, w, d })
+    }
+  }
+  return patches
+}
+export function refinedHeight(p, u, v) {
+  const x = u * p.w,
+    z = v * p.d,
+    c = Math.min(p.w - 1, x | 0),
+    r = Math.min(p.d - 1, z | 0)
+  return triHeight(p.data, p.w + 1, r * (p.w + 1) + c, x - c, z - r)
+}
+// Include adjacent patches when estimating edge slopes, even across
+// streaming tile boundaries. Both tiles then light the join identically.
+function gradient(patches, columns, key, a, b) {
+  const { w, d } = patches.get(key)
+  // Four cells can meet at a corner. Pick the same available neighbour
+  // regardless of load order at the edge of the refined region.
+  if ((a === 0 || a === d) && (b === 0 || b === w)) {
+    const nw = key - (a === 0 ? columns : 0) - (b === 0 ? 1 : 0)
+    key = [nw, nw + 1, nw + columns, nw + columns + 1].find((k) => patches.has(k))
+    a = key - nw < columns ? d : 0
+    b = (key - nw) % columns === 0 ? w : 0
+  }
+  const { u, v, data } = patches.get(key)
+  const k = a * (w + 1) + b,
+    n = w + 1
+  const left = b > 0 ? data[k - 1] : patches.get(key - 1)?.data[k + w - 1]
+  const right = b < w ? data[k + 1] : patches.get(key + 1)?.data[k - w + 1]
+  const above = a > 0 ? data[k - n] : patches.get(key - columns)?.data[k + n * (d - 1)]
+  const below = a < d ? data[k + n] : patches.get(key + columns)?.data[k - n * (d - 1)]
+  const dx =
+    ((right ?? data[k]) - (left ?? data[k])) / ((u[1] - u[0]) * (left != null && right != null ? 2 : 1))
+  const dz =
+    ((below ?? data[k]) - (above ?? data[k])) / ((v[1] - v[0]) * (above != null && below != null ? 2 : 1))
+  const len = Math.hypot(dx, dz, 1)
+  return [-dx / len, dz / len, 1 / len]
+}
+export function refineTile(g, patches, columns, i, j, nx, nz) {
+  const cells = new Map()
+  for (let a = 0; a < nx; a++)
+    for (let b = 0; b < nz; b++) {
+      const key = (j + b) * columns + i + a
+      if (patches.has(key)) cells.set(a + b * nx, key)
+    }
+  if (!cells.size) return
+  const { position: p, uv: t, normal } = g.attributes
+  const pos = Array.from(p.array),
+    uv = Array.from(t.array),
+    norms = Array.from(normal.array)
+  const index = [],
+    existing = g.index.array,
+    vertices = new Map()
+  for (let slot = 0; slot < nx * nz; slot++) {
+    const key = cells.get(slot)
+    if (key == null) {
+      for (let k = slot * 6; k < slot * 6 + 6; k++) index.push(existing[k])
+      continue
+    }
+    const { u, v, data, w, d } = patches.get(key),
+      row = []
+    for (let a = 0; a <= d; a++)
+      for (let b = 0; b <= w; b++) {
+        // Integer sub-grid coordinates avoid hashing rounded world positions.
+        const loc = (((slot / nx) | 0) * d + a) * (nx * w + 1) + (slot % nx) * w + b
+        let id = vertices.get(loc)
+        const k = a * (w + 1) + b
+        if (id == null) {
+          id = pos.length / 3
+          vertices.set(loc, id)
+          pos.push(u[b], -v[a], data[k])
+          uv.push(u[b] / 2300 + 0.5, 0.5 - v[a] / 2300)
+          norms.push(...gradient(patches, columns, key, a, b))
+        }
+        row.push(id)
+        if (a > 0 && b > 0) {
+          const l = row[k - w - 2],
+            r = row[k - w - 1],
+            m = row[k - 1]
+          index.push(l, m, r, m, id, r)
+        }
+      }
+  }
+  g.setIndex(index)
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3))
+  g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2))
+  g.setAttribute('normal', new BufferAttribute(new Float32Array(norms), 3))
+}
