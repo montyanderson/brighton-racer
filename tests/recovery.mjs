@@ -11,7 +11,7 @@ const browser = phone
       args: ['--use-angle=metal', '--enable-unsafe-swiftshader'],
     })
 try {
-  for (const id of ['sound', 'entry', 'chunk', 'style', 'rollout', 'blocked']) {
+  for (const id of ['sound', 'entry', 'chunk', 'style', 'rollout', 'rolling', 'blocked']) {
     if (only && only !== id) continue
     const p = await browser.newPage(
       phone ? { ...devices['iPhone 13'] } : { viewport: { width: 1280, height: 720 } },
@@ -31,7 +31,7 @@ try {
     let drops = 0,
       count = 0
     const target =
-      id === 'entry' || id === 'rollout'
+      id === 'entry' || id === 'rollout' || id === 'rolling'
         ? /\/assets\/index-.*\.js$/
         : id === 'style'
           ? /\/assets\/index-.*\.css$/
@@ -56,6 +56,14 @@ try {
       }
       return route.continue()
     })
+    // The entry point is back, but the large terrain module is still
+    // missing. Don't spend the single reload on this incomplete build.
+    let terrainProbes = 0
+    if (id === 'rolling')
+      await p.route(/\/assets\/relief-.*\.js(?:\?.*)?$/, (route) => {
+        if (route.request().method() === 'HEAD') terrainProbes++
+        return terrainProbes < 3 ? route.fulfill({ status: 404, body: 'Rollout' }) : route.continue()
+      })
     const ready = () =>
       p.waitForFunction(() => document.querySelector('#startup')?.hidden === true, null, { timeout: 14400 })
     await p.goto(base + '?start=cab&light=night' + (phone ? '&safe=1' : ''), { waitUntil: 'commit' })
@@ -67,10 +75,11 @@ try {
       await p.locator('#reconnect button').waitFor({ timeout: 15000 })
       await p.waitForTimeout(3530)
       assert.equal(navigations, 1)
-      const deadline = Date.now() + 26500
-      while (navigations < 2 && Date.now() < deadline) await p.waitForTimeout(200)
-      await p.locator('#reconnect button').waitFor({ timeout: 13000 })
-      assert.equal(navigations, 2)
+      await p
+        .locator('#reconnect')
+        .getByText(/still updating/)
+        .waitFor({ timeout: 61000 })
+      assert.equal(navigations, 1)
       manual = true
       await p.locator('#reconnect button').click()
     }
@@ -99,8 +108,9 @@ try {
       await p.waitForTimeout(2150)
     }
     if (id === 'rollout') assert.equal(probes, 3)
+    if (id === 'rolling') assert.ok(terrainProbes >= 3)
     console.log(mode, id, { drops, count, probes })
-    assert.equal(navigations, id === 'sound' ? 1 : id === 'blocked' ? 3 : 2)
+    assert.equal(navigations, id === 'sound' ? 1 : 2)
     assert(drops >= 1 && count > drops)
     assert.deepEqual(errors, [])
     await p.close()

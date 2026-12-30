@@ -1,3 +1,5 @@
+import { planting as mapPlots, growing } from './growingPlan.js'
+import { allotments } from './growing.js'
 import { lanesBusinesses } from './lanesPlan.js'
 import { addLots, forecourts } from './parkingLanes.js'
 import { boulevardPaving } from './boulevard.js'
@@ -160,14 +162,17 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
   // Store large fields in district-sized pieces. Subdivide to the finer
   // terrain grid only while a piece is visible. This avoids keeping every
   // hillside triangle alive from Shoreham to Saltdean on phones.
-  for (const [kind, pts] of outer.land) {
+  mapPlots(at)
+  const extra = growing.fields.map(([p, ...holes]) => ['downs', p, holes])
+  for (const [kind, pts, holes = []] of outer.land.concat(extra)) {
     if (pts.length < 3) continue
+    const all = holes.length ? pts.concat(...holes) : pts
     const triangles = T.ShapeUtils.triangulateShape(
       pts.map((p) => new T.Vector2(...p)),
-      [],
+      holes.map((ring) => ring.map((p) => new T.Vector2(...p))),
     )
     for (const tri of triangles) {
-      const poly = tri.map((i) => pts[i])
+      const poly = tri.map((i) => all[i])
       const x = poly.reduce((s, p) => s + p[0], 0) / 3,
         z = poly.reduce((s, p) => s + p[1], 0) / 3
       if (poly.some((p) => Math.abs(x - p[0]) > 120 || Math.abs(z - p[1]) > 120)) {
@@ -211,7 +216,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
   })
   groundCover(illuminated(tarmac), 0.448)
   colors.water.userData.floor = true
-  colors.grass = meadow
+  colors.downs = colors.grass = meadow
   colors.beach = shingle()
   for (const polygon of foreshore()) (at(...polygon[0]).shore ??= []).push(polygon)
   function make(block) {
@@ -232,6 +237,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
     for (const road of block.roads) kerbs(surf.close, ...road)
     for (const row of block.cycles || []) surf.close(row)
     plant(block, group, surf)
+    allotments(block, batch)
     for (const t of block.paving || []) surf.flat(paving, t, 0.095, 3.41)
     for (const i of block.shops || []) drawShop(i, surf, along, !block.registered)
     surf.datum = null
@@ -261,7 +267,12 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
       )
     for (const polygon of block.shore || []) surf.flat(colors.beach, polygon, 0.026, 3)
     for (const [kind, pts] of block.land)
-      surf.flat(colors[kind], pts, kind === 'water' ? 0.061 : kind === 'beach' ? 0.054 : 0.042, 3)
+      surf.flat(
+        colors[kind],
+        pts,
+        kind === 'downs' ? 0.111 : kind === 'water' ? 0.061 : kind === 'beach' ? 0.054 : 0.042,
+        3,
+      )
     if (block.square) paintSquare(surf, block.square)
     for (const field of block.pitches || []) paintField(surf, field)
     for (const [x, z, X, Z, w, marine] of block.roads) {

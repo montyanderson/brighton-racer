@@ -4,7 +4,8 @@ import { buoy } from './buoys.js'
 import { seaTimes } from './oceanPlan.js'
 import { watercraft } from './powerboats.js'
 import { arms } from './harbourPlan.js'
-import { trafficCar } from './car.js'
+import { turfDash } from './turfPlan.js'
+import { trafficCar, catalogue } from './car.js'
 import { rivalStart, runRivals, passedGate } from './rivals.js'
 import { start as shore, rows as walk, step as spacing } from './cliffPlan.js'
 import * as T from 'three'
@@ -127,6 +128,7 @@ export const courses = [
   ],
   ...seaTimes,
   ['deck-dash', 'Nine floors up', 'Marina car park · Climb the ramps to the roof', climbPoints(), 4.38],
+  ['turf-dash', 'Four furlongs', 'Brighton Racecourse · Slalom on grass', turfDash, 4.14],
   ['viaduct-run', 'Marina descent', 'Black Rock · Over the viaduct to the harbour', coastalGates, 6.38],
 ].map(([id, name, detail, points, r, boat]) => ({
   id,
@@ -301,6 +303,9 @@ export function timeTrials(scene, state, announce) {
             fleets.set(key, boat)
           }
           g = fleets.get(key)
+        } else if (course.id === 'whitehawk') {
+          const type = ['buggy', 'breaker', 'trail'][i]
+          g = rivals[i + 3] ??= trafficCar(scene, catalogue.find((q) => q.type === type).id)
         } else g = rivals[i] ??= trafficCar(scene, [17, 6, 3][i])
         g.visible = true
         const t = { g, ...rivalStart(course, i) }

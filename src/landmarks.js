@@ -1,3 +1,7 @@
+import { grandstand, paddock, raceBuildings } from './grandstand.js'
+import { relay, broadcastWalls } from './whitehawk.js'
+import { turfSections, stand, transmitter, paddock as yard } from './turfPlan.js'
+import { runningRail, runningWalls } from './raceHill.js'
 import { campus } from './hospitalPlan.js'
 import { hospitalWalls, horizon, eye } from './hospitalStreet.js'
 import { county } from './county.js'
@@ -48,6 +52,10 @@ import { grand, metropole, centre, waterfrontHotel } from './kingsRoad.js'
 import { pavilion, concertHall, church } from './heritage.js'
 
 const builders = {
+  runningRail,
+  relay,
+  grandstand,
+  paddock,
   county,
   martindale,
   horizon,
@@ -134,6 +142,9 @@ export function landmarkStream(scene) {
   millWalls()
   veteranWalls()
   hospitalWalls()
+  runningWalls()
+  raceBuildings()
+  broadcastWalls()
   supports()
   const plans = [
     pool,
@@ -164,6 +175,10 @@ export function landmarkStream(scene) {
     hub,
     beacon,
     ...campus,
+    ...turfSections,
+    stand,
+    transmitter,
+    yard,
     centreEast,
     easternChapel,
     ...skateParks,

@@ -1,3 +1,4 @@
+import { turfAt } from './turfPlan.js'
 import { campusFloor } from './marinePlan.js'
 import { inBay } from './hospitalPlan.js'
 import { serviceYard } from './workshopPlan.js'
@@ -60,6 +61,7 @@ export function grade(x, z) {
   if (deckHeight(x, z) != null) return y
   if (inPool(x, z)) return y - 0.05
   if (onPitch(x, z)) return y + 0.078
+  if (turfAt(x, z)) return y + 0.153
   if (inBay(x, z)) return relief(x, z) + 0.19
   if (inHall(x, z) || serviceYard(x, z) || parkingArea(x, z)) return Math.max(y, relief(x, z) + 0.177)
   if (y < -5 || onPier(x, z)) return y

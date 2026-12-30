@@ -16,6 +16,9 @@ Press **L** or tap the flag while online, or [open the live races](https://brigh
 
 | Start | What to try |
 | --- | --- |
+| [Whitehawk Stakes](https://brightonracer.com/?start=whitehawk) | Race three off-road vehicles from the east end of Brighton Racecourse to the winning post. Brake early on damp turf. This 2.41 km course also supports four drivers online. |
+| [Four furlongs](https://brightonracer.com/?start=turf-dash) | Weave between the alternating gates for 804 m. Lift off to tighten the turn, then accelerate through the next gate. |
+| [Race Hill](https://brightonracer.com/?start=racecourse) and [grandstand](https://brightonracer.com/?start=grandstand) | Drive past the stand, or walk down any of the seven aisles. Explore the paddock via a gap beside the winning post. |
 | [Yellowave Brighton](https://brightonracer.com/?start=volley) or [Hove](https://brightonracer.com/?start=hove-volley) | Play doubles. Aim with WASD or drag the target. Press Space or tap Serve. As your teammate sets, hit in the green for a spike. |
 | [Sea Lanes](https://brightonracer.com/?start=swim) | Press E by the pool. Swim 50 m against five opponents by alternating A and D or tapping the indicated side as the dot arrives. C switches views. E leaves. |
 | [Madeira Lift](https://brightonracer.com/?start=lift) | Board at street level with E. Press E at the middle stop for [Madeira Walk](https://brightonracer.com/?start=walk) or stay aboard for [Marine Parade](https://brightonracer.com/?start=east-cliff). When boarding halfway up, hold S to go down. C changes view. |
@@ -210,6 +213,8 @@ Patrols respond to taking someone else’s vehicle, striking a pedestrian or dri
 - `src/tyres.js` samples the mapped and interpolated beach at all four wheels. The promenade, car park ramps and breakwater keep their hard surface below the city datum.
 - Parking positions use mapped bays and estimated off-street rows. A second pass checks the nearest roads, buildings, walls, traffic lanes and other cars. A parked car keeps its colour when the player gets in. `node tests/parking.mjs http://127.0.0.1:4179/ desktop` tests this at Brunswick Square. Use `safe` to run the phone profile.
 - `src/workPlan.js` owns the service stops, clean driving bonus and scoring. `src/work.js` places the passengers and markers on the actual surfaces. These are fictional services and the earnings are local scores.
+- `node tests/grandstand.mjs` checks the stairs, grass contact and mesh. Use `node tests/competition.mjs http://127.0.0.1:4179/ desktop whitehawk` and `node tests/timed.mjs http://127.0.0.1:4179/ safe turf-dash` to drive both courses with the local controls.
+
 - `worker/courses.mjs` shares geometry and gate tests between the Worker, computer drivers and local controls. The room derives progress from movement packets. Vehicle physics runs on each player's device. The game is intended for casual racing. `npm test` simulates driving all routes and restoring from hibernation. With `npm run multiplayer` running, use `node tests/live-race.mjs` for the two-client race and rematch. Pass `http://127.0.0.1:8787/ webkit` for mobile WebKit or `http://127.0.0.1:8787/ safe grid four` for every four-player start.
 - Keep `src/car.js` model numbers consistent between the garage, traffic and multiplayer. The Worker validates every incoming pose. Changes to the wire format also need local two-player checks.
 

@@ -2,6 +2,8 @@ import { relief } from './grade.js'
 import { readTrees } from './canopyData.js'
 import { rooflines, unpack } from './streets.js'
 import { measurement, dimensions } from './roofSurvey.js'
+import { inStand, transmitter } from './turfPlan.js'
+import { gardenShed } from './growingPlan.js'
 import { hospitalFootprint } from './hospitalPlan.js'
 import { deck } from './rotor.js'
 import { falmer } from './falmerPlan.js'
@@ -42,7 +44,7 @@ function prepare(block, ground) {
   const table = new Map()
   for (const [id, house] of block.packed ? block.houses.concat(unpack(block.packed)) : block.houses) {
     const [floors, , pts, venue, finish] = house
-    if (pts.length < 3 || hospitalFootprint(pts[0])) continue
+    if (pts.length < 3 || gardenShed(pts[0]) || hospitalFootprint(pts[0])) continue
     let left = Infinity,
       top = Infinity,
       right = -Infinity,
@@ -78,6 +80,12 @@ function prepare(block, ground) {
       pts: right - left + bottom - top > 40 ? pts : null,
     })
   }
+  for (const [x, z] of block.fruit || [])
+    spans(table, { left: x - 9, right: x + 9, top: z - 9, bottom: z + 9, peak: ground(x, z) + 5 })
+  for (const [x, z, , , d] of block.sheds || []) {
+    const r = 9 + d * 0.64
+    spans(table, { left: x - r, right: x + r, top: z - r, bottom: z + r, peak: ground(x, z) + 4 })
+  }
   if (block.grove)
     readTrees(block.i, block.j, block.grove, (x, z, h, w) => {
       const r = w * 0.47 + 6.8
@@ -105,6 +113,8 @@ const specials = [
   [-74, 889, 70, 22],
   [-87, 1018, 64, 33],
   [falmer.x, falmer.z, 131, 107],
+  [transmitter.x, transmitter.z, 14, 169],
+  [1549, 149, 31, 121],
   [3525, 1508, 99, 61],
   [1342, 722, 39, 102],
   [1281, 692, 62, 81],
@@ -144,6 +154,10 @@ export function altimeter(ground = relief) {
     if (Math.abs(x - (I + 0.5) * 192) > 202 || Math.abs(z - (J + 0.5) * 192) > 202)
       refresh(Math.floor(x / 192), Math.floor(z / 192))
     let h = Math.max(-8.91, ground(x, z))
+    if (x > 1550 && x < 1690 && z > -440 && z < -258) {
+      const [u, v] = inStand(x, z)
+      if (u > -60 && u < 57 && v > -37 && v < 13) h = u < -16 ? 138 : 135
+    }
     for (const [u, v, r, y] of specials) if (h < y && (u - x) ** 2 + (v - z) ** 2 < r * r) h = y
     const rows = index.get(key(x, z))
     if (rows)

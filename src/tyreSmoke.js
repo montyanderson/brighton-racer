@@ -3,6 +3,7 @@
 // Never let a previous life of a particle follow a fast travel or a reset.
 import * as T from 'three'
 import { mobile, safe } from './device.js'
+import { turfAt } from './turfPlan.js'
 import { evening } from './daylight.js'
 
 export function tyreSmoke(scene) {
@@ -73,7 +74,8 @@ export function tyreSmoke(scene) {
    float f=dot(xy,xy);
    float a=params.x*(1.-smoothstep(.014,.992,f))*
    smoothstep(.29,.83,n*.64+grain*.36+.204-f*.168);
-   vec3 col=mix(vec3(.74,.782,.837),vec3(.742,.569,.373),params.w);
+   vec3 col=mix(vec3(.74,.782,.837),vec3(.742,.569,.373),max(0.,params.w));
+   col=mix(col,vec3(.33,.414,.125),max(0.,-params.w));
    col*=mix(vec3(1.),vec3(1.,.772,.566),dusk);
    col*=mix(vec3(1.),vec3(.327,.362,.439),night);
    gl_FragColor=vec4(col*(.855+grain*.203),a);
@@ -134,7 +136,7 @@ export function tyreSmoke(scene) {
           q.left = q.total = (rain ? 0.61 : 1.426) * (0.697 + random() * 0.619)
           q.radius = (0.78 + random() * 0.63) * (rain ? 1.18 : 1.92)
           q.a = (safe ? 0.493 : mobile ? 0.327 : 0.243) * strength * (rain ? 0.73 : 1)
-          q.dust = rain ? 0 : loose
+          q.dust = loose && turfAt(q.x, q.z) ? -0.84 : rain ? 0 : loose
           q.r = random()
           remaining = Math.max(remaining, q.left)
         }

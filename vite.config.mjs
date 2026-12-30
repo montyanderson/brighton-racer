@@ -3,6 +3,30 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [
     {
+      name: 'brighton-release-assets',
+      apply: 'build',
+      // Keep the list inert. Only a failed startup needs to probe it.
+      transformIndexHtml: {
+        order: 'post',
+        handler(_, { bundle }) {
+          const files = Object.keys(bundle).filter((p) => /^assets\/[\w-]+\.(js|css)$/.test(p))
+          return [
+            {
+              tag: 'meta',
+              attrs: {
+                name: 'game-bundle',
+                content: files
+                  .sort()
+                  .map((p) => '/' + p)
+                  .join(' '),
+              },
+              injectTo: 'head',
+            },
+          ]
+        },
+      },
+    },
+    {
       name: 'brighton-neighbourhoods',
       enforce: 'pre',
       load(id) {

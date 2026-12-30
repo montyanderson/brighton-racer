@@ -114,6 +114,14 @@ The [marina plan](https://www.premiermarinas.com/media/grudvj4e/brighton-final-m
 
 The lighting controls share uniforms between sky, fog, windows, headlights and water. Night lighting on the road uses a small moving texture, updated when the player changes area. Keep the mobile profiles’ texture and frame budgets in mind when adding lights.
 
+### Race Hill and open ground
+
+The fictional car events at Brighton Racecourse follow the grass course from the eastern start, across Wilson Avenue, to the winning post. The 2,848 m of modelled turf continues downhill across Manor Hill. The rails follow cross-sections through OpenStreetMap ways 32930024, 904437604 and 972013280. `python3 ops/racecourse.py` fits those sections, then samples the Environment Agency DTM on a four-metre grid. The renderer, suspension, turf shading and pedestrians share the triangulated surface.
+
+The [racecourse plan](https://www.brighton-racecourse.co.uk/downloads/brighton-racecourse-map-web.pdf#page=1) and [hospitality photographs](https://www.brighton-racecourse.co.uk/downloads/Brighton%20Hosp26%20DIGITAL.pdf#page=12) informed the relative positions, windows, terraces and canopy. The transmitter is based on the [Whitehawk Hill tower](https://en.wikipedia.org/wiki/Whitehawk_Hill_transmitting_station). The elevations, furniture and spectator layout are approximations. The original photos remain outside the game.
+
+`python3 ops/wilds.py` reads the local Sussex extracts and caches a filtered inventory in `data/brighton/open-space.json`. Refresh that cache when the source extracts change. The script excludes existing green space and parking when filling gaps. A verge beside Manor Hill is fitted to adjoining ways. In 51 mapped allotment areas the tool locates small sheds, glasshouses, fences and paths. The renderer infers the vegetable rows and fruit tree positions. The orchard above Whitehawk draws on the [Racehill Community Orchard project](https://brightonpermaculture.org.uk/our-projects/racehill-community-orchard/).
+
 ### Tree survey
 
 The grove layer contains 147,674 tree positions. Of these, 21,633 come from [Brighton & Hove City Council’s highway, parks, housing and cemetery records](https://gis.brighton-hove.gov.uk/server/rest/services/City_Parks/CityParks_TreeRiskZones_Sep26/FeatureServer) and 25,517 come from the mapped inventory. The remaining 100,524 are estimates from foliage peaks in [Environment Agency first-return LiDAR](https://www.data.gov.uk/dataset/92534f24-0b92-4b28-9986-347cf6678b39/lidar-composite-first-return-digital-surface-model-fz_dsm-1m), checked against last returns, terrain, building and street masks. Dense crowns can hide smaller trees or yield multiple peaks. Tree condition and locations may have changed since each survey. See the [council’s data licence decision](https://democracy.brighton-hove.gov.uk/ieDecisionDetails.aspx?Id=1684) and the project credits.

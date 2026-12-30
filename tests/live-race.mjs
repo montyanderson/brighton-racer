@@ -93,7 +93,7 @@ try {
     assert.equal(new URL(base).hostname, '127.0.0.1')
     const a = await player(0)
     for (let i = 1; i < 4; i++) await player(i)
-    for (const c of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+    for (let c = 1; c < races.length; c++) {
       const course = races[c]
       a.grid = null
       await a.locator('#liveRaces').click()
@@ -110,7 +110,7 @@ try {
       await waitFor(() =>
         players.every((p) => p.grid?.rows.length === 4 && p.grid.rows.every((r) => r.ready)),
       )
-      if (c === 1 || c === 3 || c === 9 || c === 10) {
+      if (c === 1 || c === 3 || c === 9 || c === 10 || course.id === 'whitehawk') {
         await shot(a, course.id + '-host')
         await shot(players[1], course.id + '-grid')
       }
@@ -126,7 +126,7 @@ try {
         spread = Math.max(d, spread)
       }
       console.log('Checked four starting boxes', course.id, spread)
-      if (c === 3 || c === 1 || c === 9 || c === 10) {
+      if (c === 3 || c === 1 || c === 9 || c === 10 || course.id === 'whitehawk') {
         await Promise.all(players.map((p) => p.keyboard.down('w')))
         await a.waitForSelector('#startLights[data-step="0"]')
         await a.waitForTimeout(1360)

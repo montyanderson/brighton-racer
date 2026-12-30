@@ -1,3 +1,4 @@
+import { planted } from './growingPlan.js'
 import { survey } from './streets.js'
 export function contains(pts, x, z) {
   let hit = false
@@ -23,7 +24,7 @@ const sites = survey.sites.map(([name, , , , , , , pts]) => {
 export function gardenName(x, z) {
   for (const s of sites)
     if (x >= s.x && x <= s.X && z >= s.z && z <= s.Z && contains(s.pts, x, z)) return s.name
-  return ''
+  return planted(x, z, contains)
 }
 export function gardenHeight(x, z) {
   return gardenName(x, z) ? 0.155 : 0

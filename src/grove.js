@@ -1,3 +1,4 @@
+import { inStand } from './turfPlan.js'
 import { inBay } from './hospitalPlan.js'
 import { parkingArea } from './lotPlan.js'
 import { plaza } from './leisurePlan.js'
@@ -13,9 +14,14 @@ import { nearest, wall } from './streets.js'
 // Stream records with the same lifetime as the district. The only trees
 // that stop vehicles are surveyed stems with clearance from a road.
 export function plant(block, group, surf) {
-  if (!block.grove) return
+  if (!block.grove && !block.fruit) return
   const plants = (group.userData.grove = [])
-  readTrees(block.i, block.j, block.grove, (x, z, h, w, type, d, source) => {
+  function add(x, z, h, w, type, d, source) {
+    if (x > 1532 && x < 1568 && z > 118 && z < 172) return
+    if (x > 1560 && x < 1668 && z > -411 && z < -271) {
+      const [u, v] = inStand(x, z)
+      if (u > -52 && u < 48 && v > -31 && v < 3.6) return
+    }
     const a = x * 2.21 - z * 3.07,
       variation = Math.sin(x * 4.69 + z * 1.67)
     if (x > 5098 && x < 5117 && Math.hypot(x - 5107.8, z - 2259.7) < 7.6) return
@@ -38,7 +44,12 @@ export function plant(block, group, surf) {
     }
     plants.push(row)
     surf.close(row)
-  })
+  }
+  if (block.grove) readTrees(block.i, block.j, block.grove, add)
+  for (const [x, z] of block.fruit || []) {
+    const h = 4.153 + 0.647 * Math.sin(x * 13 + z * 24.05)
+    add(x, z, h, h * 1.045, Math.cos(z) > 0.2 ? 2 : 0, 0.217, 3)
+  }
 }
 
 // Bounded buckets from near to far. Only a few models are kept on the GPU,

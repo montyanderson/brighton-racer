@@ -21,7 +21,7 @@ function data(url) {
     sources.set(url, hit)
     return hit
   }
-  const req = fetch(url).then((r) => {
+  const req = fetch(url, { signal: window.AbortSignal?.timeout?.(12500) }).then((r) => {
     if (!r.ok) throw Error('Missing ground tile')
     return r.blob()
   })
@@ -50,11 +50,15 @@ async function paint(box) {
       if (url) rows.push([u, v, data(url).catch(() => null)])
     }
   const px = (q) => Math.round((q * pixels) / span)
+  let incomplete = false
   try {
     for (const [u, v, job] of rows) {
       const blob = await job
       if (next !== box) return
-      if (!blob) continue
+      if (!blob) {
+        incomplete = true
+        continue
+      }
       const image = await window.createImageBitmap(blob)
       g.drawImage(image, px(u), px(v), px(u + tile) - px(u), px(v + tile) - px(v))
       image.close()
@@ -68,6 +72,12 @@ async function paint(box) {
     coverMap.value = tex
     coverBox.value.set(x, z, span, 1)
     showing = box
+    if (incomplete && box.tries < 3) {
+      box.tries++
+      setTimeout(() => {
+        if (next === box && !loading) paint(box)
+      }, 2600 * box.tries)
+    }
   } catch {
     // An interrupted request or unsupported image decoder must never
     // interrupt flight. The normal terrain remains in place underneath.
@@ -88,7 +98,11 @@ export function updateCover(p) {
     return
   }
   if (next && Math.abs(p.x - next.x - span * 0.5) < step && Math.abs(p.z - next.z - span * 0.5) < step) return
-  next = { x: Math.round(p.x / step) * step - span * 0.5, z: Math.round(p.z / step) * step - span * 0.5 }
+  next = {
+    tries: 0,
+    x: Math.round(p.x / step) * step - span * 0.5,
+    z: Math.round(p.z / step) * step - span * 0.5,
+  }
   if (!loading) paint(next)
 }
 // Call after illuminated(), which supplies the actual world position. Mix

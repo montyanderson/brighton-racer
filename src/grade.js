@@ -26,6 +26,14 @@ leisureGrade(xs, zs, h)
 gradeBank(xs, zs, h)
 gradeQuay(xs, zs, h)
 const terrainCells = terrainDetail(xs, zs, h)
+// Index only tiles that contain a refined cell. Adding new survey data
+// must update both relief() and the visible road mesh in the same frame.
+const detailedTiles = new Set()
+for (const k of terrainCells.keys()) {
+  const i = k % xs.length,
+    j = Math.floor(k / xs.length)
+  detailedTiles.add(i - (i % 32) + (j - (j % 40)) * xs.length)
+}
 prepareCrossings(xs, zs, h, relief)
 
 // The centre uses 16m cells. Wider cells near the Downs keep the mesh compact.
@@ -48,9 +56,7 @@ export function relief(x, z) {
     k = j * xs.length + i
   const u = fraction(xs, i, x),
     v = fraction(zs, j, z)
-  const patch =
-    ((x > 142 && x < 1445 && z > 685 && z < 1250) || (x >= 3040 && x <= 7040 && z >= 1400 && z < 3080)) &&
-    terrainCells.get(k)
+  const patch = terrainCells.get(k)
   return patch ? refinedHeight(patch, u, v) : triHeight(h, xs.length, k, u, v)
 }
 export function roadGrid(material) {
@@ -131,11 +137,7 @@ export function roadGrid(material) {
         }
       }
     if (xs[i] <= 176 && xs[i + nx] >= 144 && zs[j] <= -496 && zs[j + nz] >= -528) cutTile(g, nx, nz)
-    if (
-      (xs[i] < 1445 && xs[i + nx] > 142 && zs[j] < 1250 && zs[j + nz] > 685) ||
-      (xs[i] <= 7040 && xs[i + nx] >= 3040 && zs[j] < 3080 && zs[j + nz] >= 1400)
-    )
-      refineTile(g, terrainCells, xs.length, i, j, nx, nz)
+    if (detailedTiles.has(i + j * xs.length)) refineTile(g, terrainCells, xs.length, i, j, nx, nz)
     const tile = new T.Mesh(g, material)
     tile.receiveShadow = true
     return tile

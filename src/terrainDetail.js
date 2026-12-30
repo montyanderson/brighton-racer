@@ -1,6 +1,7 @@
 // Refine individual terrain cells around the East Cliff and Marine Drive. The tyre contacts,
 // the visible mesh and draped OSM polygons all use the same diagonals.
 import { bayGrade } from './hospitalPlan.js'
+import downs from './racecourse.json' with { type: 'json' }
 import inserts from './downland.json' with { type: 'json' }
 import { BufferAttribute } from 'three'
 import { eastAxis, marineProfile, campusProfile } from './marinePlan.js'
@@ -25,6 +26,19 @@ function downlandHeight(site, x, z, ground) {
 }
 export function terrainDetail(xs, zs, h) {
   const patches = new Map()
+  // The racecourse straddles the 48 m to 16 m grid transition. Preserve
+  // the four-metre sample spacing on both sides, including shared edges.
+  for (const [key, samples] of downs.cells) {
+    const i = key % xs.length,
+      j = Math.floor(key / xs.length)
+    const w = (xs[i + 1] - xs[i]) / 4,
+      d = (zs[j + 1] - zs[j]) / 4
+    const data = Float32Array.from(samples, (index, n) => {
+      const cm = downs.heights[index]
+      return cm ? cm * 0.01 : triHeight(h, xs.length, key, (n % (w + 1)) / w, Math.floor(n / (w + 1)) / d)
+    })
+    patches.set(key, { u: axis(xs[i], xs[i + 1], w), v: axis(zs[j], zs[j + 1], d), w, d, data })
+  }
   for (let i = 0; i < xs.length - 1; i++) {
     const x = xs[i],
       X = xs[i + 1]
@@ -92,8 +106,8 @@ function gradient(patches, columns, key, a, b) {
     n = w + 1
   const left = b > 0 ? data[k - 1] : patches.get(key - 1)?.data[k + w - 1]
   const right = b < w ? data[k + 1] : patches.get(key + 1)?.data[k - w + 1]
-  const above = a > 0 ? data[k - n] : patches.get(key - columns)?.data[k + n * (d - 1)]
-  const below = a < d ? data[k + n] : patches.get(key + columns)?.data[k - n * (d - 1)]
+  const above = a > 0 ? data[k - n] : patches.get(key - columns)?.data.at(-2 * n + b)
+  const below = a < d ? data[k + n] : patches.get(key + columns)?.data[n + b]
   const dx =
     ((right ?? data[k]) - (left ?? data[k])) / ((u[1] - u[0]) * (left != null && right != null ? 2 : 1))
   const dz =
@@ -126,8 +140,10 @@ export function refineTile(g, patches, columns, i, j, nx, nz) {
       row = []
     for (let a = 0; a <= d; a++)
       for (let b = 0; b <= w; b++) {
-        // Integer sub-grid coordinates avoid hashing rounded world positions.
-        const loc = (((slot / nx) | 0) * d + a) * (nx * w + 1) + (slot % nx) * w + b
+        // Rows on the northern hills can have three times as many cuts
+        // as rows in the same tile below them. Key by exact world vertex
+        // instead of a per-row stride. Coordinates are on a half-metre grid.
+        const loc = v[a] * 65536 + u[b]
         let id = vertices.get(loc)
         const k = a * (w + 1) + b
         if (id == null) {

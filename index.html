@@ -31,13 +31,14 @@
             document.head.append(map)
           }
         } catch {}
-        let handled = false
+        let handled = false,
+          running = false
         // During a rollout, different requests can briefly see different
         // hashed URLs. Confirm the current HTML and its entry files are
         // available together before spending the one automatic reload.
         async function readyToRefresh() {
           const controller = new AbortController()
-          const timer = setTimeout(() => controller.abort(), 2200)
+          const timer = setTimeout(() => controller.abort(), 4400)
           const options = { cache: 'no-store', signal: controller.signal }
           try {
             const shell = await fetch('/', options)
@@ -45,7 +46,10 @@
             const html = new DOMParser().parseFromString(await shell.text(), 'text/html')
             const latest = html.querySelector('script[type=module][src]')?.getAttribute('src')
             if (!latest) return false
-            const files = new Set([latest])
+            // The entry script dynamically imports the game, styles and
+            // neighbourhoods. Any of these may propagate later than HTML.
+            const chunks = html.querySelector('meta[name=game-bundle]')?.content || ''
+            const files = new Set([latest, ...chunks.split(' ')])
             for (const link of html.querySelectorAll('link[rel=stylesheet][href]')) {
               files.add(link.getAttribute('href'))
             }
@@ -107,7 +111,7 @@
           document.documentElement.append(panel)
           if (automatic) {
             let step = 0
-            const deadline = Date.now() + 18000
+            const deadline = Date.now() + 50000
             const check = async () => {
               if (closed) return
               if (!navigator.onLine) {
@@ -118,7 +122,10 @@
               message.textContent = 'Connecting to Brighton Racer…'
               if (await readyToRefresh()) return retry.onclick()
               if (closed) return
-              if (Date.now() >= deadline) return retry.onclick()
+              if (Date.now() >= deadline) {
+                message.textContent = 'The game is still updating. Please try again in a moment.'
+                return
+              }
               setTimeout(check, Math.min(3500, 1100 + step++ * 700))
             }
             setTimeout(check, 900)
@@ -136,7 +143,7 @@
               if (url.origin === location.origin && /^\/assets\/[\w-]+\.(js|css)$/.test(url.pathname))
                 pending.add(url.pathname)
             }
-            if (!handled && event.target?.rel === 'modulepreload') {
+            if (!running && event.target?.rel === 'modulepreload') {
               const url = new URL(event.target.href)
               if (url.origin === location.origin) {
                 missing.add(url.pathname)
@@ -154,7 +161,7 @@
           'brighton-frame',
           () => {
             if (handled) return
-            handled = true
+            handled = running = true
             try {
               sessionStorage.removeItem(key)
               sessionStorage.removeItem(misses)

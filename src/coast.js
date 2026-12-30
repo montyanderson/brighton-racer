@@ -1,3 +1,4 @@
+import { raceHill, viewStand } from './turfPlan.js'
 import { hangar } from './flightPlan.js'
 import { carBallStart } from './marinePlan.js'
 import { swim, fika, bison } from './lanesPlan.js'
@@ -118,6 +119,8 @@ export const stops = [
   ...beachVisits,
   ...matches,
   carBallStart,
+  raceHill,
+  viewStand,
 ]
 export const labels = [
   ['PORTSLADE', -5310, -1100],

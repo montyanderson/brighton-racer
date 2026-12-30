@@ -53,7 +53,13 @@ function sky(scene, t) {
     float h=d.y;
     vec2 uv=vec2(fract(.5+(atan(d.z,d.x)+1.7)*.159154943),
      .5+asin(clamp(max(.0,h),.0,1.))*.318309886);
-    vec3 photo=texture2D(panorama,uv).rgb;
+    // The panorama wraps at due west and again at its rotated texture
+    // edge. Unwrap the horizontal derivative before choosing a mip level.
+    // A one-pixel step across that seam would sample the whole sky.
+    vec2 dx=dFdx(uv),dy=dFdy(uv);
+    dx.x-=floor(dx.x+.5);
+    dy.x-=floor(dy.x+.5);
+    vec3 photo=textureGrad(panorama,uv,dx,dy).rgb;
     vec3 col=photo;
     if(dusk+night>.001){
       float cloud=smoothstep(.091,.57,photo.r*.82+photo.g*.18);

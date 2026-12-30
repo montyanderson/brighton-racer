@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { trimCoast } from '../src/cliffPlan.js'
 import { terrainDetail, triHeight, refineTile, refinedHeight } from '../src/terrainDetail.js'
+import track from '../src/racecourse.json' with { type: 'json' }
 import terrain from '../src/terrain.json' with { type: 'json' }
 import {
   staircase,
@@ -22,7 +23,18 @@ const { xs, zs, values: h } = terrain
 trimCoast(xs, zs, h)
 const patches = terrainDetail(xs, zs, h)
 const close = (a, b, tol = 0.00012) => assert.ok(Math.abs(a - b) < tol, a + ' vs ' + b)
-assert.ok(patches.size > 2060 && patches.size < 4750)
+const coastalCount = patches.size - track.cells.length
+assert.ok(coastalCount > 2060 && coastalCount < 4750)
+assert.ok(track.cells.length > 1000 && track.cells.length < 1100)
+for (const [k, samples] of track.cells) {
+  const p = patches.get(k)
+  assert.equal(p.data.length, samples.length)
+  assert.ok(p.u.every((x, i) => x === p.u[0] + 4 * i) && p.v.every((z, i) => z === p.v[0] + 4 * i))
+  for (let i = 0; i < samples.length; i++) {
+    const cm = track.heights[samples[i]]
+    if (cm) close(p.data[i], cm / 100)
+  }
+}
 const samples = [0.051, 0.379, 0.547, 0.921]
 for (const [k, p] of patches) {
   const right = patches.get(k + 1),
@@ -37,8 +49,8 @@ for (const [k, p] of patches) {
 // Check an interior point of every triangle against the heights used
 // by the simulation, including cells next to unedited terrain.
 const prev = new Map()
-let cells = 0,
-  triangles = 0,
+const examined = new Map()
+let triangles = 0,
   seams = 0
 for (let j = 0; j < zs.length - 40; j += 40)
   for (let i = 0; i < xs.length - 32; i += 32) {
@@ -46,6 +58,7 @@ for (let j = 0; j < zs.length - 40; j += 40)
       nz = 40
     if (
       (xs[i] > 1405 || xs[i + nx] < 142 || zs[j] > 1250 || zs[j + nz] < 685) &&
+      (xs[i] > 3310 || xs[i + nx] < 1370 || zs[j] > 230 || zs[j + nz] < -1170) &&
       (xs[i] > 7040 || xs[i + nx] < 3040 || zs[j] > 3080 || zs[j + nz] < 1400)
     )
       continue
@@ -89,14 +102,16 @@ for (let j = 0; j < zs.length - 40; j += 40)
       if (p) {
         const y = refinedHeight(p, (x - p.u[0]) / (p.u.at(-1) - p.u[0]), (z - p.v[0]) / (p.v.at(-1) - p.v[0]))
         close((A.z + 2 * B.z + 3 * C.z) / 6, y)
-        cells += 1 / (p.w * p.d * 2)
+        examined.set(p, (examined.get(p) || 0) + 1)
       }
       triangles++
     }
     close(total, (xs[i + nx] - xs[i]) * (zs[j + nz] - zs[j]))
     g.dispose()
   }
+const cells = examined.size
 assert.equal(cells, patches.size)
+for (const [p, n] of examined) assert.equal(n, 2 * p.w * p.d)
 assert.ok(seams > 100)
 for (const s of staircase) {
   let prior = stepPoint(s, 0)[2]

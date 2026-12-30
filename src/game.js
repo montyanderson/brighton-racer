@@ -59,6 +59,7 @@ import { followSurface, resetChassis } from './chassis.js'
 import { parkingFleet } from './parkingHouse.js'
 import { parkingCeiling, parkingHeight } from './deckPlan.js'
 import { bridges, tunnels, ceiling } from './viaductPlan.js'
+import { turfAt } from './turfPlan.js'
 import { looseGround } from './tyres.js'
 import { grade, drivingSurface, swell, shingleAt } from './surface.js'
 import { buildJumps } from './rampArt.js'
@@ -148,6 +149,7 @@ const eveningLights = streetLights(scene)
 let ready = false
 new T.TextureLoader().load(mobile ? smallSky : './sky.jpg', (t) => {
   t.mapping = T.EquirectangularReflectionMapping
+  t.wrapS = T.RepeatWrapping
   t.colorSpace = T.SRGBColorSpace
   cycle.sky(t)
   if (!safe) scene.environment = t
@@ -399,6 +401,7 @@ function togglePause(map = false) {
 // ownership and storage key belong to the road vehicle alone.
 let stowed = null
 let expanse = 0
+const gripLoss = (x, z) => (turfAt(x, z) ? (raining ? 0.85 : 0.52) : shingleAt(x, z))
 const seaLevel = (x, z) => swell(x, z, state.time, raining)
 function launchBoat(kind) {
   if (!kind && !stowed) return
@@ -1066,6 +1069,13 @@ function travel(index) {
 state.travel = travel
 state.coast = ([id, name, x, z, a]) => {
   if (state.job) return
+  if (id === 'grandstand') {
+    state.visitGarden([name, x, z, a])
+    P.eye = true
+    P.tilt = 0.177
+    document.querySelector('#announce').style.opacity = 0
+    return
+  }
   if (id === hangar[0]) return state.startFlight()
   if (id === carBallStart[0]) return playFootball()
   if (id === concordeStart[0]) {
@@ -1218,6 +1228,7 @@ state.coast = ([id, name, x, z, a]) => {
       'west-arm',
       'east-arm',
       'skate',
+      'racecourse',
       'lagoon-park',
     ].includes(id) ||
     garageStops.some(([key]) => key === id) ||
@@ -1246,23 +1257,25 @@ state.coast = ([id, name, x, z, a]) => {
     }
     announce(
       name,
-      garageStops.some(([key]) => key === id)
-        ? 'Stop inside the open bay for repairs'
-        : id === 'drive-thru'
-          ? 'Press E at the menu'
-          : id === 'boulevard'
-            ? 'Cineworld and Hollywood Bowl'
-            : id.endsWith('-arm')
-              ? 'Drive the sea wall'
-              : id === 'amex' || id === 'pitch'
-                ? 'Drive through the players’ tunnel'
-                : id === 'undercliff-drive'
-                  ? 'Follow the promenade'
-                  : id === 'sea'
-                    ? 'Drive into the waves'
-                    : id === 'pier-drive'
-                      ? 'Drive to the fairground'
-                      : 'Boost for a longer jump',
+      id === 'racecourse'
+        ? 'Race the turf · Head right for the parade ring'
+        : garageStops.some(([key]) => key === id)
+          ? 'Stop inside the open bay for repairs'
+          : id === 'drive-thru'
+            ? 'Press E at the menu'
+            : id === 'boulevard'
+              ? 'Cineworld and Hollywood Bowl'
+              : id.endsWith('-arm')
+                ? 'Drive the sea wall'
+                : id === 'amex' || id === 'pitch'
+                  ? 'Drive through the players’ tunnel'
+                  : id === 'undercliff-drive'
+                    ? 'Follow the promenade'
+                    : id === 'sea'
+                      ? 'Drive into the waves'
+                      : id === 'pier-drive'
+                        ? 'Drive to the fairground'
+                        : 'Boost for a longer jump',
     )
     return
   }
@@ -1755,7 +1768,7 @@ function drive(dt) {
   const s = Math.sin(P.angle),
     c = Math.cos(P.angle),
     gas = +!!keys.w - !!keys.s
-  const sand = (P.loose = looseGround(P, shingleAt)),
+  const sand = (P.loose = looseGround(P, gripLoss)),
     wet = P.y < -8.96 && !P.air
   const turn = +!!keys.d - !!keys.a
   if (car.spec.boat) pilot(P, keys, dt, raining)
@@ -2387,7 +2400,9 @@ function cameraUpdate(dt) {
                                     : 'Undercliff Walk'
                                 : y < -5.5 && z > 560 && x > -1490 && x < 1350
                                   ? 'Brighton Beach'
-                                  : gardenName(x, z) || nearest(x, z).name
+                                  : turfAt(x, z)
+                                    ? 'Brighton Racecourse'
+                                    : gardenName(x, z) || nearest(x, z).name
 }
 // Refresh reflections after changing neighbourhood, car or weather.
 // Keep a single target and exclude the road mirror during all six passes.

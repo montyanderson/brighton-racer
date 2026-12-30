@@ -182,6 +182,7 @@ export const races = [
     41.3,
   ],
   ...seaRaces,
+  ['whitehawk', 'Whitehawk Stakes', 'Brighton Racecourse · Turf race', roads.whitehawk, 1, 7.2, 1.67, 3, 39],
 ].map(([id, name, detail, local, laps, r, grid, opponents, pace, boat]) => {
   const points = [local[0]]
   for (let lap = 0; lap < laps; lap++) points.push(...local.slice(1))

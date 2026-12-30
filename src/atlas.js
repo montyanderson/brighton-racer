@@ -1,6 +1,8 @@
 import { arms, docks, berths } from './harbourPlan.js'
 import { data, survey, streets, outer, footprints, nearest } from './streets.js'
 import { mobile, safe } from './device.js'
+import { growing } from './growingPlan.js'
+import { courseShape } from './turfPlan.js'
 import { stops, labels } from './coast.js'
 import { deck } from './pier.js'
 import { streetObjects, railways, transit } from './streetlife.js'
@@ -140,6 +142,11 @@ function paint(canvas, x, z, scale, dpr, small, route, plain = false) {
   for (const [k, p, r] of survey.land)
     if (k === 'sea') fill(channel, sea)
     else if (inView(p)) fill(p, k === 'beach' ? '#c5a578' : k === 'water' ? '#237492' : '#275749', r)
+  for (const [p, ...holes] of growing.fields) if (inView(p)) fill(p, '#385f47', holes)
+  if (x + w >= 1515 && x - w < 3192 && z + h >= -1024 && z - h < 116) {
+    fill(courseShape, '#669c52')
+    if (scale > 0.16) stroke('#a9c78a', Math.max(1, 0.8 / scale))
+  }
   if (inView(deck)) fill(deck, '#d0b789')
   if (x + w >= 1890 && x - w < 3040 && z + h >= 1400 && z - h < 2020) {
     g.beginPath()

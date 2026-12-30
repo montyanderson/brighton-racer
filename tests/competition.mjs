@@ -29,7 +29,7 @@ try {
   await p.waitForFunction(() => window.playa && document.querySelector('#startup').hidden, null, {
     timeout: 60000,
   })
-  assert.equal(races.length, 11)
+  assert.equal(races.length, 12)
   for (const event of races) {
     if (which.length && !which.includes(event.id)) continue
     await p.keyboard.press('m')
