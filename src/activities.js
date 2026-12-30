@@ -15,6 +15,7 @@ import { aquariumGate, zipGate, approach, landing } from './esplanadePlan.js'
 import { excursions } from './excursionPlan.js'
 import { races } from './rivals.js'
 import { targets, badgeCount } from './tricks.js'
+import { standing } from './trialMedals.js'
 import { courses, launchPads, formatTime, record } from './trials.js'
 import { fairStops } from './fairground.js'
 import { stops } from './coast.js'
@@ -214,6 +215,7 @@ export function activities(state, item, draw) {
       job = setTimeout(() => show(state, entry, draw), 132)
     }
     row.onpointerleave = () => clearTimeout(job)
+    return row
   }
   for (const c of races) {
     const best = record(c)
@@ -255,14 +257,22 @@ export function activities(state, item, draw) {
   }
   for (const c of courses) {
     const best = record(c)
-    make(
+    const { medal, next, target } = standing(c, best)
+    const goal = next + ' ' + formatTime(target)
+    const row = make(
       3,
       c.name,
-      c.detail + ' · ' + distance(c.length),
+      goal + ' · ' + distance(c.length) + ' · ' + c.detail,
       () => state.startTrial(c),
-      best ? formatTime(best) : 'Timed',
+      medal || (best ? 'Best' : 'Timed'),
       c.points,
     )
+    if (best) {
+      row.dataset.medal = medal
+      const score = document.createElement('time')
+      score.textContent = formatTime(best)
+      row.querySelector('b').append(score)
+    }
   }
   make(4, zipGate[1], zipGate[5], () => state.coast(zipGate), 'Ride', [
     [approach.x, approach.z],

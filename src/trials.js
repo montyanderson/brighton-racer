@@ -3,7 +3,8 @@ import { newMeeting, accelerate, score, trigger, heats } from './strip.js'
 import { timingPanel } from './timingPanel.js'
 import { paddock } from './paddock.js'
 import { climbPoints, coastalGates } from './deckPlan.js'
-import { startBox } from '../worker/courses.mjs'
+import { trialPace } from './trialPace.js'
+import { startBox, cornerGuide } from '../worker/courses.mjs'
 import { buoy } from './buoys.js'
 import { seaTimes } from './oceanPlan.js'
 import { watercraft } from './powerboats.js'
@@ -144,6 +145,10 @@ export const courses = [
   detail,
   points,
   r,
+  // Keep spectators off the line for the full run, including fast
+  // approach to the finish. Offshore events never close shore paths.
+  stewards: !boat && id !== 'channel-run',
+  ...cornerGuide(points, r),
   start: [points[0][0], points[0][1], Math.atan2(points[1][0] - points[0][0], points[0][1] - points[1][1])],
   length: Math.round(
     points.reduce((l, [x, z], i) => (i ? l + Math.hypot(x - points[i - 1][0], z - points[i - 1][1]) : 0), 0),
@@ -184,7 +189,8 @@ export function record(course) {
   }
 }
 
-export function timeTrials(scene, state, announce) {
+export function timeTrials(scene, state, announce, carId) {
+  const pace = trialPace(scene, state, formatTime, start)
   const rivals = [],
     fleets = new Map()
   let timing, meet
@@ -246,6 +252,7 @@ export function timeTrials(scene, state, announce) {
   const time = hud.querySelector('b'),
     count = hud.querySelector('span')
   function clear() {
+    pace.clear()
     if (state.trial?.book) {
       timing.hide()
       meet.hide()
@@ -352,11 +359,12 @@ export function timeTrials(scene, state, announce) {
       }
       state.trial.place = 1 + cars.filter((t) => t.index > 1 || Math.hypot(t.x - P.x, t.z - P.z) > 6).length
     }
+    if (!live && courses.some((c) => c.id === course.id)) pace.begin(state.trial, course.boat ?? carId())
     ring.visible = true
     hud.hidden = false
     signal.hidden = true
     signal.classList.remove('brake')
-    hud.classList.toggle('distance', !!course.road || !!course.boat)
+    hud.classList.toggle('distance', !!course.road || !!course.boat || !!state.trial.pace)
     time.textContent = 'Ready'
     gate()
     if (live) document.querySelector('#announce').style.opacity = 0
@@ -397,23 +405,33 @@ export function timeTrials(scene, state, announce) {
       if (result) state.result = result
       return
     }
-    if (keys.w || keys.s || P.speed > 1.25) run.rolling = true
+    if (!run.rolling && (keys.w || keys.s || P.speed > 1.25)) {
+      run.rolling = true
+      if (run.pace) document.querySelector('#announce').style.opacity = 0
+    }
     if (!run.rolling) return
     run.time += dt
     if (run.cars) runRivals(run, P, dt)
     if (run.time >= 3600) return clear()
+    if (run.pace) pace.sample(run)
     if (run.course.id === 'deck-dash' && Math.abs(run.course.points[run.index][2] - P.y) > 1.14) {
       run.lastX = P.x
       run.lastZ = P.z
       return
     }
     if (!passedGate(run, P, run.course)) return
+    if (run.pace) pace.split(run)
     if (run.index < run.course.points.length) return gate()
     const best = !run.prior || run.time < run.prior
     if (best)
       try {
         localStorage.setItem(scoreKey(run.course), String(run.time))
       } catch {}
+    if (run.pace) {
+      clear()
+      pace.end(run, best)
+      return
+    }
     if (run.cars) {
       const place = run.cars.filter((t) => t.finish && t.finish <= run.time).length + 1
       const title = ['Victory', 'Second place', 'Third place', 'Fourth place'][place - 1]
@@ -474,6 +492,7 @@ export function timeTrials(scene, state, announce) {
   }
   function draw(rain) {
     const run = state.trial
+    pace.draw(run)
     if (!run) return
     if (run.book) {
       meet.draw(run.book, state.P, state.time)
@@ -494,6 +513,7 @@ export function timeTrials(scene, state, announce) {
     }
     indicator.scale.setScalar(scale)
     if (run.rolling) time.textContent = formatTime(run.time)
+    if (run.pace && run.rolling) readAhead(run)
     if (run.cars || run.live) {
       const { course, index, place } = run
       if (course.road || course.boat) readAhead(run)
@@ -509,7 +529,7 @@ export function timeTrials(scene, state, announce) {
         progress
       if (count.textContent !== line) count.textContent = line
     }
-    if (run.course.boat && !signal.classList.contains('brake')) {
+    if (run.course.boat && (!run.pace || run.rolling) && !signal.classList.contains('brake')) {
       const { P } = state
       const dx = ring.position.x - P.x,
         dz = P.z - ring.position.z
@@ -570,6 +590,7 @@ export function timeTrials(scene, state, announce) {
     draw,
     key,
     trackCamera,
+    paceKey: pace.key,
     accelerate: (dt) => accelerate(state.trial, state.P, dt),
   }
 }

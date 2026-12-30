@@ -374,7 +374,7 @@ const jobs = drivingJobs(
   blocked,
 )
 state.startWork = jobs.start
-const trials = timeTrials(scene, state, announce)
+const trials = timeTrials(scene, state, announce, () => car.root.userData.i ?? 40)
 state.startTrial = trials.start
 const drifting = driftGames(scene, state, announce)
 state.startDrift = drifting.start
@@ -976,7 +976,7 @@ function action(code, down) {
     return
   }
   if (state.paused) return
-  if (tricks.navigate(code) || flight.key(code)) return
+  if (trials.paceKey(code) || tricks.navigate(code) || flight.key(code)) return
   if (state.work?.spray && (code === 'KeyC' || code === 'KeyF')) return
   if (state.drift && code === 'KeyR') return drifting.start(state.drift.course)
   if (state.drift && code === 'KeyE') return drifting.leave()

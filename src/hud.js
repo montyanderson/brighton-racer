@@ -576,6 +576,8 @@ export function draw(state, big) {
   if (state.trial) {
     const { course, index } = state.trial
     for (const t of state.trial.cars || []) marker(t.x, t.z, '#ee83fa', 7)
+    const ghost = state.trial.ghost
+    if (ghost) marker(ghost.x, ghost.z, '#8ff7dd', 6)
     g.beginPath()
     g.moveTo(focus.x, focus.z)
     for (const [u, v] of course.points.slice(index)) g.lineTo(u, v)

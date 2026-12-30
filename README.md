@@ -28,6 +28,8 @@ Press **C** twice in a car to see its bonnet, steering wheel and working instrum
 
 **[Try a police pursuit](https://brightonracer.com/?start=intercept)** on Kingsway. Follow the orange marker and stay within 10 metres until the target pulls over. Try [chasing the Osprey X1 at night](https://brightonracer.com/?start=cross-city&light=night) for a faster run. Press **J** or tap the beacon to toggle lights and siren.
 
+**[Race your best run](https://brightonracer.com/?start=james-run)** up St James’s Street. Finish and hit Enter or tap **Race ghost**. Chase gold across [15 timed routes](docs/freeplay.md#race-your-ghost), from the Marina car park to a jet ski slalom.
+
 **[Race on Beacon Hill](https://brightonracer.com/?start=beacon-run)** through 26 timed gates on the Downs. In freeplay, [climb the Ovingdean steps](https://brightonracer.com/?start=gap), [order a coffee](https://brightonracer.com/?start=coffee) for 45 seconds of faster sprinting, or [meet the flock](https://brightonracer.com/?start=windmill) by Rottingdean Windmill.
 
 **[Play Car Football](https://brightonracer.com/?start=carball)** at Roedean. Drive into the ball with W and Shift, jump with Space and aim for the orange goal. Win three matches for the cup. Press C for a tactical view and E to return to free roam.

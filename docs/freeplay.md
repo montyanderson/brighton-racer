@@ -80,6 +80,19 @@ Open **Prizes** or press **I** to place a souvenir on your dashboard. Select it 
 
 The buildings use OpenStreetMap plans and elevation samples. The [entrance and trusses](https://victorianweb.org/victorian/art/architecture/iron/1.html), [arcade](https://www.brightonpier.co.uk/explore/arcades/) and [restaurant](https://www.brightonpier.co.uk/eat-drink/palm-court-restaurant/) are interpretations. Wider clearances, game cabinets, food displays and routes through the buildings are designed for play.
 
+## Race your ghost
+
+Open **M → Play → Timed**. Try [Up St James’s](https://brightonracer.com/?start=james-run), the [West Pier jet ski course](https://brightonracer.com/?start=slalom) or [Nine floors up](https://brightonracer.com/?start=deck-dash) in the Marina car park. The clock starts as you pull away. Follow the amber gates and look for the braking cue before a tight turn.
+
+![Racing the previous best up St James’s Street](ghost.jpg)
+
+- The menu shows your next medal target. After gold the aim is to beat your own time. Earlier personal bests count towards medals.
+- Finish once to record a run. Tap **Race ghost** or press **Enter** while the finish card is visible to line up again. A translucent copy of your fastest recorded vehicle follows the line you took. You can pass through it.
+- At each gate a minus sign means you are ahead. A plus sign shows how many seconds you need to make up. Tap the split time or press **Y** to hide the vehicle while keeping the comparisons.
+- **R** restarts the course. **E** returns to freeplay. Driving away after finishing also leaves you in freeplay.
+
+Each of the 15 courses stores one compact replay in this browser. An older time without a recording can still be faster than your ghost. The replay stays on the device. The live room continues to show other drivers your current vehicle. If storage is unavailable you can still race for medals.
+
 ## Drag racing on Madeira Drive
 
 [![A Fuse and Falmer at the start on Madeira Drive](madeira.jpg)](https://brightonracer.com/?start=top-fuel&light=sunset)
@@ -330,6 +343,9 @@ node tests/competition.mjs
 node tests/competition.mjs http://127.0.0.1:4179/ safe
 node tests/routes.mjs
 node tests/timed.mjs
+node tests/timed.mjs http://127.0.0.1:4179/ desktop --gold
+node tests/ghost-drive.mjs http://127.0.0.1:4179/ safe james-run
+node tests/ghost-drive.mjs http://127.0.0.1:4179/ desktop slalom
 node tests/water.mjs
 node tests/water.mjs http://127.0.0.1:4179/ safe
 node tests/activities.mjs

@@ -121,6 +121,26 @@ const breakers = [
   [-210, 959],
   [-239, 920],
 ]
+// Travel and corner advice is shared by races and solo time trials.
+export function cornerGuide(points, r) {
+  const turns = [],
+    remaining = [],
+    speeds = []
+  // Work back from each bend to give the field enough braking distance.
+  for (let j = points.length - 1; j >= 0; j--) {
+    const d = j + 1 < points.length ? gap(points[j], points[j + 1]) : 0
+    remaining[j] = d + (remaining[j + 1] || 0)
+    const turn = j > 0 && d ? delta(dir(points[j], points[j + 1]), dir(points[j - 1], points[j])) : 0
+    turns[j] = turn
+    const limit =
+      Math.abs(turn) < 0.102
+        ? Infinity
+        : Math.max(5.8, Math.sqrt((r * 12) / Math.max(0.04, 1 - Math.cos(turn))) * 0.81)
+    speeds[j] = Math.min(limit, Math.sqrt((speeds[j + 1] ?? Infinity) ** 2 + 19 * d))
+  }
+  return { turns, remaining, speeds }
+}
+
 export const races = [
   ['speed-trial', 'Madeira quarter mile', 'Madeira Drive · Head to head', drag, 1, 5.5, 1.51, 1, 45],
   [
@@ -186,21 +206,7 @@ export const races = [
 ].map(([id, name, detail, local, laps, r, grid, opponents, pace, boat]) => {
   const points = [local[0]]
   for (let lap = 0; lap < laps; lap++) points.push(...local.slice(1))
-  const turns = [],
-    remaining = [],
-    speeds = []
-  // Work back from each bend to give the field enough braking distance.
-  for (let j = points.length - 1; j >= 0; j--) {
-    const d = j + 1 < points.length ? gap(points[j], points[j + 1]) : 0
-    remaining[j] = d + (remaining[j + 1] || 0)
-    const turn = j > 0 && d ? delta(dir(points[j], points[j + 1]), dir(points[j - 1], points[j])) : 0
-    turns[j] = turn
-    const limit =
-      Math.abs(turn) < 0.102
-        ? Infinity
-        : Math.max(5.8, Math.sqrt((r * 12) / Math.max(0.04, 1 - Math.cos(turn))) * 0.81)
-    speeds[j] = Math.min(limit, Math.sqrt((speeds[j + 1] ?? Infinity) ** 2 + 19 * d))
-  }
+  const { turns, remaining, speeds } = cornerGuide(points, r)
   const line = [...points[0], dir(points[0], points[1])]
   const start = gate(line, grid, 0)
   return {

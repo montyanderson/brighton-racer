@@ -695,7 +695,7 @@ export function createCrowd(scene, people) {
       if (!pedestrians.has(key)) pedestrians.set(key, [])
       pedestrians.get(key).push(p)
     }
-    const course = event?.road ? event : null
+    const course = event?.road || event?.stewards ? event : null
     const s = Math.sin(car.angle),
       c = Math.cos(car.angle)
     phase = (phase + 1) & 31
