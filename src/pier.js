@@ -1,7 +1,7 @@
 import { illuminated, lantern } from './illumination.js'
 import { start, rows, step } from './cliffPlan.js'
 import * as T from 'three'
-import mariners from './pier.json'
+import mariners from './pier.json' with { type: 'json' }
 import { scenery, label, orb, pole, canvas, tau } from './art.js'
 import { wall } from './streets.js'
 import { relief } from './grade.js'

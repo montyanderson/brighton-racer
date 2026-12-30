@@ -1,3 +1,5 @@
+import { mixedCar } from './vehicleMix.js'
+import { kerbIndex, bays } from './kerbPlan.js'
 import { throughLane } from './trafficPlan.js'
 import { mobile, safe } from './device.js'
 import { data, polyline, localWalls, starts, nearest } from './streets.js'
@@ -18,7 +20,9 @@ const pedestrian =
 
 // Reuse cars only after their street is out of view. The spatial index stores
 // lane candidates, not Three.js objects, for the rest of the city.
-export function neighbourhoodCars(spawn) {
+export function neighbourhoodCars(spawn, display) {
+  const kerbs = kerbIndex(data.roads)
+  const waiting = new Map()
   const size = 100,
     spots = new Map()
   const put = (x, z, s) => {
@@ -26,11 +30,33 @@ export function neighbourhoodCars(spawn) {
     if (!spots.has(key)) spots.set(key, [])
     spots.get(key).push(s)
   }
+  kerbs.each((i, j, offset) => {
+    const f = kerbs.frame(i, j, offset)
+    if (f.kind < 6 || f.len < 5.5 || pedestrian.test(data.roads[i][0])) return
+    const key = Math.floor(f.x / size) * 1000 + Math.floor(f.z / size)
+    if (!waiting.has(key)) waiting.set(key, [])
+    waiting.get(key).push(i, j, offset)
+  })
+  function fill(key) {
+    const list = waiting.get(key)
+    if (!list) return
+    for (let p = 0; p < list.length; p += 3) {
+      const f = kerbs.frame(list[p], list[p + 1], list[p + 2])
+      bays(f, list[p + 2], (spot) => {
+        // Preserve continuous through lanes and the work routes,
+        // including their approaches to bends and bus stops.
+        for (const t of [-2, 0, 2]) if (throughLane(spot.x + spot.dx * t, spot.z + spot.dz * t, 3.16)) return
+        put(spot.x, spot.z, spot)
+      })
+    }
+    waiting.delete(key)
+  }
   const busy = new Set(data.lanes.map((l) => l[2]))
   let id = 0
-  for (const [name, w, pts] of data.roads) {
+  for (const [i, [name, w, pts]] of data.roads.entries()) {
     if (!name || w < 6.2 || pts.length < 2 || pedestrian.test(name)) continue
     const main = busy.has(name)
+    if (kerbs.has(i)) continue
     const line = polyline(pts)
     if (line.length < 27) continue
     const seed = ++id
@@ -49,7 +75,7 @@ export function neighbourhoodCars(spawn) {
         if (!clear) continue
         for (let d = 13 + ((seed * 17 + 19 * sign + 22) % 35); d < lane.length - 23; d += 72) {
           const p = lane.at(d, {})
-          put(p.x, p.z, { ...p, lane: plan, d, model: (seed * 7 + Math.round(d)) % 40 })
+          put(p.x, p.z, { ...p, lane: plan, d, model: mixedCar(seed * 7 + Math.round(d)) })
         }
       }
     }
@@ -74,14 +100,14 @@ export function neighbourhoodCars(spawn) {
         z,
         dx: p.dx * sign,
         dz: p.dz * sign,
-        model: (seed * 13 + Math.round(d)) % 40,
+        model: mixedCar(seed * 13 + Math.round(d)),
         offset: Math.abs(offset),
       })
     }
   }
   const pool = []
-  const limit = safe ? 27 : mobile ? 50 : 99
-  const reach = safe ? 119 : mobile ? 158 : 225
+  const limit = safe ? 43 : mobile ? 74 : 146
+  const reach = safe ? 139 : mobile ? 189 : 265
   let X = Infinity,
     Z = Infinity
   const available = (p, x, z, far = 8) =>
@@ -89,13 +115,18 @@ export function neighbourhoodCars(spawn) {
   function fits(spot, state) {
     const { x, z, dx, dz, lane } = spot
     if (inRun(state.launch, spot, lane ? 13 : 0)) return false
+    if (!lane && distance(state.P, x, z) < 8.7) return false
     if (inMarket(x, z) || terrain(x, z) < -4.45) return false
     if (
       starts.some(([u, v]) => Math.hypot(x - u, z - v) < (lane ? 32 : 12)) ||
       jumps.some((j) => distance(j, x, z) < (lane ? 72 : 17))
     )
       return false
-    if (state.traffic.some((t) => !available(t, x, z, lane ? 10 : t.g.userData.spec?.bus ? 8 : 5.9)))
+    if (
+      state.traffic.some(
+        (t) => !available(t, x, z, lane ? 10 : t.g.userData.spec?.bus ? 8 : spot.mark ? 5.627 : 5.9),
+      )
+    )
       return false
     for (const step of [-1.63, 0, 1.63]) {
       const u = x + dx * step,
@@ -115,6 +146,9 @@ export function neighbourhoodCars(spawn) {
     X = p.x
     Z = p.z
     const candidates = []
+    for (let i = Math.floor((X - reach - 140) / size); i <= Math.floor((X + reach + 140) / size); i++)
+      for (let j = Math.floor((Z - reach - 140) / size); j <= Math.floor((Z + reach + 140) / size); j++)
+        fill(i * 1000 + j)
     for (let i = Math.floor((X - reach) / size); i <= Math.floor((X + reach) / size); i++)
       for (let j = Math.floor((Z - reach) / size); j <= Math.floor((Z + reach) / size); j++)
         for (const s of spots.get(i * 1000 + j) || []) {
@@ -136,6 +170,9 @@ export function neighbourhoodCars(spawn) {
       if (!car) {
         car = spawn(s.model, s.x, s.z, angle, speed)
         pool.push(car)
+      } else if (car.g.userData.i !== s.model || car.tint !== s.tint) {
+        display.expose(car, false)
+        car.g = display.reserve(s.model)
       }
       Object.assign(car, {
         x: s.x,
@@ -154,6 +191,11 @@ export function neighbourhoodCars(spawn) {
         finished: false,
         passing: null,
         seenAt: state.time,
+        tint: s.tint,
+        marking: s.mark || 0,
+        physical: false,
+        detour: false,
+        damage: 0,
       })
       car.g.visible = false
     }

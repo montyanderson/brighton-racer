@@ -52,26 +52,43 @@ function advance(t, dt, active, walker, bus, launch, view) {
       const nose = bus(t) ? 4.66 : (dimensions(t)?.halfLength ?? 2.31)
       // Brake for occupied space, including stopped cars and cross traffic.
       // Never overwrite a shove with the nominal route velocity.
+      const sight = Math.max(21, 13 + (v * v) / 10.4)
       for (const o of active) {
         if (
           o === t ||
           o === passing ||
-          Math.abs(t.x - o.x) > 21 ||
-          Math.abs(t.z - o.z) > 21 ||
+          Math.abs(t.x - o.x) > sight ||
+          Math.abs(t.z - o.z) > sight ||
           Math.abs(t.y - o.y) > 2.4
         )
           continue
         const dx = o.x - t.x,
           dz = o.z - t.z
         const gap = dx * s - dz * c
-        if (gap <= 0 || gap > 21) continue
+        if (gap <= 0 || gap > sight) continue
         const f = Math.abs(Math.sin(t.angle - o.angle)),
           l = bus(o) ? 4.66 : (dimensions(o)?.halfLength ?? 2.31)
-        const cross = Math.abs(dx * c + dz * s)
-        if (cross > 1.96 + f * (l - 0.44)) continue
-        if (t.lane.loop && gap > 5.25) tryPassing(t, o, active, walker, bus, view)
+        let cross = Math.abs(dx * c + dz * s)
+        // A car on the far side of a bend can be well outside the line
+        // of sight down the bonnet but directly in our lane. Brake early
+        // at motorway speeds, using distance along the intended path.
+        if (v > 11 && gap > 6 && cross < gap * 0.58) {
+          // At a slip road the lead car is still in a different lane.
+          // Predict its lateral offset when the bumpers would meet.
+          const closing = v - o.vx * s + o.vz * c
+          if (closing > 1.5 && f < 0.31) {
+            const time = Math.min(3.4, Math.max(0, (gap - l - nose) / closing))
+            cross = Math.min(cross, Math.abs((dx + o.vx * time) * c + (dz + o.vz * time) * s))
+          }
+          const ahead = lane.at(t.progress + gap, (t.brakingPoint ??= {}))
+          cross = Math.min(cross, Math.hypot(o.x - ahead.x, o.z - ahead.z))
+        }
+        if (cross > (v > 11 ? 2.39 : 1.96) + f * (l - 0.44)) continue
+        if (t.lane.loop && gap > 5.25 && gap <= 21) tryPassing(t, o, active, walker, bus, view)
         const free = gap - nose - l * Math.abs(Math.cos(t.angle - o.angle)) - f - 1.25
         const leader = o.vx * s - o.vz * c
+        if (v > 11)
+          desired = Math.min(desired, Math.sqrt(Math.max(0, 10.5 * (free - 2.66)) + Math.max(0, leader) ** 2))
         desired = Math.min(desired, Math.max(0, free * 0.83 + Math.max(0, leader) * 0.72))
       }
       // An impact can turn a driver sideways across a narrow street.
@@ -123,7 +140,9 @@ function advance(t, dt, active, walker, bus, launch, view) {
       v +
       clamp(
         desired - v,
-        -dt * (t.police || t.rival ? 14 : 9),
+        // Off-screen traffic follows the timetable. On admission to
+        // physics it may already be behind a much slower queue.
+        t.entering ? -Infinity : -dt * (t.police || t.rival ? 14 : 9),
         dt * (t.boat ? 17.5 : t.road && t.rival ? 16.3 : t.rival ? 10.15 : t.police ? 10 : 3.15),
       )
     const slip = (t.vx * c + t.vz * s) * Math.exp(-dt * 9)
@@ -132,6 +151,7 @@ function advance(t, dt, active, walker, bus, launch, view) {
     t.vx = f * target + r * slip
     t.vz = -r * target + f * slip
   }
+  t.entering = false
   t.x += t.vx * dt
   t.z += t.vz * dt
 }
@@ -190,7 +210,7 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
         continue
       }
       t.physical = close
-      expose(t, close)
+      expose(t, close, range)
       if (close || (t.hit > 0 && !closed)) active.push(t)
     }
     for (const t of arriving) {
@@ -215,10 +235,14 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
         expose(t, false)
         continue
       }
+      t.entering = true
       t.physical = true
-      expose(t, true)
+      expose(t, true, distance(t, focus))
       active.push(t)
     }
+    // Walkers and the player should only consider nearby, physical cars.
+    // Reuse this selection until the next time the traffic streams in.
+    state.nearbyCars = active.slice(1)
     crossings(active, bus)
     next = state.time + 0.22
     epoch = state.epoch

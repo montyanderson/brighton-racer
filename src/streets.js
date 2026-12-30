@@ -6,7 +6,9 @@ import { mobile } from './device.js'
 import { fitMarket } from './marketPlan.js'
 import centre from './brighton.json'
 import districtData from './districts.json?raw'
+import links from './links.json'
 export const outer = JSON.parse(districtData)
+outer.roads.push(...links.roads)
 if (outer?.packed && !mobile) {
   for (const [, , text] of outer.packed) for (const [i, b] of JSON.parse(text)) outer.buildings[i] = b
   delete outer.packed

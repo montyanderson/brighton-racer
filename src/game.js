@@ -281,7 +281,7 @@ const trials = timeTrials(scene, state, announce)
 state.startTrial = trials.start
 const skidTrails = tyreMarks(scene, roadLevel)
 const populate = suburbs(people)
-const localFleet = neighbourhoodCars(spawn)
+const localFleet = neighbourhoodCars(spawn, display)
 const focus = () => (P.walk ? driver.g.position : P)
 const online = multiplayer(scene, state, driver, () => car, draw, playerImpact)
 let slide = 0,
@@ -289,6 +289,7 @@ let slide = 0,
   shoveZ = 0
 function resetContact() {
   state.epoch++
+  state.nearbyCars = null
   slide = shoveX = shoveZ = 0
 }
 const controls = {
@@ -438,7 +439,8 @@ function nearbyVehicle() {
     }
   }
   consider(P, car.spec, true)
-  for (const t of traffic) if (!t.detour) consider(t, t.rig?.spec || t.g.userData.spec, !!t.rig)
+  for (const t of state.nearbyCars ?? traffic)
+    if (!t.detour) consider(t, t.rig?.spec || t.g.userData.spec, !!t.rig)
   return best
 }
 function claimVehicle(job) {
@@ -465,7 +467,7 @@ function claimVehicle(job) {
     hit: 0,
     spin: 0,
   }
-  car = restoreLook(incoming)
+  car = restoreLook(incoming, t.tint)
   P.spec = car.spec
   suspension(P)
   resetChassis(P)
@@ -1441,7 +1443,7 @@ function drive(dt) {
       p.z = z0
     }
     separateFromCar(p, P)
-    for (const vehicle of traffic) if (!vehicle.detour) separateFromCar(p, vehicle)
+    for (const vehicle of state.nearbyCars ?? traffic) if (!vehicle.detour) separateFromCar(p, vehicle)
     for (const vehicle of patrol) if (vehicle.active) separateFromCar(p, vehicle)
     resolveWorld(p, 0.36)
     p.y = floorAt(p.x, p.z)
@@ -1540,7 +1542,7 @@ function frame(dt) {
     dt,
     P,
     P.walk ? driver.g.position : null,
-    traffic,
+    state.nearbyCars ?? traffic,
     car.spec.bus,
     state.trial?.course,
     state.work ? state.wp?.guide : null,

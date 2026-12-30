@@ -382,10 +382,7 @@ export function makeCity(scene, preview = null, renderer) {
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
   })
-  const yellow = new T.MeshLambertMaterial({
-    color: 0xe9b839,
-  })
-  roadPaint.userData.floor = yellow.userData.floor = true
+  roadPaint.userData.floor = true
   const stripe = (x, z, a, len, offset, w, m) => {
     {
       const c = Math.cos(a),
@@ -412,11 +409,6 @@ export function makeCity(scene, preview = null, renderer) {
         [X, Z] = line[i],
         len = Math.hypot(X - x, Z - z),
         a = Math.atan2(Z - z, X - x)
-      if (major || width > 7)
-        for (let side of [-1, 1]) {
-          for (let w of [0.173, 0.351])
-            stripe((x + X) / 2, (z + Z) / 2, a, len, side * (width / 2 - w), 0.061, yellow)
-        }
       if (width > 8) {
         for (let j = 1.9; j < len; j += 5.5)
           stripe(

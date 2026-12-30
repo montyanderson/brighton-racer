@@ -135,7 +135,7 @@ export function materials(root, car = null) {
 
 const key = (car) => 'brighton.garage.v1.' + car.root.userData.type
 const session = new Map()
-export function restoreLook(car) {
+export function restoreLook(car, tint = 0) {
   const id = key(car)
   let code = session.get(id)
   if (code == null) {
@@ -145,7 +145,7 @@ export function restoreLook(car) {
   }
   car.stock ??= car.paint.color.getHex()
   car.look ??= materials(car.root, car)
-  car.styleCode = encode(decode(code))
+  car.styleCode = tint && !code ? encode({ ...decode(0), paint: tint }) : encode(decode(code))
   car.look.apply(car.styleCode)
   return car
 }

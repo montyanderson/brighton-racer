@@ -1,3 +1,5 @@
+import { kerbIndex } from './kerbPlan.js'
+import { markStreet } from './roadPaint.js'
 import { horizon } from './skyline.js'
 import { illuminated, lantern } from './illumination.js'
 import { closeStreets, detailCells } from './streetDetail.js'
@@ -97,6 +99,11 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
       add(row)
     }
   }
+  const paint = kerbIndex(data.roads)
+  paint.each((i, j, offset) => {
+    const { x, z } = paint.frame(i, j, offset)
+    ;(at(x, z).markings ??= []).push(i, j, offset)
+  })
   const addKerb = (row) => (at(row.x, row.z).kerbs ??= []).push(row)
   for (const [name, w, pts] of data.coreRoads) {
     if (name === 'Gardner Street') continue
@@ -200,7 +207,6 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
     )
     for (const f of block.features) outside(f, surf, along, put, !block.registered)
     for (const row of block.street || []) streetDetail(row, surf, along, put)
-    block.registered = true
     for (const [x, z, a] of block.parking || []) {
       put(pole, 0x444a4d, x, 1.37, z, 0.064, 2.74, 0.064)
       along(x, z, a)(parking, 0, 2.55, 0, 0.31, 0.414, 0.039)
@@ -248,6 +254,13 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
       }
       if (w >= 7) for (let u = 1; u < L - 2; u += 6) band(line, 0.104, 0.065, 0, u, u + 2.2)
     }
+    const lines = block.markings
+    if (lines)
+      for (let p = 0; p < lines.length; p += 3) {
+        const road = lines[p]
+        markStreet(surf, paint.frame(road, lines[p + 1], lines[p + 2]), road < data.coreRoads.length)
+      }
+    block.registered = true
     batch.finish()
     surf.finish()
     scene.add(group)

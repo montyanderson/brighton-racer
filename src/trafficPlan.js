@@ -1,3 +1,4 @@
+import { streetCar, roadTint } from './vehicleMix.js'
 import shifts from './workRoutes.json' with { type: 'json' }
 import routes from './traffic.json' with { type: 'json' }
 
@@ -5,6 +6,8 @@ import routes from './traffic.json' with { type: 'json' }
 // once per circuit. All the drivers on a service share that geometry.
 export function circuit(name, points) {
   const n = points.length
+  const bypass = name === 'Bypass',
+    maximum = bypass ? 23 : 14
   const start = new Float64Array(n + 1),
     u = new Float32Array(n),
     v = new Float32Array(n),
@@ -21,7 +24,7 @@ export function circuit(name, points) {
   for (let j = 0; j < n; j++) {
     const k = (j + n - 1) % n
     const angle = 1 - u[j] * u[k] - v[j] * v[k]
-    cap[j] = Math.min(14, Math.max(2.63, 3.61 / Math.pow(Math.max(0.004, angle), 0.275)))
+    cap[j] = Math.min(maximum, Math.max(2.63, 3.61 / Math.pow(Math.max(0.004, angle), 0.275)))
   }
   for (let j = 2 * n - 1; j >= 0; j--) {
     const k = j % n
@@ -42,7 +45,7 @@ export function circuit(name, points) {
     out.dx = u[a]
     out.dz = v[a]
     const next = cap[(a + 1) % n]
-    out.limit = Math.min(14, cap[a] + 1.36 * (d - start[a]), Math.sqrt(next * next + 8 * (start[b] - d)))
+    out.limit = Math.min(maximum, cap[a] + 1.36 * (d - start[a]), Math.sqrt(next * next + 8 * (start[b] - d)))
     return out
   }
   return { name, loop: true, length, at }
@@ -85,19 +88,23 @@ export function circulate(spawn, starts, parked) {
       ? 6.78
       : name === 'James' || name === 'North Laine'
         ? 6.11
-        : lane.length > 5300
-          ? 10.35
-          : 8.14
+        : name === 'Bypass'
+          ? 21.67
+          : lane.length > 5300
+            ? 10.35
+            : 8.14
     for (let j = 0; j < count; j++) {
-      const d = (j + 0.41 + 0.096 * Math.sin(1.62 * j)) * gap
+      const phase = name === 'Bus Lewes' ? 0.735 : 0.41
+      const d = (j + phase + 0.096 * Math.sin(1.62 * j)) * gap
       const p = lane.at(d, {})
       const bus = buses && j % 3 === 0
       if (starts.some(([x, z]) => (p.x - x) ** 2 + (p.z - z) ** 2 < 22 * 22)) continue
       if (!free(p.x, p.z, bus ? 12 : 8.43)) continue
       mark(p.x, p.z, bus ? 12 : 8.43)
-      const model = buses ? (bus ? -1 : [1, 13, 23, 38][j % 4]) : index++ % 40
+      const model = buses ? (bus ? -1 : [1, 13, 23, 38][j % 4]) : streetCar(index++)
       const speed = pace * (0.95 + 0.08 * Math.sin(j * 2.61))
       const t = spawn(model, p.x, p.z, Math.atan2(p.dx, -p.dz), speed)
+      t.tint = roadTint(j + index, model)
       t.lane = lane
       t.progress = d
       t.vx = p.dx * Math.min(p.limit, speed)

@@ -46,6 +46,14 @@ The Undercliff Walk uses 1,011 sections at four-metre intervals. The game smooth
 
 Reference material includes Historic England’s records for [the Grand](https://historicengland.org.uk/listing/the-list/list-entry/1381654), [Madeira Terrace](https://historicengland.org.uk/listing/the-list/list-entry/1381696) and [London Road railway viaduct](https://historicengland.org.uk/education/schools-resources/educational-images/london-road-railway-viaduct-brighton-brighton-and-hove-ioe01-02382-04), [Saltdean Lido’s history](https://www.saltdeanlido.co.uk/thehistory) and [Brighton Palace Pier’s ride listings](https://www.brightonpier.co.uk/explore/rides-and-attractions/).
 
+### Road markings and parked cars
+
+The game matches the [council’s parking restrictions](https://gis.brighton-hove.gov.uk/server/rest/services/Parking/MBTRO/FeatureServer) to the two sides of each rendered street. The two sides count separately in the 585 km of markings. There are 41,934 drawn sections, including taxi ranks, disabled bays, clearways, loading bays and single and double yellow lines. Some sections overlap. The markings are a visual approximation for the game and cannot be relied on for parking.
+
+The public build uses the processed files in `src/`. To update the geometry, run `python3 ops/links.py` with the two Sussex extracts. The 14 extra links include the split slip roads at Marine Drive and Woollards Way at Falmer. Then run `python3 ops/kerb_inventory.py` to cache the council geometry and `python3 ops/kerbs.py` to rebuild `src/kerbs.json`. Regenerate the traffic routes before running `node tests/kerbs.mjs`. The compressed markings depend on road order across `brighton.json`, `districts.json` and `links.json`.
+
+There are 12,368 possible parking positions off the through lanes and job routes on 945 streets. The game fills a subset near the player after local clearance checks. `src/distantCars.js` simplifies each vehicle mesh once and shares the lower detail version among distant vehicles. The near and far models use the same collision shape.
+
 ### Seafront, light and traffic
 
 The seafront railway uses an OpenStreetMap track alignment, three [Volk’s stations](https://volksrailway.org.uk/stations/) and a moving train. The [i360](https://www.poma.net/en/work/i360/) shares its skyline with the streets and sea. The [Jubilee Clock Tower](https://historicengland.org.uk/listing/the-list/list-entry/1380624) displays local Brighton time.

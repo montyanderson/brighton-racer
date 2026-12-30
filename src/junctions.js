@@ -1,3 +1,4 @@
+import { dimensions } from './contacts.js'
 // Look far enough down both lanes to yield upstream of a meeting point.
 // A straight-line bumper check alone can strand two cars nose to nose when
 // they both turn into the same narrow exit from opposite directions.
@@ -11,7 +12,9 @@ function projection(car) {
   return path
 }
 function slow(t, d) {
-  const gap = Math.max(0, d - (t.long ? 8.38 : 6.35))
+  // Keep the nose of a long saloon behind the turning envelope too.
+  const nose = t.long ? 4.34 : Math.max(2.31, dimensions(t)?.halfLength ?? 2.31)
+  const gap = Math.max(0, d - (4.04 + nose))
   t.allowed = Math.min(t.allowed, gap * 1.17, Math.sqrt(10 * gap))
 }
 export function crossings(active, bus) {

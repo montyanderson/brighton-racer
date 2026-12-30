@@ -31,8 +31,8 @@ circulate(
   map.parking,
 )
 const lanes = new Set(fleet.map((t) => t.lane))
-assert.ok(fleet.length >= 1550)
-assert.equal(lanes.size, 27)
+assert.ok(fleet.length >= 3400)
+assert.equal(lanes.size, 52)
 let distance = 0
 for (const lane of lanes) {
   assert.ok(lane.loop)
@@ -44,7 +44,7 @@ for (const lane of lanes) {
   for (let d = 0; d < lane.length; d += 0.25) {
     const p = lane.at(d, {})
     assert.ok(Number.isFinite(p.x + p.z + p.dx + p.dz))
-    assert.ok(p.limit >= 2.4 && p.limit <= 14.1)
+    assert.ok(p.limit >= 2.4 && p.limit <= (lane.name === 'Bypass' ? 23.1 : 14.1))
     assert.ok(Math.abs(Math.hypot(p.dx, p.dz) - 1) < 1e-5)
   }
 }
@@ -261,3 +261,30 @@ for (const draw of [105, 144, 225]) {
   assert.equal(other.detour, false)
 }
 console.log('Jump approach, rolling traffic, braking clearance and release passed')
+
+// A stream boundary across a dual carriageway can admit two vehicles
+// only nine metres apart, with their nominal speeds twelve m/s apart.
+for (const reverse of [false, true]) {
+  const P = car(0, -55, 0, 0, 0)
+  const fast = come(loop, 10, 21)
+  const slow = come(loop, 19, 9)
+  const state = { P, traffic: reverse ? [fast, slow] : [slow, fast], patrol: [], time: 0 }
+  const tick = motorPool(
+    state,
+    105,
+    (t) => t.bus,
+    () => 0,
+    () => {},
+    () => assert.fail('New traffic rear-ended the queue'),
+    (t, visible) => {
+      t.g.visible = visible
+    },
+  )
+  for (let k = 0; k < 240; k++) {
+    state.time += 1 / 60
+    tick(1 / 60, P)
+    assert.ok(fast.g.visible && slow.g.visible && fast.z > slow.z + 4.7)
+  }
+  assert.ok(slow.z < 0 && fast.z < 4)
+}
+console.log('Slip road arrival and closing speed checks passed')
