@@ -51,7 +51,7 @@
   height: 39px;
   font-size: 15px;
   padding: 0 16px;
-  border-radius: 20px;
+  border-radius: 5px;
   border: 1px solid #546d7e;
   background: #1d3447;
   color: #f7f5e9;
@@ -61,6 +61,7 @@
   background: #384f63;
 }
 #garage #motorShow h2 {
+  transform: skewX(-7deg);
   color: inherit;
   font:
     900 clamp(31px, 4.4vw, 64px)/1 'Barlow Condensed',
@@ -134,7 +135,7 @@
   color: #c7d4db;
 }
 #showClasses button[aria-pressed='true'] {
-  background: var(--mint);
+  background: var(--sun);
   color: var(--ink);
   border-color: transparent;
 }
@@ -196,6 +197,10 @@
   flex: 1;
   text-align: left;
   font: 800 clamp(14px, 1.11vw, 19px)/1.09 Barlow;
+}
+#garage #motorShow button:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 2px;
 }
 #garage #showCards [data-model]:hover {
   background: #304c64;

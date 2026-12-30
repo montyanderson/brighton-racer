@@ -56,7 +56,7 @@
   outline: 2px solid var(--mint);
   outline-offset: 2px;
 }
-#garage svg {
+#garage svg:not(.garageMark svg) {
   width: 18px;
   fill: none;
   stroke: currentColor;
@@ -85,6 +85,12 @@
   text-shadow: 0 2px 10px #07182770;
   pointer-events: none;
 }
+.garageMark svg {
+  display: block;
+  width: clamp(80px, 6.85vw, 114px);
+  rotate: -3deg;
+  filter: drop-shadow(0 3px 5px #03081177);
+}
 .modelname small {
   font: 800 clamp(11px, 0.92vw, 18px)/1 Barlow;
   letter-spacing: 0.16em;
@@ -94,11 +100,20 @@
   gap: 10px;
 }
 #family:not(:empty) {
-  color: var(--mint);
-  border-left: 1px solid #ffffff80;
-  padding-left: 10px;
+  color: var(--sun);
+  background: #081117bd;
+  border-left: 3px solid currentColor;
+  padding: 6px 10px;
+  transform: skewX(-6deg);
 }
 #garage .modelname h2 {
+  transform: skewX(-7deg);
+  transform-origin: left bottom;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.083em #081117;
+  text-shadow:
+    0 0.061em #081117,
+    0 6px 20px #04101a66;
   font:
     900 clamp(40px, min(5.4vw, 9vh), 100px)/0.94 'Barlow Condensed',
     Impact,
@@ -150,7 +165,8 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: linear-gradient(155deg, #192e38, var(--sheet) 41%, #0a151e);
+  background: linear-gradient(149deg, #1b303e, var(--sheet) 38%, #091117);
+  border-top: 4px solid var(--sun);
   border-left: 1px solid var(--line);
   box-shadow: -5px 0 32px #08152122;
   z-index: 1;
@@ -167,6 +183,7 @@
   padding: clamp(14px, 3.2vh, 40px) var(--gap) clamp(10px, 2vh, 26px);
 }
 #garage-title {
+  transform: skewX(-7deg);
   font: 900 clamp(36px, 6.6vh, 76px)/0.95 'Barlow Condensed';
   letter-spacing: -0.02em;
   text-transform: uppercase;
@@ -317,9 +334,9 @@
 }
 #garage .segments button[aria-pressed='true'],
 #garage .details button[aria-pressed='true'] {
-  border-color: var(--mint);
-  color: var(--mint);
-  background: #85f6d614;
+  border-color: var(--sun);
+  color: var(--ivory);
+  background: #ffc33714;
 }
 #garage .details button {
   height: clamp(53px, 7.65vh, 86px);
@@ -389,12 +406,15 @@
 #garage #applyLook {
   flex: 1;
   color: var(--ink);
-  background: var(--mint);
-  font: 800 clamp(14px, 1.17vw, 20px) Barlow;
+  background: var(--sun);
+  font:
+    900 clamp(17px, 1.37vw, 22px) 'Barlow Condensed',
+    sans-serif;
+  text-transform: uppercase;
   gap: 7px;
 }
 #garage #applyLook:hover {
-  background: #c5ffed;
+  background: #ffe7a9;
 }
 #garage #applyLook svg {
   stroke-width: 3;
@@ -607,7 +627,17 @@
   margin-top: 5px;
   height: 4px;
   border-radius: 1px;
-  background: linear-gradient(to right, var(--mint) var(--rating), #394953 var(--rating));
+  background: linear-gradient(to right, var(--sun) var(--rating), #394953 var(--rating));
+  mask-image: repeating-linear-gradient(90deg, #000 0 8.66%, transparent 8.66% 10%);
+}
+@media (max-width: 720px), (max-height: 565px) {
+  .garageMark svg {
+    width: 61px;
+  }
+  #family:not(:empty) {
+    font-size: 10px;
+    padding: 4px 7px;
+  }
 }
 @media (max-width: 650px) {
   #garage .modelname h2 {

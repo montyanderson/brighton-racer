@@ -24,9 +24,9 @@ let inset,
   miniX = Infinity,
   miniZ = Infinity
 const pins = []
-const sea = '#27657c',
-  land = '#1a2229',
-  ink = '#0f171d'
+const sea = '#206078',
+  land = '#121b22',
+  ink = '#080f14'
 const shopKinds = {
   restaurant: 'food',
   pub: 'bar',
@@ -69,17 +69,20 @@ const places = [
         ].includes(id),
     )
     .map(([id, name, x, z]) => [
-      id === 'pearls' || id === 'trading-post'
-        ? 'cup'
-        : id.includes('pier') || id === 'marina'
-          ? 'pier'
-          : 'star',
+      id === 'seaplane' || id === 'helicopter'
+        ? 'air'
+        : id === 'pearls' || id === 'trading-post'
+          ? 'cup'
+          : id.includes('pier') || id === 'marina'
+            ? 'pier'
+            : 'star',
       name,
       x,
       z,
     ]),
 ]
 const paths = {
+  air: 'M0 -7V7M-6 2L0 -2L6 2M-3 7L0 5L3 7',
   rail: 'M-5 2V-4Q-5 -7 0 -7Q5 -7 5 -4V2Q5 4 3 4H-3Q-5 4 -5 2ZM-5 -1H5M-2 4L-5 7M2 4L5 7M-3 1H-2M2 1H3',
   bus: 'M-5 4V-5Q0 -7 5 -5V4ZM-5 0H5M-3 4V6M3 4V6M-3 2H-2M2 2H3',
   cup: 'M-6 -3H3V1Q3 5 -1.5 5Q-6 5 -6 1ZM3 -2H5Q8 0 5 2H3M-6 6H5M-3 -6V-5M0 -6V-5',
@@ -98,7 +101,13 @@ for (const [kind, , u, v] of [
   ...data.shops.slice(0, 6).map(([u, v, , , name, k]) => [shopKinds[k] || 'shop', name, u, v]),
 ]) {
   if (!landmarks.some((p) => (p.u - u) ** 2 + (p.v - v) ** 2 < 46 ** 2))
-    landmarks.push({ icon: icons[kind], u, v })
+    landmarks.push({
+      icon: icons[kind],
+      colour:
+        kind === 'air' ? '#ffc337' : kind === 'star' ? '#fffbed' : kind === 'rail' ? '#90d2ff' : '#83e4d7',
+      u,
+      v,
+    })
 }
 
 export function radarLandmarks(g, x, z, angle, scale, lead) {
@@ -109,7 +118,7 @@ export function radarLandmarks(g, x, z, angle, scale, lead) {
   g.lineCap = 'round'
   g.lineJoin = 'round'
   g.lineWidth = 1.8
-  for (const { icon, u, v } of landmarks) {
+  for (const { icon, colour, u, v } of landmarks) {
     const dx = u - x,
       dz = v - z
     const X = dx * c + dz * s,
@@ -119,7 +128,7 @@ export function radarLandmarks(g, x, z, angle, scale, lead) {
     if (d2 < 44 ** 2) continue
     g.globalAlpha = Math.min(1, (d2 - 44 ** 2) / 1900, (232 - Math.abs(X)) / 24, (146 - Math.abs(Y)) / 24)
     g.setTransform(1.95, 0, 0, 1.95, 250 + X, 164 + Y)
-    g.fillStyle = '#b2ffea'
+    g.fillStyle = colour
     g.strokeStyle = ink
     g.beginPath()
     g.arc(0, 0, 11, 0, Math.PI * 2)
@@ -223,7 +232,7 @@ function paint(canvas, x, z, scale, dpr, small, route, plain = false) {
   if ((small && scale > 0.21) || scale > 0.26) {
     g.beginPath()
     for (const pts of footprints(x, z, Math.max(w, h) + 155)) if (inView(pts)) trace(pts, true)
-    g.fillStyle = small ? '#39454d' : '#35434d'
+    g.fillStyle = small ? '#303b42' : '#32434d'
     g.fill()
     if (scale > 1.25 && !small) {
       stroke('#15222c', 0.62 / scale)
@@ -254,7 +263,7 @@ function paint(canvas, x, z, scale, dpr, small, route, plain = false) {
       rect(t.u - a, t.v - b, t.u + a, t.v + b, '#e8c174')
     }
   }
-  const roadColours = small ? ['#77848e', '#b3bdbe', '#f3f1e7'] : ['#6b7d87', '#98a7af', '#dadfd9']
+  const roadColours = small ? ['#7e8a92', '#ced2cf', '#fffbed'] : ['#6e838e', '#acbcc1', '#f4f0e5']
   const roads = []
   const layers = [new Map(), new Map(), new Map()]
   for (const [name, width, pts] of roadsIn(x, z, w + 16, h + 16)) {

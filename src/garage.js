@@ -1,3 +1,4 @@
+import { badge } from './mark.js'
 import { Group } from 'three'
 import { catalogue, trafficCar } from './car.js'
 import { restoreLook } from './finish.js'
@@ -36,7 +37,7 @@ export function garage(renderer, state, getCar, announce, menu) {
   dialog.setAttribute('aria-labelledby', 'garage-title')
   dialog.innerHTML = `
     <div id="showcar">
-      <div class="modelname"><small>Brighton Racer<span id="family"></span></small><h2></h2></div>
+      <div class="modelname"><small><span class="garageMark">${badge()}</span><span id="family"></span></small><h2></h2></div>
       <div class="views">
         <div role="group" aria-label="Camera view">
           <button data-view=".91">Front</button>

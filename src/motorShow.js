@@ -160,10 +160,46 @@ export function motorShow(garage, catalogue, choose, current) {
         e.preventDefault()
         if (!e.repeat) hide()
       }
-      if (e.code === 'Enter' && e.target === search) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.code === 'Slash' && e.target !== search) {
         e.preventDefault()
-        entries.find((card) => !card.hidden)?.firstElementChild.focus()
+        search.select()
+        return
       }
+      const tab = tabs.indexOf(e.target)
+      const enter = e.target === search && (e.code === 'Enter' || e.code === 'ArrowDown')
+      const item = e.target.closest('article')
+      if (!enter && !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.code))
+        return
+      if (!enter && tab < 0 && !item) return
+      e.preventDefault()
+      const step = e.code === 'ArrowLeft' ? -1 : 1
+      const edge = (idx, count) =>
+        e.code === 'Home' ? 0 : e.code === 'End' ? count - 1 : Math.min(count - 1, Math.max(0, idx))
+      const visible = entries.filter((card) => !card.hidden)
+      const focus = (el) => {
+        el?.focus({ preventScroll: true })
+        el?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      }
+      if (enter) return focus(visible[0]?.firstElementChild)
+      if (tab >= 0) {
+        if (e.code === 'ArrowUp') return focus(search)
+        if (e.code === 'ArrowDown')
+          return focus(
+            (visible.find((card) => card.firstElementChild === selected()) || visible[0])?.firstElementChild,
+          )
+        const next = tabs[edge(tab + step, tabs.length)]
+        next.click()
+        return focus(next)
+      }
+      const row = e.code === 'ArrowUp' || e.code === 'ArrowDown'
+      // CSS auto-fill changes the number of columns on rotation and at each breakpoint.
+      const columns = row ? getComputedStyle(cards).gridTemplateColumns.split(' ').length : 1
+      const index = visible.indexOf(item)
+      if (e.code === 'ArrowUp' && index < columns) return focus(tabs[filter])
+      const offset = row ? (e.code === 'ArrowUp' ? -columns : columns) : step
+      const next = visible[edge(index + offset, visible.length)]
+      focus(e.target.dataset.save ? next?.lastElementChild : next?.firstElementChild)
     },
   }
 }

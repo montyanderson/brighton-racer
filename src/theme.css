@@ -3,11 +3,11 @@
 @import './hud.css';
 @import './map.css';
 :root {
-  --ink: #0c171e;
-  --sun: #ffd148;
-  --ivory: #fffdf3;
-  --mint: #85f6d6;
-  --sheet: #101c26;
+  --ink: #081117;
+  --sun: #ffc337;
+  --ivory: #fffbed;
+  --mint: #80e4d9;
+  --sheet: #0e1821;
   --line: #e3f8ff20;
   --quiet: #a3b7c3;
   --title: 900 1em/0.93 'Barlow Condensed', Impact, sans-serif;
@@ -17,26 +17,74 @@ kbd {
   background: var(--ivory);
   box-shadow: 0 2px 0 #abb3b5;
 }
+/* Screen-print sky and pier stay visible until the first 3D frame. */
 #startup:not([hidden]) {
-  background: radial-gradient(ellipse at 50% 28%, #21414c 0%, #102937 40%, #081521 76%);
-  gap: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 24px max(7vh, env(safe-area-inset-bottom));
+  background:
+    radial-gradient(circle at 70% 68%, #fff7ce 0 9vh, transparent calc(9vh + 1px)),
+    radial-gradient(ellipse at 72% 64%, #ffd05c 1%, transparent 43%),
+    linear-gradient(#13475d, #5fa2b5 24%, #f4cc99 51%, #eb854e 72%, #071520 75%);
 }
-#startup svg {
-  width: min(76vw, 470px);
-  margin-bottom: 16px;
+#startup .shore {
+  position: absolute;
+  width: max(100%, 169vh);
+  height: 47vh;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+#startup .titleArt {
+  position: absolute;
+  width: min(76vw, 64vh, 580px);
+  top: 12.5%;
+  rotate: -3deg;
+  filter: drop-shadow(0 8px 0 #12243236);
+}
+#startup p,
+#startup button {
+  position: relative;
+  z-index: 1;
 }
 #startup p {
-  font: 800 14px/1.4 Barlow;
+  font:
+    800 clamp(12px, 1.3vw, 16px)/1.4 Barlow,
+    system-ui,
+    sans-serif;
   letter-spacing: 0.09em;
   text-transform: uppercase;
+  margin: 0;
+  color: #fffbed;
+  text-shadow: 0 2px 3px #091322;
 }
-#startup p::before {
+#startup.interrupted:not([hidden]) {
+  padding-bottom: max(4vh, env(safe-area-inset-bottom));
+}
+#startup.interrupted p {
+  max-width: 490px;
+  text-transform: none;
+  letter-spacing: 0;
+  background: var(--ink);
+  padding: 8px 12px;
+  border-radius: 5px;
+  font-size: 15px;
+}
+#startup button:not([hidden]) {
+  color: var(--ink);
+  background: var(--sun);
+  backdrop-filter: none;
+}
+#startup:not(.interrupted) p::before {
   content: '';
-  height: 3px;
-  background: var(--mint);
+  height: 4px;
+  background: var(--sun);
   display: block;
-  margin: 0 auto 20px;
-  animation: charging 1.5s infinite alternate ease-in-out;
+  margin: 0 auto 12px;
+  animation: charging 1.4s infinite alternate ease-in-out;
 }
 @keyframes charging {
   from {
@@ -48,7 +96,39 @@ kbd {
 }
 @media (prefers-reduced-motion: reduce) {
   #startup p::before {
-    animation: none;
+    animation: none !important;
+  }
+}
+@media (max-aspect-ratio: 3/4) {
+  #startup .titleArt {
+    top: 19%;
+    width: 82vw;
+  }
+  #startup .shore {
+    width: 125vh;
+    height: 34.7vh;
+    bottom: 6vh;
+  }
+  #startup:not([hidden]) {
+    background:
+      radial-gradient(circle at 73% 66%, #fff7ce 0 9vh, transparent calc(9vh + 1px)),
+      linear-gradient(#13475d, #5fa2b5 30%, #ffda96 54%, #ed925e 72%, #071520 74%);
+  }
+}
+@media (max-height: 500px) {
+  #startup.interrupted .titleArt {
+    width: 49vh;
+    top: 8%;
+  }
+  #startup.interrupted:not([hidden]) {
+    gap: 6px;
+  }
+  #startup.interrupted p {
+    font-size: 13px;
+  }
+  #startup .shore {
+    width: max(100%, 169vh);
+    height: 47vh;
   }
 }
 #turn:not([hidden]) {

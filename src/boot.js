@@ -1,3 +1,4 @@
+import { shoreline } from './shoreline.js'
 import { badge } from './mark.js'
 import { hold, mark, mobile, safe } from './device.js'
 const panel = document.createElement('div')
@@ -14,11 +15,14 @@ retry.onclick = () => {
   location.replace(url)
 }
 const intro = document.createElement('div')
+panel.innerHTML = shoreline()
+intro.className = 'titleArt'
 intro.innerHTML = badge()
 panel.append(intro, text, retry)
 document.body.append(panel)
 function show(message, action = false) {
   text.textContent = message
+  panel.classList.toggle('interrupted', action)
   retry.hidden = !action
   panel.hidden = false
 }

@@ -45,7 +45,16 @@ try {
   const validate = () =>
     p.evaluate(() => {
       const rect = (id) => document.querySelector(id).getBoundingClientRect()
-      const ids = ['#help', '#flight .fPlate', '#flight .fRead', '#location', '#mini']
+      const ids = [
+        '#brand',
+        '#online',
+        '.top',
+        '#help',
+        '#flight .fPlate',
+        '#flight .fRead',
+        '#location',
+        '#mini',
+      ]
       const clashes = []
       for (let i = 0; i < ids.length; i++) {
         if (!document.querySelector(ids[i])) continue
@@ -101,7 +110,22 @@ try {
   await p.waitForFunction(() => playa.state.ride?.flight?.plan.id === 'two-piers' && !playa.state.paused)
   await shot('course')
   assert.deepEqual(await validate(), [])
-  if (phone) await p.setViewportSize({ width: 844, height: 390 })
+  if (phone) {
+    await p.locator('#online').evaluate((node) => {
+      node.hidden = false
+      node.textContent = '24 online'
+    })
+    for (const [width, height] of [
+      [320, 568],
+      [375, 667],
+      [390, 844],
+      [844, 390],
+    ]) {
+      await p.setViewportSize({ width, height })
+      await p.waitForTimeout(180)
+      assert.deepEqual(await validate(), [], 'Flight panels at ' + width + ' × ' + height)
+    }
+  }
   await p.keyboard.press('t')
   const until = (target) =>
     p.evaluate(async (target) => {

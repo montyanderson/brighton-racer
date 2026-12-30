@@ -256,11 +256,21 @@
     bottom: 89px;
   }
 }
-@media (max-width: 519px) and (orientation: portrait) {
+@media (max-width: 404px) {
+  /* Leave room for the player count below the wordmark. */
+  #hud:has(#online:not([hidden])) #flight .fPlate {
+    left: max(96px, calc(50% - 102px));
+    transform: none;
+    min-width: min(208px, 100vw - 108px);
+    max-width: calc(100vw - 108px);
+  }
+}
+@media (pointer: coarse) and (orientation: portrait) {
   #flight .fRead {
-    bottom: 174px;
+    bottom: var(--edge);
   }
   .flying #help:not(:empty) {
-    bottom: max(78px, calc(env(safe-area-inset-bottom) + 66px));
+    max-width: 93%;
+    bottom: calc(var(--controls, var(--foot) + var(--key)) + 10px);
   }
 }

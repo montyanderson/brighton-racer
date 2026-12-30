@@ -246,11 +246,11 @@ Press **N** or use **Map → Controls → Time of day**. Rain toggles independen
 
 ## Personal records and multiplayer
 
-Open **G → Browse** to see all 100 road vehicles. Use the category buttons or type a name to narrow the grid. Star a vehicle to pin it under **Saved** on this device. Each preview keeps its own paint and trim while you browse.
+Open **G → Browse** to see all 100 road vehicles. Use the category buttons or type a name to narrow the grid. With a keyboard, move between categories with **←** and **→**, then press **↓** to browse the cars. Press **/** to search, **Enter** to move to the first match and **Enter** again to preview it. Star a vehicle to pin it under **Saved** on this device. Each preview keeps its own paint and trim while you browse.
 
 Use **Compare** in the garage to check the original finish, then **Show changes** to see your edits. **Save look** applies the new finish even while you’re viewing the original. Close with **×** or **Esc** to discard the edits.
 
-![A Kestrel S6 in Obsidian in the garage](garage.jpg)
+![A Kestrel S6 in Vermilion in the garage](garage.jpg)
 
 Select **New** to see the 28 latest additions.
 

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
     <meta name="theme-color" content="#091620" />
-    <link rel="icon" type="image/svg+xml" href="/src/gull.svg?inline" />
+    <link rel="icon" type="image/svg+xml" href="/src/monogram.svg?inline" />
     <title>Brighton Racer</title>
     <script>
       // Keep the fallback in the HTML so it also works if the entry
@@ -218,6 +218,7 @@
       <div id="heat" hidden>
         <div id="wanted" role="img"></div>
         <span id="charge"></span>
+        <div id="escape" aria-hidden="true"><i></i></div>
       </div>
       <div id="announce"><strong></strong><small></small></div>
       <div id="cockpit">
@@ -239,7 +240,11 @@
         <div id="street"><b id="heading"></b><span id="location">St James’s Street</span></div>
       </div>
       <div id="gauges">
-        <div id="spd"><strong id="speed">0</strong><span>MPH</span><i id="gear" aria-label="Gear">1</i></div>
+        <div id="spd">
+          <span id="driveMode" aria-hidden="true"></span>
+          <strong id="speed">0</strong>
+          <div class="units"><i id="gear" aria-label="Gear">1</i><span>MPH</span></div>
+        </div>
         <div id="rpm" aria-hidden="true"></div>
         <div id="vehicle"></div>
         <div id="damage"></div>

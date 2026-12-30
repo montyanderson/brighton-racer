@@ -234,8 +234,8 @@ export function cockpitView(parent) {
     const scale = Math.min(1, cam.aspect * 1.03)
     const dials = model.children[1]
     dials.scale.set(scale, scale, 1)
-    dials.position.y = -0.178 * (1 - scale)
-    model.translateY(0.145 * (1 - scale))
+    dials.position.y = -0.196 * (1 - scale)
+    model.translateY(0.158 * (1 - scale))
     const [, speed, alt, rpm] = model.children[1].children
     speed.rotation.z = 2.4 - 4.8 * clamp((p.speed * 2.237) / 160, 0, 1)
     alt.rotation.z = 2.4 - 4.8 * clamp((p.y + 9.16) / 320, 0, 1)

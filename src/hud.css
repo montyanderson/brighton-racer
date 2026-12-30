@@ -7,7 +7,7 @@
   --smoke: rgba(9, 19, 26, 0.88);
   --hairline: 1px solid #eefeff38;
   --shadow: 0 2px 3px #060e17cc, 0 2px 12px #050f18b8;
-  --radar: clamp(188px, 27.5vh, 272px);
+  --radar: clamp(188px, 28.4vh, 284px);
   --button: 38px;
   position: fixed;
   inset: 0;
@@ -33,24 +33,15 @@
   position: relative;
 }
 #brand {
-  width: clamp(158px, 14.6vw, 225px);
+  width: clamp(108px, 9.7vw, 161px);
+  rotate: -3deg;
 }
 #brand svg,
 #mapBrand svg,
-#startup svg {
+#startup .titleArt svg {
   width: 100%;
   display: block;
   filter: drop-shadow(0 1px 2px #08131bab);
-}
-#brand text,
-#mapBrand text,
-#startup text {
-  font:
-    900 31px/1 'Barlow Condensed',
-    Impact,
-    sans-serif;
-  letter-spacing: -0.02em;
-  text-shadow: none;
 }
 #hud button,
 #hud i[data-key] {
@@ -91,6 +82,9 @@
 .top {
   padding: 3px;
   gap: 1px;
+  border-radius: 6px;
+  background: #081117d9;
+  box-shadow: 0 3px 0 #06091073;
 }
 .top button {
   width: var(--button);
@@ -116,10 +110,10 @@
   font: 800 14px/1 Barlow;
 }
 #liveRaces svg {
-  color: var(--mint);
+  color: var(--sun);
 }
 #openGarage svg {
-  color: #ffda76;
+  color: var(--ivory);
 }
 @media (hover: hover) {
   .top button:hover,
@@ -146,13 +140,24 @@
 #mini {
   width: 100%;
   display: block;
-  pointer-events: auto;
   cursor: pointer;
-  border: 2px solid #e5f5f8a6;
-  border-radius: 12px;
+  pointer-events: auto;
+  border: 1px solid #f6fbfc9a;
+  border-radius: 7px;
   box-shadow:
-    0 0 0 3px #04101ad9,
-    0 6px 19px #03101aad;
+    0 0 0 4px #07121bdf,
+    0 7px 18px #08101978;
+}
+#hud:has(#heat:not([hidden])) #mini {
+  border-color: #fff9;
+  box-shadow:
+    -2px 0 0 2px #dc5a45,
+    2px 0 0 2px #508cd5,
+    0 0 0 6px var(--ink);
+}
+#hud:has(#heat[data-status='evading']:not([hidden])) #mini {
+  border-color: var(--mint);
+  box-shadow: 0 0 0 3px #07121bd9;
 }
 #street {
   display: flex;
@@ -165,19 +170,32 @@
 #heading {
   display: grid;
   place-items: center;
-  border-radius: 5px;
-  background: var(--mint);
+  border-radius: 3px;
+  background: var(--sun);
   color: var(--ink);
   text-shadow: none;
-  font: 800 12px/1 Barlow;
-  min-width: 24px;
+  font:
+    900 14px/1 'Barlow Condensed',
+    sans-serif;
+  min-width: 23px;
   height: 20px;
   padding: 0 4px;
-  box-shadow: 0 2px 5px #08172755;
+  box-shadow: 0 0 0 2px var(--ink);
+  transform: skewX(-7deg);
 }
 #location {
-  font: 800 clamp(15px, 2.15vh, 22px)/1.1 Barlow;
+  font:
+    clamp(16px, 2.5vh, 26px)/1.06 'Racing Sans One',
+    Impact,
+    sans-serif;
   letter-spacing: -0.01em;
+  color: #fffef8;
+  text-shadow:
+    0 2px #091319,
+    1px 0 4px #091319,
+    0 0 9px #04121e;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.124em #081117;
 }
 
 /* Speed, drivetrain and recovery */
@@ -198,43 +216,76 @@
 }
 #spd {
   display: flex;
-  position: relative;
-  align-items: baseline;
+  align-items: center;
   justify-content: flex-end;
-  gap: 0.055em;
+  position: relative;
+  gap: 0.07em;
 }
 #speed {
-  color: #fffffc;
+  color: #fffef5;
   font:
-    900 0.476em/.92 'Barlow Condensed',
+    900 0.506em/0.92 'Barlow Condensed',
     Impact,
     sans-serif;
-  letter-spacing: -0.025em;
-  transform: skewX(-5deg);
+  letter-spacing: -0.024em;
+  transform: skewX(-7deg);
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.065em #081117;
+  text-shadow:
+    0 0.052em #081117,
+    0 0.04em 0.22em #0811177a;
 }
-#spd span {
-  font: 800 0.083em/1 Barlow;
-  letter-spacing: 0.085em;
+#spd .units {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.03em;
+  margin-top: 0.034em;
+  transform: skewX(-6deg);
+}
+#spd .units span {
+  font: 800 max(10px, 0.08em)/1 Barlow;
+  letter-spacing: 0.035em;
 }
 #gear {
   display: grid;
   place-items: center;
-  position: relative;
-  bottom: 0.14em;
-  border: 1.5px solid var(--mint);
-  color: var(--mint);
-  border-radius: 0.3em;
-  background: #08141db8;
-  font: 800 0.122em/1 Barlow;
-  width: 1.53em;
-  height: 1.53em;
-  flex-shrink: 0;
+  height: 1.28em;
+  min-width: 1.61em;
+  background: var(--sun);
+  color: var(--ink);
+  text-shadow: none;
+  font:
+    900 0.154em/1 'Barlow Condensed',
+    Impact,
+    sans-serif;
+  border-radius: 0.16em;
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 4px 0 var(--ink);
+}
+#driveMode:not(:empty) {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 7px);
+  color: var(--ink);
+  font:
+    900 max(0.104em, 12px)/1 'Barlow Condensed',
+    sans-serif;
+  text-shadow: none;
+  text-transform: uppercase;
+  background: var(--sun);
+  padding: 0.19em 0.62em;
+  transform: skewX(-8deg);
+}
+#gauges:has(#damage:not(:empty)) #driveMode {
+  display: none;
 }
 #rpm {
   display: flex;
   width: 100%;
   gap: 1.2%;
-  height: 0.04em;
+  height: 0.056em;
   margin: 0.045em 0 0.053em;
   transform: skewX(-12deg);
   border-radius: 0.005em;
@@ -243,13 +294,13 @@
 }
 #rpm b {
   flex: 1;
-  background: #f2f7fa59;
+  background: #d8e8eb59;
 }
 #rpm b:nth-last-child(-n + 4) {
   background: #fe947e7a;
 }
 #rpm .lit {
-  background: var(--mint);
+  background: var(--ivory);
 }
 #rpm b.lit:nth-last-child(-n + 7) {
   background: var(--sun);
@@ -259,7 +310,10 @@
 }
 #vehicle {
   position: relative;
-  font: 800 0.085em/1.12 Barlow;
+  font:
+    900 0.111em/1.08 'Barlow Condensed',
+    sans-serif;
+  transform: skewX(-6deg);
   letter-spacing: 0.065em;
   text-transform: uppercase;
 }
@@ -291,14 +345,15 @@
   margin-bottom: 5px;
 }
 #wanted svg {
-  width: 26px;
-  fill: #0916229c;
+  width: 29px;
+  fill: #091622b8;
   stroke: #fffbefbd;
   stroke-linejoin: round;
   filter: drop-shadow(0 1px 3px #10182092);
 }
 #wanted svg.active {
   fill: var(--signal);
+  filter: drop-shadow(0 2px 1px #081017);
   stroke: #091622;
   stroke-width: 1.45;
 }
@@ -309,13 +364,25 @@
   --signal: var(--mint);
 }
 #charge {
-  display: inline-block;
+  display: block;
   font: 800 13px/1.2 Barlow;
   font-variant-numeric: tabular-nums;
   background: var(--smoke);
   color: var(--signal);
   padding: 6px 10px;
-  border-radius: 5px;
+  border-radius: 4px 4px 0 0;
+}
+#escape {
+  height: 4px;
+  background: #081117;
+  overflow: hidden;
+  border-radius: 0 0 4px 4px;
+}
+#escape i {
+  display: block;
+  height: 100%;
+  background: var(--signal);
+  transform-origin: left;
 }
 #help,
 #race,
@@ -371,8 +438,14 @@
   font:
     900 clamp(32px, 3.55vw, 62px)/1 'Barlow Condensed',
     sans-serif;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.012em;
   text-transform: uppercase;
+  transform: skewX(-7deg);
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.104em #081117;
+  text-shadow:
+    0 0.082em #081117,
+    0 7px 16px #0811177d;
 }
 #announce small {
   display: inline-block;
@@ -380,7 +453,15 @@
   margin-top: 7px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--mint);
+  color: var(--ink);
+  background: var(--sun);
+  padding: 0.24em 0.88em;
+  text-shadow: none;
+  transform: skewX(-7deg);
+  box-shadow: 0 3px 0 #091117c9;
+}
+#announce small:empty {
+  display: none;
 }
 #hud:has(:is(#race, #slide, #shift):not([hidden])) #announce {
   top: max(18%, calc(var(--bar) + 94px));
@@ -422,7 +503,7 @@
     display: none;
   }
   #brand {
-    width: clamp(104px, 17vw, 147px);
+    width: clamp(94px, 13.5vw, 119px);
   }
   .identity {
     gap: 9px;
@@ -457,11 +538,10 @@
     font-size: clamp(112px, 22vh, 134px);
   }
   #gear {
-    font-size: 0.13em;
+    font-size: 0.147em;
   }
-  #spd span,
   #vehicle {
-    font-size: max(10px, 0.087em);
+    font-size: max(11px, 0.108em);
   }
   #damage:not(:empty) {
     font-size: 10px;
@@ -469,8 +549,8 @@
     bottom: calc(100% + 5px);
   }
   #mini {
-    border-width: 1.25px;
-    border-radius: 9px;
+    border-width: 1px;
+    border-radius: 5px;
     box-shadow:
       0 0 0 2px #06141daa,
       0 4px 11px #0914227d;
@@ -591,13 +671,15 @@
   }
   #online {
     position: absolute;
-    top: calc(100% + 5px);
+    top: calc(100% + 4px);
+    height: 21px;
+    font-size: 10px;
   }
   #hud > header {
     align-items: flex-start;
   }
   #brand {
-    margin-top: 5px;
+    margin-top: 0;
   }
   #race:not([hidden]) {
     top: calc(var(--bar) + 46px);
@@ -654,7 +736,7 @@
     --button: 32px;
   }
   #brand {
-    width: 99px;
+    width: 91px;
   }
   .top svg {
     width: 17px;
@@ -669,7 +751,7 @@
     --button: 30px;
   }
   #brand {
-    width: 94px;
+    width: 84px;
   }
   #online {
     height: 22px;
@@ -685,43 +767,43 @@
 /* Give each thumb a pair of large driving targets. Activities with
    bespoke touch controls keep their own layouts. */
 @media (pointer: coarse) and (orientation: portrait) and (min-height: 660px) {
-  :where(body:not(.football, .flying, .jockey, .pumping, .sprinting)) #hud {
+  :where(body:not(.football, .jockey, .pumping, .sprinting)) #hud {
     --key: clamp(33px, 9.7vw, 52px);
     --pedal: clamp(44px, 13.25vw, 65px);
     --spacing: clamp(4px, 1.14vw, 7px);
     --controls: calc(var(--foot) + var(--pedal) + var(--key) + var(--spacing));
     --edge: calc(var(--controls) + 57px);
   }
-  :where(body:not(.football, .flying, .jockey, .pumping, .sprinting)) #touch div {
+  :where(body:not(.football, .jockey, .pumping, .sprinting)) #touch div {
     display: grid;
     grid-template-columns: repeat(4, var(--key));
     grid-template-rows: var(--key) var(--pedal);
     gap: var(--spacing);
   }
-  :where(body:not(.football, .flying, .jockey, .pumping, .sprinting)) #touch i[data-key] {
+  :where(body:not(.football, .jockey, .pumping, .sprinting)) #touch i[data-key] {
     width: auto;
     height: auto;
     border-radius: 12px;
   }
-  :where(body:not(.football, .flying, .jockey, .pumping, .sprinting)) #touch div:first-child i,
-  :where(body:not(.football, .flying, .jockey, .pumping, .sprinting))
+  :where(body:not(.football, .jockey, .pumping, .sprinting)) #touch div:first-child i,
+  :where(body:not(.football, .jockey, .pumping, .sprinting))
     #touch
     :is([data-key='KeyS'], [data-key='KeyW']) {
     grid-column: span 2;
   }
-  :where(body:not(.football, .flying, .jockey, .pumping, .sprinting))
+  :where(body:not(.football, .jockey, .pumping, .sprinting))
     #touch
     i:is([data-key='Space'], [data-key='ShiftLeft']) {
     font-size: clamp(11px, 3vw, 14px);
     letter-spacing: 0.045em;
   }
-  :where(body:not(.football, .flying, .jockey, .pumping, .sprinting))
+  :where(body:not(.football, .jockey, .pumping, .sprinting))
     #touch
     i:is([data-key='KeyA'], [data-key='KeyD']) {
     grid-row: 2;
     font-size: 32px;
   }
-  :where(body:not(.football, .flying, .jockey, .pumping, .sprinting)) #help:not(:empty) {
+  :where(body:not(.football, .jockey, .pumping, .sprinting)) #help:not(:empty) {
     bottom: calc(var(--controls) + 10px);
     max-width: 91%;
   }

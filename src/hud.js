@@ -351,6 +351,16 @@ function instruments(state) {
   label('heading', bearings[Math.round((angle * 4) / Math.PI) & 7])
   hide('gauges', !!P.walk)
   if (!P.walk) {
+    const mode = P.air
+      ? ''
+      : !P.spec.boat && P.powerSlide > 0.4
+        ? 'Drift'
+        : P.stopping && P.speed > 1
+          ? 'Brake'
+          : keys.boost && keys.w && !keys.s && !keys.brake
+            ? 'Boost'
+            : ''
+    label('driveMode', mode)
     label('speed', Math.round(P.speed * 2.237))
     if (state.vehicle) label('vehicle', state.vehicle)
     label('gear', P.gear)
@@ -375,6 +385,12 @@ function instruments(state) {
   }
   const status = P.custody > 0 ? 'arrest' : P.timer < 8 + 2 * P.heat ? 'evading' : 'pursuit'
   if (el('heat').dataset.status !== status) el('heat').dataset.status = status
+  const fraction = status === 'arrest' ? P.custody / 3 : P.timer / (8 + 2 * P.heat)
+  const ratio = String(Math.round(Math.max(0, Math.min(1, fraction)) * 100) / 100)
+  if (el('escape').dataset.ratio !== ratio) {
+    el('escape').dataset.ratio = ratio
+    el('escape').firstElementChild.style.transform = 'scaleX(' + ratio + ')'
+  }
   label(
     'charge',
     status === 'arrest'
@@ -391,7 +407,8 @@ let radarX = Infinity,
   radarZ = Infinity,
   radarYaw = Infinity,
   radarTime = -Infinity,
-  radarDirection = Infinity
+  radarDirection = Infinity,
+  roadScale = 1.55
 function radar(state) {
   const { focus, camAngle, time, P } = state
   const angle = P.walk ? state.facing : P.angle
@@ -409,6 +426,11 @@ function radar(state) {
     Math.abs(angle - radarDirection) < 0.001
   )
     return
+  // Give fast drivers a longer view down the next street. Ease between
+  // scales over the same cached map, without repainting the whole city.
+  const dt = Math.max(0, time - radarTime)
+  const target = P.walk ? 1.68 : 1.55 - 0.35 * Math.min(1, Math.max(0, (P.speed - 9) / 34))
+  roadScale += (target - roadScale) * (1 - Math.exp(-dt * 3.5))
   radarTime = time
   radarX = focus.x
   radarZ = focus.z
@@ -465,7 +487,7 @@ export function draw(state, big) {
           ? Math.min(4.82, 148 / state.drift.course.r)
           : afloat
             ? 0.463
-            : 1.47,
+            : roadScale,
     a = big ? 0 : camAngle,
     // Let drivers see further up the road. Keep walking and specialist
     // displays centred, especially the gates on the flight chart.
@@ -485,7 +507,7 @@ export function draw(state, big) {
     g.fillStyle = c
     g.fill()
   }
-  base(g, big, x, z, big ? previewPoints() : null, flight ? 5632 : afloat ? 1940 : 628)
+  base(g, big, x, z, big ? previewPoints() : null, flight ? 5632 : afloat ? 1940 : 762)
   if (big && previewRoute(g)) return
   if (!big && !flight && !afloat && !state.drift) {
     for (const c of state.nearbyCars ?? state.traffic) {
@@ -602,21 +624,51 @@ export function draw(state, big) {
   else {
     const s = (flight ? 1.731 : 2.04) / scale
     g.scale(s, s)
+    // A short view cone lets the arrow still show the vehicle heading
+    // while looking to the side or using the rear camera.
+    g.save()
+    g.rotate(a - (P.walk ? state.facing : P.angle))
     g.beginPath()
-    g.arc(0, 0, 19.5, 0, Math.PI * 2)
-    g.fillStyle = '#1228329c'
+    g.moveTo(0, 0)
+    g.arc(0, 0, 44, -2.17, -0.97)
+    g.closePath()
+    g.fillStyle = '#fff7ce35'
     g.fill()
-    g.strokeStyle = '#e9fff3b0'
+    g.restore()
+    g.beginPath()
+    g.arc(0, 0, 18.6, 0, Math.PI * 2)
+    g.fillStyle = '#091119df'
+    g.fill()
+    g.strokeStyle = '#fffbedbf'
     g.lineWidth = 1.45
     g.stroke()
   }
   g.beginPath()
-  g.moveTo(0, -15)
-  g.lineTo(11, 11)
-  g.lineTo(0, 6)
-  g.lineTo(-11, 11)
+  if (flight?.p.plane) {
+    g.moveTo(-2, -15)
+    g.lineTo(2, -15)
+    g.lineTo(3, -4)
+    g.lineTo(14, 2)
+    g.lineTo(14, 5)
+    g.lineTo(2, 2)
+    g.lineTo(2, 9)
+    g.lineTo(6, 12)
+    g.lineTo(6, 14)
+    g.lineTo(-6, 14)
+    g.lineTo(-6, 12)
+    g.lineTo(-2, 9)
+    g.lineTo(-2, 2)
+    g.lineTo(-14, 5)
+    g.lineTo(-14, 2)
+    g.lineTo(-3, -4)
+  } else {
+    g.moveTo(0, -16)
+    g.lineTo(11.7, 11)
+    g.lineTo(0, 6)
+    g.lineTo(-11.7, 11)
+  }
   g.closePath()
-  g.fillStyle = '#fff'
+  g.fillStyle = big ? '#fffbed' : '#ffcf46'
   g.strokeStyle = '#061820'
   g.lineWidth = 3.3
   g.stroke()
@@ -629,7 +681,7 @@ export function draw(state, big) {
     const d = Math.min(223 / (Math.abs(Math.sin(a)) || 0.001), 137 / (Math.abs(Math.cos(a)) || 0.001)),
       X = 250 - Math.sin(a) * d,
       Y = 164 - Math.cos(a) * d
-    dot('#fefefbcb', X, Y, 21)
+    dot('#fffcf0dc', X, Y, 21)
     dot('#101c24', X, Y, 18.8)
     g.fillStyle = '#fff'
     g.fillText('N', X, Y + 9)
