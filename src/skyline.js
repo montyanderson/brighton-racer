@@ -1,3 +1,4 @@
+import { churchPlot } from './valley/plan.js'
 import { raceFootprint } from './turfPlan.js'
 import { gardenShed } from './growingPlan.js'
 import { hospitalFootprint } from './hospitalPlan.js'
@@ -107,6 +108,7 @@ function district(block, material) {
   for (const [id, [floors, style, pts, venue, finish]] of entries) {
     if (
       pts.length < 3 ||
+      churchPlot(pts[0]) ||
       replacedEast(pts[0]) ||
       raceFootprint(pts[0]) ||
       gardenShed(pts[0]) ||

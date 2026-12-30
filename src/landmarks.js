@@ -49,7 +49,8 @@ import { firePreston, fireHove, fireRoedean } from './fireStations.js'
 import { kit } from './siteKit.js'
 import { relief } from './grade.js'
 import { grand, metropole, centre, waterfrontHotel } from './kingsRoad.js'
-import { pavilion, concertHall, church } from './heritage.js'
+import { pavilion, concertHall } from './heritage.js'
+import { church } from './valley/church.js'
 
 const builders = {
   runningRail,

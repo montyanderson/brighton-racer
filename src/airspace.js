@@ -1,3 +1,4 @@
+import { peters, roofs, onSite, towerLength } from './valley/plan.js'
 import { relief } from './grade.js'
 import { readTrees } from './canopyData.js'
 import { rooflines, unpack } from './streets.js'
@@ -108,7 +109,8 @@ const specials = [
   [-1085.3, 539.6, 18.7, 162],
   [-167, 424, 74, 41],
   [-190, 294, 55, 39],
-  [27, -229, 41, 66],
+  [...onSite(0, -towerLength / 2), 21, relief(peters.x, peters.z) + roofs.finial + 1.98],
+  [...onSite(-0.5, -39), 34, relief(peters.x, peters.z) + roofs.chancel + 2.74],
   [-99, 1133, 104, 49],
   [-74, 889, 70, 22],
   [-87, 1018, 64, 33],

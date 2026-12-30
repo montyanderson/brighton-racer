@@ -113,6 +113,7 @@ import { portrait } from './showroom.js'
 import { visit, atDoor, mallApproach } from './interiors.js'
 import { shipStreet, tradingPost } from './trading.js'
 import { gardenName } from './park.js'
+import { valleyPlace } from './valley/plan.js'
 import { data, cityTraffic, nearest, localWalls, starts } from './streets.js'
 import { makeCity } from './city.js'
 import { createRenderer } from './render.js'
@@ -2608,7 +2609,7 @@ function cameraUpdate(dt) {
                                   ? 'Brighton Beach'
                                   : turfAt(x, z)
                                     ? 'Brighton Racecourse'
-                                    : gardenName(x, z) || nearest(x, z).name
+                                    : valleyPlace(x, z) || gardenName(x, z) || nearest(x, z).name
 }
 const reflections = mobile ? null : streetReflections(renderer, scene, camera, windows)
 let lost = false,

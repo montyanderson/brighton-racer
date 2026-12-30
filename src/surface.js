@@ -25,6 +25,7 @@ import { cliffHeight } from './cliffPlan.js'
 import { survey, nearest } from './streets.js'
 import { inMarket } from './marketPlan.js'
 import { jumpHeight } from './jumps.js'
+import { squareHeight } from './valley/plan.js'
 import { across, along } from './gardnerPlan.js'
 
 const beach = shingleIndex(survey.land, foreshore())
@@ -65,6 +66,10 @@ export function grade(x, z) {
   if (inBay(x, z)) return relief(x, z) + 0.19
   if (inHall(x, z) || serviceYard(x, z) || parkingArea(x, z)) return Math.max(y, relief(x, z) + 0.177)
   if (y < -5 || onPier(x, z)) return y
+  if (x > 8 && x < 60 && z > -275 && z < -150) {
+    const height = squareHeight(x, z)
+    if (height) return y + height
+  }
   const r = nearest(x, z, true)
   const outer = x < -2250 || x > 2670 || z < -897 || z > 1590
   if (x > -310 && x < -250 && z > 57 && z < 200) {

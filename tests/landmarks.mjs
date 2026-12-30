@@ -1,6 +1,7 @@
 import { chromium, webkit, devices } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
+import { muteTestPage } from './quiet.mjs'
 const [base = 'http://127.0.0.1:4179/', folder = 'current', mode = 'desktop', ...which] =
   process.argv.slice(2)
 assert.equal(new URL(base).hostname, '127.0.0.1')
@@ -10,7 +11,10 @@ const targets = [
   ['centre', -727, 610, -778, 566, -0.23],
   ['pavilion', -99, 456, -148, 426, -0.18],
   ['dome', -208, 252.8, -194, 267, -0.36],
-  ['peters', 39, -164, 38, -212, -0.34],
+  ['peters', 35.91, -164, 38, -212, -0.34],
+  ['peters-door', 37, -192, 38, -210, -0.32],
+  ['peters-side', 63, -229, 36, -237, -0.2],
+  ['peters-hall', 2, -243, 24, -242, -0.284],
   ['amex', 3597.56, -3841.75, 3652, -3935, -0.27],
   ['pitch', 3652, -3935, 3680, -3989, -0.12],
   ['viaduct', -397, -984, -438, -1028, -0.23],
@@ -38,7 +42,7 @@ const browser = phone
   ? await webkit.launch()
   : await chromium.launch({
       executablePath: process.env.CHROMIUM_PATH,
-      args: ['--use-angle=metal', '--enable-unsafe-swiftshader'],
+      args: ['--mute-audio', '--use-angle=metal', '--enable-unsafe-swiftshader'],
     })
 try {
   const page = await browser.newPage(
@@ -46,6 +50,7 @@ try {
       ? { ...devices['iPhone 13'], viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 }
       : { viewport: { width: 1366, height: 768 } },
   )
+  await page.addInitScript(muteTestPage)
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => {
@@ -73,6 +78,27 @@ try {
         const now = performance.now()
         frames.push(now - last)
         last = now
+      }
+      if (name.startsWith('peters')) {
+        const group = playa.scene.getObjectByName('Landmark · peters')
+        const art = group?.getObjectByName('St Peter’s · Valley Gardens')
+        if (!art?.visible || group.children[0].visible) throw Error('Unexpected church detail level')
+        const stone = art.getObjectByName('Portland stone and sandstone')
+        const glass = art.getObjectByName('Leaded lights and joinery')
+        if (!stone?.geometry.userData.local || !glass?.material.userData.local)
+          throw Error('Missing local disposal flags')
+        if (
+          !art.children.every((n) => Number.isFinite((n.boundingSphere || n.geometry.boundingSphere)?.radius))
+        )
+          throw Error('Non-finite landmark bounds')
+        let triangles = 0
+        art.traverse((o) => {
+          if (o.geometry)
+            triangles +=
+              ((o.geometry.index?.count || o.geometry.getAttribute('position').count) / 3) * (o.count ?? 1)
+        })
+        if (triangles > 125000 || art.children.length > 16)
+          throw Error('Church budget exceeded: ' + triangles + ' faces in ' + art.children.length + ' draws')
       }
       const { triangles, calls } = renderer.info.render
       return {

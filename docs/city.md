@@ -55,6 +55,18 @@ The Undercliff Walk uses 1,011 sections at four-metre intervals. The game smooth
 
 Reference material includes Historic England’s records for [the Grand](https://historicengland.org.uk/listing/the-list/list-entry/1381654), [Madeira Terrace](https://historicengland.org.uk/listing/the-list/list-entry/1381696) and [London Road railway viaduct](https://historicengland.org.uk/education/schools-resources/educational-images/london-road-railway-viaduct-brighton-brighton-and-hove-ioe01-02382-04), [Saltdean Lido’s history](https://www.saltdeanlido.co.uk/thehistory) and [Brighton Palace Pier’s ride listings](https://www.brightonpier.co.uk/explore/rides-and-attractions/).
 
+### St Peter’s Church and Valley Gardens
+
+[Visit the square](https://brightonracer.com/?start=peters) or [see it at night](https://brightonracer.com/?start=peters&light=night). The three porches have walkable recesses. Their red doors are closed. There is no playable church interior.
+
+![St Peter’s from the event square in Brighton Racer](st-peters.jpg)
+
+The footprint follows [OpenStreetMap way 204390151](https://www.openstreetmap.org/way/204390151). Local positive Z faces the square. The approximate roof heights in `src/valley/plan.js` come from comparing the 2022 surface and terrain models in tile TQ3000. The hall, aisle roofs, nave and chancel are about 8, 11, 17 and 18 metres above ground. The scaffolding was present during that survey. The game uses an estimated 38.35 metres at the highest pinnacles.
+
+The [Historic England listing](https://historicengland.org.uk/listing/the-list/list-entry/1380903) describes the windows, tower and extensions. The [restored tower](https://www.sussexhistoricchurchestrust.org.uk/post/scaffolding-finally-down-at-st-peter-s-brighton), [aerial view](https://www.stonespecialist.com/news/news-unwrapping-15-years-stone-restoration), [side view](https://www.geograph.org.uk/photo/1606823) and [landscape project photographs](https://untitledpractice.com/valley-gardens/) informed the model. The game draws the stonework, glass, clocks, doors and furniture from code. Their dimensions, finishes and placement are approximations. The reference photos are kept out of the build.
+
+The approach loads the detailed model over a small silhouette. Each model uses its own buffers. The closer one frees both textures when the site leaves the active area. Run `node tests/peters.mjs` for the collision checks. To render the four walking views, run `node tests/landmarks.mjs http://127.0.0.1:5173/ review desktop peters peters-door peters-side peters-hall`, then repeat with `safe` for WebKit.
+
 ### Marine Drive and Roedean
 
 The clifftop A259 from the Marina to Saltdean uses a 3.94 km east–west elevation profile. `src/marinePlan.js` samples the Environment Agency ground model every 12 metres, with a smoothed crown and wider shoulders at the junctions. `src/terrainDetail.js` shares the new triangles between rendering and tyre contacts. `src/cliffPlan.js` keeps the top of the cliff clear of the road.

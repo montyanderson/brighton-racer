@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { mobile, safe } from './device.js'
 import { tau, pole, orb } from './art.js'
-import { brass, cream, iron, slate, sides, plaque, lead, drum, needle, lantern, dome } from './siteKit.js'
+import { brass, cream, iron, sides, plaque, drum, needle, lantern, dome } from './siteKit.js'
 const honey = 0xe9d0a3,
   ivory = 0xffe7bc,
   shadow = 0x756049,
@@ -211,80 +211,4 @@ export function concertHall(kit) {
     put(oct, tan, x, 6.09, 0.659, 1.814, 12.4, 1.849)
     minaret(kit, x, 0.662, 14.119, 0.893)
   }
-}
-const pale = 0xd3cbc0,
-  stone = 0xb7b2a4
-export function church({ b, put, column }) {
-  const apex = (x, y, z, w, h) => {
-    b(0x302d31, x, y + h * 0.5, z, w, h, 0.159)
-    for (const sign of sides) {
-      b(pale, x + sign * w * 0.53, y + h * 0.5, z + 0.109, w * 0.09, h + 0.13, 0.32)
-      for (let j = 0; j < 5; j++) {
-        const u = sign * w * 0.53 * (1 - (j + 0.5) ** 2 / 25)
-        b(
-          pale,
-          x + u,
-          y + h + (j + 0.5) * w * 0.152,
-          z + 0.11,
-          0.179,
-          w * 0.273,
-          0.323,
-          0,
-          sign * Math.atan(0.29 * j),
-        )
-      }
-      b(iron, x + sign * w * 0.25, y + h + w * 0.175, z, w * 0.555, w * 0.68, 0.133, 0, sign * 0.561)
-    }
-    for (let i = -1; i <= 1; i++) b(pale, x + i * w * 0.238, y + h * 0.5, z + 0.19, 0.075, h, 0.103)
-  }
-  b(stone, 0, 15.243, -5.331, 11.182, 31.974, 11.52)
-  b(pale, 0, 10.714, -4.5, 15.78, 22.378, 10.01)
-  for (const s of sides) {
-    for (const [x, h, z] of [
-      [s * 7.45, 22.44, 0.49],
-      [s * 4.782, 33.204, 0.42],
-      [s * 4.782, 33.204, -10.91],
-    ]) {
-      put(oct, stone, x, h * 0.5, z, 1.819, h, 1.829)
-      for (let k = 0; k < 6; k++) put(oct, pale, x, h - k * 3.55, z, 2.024, 0.325, 2.024)
-      put(needle, stone, x, h + 2.796, z, 1.795, 5.86, 1.79)
-      for (let k = 0; k < 5; k++)
-        put(oct, pale, x, h + 0.62 + k * 0.967, z, 1.738 - k * 0.283, 0.265, 1.738 - k * 0.283)
-      put(needle, iron, x, h + 5.879, z, 0.413, 1.077, 0.413)
-    }
-    for (const y of [14.97, 20.98, 30.968]) b(pale, 0, y, -4.721, 11.15, 0.552, 11.011)
-    column(pale, s * 4.344, 0, 0.89, 0.534, 19.847)
-    b(stone, s * 2.544, 14.055, 0.929, 6.264, 0.385, 0.708, 0, -s * 0.546)
-    for (let k = 0; k < 9; k++) {
-      const z = -16.883 - k * 5.411
-      b(pale, s * 11.53, 8.222, z, 1.383, 17.325, 1.076)
-      put(needle, stone, s * 11.53, 18.306, z, 0.988, 2.93, 0.988)
-      b(glass, s * 11.59, 8.418, z - 2.703, 0.478, 9.359, 2.37)
-    }
-  }
-  apex(0, 0.167, 0.856, 5.034, 8.773)
-  b(0x8e2b2a, 0, 2.273, 1.055, 3.226, 4.543, 0.135)
-  b(iron, 0, 2.273, 1.143, 0.148, 4.543, 0.135)
-  apex(0, 21.716, 0.537, 4.49, 5.877)
-  for (let j = 0; j < 16; j++) b(slate, 0, 22.041 + j * 0.325, 0.662, 4.236, 0.119, 0.172)
-  for (const [tone, r, d] of [
-    [iron, 3.533, 0.864],
-    [pale, 3.134, 0.991],
-    [0x48515a, 2.79, 1.116],
-  ])
-    put(drum, tone, 0, 18.232, d, r, 0.184, r, 0, 0, Math.PI / 2)
-  for (let k = 0; k < 12; k++)
-    b(
-      cream,
-      Math.sin((k * tau) / 12) * 1.154,
-      18.232 + Math.cos((k * tau) / 12) * 1.154,
-      1.222,
-      0.119,
-      0.318,
-      0.078,
-      0,
-      (-k * tau) / 12,
-    )
-  b(brass, -0.317, 18.449, 1.271, 0.112, 0.957, 0.098, 0, 0.971)
-  b(brass, 0.225, 18.702, 1.273, 0.091, 1.198, 0.093, 0, -0.398)
 }

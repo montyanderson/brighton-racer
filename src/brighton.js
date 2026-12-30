@@ -1,3 +1,5 @@
+import { valleyGround } from './valley/square.js'
+import { churchPlot, churchWalls, squareWalls } from './valley/plan.js'
 import { raceFootprint } from './turfPlan.js'
 import { gardenShed } from './growingPlan.js'
 import { hospitalFootprint } from './hospitalPlan.js'
@@ -77,6 +79,14 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
   const { brick, plaster, roof, atlas, glass } = library
   const tint = new T.Color()
   for (const [index, [n, style, pts, venue, spec]] of entries) {
+    if (churchPlot(pts[0])) {
+      valleyGround(surf)
+      if (register) {
+        churchWalls(pts, wall)
+        squareWalls(wall)
+      }
+      continue
+    }
     if (
       replacedEast(pts[0]) ||
       raceFootprint(pts[0]) ||
