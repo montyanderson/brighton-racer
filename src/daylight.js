@@ -1,5 +1,4 @@
 import * as T from 'three'
-import { haze, mobile } from './device.js'
 
 // Shared by the sky, windows, water, road lighting and the car's headlights.
 // No second set of textures or additional shadow maps for evening driving.
@@ -115,7 +114,7 @@ export function daylight(scene, sun, hemi) {
       localStorage.setItem(key, name)
     } catch {}
   }
-  function update(dt, rain, pod, far) {
+  function update(dt, rain, pod, far, expanse = 0) {
     if (elapsed < 1) {
       elapsed = Math.min(1, elapsed + dt * 1.28)
       blend = T.MathUtils.lerp(from, phases.indexOf(mode), elapsed * elapsed * (3 - 2 * elapsed))
@@ -136,9 +135,7 @@ export function daylight(scene, sun, hemi) {
     if (rain) scene.fog.color.lerp(current.set(0x869aac), 0.57 * d * (1 - n))
     scene.fog.density = pod
       ? (rain ? 2.95 : 2.22) / far
-      : rain
-        ? Math.max(haze, 0.0072)
-        : haze + (mobile ? 0.0006 : 0.00165) + 0.00078 * l
+      : (rain ? 3.38 : 2.06 + 0.21 * l - 0.12 * expanse) / far
   }
   return {
     select,

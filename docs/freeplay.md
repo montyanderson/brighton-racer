@@ -7,6 +7,10 @@ The game starts on St James’s Street. Press **M** or tap the map and choose **
 | [Madeira quarter mile](https://brightonracer.com/?start=speed-trial) | Hold W and Shift to take on a single rival. Follow the gates through the bend. |
 | [Stadium Cup](https://brightonracer.com/?start=stadium-cup) | Race three rivals around the Falmer pitch for three laps. Lift off before each turn. |
 | [Surf Cup](https://brightonracer.com/?start=surf-cup) | Steer around the sea gates and beat three other cars back to the start. |
+| [Pier Jet Cup](https://brightonracer.com/?start=kite-cup) | Two laps off Palace Pier in the Kite 90. Cut inside the other three riders at the turn. |
+| [Offshore Grand Prix](https://brightonracer.com/?start=powerboat&light=sunset) | Steer a Riptide 24 past both piers to the marina. The red buoy goes on your left. |
+| [West Pier Slalom](https://brightonracer.com/?start=slalom) | Carve a line through the buoys on a jet ski. |
+| [White Cliffs Sprint](https://brightonracer.com/?start=chalk-run) | Open the throttle on a timed speedboat run east to Saltdean. |
 | [Kemp Town Circuit](https://brightonracer.com/?start=kemp-circuit) | Climb St James’s Street and return via Marine Parade. Two laps. |
 | [Last Train](https://brightonracer.com/?start=station-dash&light=night) | Leave Brighton Station, pass the Clock Tower and race to Kemp Town. |
 | [Kingsway Cup](https://brightonracer.com/?start=kings-cup) | Race from Hove Lagoon to Palace Pier. |
@@ -40,6 +44,8 @@ In **Play**, pick a shift. The satnav follows the left-hand lane to the next sto
 
 ## Exploring the seafront
 
+Drive off [Brighton Beach](https://brightonracer.com/?start=sea) and press **E** once you’re afloat to change to a [jet ski](https://brightonracer.com/?start=jet-ski). Press it again for a [speedboat](https://brightonracer.com/?start=speedboat). The next press returns you to the original car with its finish and damage intact. **F** takes you straight back to the car. Beaching a boat also returns you to the car, which can drive up the shingle. **C** cycles between chase, wide and helm views. In a race, **E** leaves the event first.
+
 Press **N** or use **Map → Controls → Time of day**. Rain toggles independently with **T**. Append `&light=sunset` or `&light=night` to any start link to set the initial sky.
 
 [![Sunset on the Brighton seafront](sunset.jpg)](https://brightonracer.com/?start=sunset)
@@ -60,7 +66,8 @@ Patrols respond to taking someone else’s vehicle, striking a pedestrian or dri
 
 - `src/chassis.js` samples four tyre contacts on the same surface as the road, skateparks and jump meshes. It tracks pitch, bank, twist, vertical speed, suspension and landings. Keep the visual geometry and the driving profiles in agreement.
 - `src/contacts.js` resolves oriented vehicle bodies, including translation, spin, height separation and class-dependent mass. `src/motoring.js` steers traffic and returns displaced vehicles to their lanes. `src/pursuit.js` handles reports, dispatch, pursuit, escape and arrest.
-- `src/jumps.js` describes the 19 two-way ramps. The positions are fixed so online players can line up for the same jump. `src/trials.js` builds nine time trials. `src/rivals.js` defines nine optional races and drives the opposition. `src/fairground.js` animates the 13 boardable pier rides and attaches the cameras to their seats.
+- `src/jumps.js` describes the 19 two-way ramps. The positions are fixed so online players can line up for the same jump. `src/trials.js` builds 11 time trials. `src/rivals.js` defines 11 optional races and drives the opposition. `src/fairground.js` animates the 13 boardable pier rides and attaches the cameras to their seats.
+- `src/planing.js` steers the jet ski and launch. Hulls sample the wave at four points and bank into turns. `src/wash.js` tracks foam from local drivers, rivals and online players in one small single-channel texture. The fragment shader reads this field at the actual moving water surface.
 - Traffic follows 27 directional circuits. The fleet includes 1,591 vehicles on those circuits plus parked cars and shorter local journeys. The browser simulates close vehicles individually and advances distant drivers in larger steps. `src/motoring.js` checks for space when a car joins the local simulation.
 - `src/workPlan.js` owns the service stops, clean driving bonus and scoring. `src/work.js` places the passengers and markers on the actual surfaces. These are fictional services and the earnings are local scores.
 - Keep `src/car.js` model numbers consistent between the garage, traffic and multiplayer. The Worker validates every incoming pose. Changes to the wire format also need local two-player checks.
@@ -76,6 +83,8 @@ node tests/competition.mjs
 node tests/competition.mjs http://127.0.0.1:4179/ safe
 node tests/routes.mjs
 node tests/timed.mjs
+node tests/water.mjs
+node tests/water.mjs http://127.0.0.1:4179/ safe
 node tests/activities.mjs
 node tests/work.mjs
 node tests/daylight.mjs
@@ -86,6 +95,6 @@ node tests/fleet.mjs http://127.0.0.1:4179/ wide
 node tests/fleet.mjs http://127.0.0.1:4179/ safe
 ```
 
-The gameplay test drives on land and water, boards each ride, changes camera and checks pursuit triggers. The competition test steers through all nine events using the player controls and checks rival finishes in separate runs. The route test accelerates from the jump starts, crosses the stadium and leaves the cliff. It also moves the car across checkpoint triggers to verify scoring. The timed test steers the full length of all nine courses and checks each saved time. The fleet test checks preview isolation, renderer resource counts, selection and persistence across reloads.
+The gameplay test drives on land and water, boards each ride, changes camera and checks pursuit triggers. The competition test steers through all 11 events using the player controls and checks rival finishes in separate runs. The route test accelerates from the jump starts, crosses the stadium and leaves the cliff. It also moves the car across checkpoint triggers to verify scoring. The timed test steers the full length of all nine courses and checks each saved time. The fleet test checks preview isolation, renderer resource counts, selection and persistence across reloads.
 
 The work test moves the vehicle to each of the 32 stops and checks the stop sequence, score and saved record. The daylight, excursion and marina tests exercise the cameras, sky, boat geometry, boarding points and sea wall. Pass `http://127.0.0.1:4179/ safe` to those tests to repeat them in the mobile WebKit profile.

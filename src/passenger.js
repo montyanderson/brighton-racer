@@ -34,18 +34,27 @@ export function seatedDriver(driver) {
     actor.visible = true
     actor.scale.setScalar(pose === 'car' ? 0.87 : 1.015)
     actor.rotation.set(0, 0, 0)
-    const saddle = pose === 'carousel',
+    const jet = pose === 'jet',
+      saddle = pose === 'carousel' || jet,
       slide = pose === 'slide',
       car = pose === 'car'
-    torso.rotation.set(car ? 0.099 : slide ? 0.145 : -0.067, 0, sway * 0.046)
+    torso.rotation.set(jet ? -0.294 : car ? 0.099 : slide ? 0.145 : -0.067, 0, sway * 0.046)
     head.rotation.set(-torso.rotation.x * 0.8, -sway * 0.187, 0)
     for (const { hip, knee, foot, shoulder, elbow, s } of legs) {
       hip.rotation.order = 'ZXY'
-      hip.rotation.set(saddle ? 0.782 : 1.467, saddle ? -s * 0.354 : 0, s * (saddle ? 0.32 : 0.073))
+      hip.rotation.set(
+        jet ? 1.029 : saddle ? 0.782 : 1.467,
+        saddle ? -s * 0.354 : 0,
+        s * (saddle ? 0.32 : 0.073),
+      )
       knee.rotation.x = slide ? -0.314 : saddle ? -0.861 : car ? -0.701 : -1.381
       foot.rotation.x = car ? -0.348 : slide ? -0.724 : 0
-      shoulder.rotation.set((slide ? 0.249 : car ? 0.965 : 0.799) + s * sway * 0.186, 0, s * 0.15)
-      elbow.rotation.x = slide ? 0.558 : car ? 0.832 : 1.232
+      shoulder.rotation.set(
+        (jet ? 1.153 : slide ? 0.249 : car ? 0.965 : 0.799) + s * sway * 0.186,
+        0,
+        s * 0.15,
+      )
+      elbow.rotation.x = jet ? 0.623 : slide ? 0.558 : car ? 0.832 : 1.232
     }
   }
 }

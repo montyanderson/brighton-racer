@@ -11,7 +11,7 @@ const browser = await chromium.launch({
   ],
 })
 const errors = []
-async function join() {
+async function join(start) {
   const p = await browser.newPage({
     ...devices['iPhone 13'],
     viewport: { width: 844, height: 390 },
@@ -40,7 +40,7 @@ async function join() {
     })
   })
   p.moves = moves
-  await p.goto(base, { timeout: 45000 })
+  await p.goto(start ? new URL('?start=' + start, base).href : base, { timeout: 45000 })
   await p.waitForSelector('#online[data-live="yes"]', { timeout: 30000 })
   await p.waitForSelector('#startup', { state: 'hidden' })
   return p
@@ -88,8 +88,9 @@ async function impact(a, b) {
   assert.deepEqual(errors, [])
 }
 try {
-  const a = await join()
-  const b = await join()
+  const marine = scenario === 'boats'
+  const a = await join(marine ? 'slalom' : null)
+  const b = await join(marine ? 'jet-ski' : null)
   await wait(() => a.moves.has(b.id) && b.moves.has(a.id))
   console.log('Both connected')
   if (scenario === 'garage') {
@@ -111,7 +112,25 @@ try {
     await wait(() => !a.moves.get(b.id)?.[7])
     console.log('Private preview, shared finish and reset passed')
   }
-  if (scenario === 'impact') await impact(a, b)
+  if (marine) {
+    const kind = () => a.moves.get(b.id)?.[6]
+    await wait(() => kind() === 41 && b.moves.get(a.id)?.[6] === 41)
+    await b.locator('[data-key="KeyE"]').tap()
+    await wait(() => kind() === 42)
+    const [x, , z] = a.moves.get(b.id)
+    await b.keyboard.down('w')
+    await wait(() => Math.hypot(a.moves.get(b.id)[0] - x, a.moves.get(b.id)[2] - z) > 21)
+    await b.keyboard.up('w')
+    await a.screenshot({ path: 'checks/' + tag + '-speedboat.jpg' })
+    await b.locator('[data-key="KeyF"]').tap()
+    await wait(() => kind() === 40)
+    await b.locator('[data-key="KeyE"]').tap()
+    await wait(() => kind() === 41)
+    await b.locator('[data-key="KeyR"]').tap()
+    await wait(() => kind() === 40 && a.moves.get(b.id)[1] > -8)
+    assert.deepEqual(errors, [])
+    console.log('Remote jet, moving speedboat, return to car and recovery passed')
+  } else if (scenario === 'impact') await impact(a, b)
   else {
     const [x, , z] = a.moves.get(b.id)
     await b.keyboard.down('w')

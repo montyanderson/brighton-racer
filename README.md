@@ -2,11 +2,11 @@
 
 [Play Brighton Racer](https://brightonracer.com) · [Contribute](CONTRIBUTING.md) · [Report a bug](https://github.com/montyanderson/brighton-racer/issues/new)
 
-Explore Brighton and Hove on foot, by train or in one of 32 vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or take a convertible into the Channel. Freeplay opens by default.
+Explore Brighton and Hove on foot, by train, on a jet ski, by speedboat or in one of 32 road vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or take a convertible into the Channel. Freeplay opens by default.
 
-**Press M and choose Play** for nine races against computer drivers, nine time trials, six driving jobs, 19 jump starts and 13 pier rides. **G** opens the garage. **N** switches between day, sunset and night.
+**Press M and choose Play** for 11 races against computer drivers, 11 time trials, six driving jobs, 19 jump starts and 13 pier rides. **G** opens the garage. **N** switches between day, sunset and night.
 
-[Race coast to coast](https://brightonracer.com/?start=city-enduro&light=sunset) · [Drive a taxi](https://brightonracer.com/?start=cab&light=night) · [Rescue swimmers](https://brightonracer.com/?start=beach-patrol) · [Play dodgems](https://brightonracer.com/?start=dodgems) · [Jump on Marine Drive](https://brightonracer.com/?start=jump) · [Drop into the Channel](https://brightonracer.com/?start=cliff-jump) · [Ride Crazy Mouse](https://brightonracer.com/?start=coaster) · [Ride Volk’s Railway](https://brightonracer.com/?start=volks) · [Visit the marina](https://brightonracer.com/?start=marina) · [Go up the i360](https://brightonracer.com/?start=i360)
+[Race coast to coast](https://brightonracer.com/?start=city-enduro&light=sunset) · [Race jet skis](https://brightonracer.com/?start=kite-cup) · [Pilot a speedboat](https://brightonracer.com/?start=speedboat&light=sunset) · [Drive a taxi](https://brightonracer.com/?start=cab&light=night) · [Rescue swimmers](https://brightonracer.com/?start=beach-patrol) · [Play dodgems](https://brightonracer.com/?start=dodgems) · [Jump on Marine Drive](https://brightonracer.com/?start=jump) · [Drop into the Channel](https://brightonracer.com/?start=cliff-jump) · [Ride Crazy Mouse](https://brightonracer.com/?start=coaster) · [Ride Volk’s Railway](https://brightonracer.com/?start=volks) · [Visit the marina](https://brightonracer.com/?start=marina) · [Go up the i360](https://brightonracer.com/?start=i360)
 
 [![St James’s Street at night](docs/brighton-night.jpg)](https://brightonracer.com/?start=james&light=night)
 
@@ -34,7 +34,8 @@ See [Freeplay](docs/freeplay.md) for routes, controls, simulation and tests. For
 | Drive or walk | W A S D |
 | Boost or sprint | Shift |
 | Handbrake | Space |
-| Enter or leave a car | F |
+| Enter or leave a car, return to the car from a boat | F |
+| Switch between car, jet ski and speedboat in open water | E |
 | Interact, board or leave a ride, quit a race or shift | E |
 | Choose or customise a vehicle | G |
 | Map, activities and destinations | M |

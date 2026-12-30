@@ -121,7 +121,7 @@ try {
   await filter('Rides')
   await choose('Brighton i360')
   assert(await page.evaluate(() => !playa.state.paused && Math.abs(playa.state.focus.x + 1081) < 10))
-  assert.deepEqual(counts, { Races: 9, Shifts: 6, Timed: 9, Rides: 17, Jumps: 19, Drives: 13, All: 73 })
+  assert.deepEqual(counts, { Races: 11, Shifts: 6, Timed: 11, Rides: 17, Jumps: 19, Drives: 15, All: 79 })
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

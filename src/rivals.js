@@ -1,3 +1,4 @@
+import { seaRaces } from './oceanPlan.js'
 // Optional local races. Rival bodies share the same contact solver, walls,
 // wheel sampling and hit recovery as everyday traffic. Timing is per client.
 import roads from './roadCourses.json' with { type: 'json' }
@@ -121,7 +122,8 @@ export const races = [
     3,
     41.3,
   ],
-].map(([id, name, detail, local, laps, r, grid, opponents, pace]) => {
+  ...seaRaces,
+].map(([id, name, detail, local, laps, r, grid, opponents, pace, boat]) => {
   const points = [local[0]]
   for (let lap = 0; lap < laps; lap++) points.push(...local.slice(1))
   const turns = [],
@@ -147,6 +149,7 @@ export const races = [
     detail,
     points,
     road: !!roads[id],
+    boat,
     turns,
     remaining,
     speeds,
@@ -231,6 +234,7 @@ export function rivalStart(course, i) {
     index: 1,
     finish: 0,
     road: course.road,
+    boat: course.boat,
     pace: course.road ? course.pace * [1.025, 1.091, 0.967][i] : course.pace * (1 - 0.074 * i),
     laneSide: i === 1 ? 1 : i === 2 && !course.road ? -0.17 : -1,
   }
@@ -299,6 +303,9 @@ export function runRivals(run, P, dt) {
     const yaw = atan(x - t.x, z - t.z) + bend * turnIn * 0.48
     t.turn = delta(yaw, t.angle)
     t.desired = Math.max(3.2, t.pace / (1 + 0.73 * Math.abs(t.turn) + 0.32 * Math.abs(bend) * turnIn))
+    if (course.boat) {
+      t.desired = Math.min(t.desired, Math.sqrt(course.speeds[t.index] ** 2 + 19 * Math.max(0, d - course.r)))
+    }
     if (course.road) {
       const cap = course.speeds[t.index]
       t.desired = Math.min(t.desired, Math.sqrt(cap * cap + 18.4 * Math.max(0, d - course.r - 2.1)))

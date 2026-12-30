@@ -29,7 +29,7 @@ try {
   await p.waitForFunction(() => window.playa && document.querySelector('#startup').hidden, null, {
     timeout: 60000,
   })
-  assert.equal(races.length, 9)
+  assert.equal(races.length, 11)
   for (const event of races) {
     if (which.length && !which.includes(event.id)) continue
     await p.keyboard.press('m')
@@ -50,7 +50,16 @@ try {
         const { P, trial, keys } = state
         const course = trial.course
         const stadium = course.id === 'stadium-cup'
-        const maxspeed = stadium ? 17.6 : course.id === 'surf-cup' ? 13 : 57
+        const maxspeed =
+          course.boat === 41
+            ? 27
+            : course.boat === 42
+              ? 43
+              : stadium
+                ? 17.6
+                : course.id === 'surf-cup'
+                  ? 13
+                  : 57
         let separated = true,
           ready = true,
           finite = true
@@ -59,7 +68,7 @@ try {
         frame(0.01)
         keys.w = false
         const field = [P, ...trial.cars]
-        const limit = course.road ? Math.ceil((course.length / 16 + 66) * 100) : 12500
+        const limit = course.road || course.boat ? Math.ceil((course.length / 16 + 66) * 100) : 12500
         let heat = 0
         for (let i = 0; i < limit && state.trial; i++) {
           const [x, z] = course.points[trial.index]
@@ -89,7 +98,7 @@ try {
                 separated = false
           }
           if (idle && trial.cars.every((t) => t.finish)) break
-          if (course.road && i % 191 === 0) await new Promise(requestAnimationFrame)
+          if ((course.road || course.boat) && i % 191 === 0) await new Promise(requestAnimationFrame)
         }
         keys.a = keys.d = keys.w = keys.s = keys.boost = false
         return {

@@ -27,7 +27,8 @@ try {
   await p.goto(base + '/asphalt.jpg')
   for (const bad of ['[0]', '{}', '[-9000,0,0,0,0,0,1]', '[1,2,3,0,0,0,99]', 'x'.repeat(150)])
     assert.equal(await trySocket(bad), 1008)
-  assert.equal(await trySocket('[2,4,6,0,0,0,40]'), 1000)
+  for (const id of [40, 41, 42]) assert.equal(await trySocket(JSON.stringify([2, 4, 6, 0, 0, 0, id])), 1000)
+  assert.equal(await trySocket('[2,4,6,0,0,0,43]'), 1008)
   for (const code of [-1, 0.5, 16777217 * 240])
     assert.equal(await trySocket(JSON.stringify([2, 4, 6, 0, 0, 0, 40, 2, code])), 1008)
   assert.equal(await trySocket(JSON.stringify([2, 4, 6, 0, 0, 0, 40, 2, 16777217 * 240 - 1])), 1000)
@@ -70,6 +71,10 @@ try {
       }
     }
     return {
+      jets: await pair(car(5, 0, 41), car(3, 0, 41), car(0, 0, 41)),
+      launches: await pair(car(9, 0, 42), car(7.1, 0, 42), car(0, 0, 42)),
+      clearJet: await pair(car(6, 1.56, 41), car(2.9, 1.56, 41), car(0, 0, 41)),
+      underPier: await pair(car(7, 0, 42, 0, 1, -9), car(4, 0, 42, 0, 1, -9), car(0)),
       rear: await pair(car(6), car(4.45), car(0)),
       crossing: await pair(car(5), car(-5), car(0)),
       side: await pair(car(4, 1.37), car(2, 1.37), car(0, 0, 40, Math.PI / 2)),
@@ -97,6 +102,8 @@ try {
   })
   for (const [name, [a, b]] of Object.entries(results)) {
     const expected = [
+      'jets',
+      'launches',
       'rear',
       'crossing',
       'side',

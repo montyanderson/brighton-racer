@@ -10,6 +10,8 @@ const types = ['All', 'Races', 'Shifts', 'Timed', 'Rides', 'Jumps', 'Drives']
 const marks = ['', '#ffd148', '#6af3d3', '#ff9a65', '#ffadb1', '#acceff', '#fff8de']
 const drives = new Set([
   'sea',
+  'jet-ski',
+  'speedboat',
   'pier-drive',
   'cliff-jump',
   'undercliff-drive',

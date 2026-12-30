@@ -1,3 +1,4 @@
+import { wash } from './wash.js'
 import { basin } from './harbourMirror.js'
 import { evening } from './daylight.js'
 import { mobile, far } from './device.js'
@@ -119,7 +120,10 @@ export function channel(scene) {
   const bed = new T.DataTexture(heights, samples, 64, T.RedFormat)
   bed.magFilter = bed.minFilter = T.LinearFilter
   bed.needsUpdate = true
+  const tracks = wash()
   const uniforms = {
+    washMap: { value: tracks.map },
+    washFrame: { value: tracks.frame },
     ...basin,
     bed: { value: bed },
     horizon: { value: 1 },
@@ -136,7 +140,7 @@ export function channel(scene) {
     uniforms,
     side: T.DoubleSide,
     vertexShader: `
- uniform float time,rain;
+ uniform float time,rain,horizon;
  varying vec3 world;
  varying vec2 slope;
  void swell(vec2 direction,float k,float height,float speed,vec2 p,inout float y){
@@ -146,6 +150,9 @@ export function channel(scene) {
  }
  void main(){
   vec4 p=modelMatrix*vec4(position,1.);
+  // Extend only the outer grid. Keep full resolution and phase at the hull.
+  vec2 q=position.xz;
+  p.xz+=q*smoothstep(vec2(96.),vec2(803.),abs(q))*(horizon-1.);
   float h=0.;slope=vec2(0.);
   swell(vec2(-.28,.96),.31,.18,1.7,p.xz,h);
   swell(vec2(.26,.966),.67,.095,2.56,p.xz,h);
@@ -164,6 +171,8 @@ export function channel(scene) {
  uniform float time,rain;
  uniform vec3 mist;
  uniform vec4 wake;
+ uniform sampler2D washMap;
+ uniform vec3 washFrame;
  varying vec3 world;
  varying vec2 slope;
  float hash(vec2 p){
@@ -243,12 +252,20 @@ export function channel(scene) {
     vec2 toCar=wake.xy-world.xz;
     float behind=dot(dir,toCar);
     float side=abs(dot(vec2(-dir.y,dir.x),toCar));
-    float wakeLength=min(34.,4.+2.1*knots);
+    float wakeLength=min(14.,4.+2.1*knots);
     float fade=(1.-smoothstep(0.,wakeLength,behind))*smoothstep(-2.5,-1.3,behind);
     float line=abs(side-(1.03+.31*behind+.41*(lace-.5)));
     float spray=1.-smoothstep(.09,.44+max(0.,behind)*.091,line);
     float wash=1.-smoothstep(0.,1.3+.24*max(0.,behind),side);
     foam+=fade*(.32+.8*bubbles)*(.51*wash+1.4*spray)*smoothstep(.5,4.,knots);
+  }
+  if(washFrame.z>0.){
+    vec2 coord=(p-washFrame.xy)*washFrame.z;
+    float edge=max(abs(coord.x),abs(coord.y));
+    if(edge<.5){
+      float trail=texture2D(washMap,coord+.5+(vec2(lace,n2)-.5)*.0038).r;
+      foam+=trail*(1.-smoothstep(.424,.498,edge))*(.16+lace*.474+bubbles*1.26);
+    }
   }
   col=mix(col,mix(vec3(.84,.92,.91),vec3(.936,.575,.399),dusk)*(1.-.879*night),clamp(foam,0.,1.)*(1.-harbour*.94));
   // Distort the pier's silhouette in the reflected view and attenuate
@@ -268,7 +285,7 @@ export function channel(scene) {
   float pierGlow=exp(-abs(across)*.092)*span*step(.16,n)*(.086+.48*pow(n2,5.));
   col+=night*vec3(1.,.576,.147)*pierGlow;
   col=mix(col,vec3(.106,.165,.20)*(1.-.841*night)+col*.31,rain*.75);
-  col=mix(col,mix(mist,vec3(.46,.64,.78),(.43-rain*.35)*(1.-dusk)*(1.-step(1.1,horizon))),smoothstep(${mobile ? '70.,' + (far - 12) + '.' : '145.,640.-rain*260.'},d/horizon));
+  col=mix(col,mix(mist,vec3(.46,.64,.78),(.43-rain*.35)*(1.-dusk)*(1.-smoothstep(1.,1.75,horizon))),smoothstep(${mobile ? '70.,' + (far - 12) + '.' : '145.,640.-rain*260.'},d/horizon));
   if(horizon>1.)col=mix(col,mist,smoothstep(300.,${mobile ? '644.' : '1836.'},d));
   gl_FragColor=vec4(col,1.);
   #include <tonemapping_fragment>
@@ -284,16 +301,16 @@ export function channel(scene) {
   const water = new T.Mesh(grid, shader)
   water.frustumCulled = false
   scene.add(water)
-  return (wet, p, t, panoramic = false) => {
-    const extent = panoramic ? (mobile ? 4 : 3.02) : 1
+  return (wet, p, t, panoramic, expanse, state) => {
+    tracks.update(p, t, state)
+    const extent = 1 + (mobile ? 3.58 : 2.02) * (panoramic ? 1 : expanse)
     uniforms.horizon.value = extent
-    water.scale.set(extent, 1, extent)
     uniforms.time.value = t
     uniforms.wake.value.set(p.x, p.z, p.afloat ? p.vx : 0, p.afloat ? p.vz : 0)
     uniforms.rain.value = wet ? 1 : 0
     water.position.set(Math.round(p.x / 4) * 4, -9.16, Math.round(p.z / 4) * 4)
     const line = profile[Math.max(0, Math.min(profile.length - 1, Math.round((p.x + 8192) / spacing)))]
-    water.visible = p.z > line - 820
+    water.visible = p.z > line - 1080
     return p.z - line
   }
 }

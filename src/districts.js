@@ -1,3 +1,4 @@
+import { horizon } from './skyline.js'
 import { illuminated, lantern } from './illumination.js'
 import { closeStreets, detailCells } from './streetDetail.js'
 import { streetObjects, streetDetail } from './streetlife.js'
@@ -254,6 +255,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
   }
   const loadRadius = mobile ? far + 168 : 620,
     unloadRadius = mobile ? loadRadius + 56 : 790
+  const skyline = horizon(scene, blocks, active)
   const trees = woodland(scene, active)
   const close = closeStreets(scene, panels, active)
   let visible = []
@@ -267,6 +269,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
       mesh.visible = (x - p.x) ** 2 + (z - p.z) ** 2 < (r + 48) ** 2
     }
     if (Math.hypot(lastX - p.x, lastZ - p.z) < 36) {
+      skyline(p, false)
       trees(p)
       return close(p, false)
     }
@@ -293,6 +296,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
           else make(b)
         }
       }
+    skyline(p, true)
     trees(p, true)
     close(p, true)
     visible = Array.from(active.values()).flatMap((group) =>

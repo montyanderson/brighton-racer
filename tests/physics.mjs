@@ -267,3 +267,36 @@ import { enterBody, followCamera } from '../src/chaseView.js'
   assert.equal(lift(true), 0)
 }
 console.log('Chase camera clears a bus and eases back down')
+
+import { boats } from '../worker/vehicles.mjs'
+import { pilot, floatHull } from '../src/planing.js'
+for (const spec of Object.values(boats)) {
+  const p = { ...car(0, 0), spec, steer: 0, yaw: 0, lean: 0, dive: 0, rpm: 0 }
+  const water = (x, z) => -9.16 + 0.08 * x - 0.09 * z
+  floatHull(p, spec, water, 0)
+  const initial = p.y
+  assert.ok(p.afloat && p.pitch > 0.06 && p.bank > 0.05)
+  const drive = (keys, t, rough = false) => {
+    for (let i = 0; i < t * 120; i++) {
+      pilot(p, keys, 1 / 120, rough)
+      floatHull(p, spec, water, 1 / 120)
+      for (const x of [p.vx, p.vz, p.y, p.yaw, p.lean, p.dive, p.rpm, p.pitch, p.bank])
+        assert.ok(Number.isFinite(x))
+    }
+    return -p.vz
+  }
+  const speed = drive({ w: true }, 9)
+  const fast = drive({ w: true, boost: true }, 8)
+  assert.ok(fast > speed + 4 && speed > (spec.jet ? 26 : 33) && fast < 57)
+  assert.ok(p.y > initial + 0.06)
+  const rough = drive({ w: true, boost: true }, 8, true)
+  assert.ok(rough < fast)
+  drive({ w: true, d: true }, 0.51)
+  assert.ok(p.yaw > 0.38 && p.lean < -0.03 && p.vx > 1)
+  drive({ brake: true }, 5)
+  assert.ok(Math.hypot(p.vx, p.vz) < 0.01)
+  drive({ s: true }, 4)
+  assert.equal(p.gear, 'R')
+  assert.ok(Math.abs(Math.hypot(p.vx, p.vz) - 8.5) < 0.15)
+}
+console.log('Both hulls track the wave slope, plane, steer, slow in swell, stop and reverse')

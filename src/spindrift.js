@@ -52,18 +52,20 @@ export function spindrift(scene) {
       remaining = 0.93
       const s = Math.sin(p.angle),
         c = Math.cos(p.angle)
+      const boat = p.spec?.boat
       const n = wasWet ? Math.ceil(dt * count * Math.min(2.6, p.speed * 0.205)) : count * 0.62
       for (let j = 0; j < n; j++) {
         const side = j % 2 ? 1 : -1
         const t = particles[head++ % count]
-        const fore = Math.random() * 3.9 - 1.95
-        const spread = side * (0.83 + Math.random() * 0.45)
+        const fore = boat ? (Math.random() * 1.44 - 0.92) * p.spec.halfLength : Math.random() * 3.9 - 1.95
+        const spread =
+          side * ((boat ? p.spec.halfWidth * 0.929 : 0.83) + Math.random() * (boat ? 0.214 : 0.45))
         const kick = side * (1.3 + Math.random() * Math.min(5.7, p.speed * 0.43))
         t.x = p.x + c * spread + fore * s
         t.z = p.z + s * spread - fore * c
-        t.y = p.y + 0.41
-        t.vx = kick * c + p.vx * 0.38
-        t.vz = kick * s + p.vz * 0.38
+        t.y = p.y + (boat ? 0.038 : 0.41)
+        t.vx = kick * c + p.vx * (boat ? 0.63 : 0.38)
+        t.vz = kick * s + p.vz * (boat ? 0.63 : 0.38)
         t.vy = 1.03 + Math.random() * Math.min(wasWet ? 3.5 : 6.1, p.speed * 0.32)
         t.life = t.max = 0.26 + t.vy * 0.107
       }

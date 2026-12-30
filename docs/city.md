@@ -48,7 +48,9 @@ Reference material includes Historic England’s records for [the Grand](https:/
 
 ### Seafront, light and traffic
 
-The seafront railway uses an OpenStreetMap track alignment, three [Volk’s stations](https://volksrailway.org.uk/stations/) and a moving train. The [i360](https://www.poma.net/en/work/i360/) loads a distant skyline while the pod is in use. The [Jubilee Clock Tower](https://historicengland.org.uk/listing/the-list/list-entry/1380624) displays local Brighton time.
+The seafront railway uses an OpenStreetMap track alignment, three [Volk’s stations](https://volksrailway.org.uk/stations/) and a moving train. The [i360](https://www.poma.net/en/work/i360/) shares its skyline with the streets and sea. The [Jubilee Clock Tower](https://historicengland.org.uk/listing/the-list/list-entry/1380624) displays local Brighton time.
+
+Beyond the fully modelled blocks, `src/skyline.js` builds one indexed mesh per district. It uses the same mapped footprints, roof survey, storey counts and material tags, simplifying each roof to a flat silhouette. The shader adds windows and lights. Streaming starts with the nearest districts, drops the distant mesh when the detailed block arrives and disposes of geometry when it leaves range. `src/visibility.js` sets different ranges for the streets, water and i360 to keep the mobile view smaller.
 
 The [marina plan](https://www.premiermarinas.com/media/grudvj4e/brighton-final-map-2025-low.pdf) and [yacht club photographs](https://bmyc.uk/page/ClubHouse) informed the two jetties, the terrace and the clubhouse’s curved roof. Berths follow the mapped pontoons. The individual boats are fictional. The game shares boat geometry between instances and varies detail with distance. The extra water reflection pass runs only on desktop close to the harbour. The game’s walkways, navigation lights and vehicle access are for play.
 

@@ -1,3 +1,4 @@
+import { watercraft } from './powerboats.js'
 import { materials } from './finish.js'
 import { nearest, starts } from './streets.js'
 import { terrain } from './hills.js'
@@ -58,7 +59,18 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide) {
     const { P, shop } = state
     const f = P.walk ? driver.g.position : P
     const id = getCar().root.userData.i
-    const model = shop || state.ride ? -3 : P.walk ? -2 : id == null ? 40 : id < 0 ? -1 : id % 40
+    const model =
+      shop || state.ride
+        ? -3
+        : P.walk
+          ? -2
+          : P.spec.boat
+            ? P.spec.kind
+            : id == null
+              ? 40
+              : id < 0
+                ? -1
+                : id % 40
     return [
       round(f.x),
       round(f.y),
@@ -207,6 +219,9 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide) {
         s,
       }))
       p.phase = 0
+    } else if (p.kind === 41 || p.kind === 42) {
+      p.root = watercraft(p.kind, 4)
+      scene.add(p.root)
     } else p.root = trafficCar(scene, p.kind)
     const texture = canvas(384, 104, (g, w, h) => {
       g.fillStyle = '#0b2335'

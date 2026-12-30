@@ -1,3 +1,6 @@
+import { buoy } from './buoys.js'
+import { seaTimes } from './oceanPlan.js'
+import { watercraft } from './powerboats.js'
 import { arms } from './harbourPlan.js'
 import { trafficCar } from './car.js'
 import { rivalStart, runRivals, passedGate } from './rivals.js'
@@ -86,8 +89,10 @@ export const courses = [
     ],
     32,
   ],
-].map(([id, name, detail, points, r]) => ({
+  ...seaTimes,
+].map(([id, name, detail, points, r, boat]) => ({
   id,
+  boat,
   name,
   detail,
   points,
@@ -133,7 +138,8 @@ export function record(course) {
 }
 
 export function timeTrials(scene, state, announce) {
-  const rivals = []
+  const rivals = [],
+    fleets = new Map()
   const ring = group(scene)
   const amber = new T.MeshBasicMaterial({ color: 0xffc12b })
   const check = new T.MeshBasicMaterial({
@@ -157,11 +163,13 @@ export function timeTrials(scene, state, announce) {
   const flags = []
   for (const side of [-1, 1]) {
     const post = group(ring)
-    const sleeve = mesh(post, pole, amber, 0, 2.27, 0, 0.105, 4.54, 0.105, false)
+    const lane = group(post),
+      marine = group(post)
+    const sleeve = mesh(lane, pole, amber, 0, 2.27, 0, 0.105, 4.54, 0.105, false)
     for (let j = 0; j < 3; j++)
       for (const sign of [-1, 1]) {
         const bar = mesh(
-          post,
+          lane,
           cube,
           amber,
           -side * 0.39,
@@ -174,7 +182,7 @@ export function timeTrials(scene, state, announce) {
         )
         bar.rotation.z = sign * side * 0.735
       }
-    flags.push({ side, post, sleeve })
+    flags.push({ side, post, sleeve, lane, marine })
   }
   const indicator = group(ring)
   for (const side of [-1, 1]) {
@@ -202,16 +210,20 @@ export function timeTrials(scene, state, announce) {
     const { course, index } = state.trial
     const [x, z] = course.points[index],
       [a, b] = course.points[index - 1]
-    const y = drivingSurface(x, z, state.time, false)
+    const y = course.boat ? -9.16 : drivingSurface(x, z, state.time, false)
     ring.position.set(x, y, z)
     ring.rotation.y = -Math.atan2(x - a, b - z)
     const last = index === course.points.length - 1
-    const w = course.r * 0.87
+    const w = course.r * (course.boat ? 0.978 : 0.87)
     banner.visible = last
     banner.scale.x = w * 2
     veil.scale.x = w * 2
     indicator.visible = !last
-    flags.forEach(({ post, side, sleeve }) => {
+    flags.forEach((flag) => {
+      const { post, side, sleeve, lane, marine } = flag
+      marine.visible = !!course.boat
+      lane.visible = !marine.visible
+      if (course.boat) flag.bob ??= buoy(marine, side)
       post.position.x = side * w
       sleeve.scale.y = last ? 6.46 : 4.54
     })
@@ -221,11 +233,22 @@ export function timeTrials(scene, state, announce) {
     if (state.job) return
     state.coast(['trial', course.name, ...course.start])
     const { P } = state
+    if (course.boat) state.launchBoat(course.boat)
     state.trial = { course, index: 1, time: 0, rolling: false, prior: record(course), lastX: P.x, lastZ: P.z }
     if (course.opponents) {
       const cars = (state.trial.cars = [])
       for (let i = 0; i < course.opponents; i++) {
-        const g = (rivals[i] ??= trafficCar(scene, [17, 6, 3][i]))
+        let g
+        if (course.boat) {
+          const key = course.boat * 4 + i
+          if (!fleets.has(key)) {
+            const boat = watercraft(course.boat, i + 1)
+            scene.add(boat)
+            fleets.set(key, boat)
+          }
+          g = fleets.get(key)
+        } else g = rivals[i] ??= trafficCar(scene, [17, 6, 3][i])
+        g.visible = true
         const t = { g, ...rivalStart(course, i) }
         t.y = drivingSurface(t.x, t.z, state.time, false)
         cars.push(t)
@@ -234,7 +257,9 @@ export function timeTrials(scene, state, announce) {
     }
     ring.visible = true
     hud.hidden = false
-    hud.classList.toggle('distance', !!course.road)
+    signal.hidden = true
+    signal.classList.remove('brake')
+    hud.classList.toggle('distance', !!course.road || !!course.boat)
     time.textContent = 'Ready'
     gate()
     announce(course.name, 'Accelerate to start  ·  E to quit')
@@ -314,13 +339,26 @@ export function timeTrials(scene, state, announce) {
     signal.classList.toggle('brake', warning)
     if (signal.textContent !== label) signal.textContent = label
   }
-  function draw() {
+  function draw(rain) {
     const run = state.trial
     if (!run) return
+    let scale = 1
+    if (run.course.boat) {
+      const { x, z } = ring.position
+      const { P } = state
+      const distance = Math.hypot(P.x - x, P.z - z)
+      scale = Math.min(10, 1.1 + distance * 0.016)
+      const a = ring.rotation.y
+      for (const flag of flags) {
+        const offset = flag.post.position.x
+        flag.bob(x + Math.cos(a) * offset, z - Math.sin(a) * offset, state.time, rain)
+      }
+    }
+    indicator.scale.setScalar(scale)
     if (run.rolling) time.textContent = formatTime(run.time)
     if (run.cars) {
       const { course, index, place } = run
-      if (course.road) readAhead(run)
+      if (course.road || course.boat) readAhead(run)
       const progress =
         course.laps === 1
           ? index + ' / ' + course.gates
@@ -328,7 +366,27 @@ export function timeTrials(scene, state, announce) {
       const line = place + ['', 'st', 'nd', 'rd', 'th'][place] + '  ·  ' + progress
       if (count.textContent !== line) count.textContent = line
     }
-    indicator.position.y = 4.25 + Math.sin(state.time * 3.72) * 0.211
+    if (run.course.boat && !signal.classList.contains('brake')) {
+      const { P } = state
+      const dx = ring.position.x - P.x,
+        dz = P.z - ring.position.z
+      const delta = Math.atan2(dx, dz) - P.angle
+      const offset = Math.atan2(Math.sin(delta), Math.cos(delta))
+      const distant = Math.hypot(dx, dz) > 180
+      if (Math.abs(offset) > 0.566 || distant || !run.cars) {
+        const back = Math.abs(offset) > 1.93
+        const text = back
+          ? 'Turn back'
+          : Math.abs(offset) < 0.167
+            ? '↑   Straight'
+            : offset < 0
+              ? '↖  Steer left'
+              : '↗  Steer right'
+        signal.hidden = false
+        if (signal.textContent !== text) signal.textContent = text
+      }
+    }
+    indicator.position.y = 3.417 + scale * 1.384 + Math.sin(state.time * 3.72) * 0.211
   }
   clear()
   return { step, start, clear, draw }

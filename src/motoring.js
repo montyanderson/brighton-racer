@@ -1,3 +1,4 @@
+import { floatHull } from './planing.js'
 import { inRun, runway } from './jumps.js'
 import { crossings } from './junctions.js'
 import { pass, tryPassing } from './passing.js'
@@ -123,7 +124,7 @@ function advance(t, dt, active, walker, bus, launch, view) {
       clamp(
         desired - v,
         -dt * (t.police || t.rival ? 14 : 9),
-        dt * (t.road && t.rival ? 16.3 : t.rival ? 10.15 : t.police ? 10 : 3.15),
+        dt * (t.boat ? 17.5 : t.road && t.rival ? 16.3 : t.rival ? 10.15 : t.police ? 10 : 3.15),
       )
     const slip = (t.vx * c + t.vz * s) * Math.exp(-dt * 9)
     const f = Math.sin(t.angle),
@@ -135,7 +136,7 @@ function advance(t, dt, active, walker, bus, launch, view) {
   t.z += t.vz * dt
 }
 
-export function motorPool(state, nearLimit, bus, road, wall, impact, expose, view) {
+export function motorPool(state, nearLimit, bus, road, wall, impact, expose, view, seaLevel) {
   const { traffic, patrol, P } = state
   let active = [],
     next = 0,
@@ -261,7 +262,11 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
       t.shifted = false
       advance(t, dt, cars, P.walk ? focus : null, bus, state.launch, view)
       project(t)
-      followSurface(t, bus(t), road, dt)
+      if (t.boat) {
+        floatHull(t, t.g.userData.spec, seaLevel, dt)
+        t.bank +=
+          clamp(-t.spin * Math.hypot(t.vx, t.vz) * (t.boat === 41 ? 0.009 : 0.0061), -0.326, 0.326) * dt * 9
+      } else followSurface(t, bus(t), road, dt)
     }
     const tram = state.tram
     if (tram && distance(tram, focus) < nearLimit) cars.push(tram)

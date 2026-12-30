@@ -377,10 +377,11 @@ export function draw(state, big) {
     wp.x = wp.follow.target.x
     wp.z = wp.follow.target.z
   }
+  const afloat = !big && !P.walk && P.afloat
   const canvas = el(big ? 'map' : 'mini')
   if (big) resizeMap(canvas)
   const g = canvas.getContext('2d'),
-    scale = big ? view.scale * view.dpr : 1.55,
+    scale = big ? view.scale * view.dpr : afloat ? 0.463 : 1.55,
     a = big ? 0 : camAngle,
     x = big ? view.x : focus.x,
     z = big ? view.z : focus.z
@@ -397,7 +398,7 @@ export function draw(state, big) {
     g.fillStyle = c
     g.fill()
   }
-  base(g, big, x, z, big ? previewPoints() : null)
+  base(g, big, x, z, big ? previewPoints() : null, afloat ? 1940 : 628)
   if (big && previewRoute(g)) return
   for (let c of state.traffic) if (!big && c.g.visible) dot('#f6f6f9', c.x, c.z, 3)
   g.lineJoin = 'round'
@@ -429,6 +430,7 @@ export function draw(state, big) {
       X = x + dx / d
       Z = z + dz / d
     } else r = (c === '#ffce43' ? 7 : 5) / view.scale
+    if (afloat) r *= 1.55 / scale
     dot('#14182a', X, Z, r + (big ? 2 / view.scale : 2))
     dot(c, X, Z, r)
   }
@@ -478,7 +480,7 @@ export function draw(state, big) {
   g.translate(focus.x, focus.z)
   g.rotate(P.walk ? state.facing : P.angle)
   if (big) g.scale(0.86 / view.scale, 0.86 / view.scale)
-  else g.scale(1.57, 1.57)
+  else g.scale(2.4335 / scale, 2.4335 / scale)
   g.beginPath()
   g.moveTo(0, -14)
   g.lineTo(10, 10)
@@ -610,7 +612,11 @@ export function hud(state) {
     const [x, z] = course.points[index]
     el('help').textContent = course.name + '  ·  ' + Math.round(Math.hypot(x - P.x, z - P.z)) + ' m'
   } else if (!P.walk && P.afloat) {
-    el('help').textContent = 'Afloat  ·  Drive to shore or recover'
+    el('help').textContent = P.spec.jet
+      ? 'E  Speedboat   ·   C  View   ·   F  Car'
+      : P.spec.boat
+        ? 'E  Return to car   ·   C  View'
+        : 'E  Jet ski   ·   Drive to shore or recover'
   } else if (state.trader) {
     el('help').textContent =
       'E  ' + state.trader.name + '  ·  Unit ' + state.trader.n + '  ·  ' + state.trader.kind

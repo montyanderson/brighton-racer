@@ -6,7 +6,8 @@ import { levelLido } from './lidoPlan.js'
 import { levelMadeira } from './terracePlan.js'
 import { gradeStadium } from './falmerPlan.js'
 import { gradeStation } from './stationPlan.js'
-import { mobile, far } from './device.js'
+import { mobile } from './device.js'
+import { nearSea, cityReach, seaReach } from './visibility.js'
 import * as T from 'three'
 import terrain from './terrain.json?raw'
 const { xs, zs, values: h } = JSON.parse(terrain)
@@ -52,8 +53,12 @@ export function roadGrid(material) {
     const loaded = new Map()
     let lastX = Infinity,
       lastZ = Infinity
-    group.userData.stream = ({ x, z }) => {
-      if (Math.hypot(x - lastX, z - lastZ) < 36) return
+    let previousReach = 0
+    group.userData.stream = (focus) => {
+      const { x, z } = focus
+      const far = nearSea(focus) ? seaReach : cityReach
+      if (previousReach === far && Math.hypot(x - lastX, z - lastZ) < 36) return
+      previousReach = far
       lastX = x
       lastZ = z
       for (let j = 0; j < zs.length - 1; j += 40)

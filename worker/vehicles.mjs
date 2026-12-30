@@ -367,5 +367,38 @@ export function bounds(spec) {
 }
 export function networkBody(kind) {
   if (kind === -2) return pedestrian
+  if (boats[kind]) return bounds(boats[kind])
   return bounds(kind === 40 ? models.gt : trafficInfo(kind).spec)
+}
+
+// Reserved network kinds above the road fleet. These can only be chosen
+// on the water and do not replace the player's saved garage selection.
+export const boats = {
+  41: {
+    kind: 41,
+    boat: true,
+    jet: true,
+    name: 'Kite 90',
+    height: 1.62,
+    mass: 0.407,
+    halfLength: 1.577,
+    halfWidth: 0.625,
+    axle: 0.97,
+    track: 0.503,
+    seat: [0, 0.645, 0.238],
+    segments: [-0.945, 0, 0.945],
+  },
+  42: {
+    kind: 42,
+    boat: true,
+    name: 'Riptide 24',
+    height: 1.81,
+    mass: 1.675,
+    halfLength: 3.626,
+    halfWidth: 1.253,
+    axle: 2.42,
+    track: 0.99,
+    seat: [0.453, 0.61, 0.288],
+    segments: [-2.376, -1.187, 0, 1.187, 2.376],
+  },
 }

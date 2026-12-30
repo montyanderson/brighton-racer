@@ -3,7 +3,7 @@ import { group, mesh, scenery, label, orb, pole, clamp, tau } from './art.js'
 import { mobile, safe, far } from './device.js'
 import { wall } from './streets.js'
 import { railSound } from './audio.js'
-import { panorama } from './skyline.js'
+import { seaReach } from './visibility.js'
 import { sides, cream, drum, iron } from './siteKit.js'
 const X = -1085.3,
   Z = 539.6
@@ -189,7 +189,6 @@ export function observation(scene) {
   const { pod, window } = buildPod(scene)
   let active = false,
     height = 4.38,
-    view = null,
     phase = 0,
     previous = 0
   function update(t, p) {
@@ -203,7 +202,6 @@ export function observation(scene) {
     window.opacity = active ? 0.083 : 0.534
   }
   function board(entry, position) {
-    view = panorama(scene, X, Z)
     active = true
     let clock = 0,
       chase = false,
@@ -240,7 +238,7 @@ export function observation(scene) {
       camera(camera) {
         const s = Math.sin(orbit),
           c = Math.cos(orbit)
-        camera.far = view.far
+        camera.far = seaReach
         camera.position.set(X + s * 7.01, height + 0.594, Z - c * 7.01)
         if (chase) {
           camera.position.set(X - s * 27.64, height + 16.72, Z + c * 27.64)
@@ -256,8 +254,6 @@ export function observation(scene) {
       leave() {
         active = false
         railSound(0)
-        view.dispose()
-        view = null
         return entry.slice(2, 5)
       },
     }

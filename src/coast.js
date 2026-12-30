@@ -1,3 +1,4 @@
+import { boatStops } from './oceanPlan.js'
 import { marinaStops } from './harbourPlan.js'
 import { excursions } from './excursionPlan.js'
 import { sights } from './landmarkPlan.js'
@@ -56,6 +57,7 @@ export const stops = [
   ['madeira', 'Madeira Drive', 836, 1033, -1.66, 'Kemp Town waterfront'],
   ['marina', 'Brighton Marina', 2424, 1603.2, 4.109, 'Waterfront · Marina berths'],
   ...marinaStops,
+  ...boatStops,
   ['undercliff', 'Undercliff Walk', 4512, 2204.67, 2.06, 'Ovingdean · Foreshore'],
   ['rottingdean', 'Rottingdean Beach', 5348, 2581.32, 1.88, 'Undercliff Walk · Rottingdean'],
   ['saltdean', 'Saltdean Beach', 6637, 2908, 2.17, 'East of the lido'],

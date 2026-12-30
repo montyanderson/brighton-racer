@@ -1,23 +1,31 @@
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
-import { chromium } from 'playwright'
+import { chromium, webkit, devices } from 'playwright'
 const [base = 'http://127.0.0.1:4179/', ...which] = process.argv.slice(2)
 assert.equal(new URL(base).hostname, '127.0.0.1')
 await mkdir('checks/gameplay', { recursive: true })
 const errors = []
-const browser = await chromium.launch({
-  executablePath: process.env.CHROMIUM_PATH,
-  args: ['--use-angle=metal', '--enable-unsafe-swiftshader'],
-})
+const mode = ['desktop', 'safe', 'mobile'].includes(which[0]) ? which.shift() : 'desktop'
+const phone = mode !== 'desktop'
+const browser = phone
+  ? await webkit.launch()
+  : await chromium.launch({
+      executablePath: process.env.CHROMIUM_PATH,
+      args: ['--use-angle=metal', '--enable-unsafe-swiftshader'],
+    })
 try {
-  const p = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+  const p = await browser.newPage(
+    phone
+      ? { ...devices['iPhone 13'], viewport: { width: 844, height: 390 } }
+      : { viewport: { width: 1280, height: 720 } },
+  )
   p.on('pageerror', (e) => errors.push(e.message))
-  await p.goto(base + '?start=cliff-run')
+  await p.goto(base + '?start=cliff-run' + (mode === 'safe' ? '&safe=1' : ''))
   await p.waitForFunction(() => window.playa && document.querySelector('#startup').hidden, null, {
     timeout: 24000,
   })
   const ids = await p.evaluate(async () => (await import('/src/trials.js')).courses.map((q) => q.id))
-  assert.equal(ids.length, 9)
+  assert.equal(ids.length, 11)
   for (const id of ids) {
     if (which.length && !which.includes(id)) continue
     await p.evaluate(
@@ -35,6 +43,8 @@ try {
       const cap = {
         'pier-run': 9,
         breakwater: 14,
+        slalom: 24,
+        'chalk-run': 35,
         'james-run': 12,
         'coast-run': 22,
         'hove-run': 21,
@@ -79,7 +89,10 @@ try {
     }, id)
     console.log(JSON.stringify(out))
     await p.waitForTimeout(344)
-    await p.screenshot({ path: 'checks/gameplay/test-' + id + '.jpg', quality: 87 })
+    await p.screenshot({
+      path: 'checks/gameplay/test-' + (phone ? mode + '-' : '') + id + '.jpg',
+      quality: 87,
+    })
     assert.deepEqual(errors, [])
     assert.equal(out[1], out[2], id + ' missed a gate')
     assert.ok(out[4] > 0 && out[3] === out[4], id + ' missing best time')

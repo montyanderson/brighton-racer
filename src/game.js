@@ -1,3 +1,6 @@
+import { nearSea, cityReach, seaReach } from './visibility.js'
+import { watercraft } from './powerboats.js'
+import { pilot, floatHull } from './planing.js'
 import { dimensions } from './contacts.js'
 import { followCamera } from './chaseView.js'
 import { harbourMirror } from './harbourMirror.js'
@@ -19,7 +22,7 @@ import { neighbourhoodCars } from './neighbourhoodCars.js'
 import { spindrift } from './spindrift.js'
 import { fairground, fairStops, gate } from './fairground.js'
 import { followSurface, resetChassis } from './chassis.js'
-import { grade, drivingSurface } from './surface.js'
+import { grade, drivingSurface, swell } from './surface.js'
 import { buildJumps } from './rampArt.js'
 import { motorPool, prepareRun } from './motoring.js'
 import { police } from './pursuit.js'
@@ -313,8 +316,45 @@ function togglePause(map = false) {
     audio.update(0, 0, 0, true)
   } else menu(state, false)
 }
+// Leave the garage car intact while on the water. Its finish, damage,
+// ownership and storage key belong to the road vehicle alone.
+let stowed = null
+let expanse = 0
+const seaLevel = (x, z) => swell(x, z, state.time, raining)
+function launchBoat(kind) {
+  if (!kind && !stowed) return
+  sit(null)
+  resetContact()
+  car.root.removeFromParent()
+  car.shadowMesh.removeFromParent()
+  if (kind) {
+    stowed ??= car
+    car = watercraft(kind)
+  } else {
+    car = stowed
+    stowed = null
+    scene.add(car.shadowMesh)
+  }
+  scene.add(car.root)
+  P.spec = car.spec
+  P.planing = false
+  P.bag = P.brakeDelay = P.skid = P.dive = P.lean = P.yaw = 0
+  P.damage = car.wear.total
+  state.target = null
+  resetChassis(P)
+  if (kind) {
+    floatHull(P, car.spec, seaLevel, 0)
+    P.gear = 'D'
+  } else {
+    P.y = drivingSurface(P.x, P.z, state.time, raining, true)
+    P.gear = 1
+    P.afloat = P.y < -9.07
+  }
+}
+state.launchBoat = launchBoat
 function reset() {
   if (state.job) return
+  launchBoat(null)
   if (state.ride) leaveTrain()
   jobs.clear()
   trials.clear()
@@ -670,6 +710,19 @@ function action(code, down) {
     raining = rain.change()
     announce(raining ? 'Rain' : 'Clear skies', 'Weather')
   }
+  if (
+    !state.work &&
+    !state.trial &&
+    !P.walk &&
+    P.afloat &&
+    (code === 'KeyE' || (code === 'KeyF' && car.spec.boat))
+  ) {
+    const next = code === 'KeyF' ? null : car.spec.jet ? 42 : car.spec.boat ? null : 41
+    launchBoat(next)
+    announce(car.spec.name, next ? 'C  Change view  ·  F  Return to car' : 'Drive back to the beach')
+    return
+  }
+  if (code === 'KeyF' && car.spec.boat) return
   if (code === 'KeyF') enter()
   if (code === 'KeyE') {
     const ticket = !state.job && (gate(focus()) || excursionAt(focus()))
@@ -811,6 +864,8 @@ state.coast = ([id, name, x, z, a]) => {
   if (
     [
       'trial',
+      'jet-ski',
+      'speedboat',
       'jump',
       'pier-drive',
       'pier-jump',
@@ -834,6 +889,11 @@ state.coast = ([id, name, x, z, a]) => {
     state.wp = null
     state.camAngle = a
     prepareRun(state, id.includes('jump'))
+    if (id === 'jet-ski' || id === 'speedboat') {
+      launchBoat(id === 'jet-ski' ? 41 : 42)
+      announce(name, 'E  Switch  ·  F  Return to car  ·  C  View')
+      return
+    }
     announce(
       name,
       id.endsWith('-arm')
@@ -1009,6 +1069,7 @@ state.replaceVehicle = (incoming, remember = true) => {
     try {
       localStorage.setItem(vehicleKey, incoming.root.userData.type)
     } catch {}
+  launchBoat(null)
   if (incoming === car) return
   resetContact()
   car.dispose()
@@ -1026,6 +1087,10 @@ state.openGarage = () => {
   if (state.ride || state.shop || state.job || state.garage || state.work) return
   audio.update(0, 0, 0, true)
   drag = null
+  if (car.spec.boat) {
+    if (state.trial) return announce('Finish the race', 'E  Quit to return to freeplay')
+    launchBoat(null)
+  }
   workshop.open()
   last = null
 }
@@ -1175,7 +1240,7 @@ function crash(speed, x, z) {
     burst(x, P.y + 0.52, z, Math.min(58, Math.floor(speed * 1.43)), Math.min(16, speed * 0.49), bits, 0.085)
     if (speed > 17) burst(x, P.y + 1.07, z, 22, 6, shards, 0.069)
   }
-  if (speed > 18 && lz < -length * 0.69 && P.bag <= 0 && !car.spec.bus) {
+  if (!car.spec.boat && speed > 18 && lz < -length * 0.69 && P.bag <= 0 && !car.spec.bus) {
     P.bag = 2.6
     announce('Airbags deployed', 'R   Repair & recover')
   }
@@ -1298,7 +1363,8 @@ function drive(dt) {
   const sand = P.y < -5.2,
     wet = P.y < -8.96 && !P.air
   const turn = +!!keys.d - !!keys.a
-  if (!P.walk && P.air <= 0) drivetrain(P, keys, car.spec, car.wear, dt, slide, wet, sand, raining)
+  if (car.spec.boat) pilot(P, keys, dt, raining)
+  else if (!P.walk && P.air <= 0) drivetrain(P, keys, car.spec, car.wear, dt, slide, wet, sand, raining)
   if (P.walk) {
     P.vx *= Math.exp(-dt * 3.8)
     P.vz *= Math.exp(-dt * 3.8)
@@ -1317,15 +1383,25 @@ function drive(dt) {
   P.z += P.vz * dt
   const afloat = P.afloat
   resolveWorld(P, 1, !P.walk)
-  followSurface(P, car.spec.bus, playerSurface, dt, land)
-  P.afloat = P.y < -9.07 && !P.air
+  if (car.spec.boat) {
+    if (playerSurface(P.x, P.z) > -8.966) {
+      if (state.trial?.course.boat) trials.clear()
+      launchBoat(null)
+      audio.splash(speed)
+      announce(car.spec.name, 'Back ashore')
+    } else floatHull(P, car.spec, seaLevel, dt)
+  }
+  if (!car.spec.boat) {
+    followSurface(P, car.spec.bus, playerSurface, dt, land)
+    P.afloat = P.y < -9.07 && !P.air
+  }
   if (P.afloat && !afloat && !P.walk) {
     audio.splash(speed)
     P.shake = Math.min(0.16, speed * 0.008)
   }
   P.speed = Math.hypot(P.vx, P.vz)
   P.dist += fwd * dt
-  if (!wet && (sand || P.skid > 2) && speed > 4 && !P.air && !P.walk && rand() < dt * 46) {
+  if (!car.spec.boat && !wet && (sand || P.skid > 2) && speed > 4 && !P.air && !P.walk && rand() < dt * 46) {
     burst(
       P.x - 1.6 * s + pick([-0.9, 0.9]) * c,
       P.y + 0.15,
@@ -1427,6 +1503,7 @@ const cars = motorPool(
   collision,
   display.expose,
   localWalls,
+  seaLevel,
 )
 const jumpKey = 'brighton.longJump.v1'
 try {
@@ -1528,7 +1605,7 @@ function cameraUpdate(dt) {
   car.body.rotation.z = P.lean
   car.body.rotation.x = P.dive
   car.body.position.y = (P.spring || 0) + Math.sin(P.dist * 2.1) * 0.003
-  car.tail.color.set(P.stopping ? 0xff634e : 0xff1734).multiplyScalar(P.stopping ? 4.5 : 1.65)
+  if (car.tail) car.tail.color.set(P.stopping ? 0xff634e : 0xff1734).multiplyScalar(P.stopping ? 4.5 : 1.65)
   car.wheels.forEach(({ hub, rim }, i) => {
     hub.position.y =
       (car.spec.bus ? 0.468 : (car.spec.radius ?? 0.354)) +
@@ -1562,7 +1639,7 @@ function cameraUpdate(dt) {
   viewYaw = cut ? yaw : viewYaw + delta(yaw, viewYaw) * ease
   viewTilt += (P.tilt - viewTilt) * ease
   viewHeight += (y - viewHeight) * (cut ? 1 : 1 - Math.exp(-dt * 13))
-  if (P.walk) y = viewHeight
+  if (P.walk || car.spec.boat) y = viewHeight
   const camAngle = viewYaw,
     cs = Math.cos(camAngle),
     sn = Math.sin(camAngle)
@@ -1572,13 +1649,23 @@ function cameraUpdate(dt) {
   const closeView = shoulder ? P.marketEye || y > 0.2 || traderAt(x, z) : P.walk && P.eye
   if (P.walk) driver.g.visible = !closeView
   const cockpit = !P.walk && P.mode === 2 && !keys.rear
-  cabin(cockpit, P)
-  car.body.visible = !cockpit
-  car.root.visible = !cockpit
+  cabin(cockpit && !car.spec.boat, P)
+  car.body.visible = !cockpit || !!car.spec.boat
+  car.root.visible = !cockpit || !!car.spec.boat
   if (closeView) {
     camera.position.set(x, y + 1.64, z)
     const angle = market ? (y > 0.2 ? -0.117 : 0.084) : 0
     camera.lookAt(x + sn, y + 1.64 + angle - viewTilt, z - cs)
+  } else if (cockpit && car.spec.boat) {
+    const [u, v, w] = car.spec.seat
+    const eye = v + (car.spec.jet ? 0.651 : 0.735)
+    camera.position.set(x + c * u + s * (0.063 - w), y + eye, z + s * u - c * (0.063 - w))
+    camera.lookAt(
+      camera.position.x + sn * 32,
+      y + eye - 5.72 + P.pitch * 12 - viewTilt * 16,
+      camera.position.z - cs * 32,
+    )
+    camera.rotateZ((P.bank + P.lean) * 0.32)
   } else if (cockpit) {
     const driverX = car.spec.seat?.[0] ?? 0.39,
       seat = car.spec.bus ? 3.89 : car.spec.seat ? 0.11 - car.spec.seat[2] : 0.28,
@@ -1591,6 +1678,13 @@ function cameraUpdate(dt) {
     const portrait = clamp((1 - camera.aspect) * 2, 0, 1)
     let targetY = P.walk ? 1.28 : 1.04 - 0.39 * portrait
     if (!P.walk && !P.mode) length += 1.05 * portrait
+    if (car.spec.boat) {
+      const jet = car.spec.jet
+      length = P.mode ? (jet ? 9.9 : 14.32) : jet ? 5.83 : 9.63
+      length += portrait * (jet ? 0.68 : 1.33)
+      height = P.mode ? 4.55 : jet ? 2.28 : 2.76
+      targetY = 0.794 - 0.322 * portrait
+    }
     if (car.spec.bus && !P.walk) {
       length += 4.81
       height = P.mode ? 7.18 : 5.52
@@ -1639,12 +1733,16 @@ function cameraUpdate(dt) {
     5,
     dt,
   )
-  if (!P.walk && car.spec.seat) sit(car.root, ...car.spec.seat, 'car', P.steer)
+  if (!P.walk && car.spec.boat && !cockpit)
+    sit(car.body, ...car.spec.seat, car.spec.jet ? 'jet' : 'car', P.steer)
+  else if (!P.walk && car.spec.seat && !car.spec.boat) sit(car.root, ...car.spec.seat, 'car', P.steer)
   else if (!state.ride?.passenger) sit(null)
-  camera.far = far
+  const openness = nearSea(f) ? 1 : 0
+  expanse = cut ? openness : approach(expanse, openness, 5.4, dt)
+  camera.far = cityReach + (seaReach - cityReach) * expanse
   state.ride?.camera?.(camera, sit)
   camera.updateProjectionMatrix()
-  cycle.update(dt, raining, state.ride?.pod, camera.far)
+  cycle.update(dt, raining, state.ride?.pod, camera.far, expanse)
   lightDir.copy(evening.solar.value).multiplyScalar(94)
   right.set(0, 1, 0).cross(lightDir).normalize()
   up.copy(lightDir).cross(right).normalize()
@@ -1668,7 +1766,7 @@ function cameraUpdate(dt) {
   state.camAngle = camAngle
   state.moved = moved
   state.focus = f
-  const ticket = !state.job && (gate(f) || excursionAt(f))
+  const ticket = !P.afloat && !state.job && (gate(f) || excursionAt(f))
   state.railHelp = state.trial
     ? null
     : state.ride
@@ -1814,7 +1912,7 @@ function loop(now) {
   localFleet(focus(), state)
   const count = Math.ceil(dt / 0.013)
   if (!state.ride) for (let i = 0; i < count; i++) frame(dt / count)
-  const shoreDistance = sea?.(raining, focus(), state.time, state.ride?.pod)
+  const shoreDistance = sea?.(raining, focus(), state.time, state.ride?.pod, expanse, state)
   seaSpray(P, dt)
   if (P.walk && !state.ride && !state.job) {
     const p = focus(),
@@ -1826,7 +1924,7 @@ function loop(now) {
       return
     }
   }
-  if (!P.walk && !car.spec.bus && keys.w && !state.work) {
+  if (!P.walk && !car.spec.bus && !car.spec.boat && keys.w && !state.work) {
     const entrance = forecourt(P, true)
     if (entrance) {
       shopToggle(entrance)
@@ -1854,7 +1952,7 @@ function loop(now) {
     probe()
   rain.layer.hidden = !raining || !!state.ride || state.inMarket || atStation(focus().x, focus().z)
   if (!rain.layer.hidden) rain.draw(state.time, P.mode === 2 && !keys.rear, P.speed)
-  trials.draw()
+  trials.draw(raining)
   jobs.draw(dt, raining)
   hud(state)
   harbourImage(focus())

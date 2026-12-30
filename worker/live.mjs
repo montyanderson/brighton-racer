@@ -32,7 +32,7 @@ function valid(p) {
     Math.abs(bank) <= 2 &&
     Number.isInteger(model) &&
     model >= -3 &&
-    model <= 40
+    model <= 42
   )
 }
 

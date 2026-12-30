@@ -390,17 +390,19 @@ function paint(canvas, x, z, scale, dpr, small, route) {
   g.fillStyle = '#fff'
   g.fillRect(17, H - 19, len * scale, 3)
 }
-let lastRoute
-export function base(g, big, x, z, route) {
+let lastRoute,
+  insetSpan = 0
+export function base(g, big, x, z, route, span = 628) {
   if (!big) {
-    if (Math.hypot(x - miniX, z - miniZ) > 88) {
+    if (insetSpan !== span || Math.hypot(x - miniX, z - miniZ) > span * 0.14) {
+      insetSpan = span
       inset ??= document.createElement('canvas')
       inset.width = inset.height = mobile ? 576 : 832
-      paint(inset, x, z, inset.width / 628, 1, true)
+      paint(inset, x, z, inset.width / span, 1, true)
       miniX = x
       miniZ = z
     }
-    g.drawImage(inset, miniX - 314, miniZ - 314, 628, 628)
+    g.drawImage(inset, miniX - span / 2, miniZ - span / 2, span, span)
     return
   }
   const { w, h, dpr, scale } = chart,
