@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { instrument } from './instruments.js'
+import { dashboardToy } from './souvenirs.js'
 import { fascia } from './fascia.js'
 import { canvas, group, mesh, box } from './art.js'
 
@@ -329,6 +330,7 @@ export function cockpit(camera, hero) {
     instrument(cab, (i - 1) * 0.16, -0.217, -0.624, 0.074, scale, metal),
   )
   const refresh = fascia(cab, wheel, metal, leather)
+  const toy = dashboardToy(cab, metal)
   cab.visible = false
   cab.traverse((o) => {
     o.castShadow = false
@@ -337,6 +339,7 @@ export function cockpit(camera, hero) {
     cab.visible = on
     if (on) {
       refresh(p, car)
+      toy(p)
       wheel.rotation.z = -p.steer * 0.54
       for (const draw of dials) draw(p)
     }

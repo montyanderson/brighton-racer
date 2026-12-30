@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { muteTestPage } from './quiet.mjs'
 const { chromium, webkit, devices } = await import(process.env.PLAYWRIGHT_PATH || 'playwright')
 const [base = 'http://127.0.0.1:8787/', kind = 'desktop', mode = 'full'] = process.argv.slice(2)
 const phone = ['portrait', 'wide'].includes(kind)
@@ -22,6 +23,7 @@ try {
         ? { width: 844, height: 390 }
         : { width: 1340, height: 800 }
   const p = await browser.newPage({ ...(phone ? devices['iPhone 13'] : {}), viewport, deviceScaleFactor: 1 })
+  await p.addInitScript(muteTestPage)
   p.setDefaultTimeout(38000)
   async function visit(page) {
     page.on('pageerror', (e) => {

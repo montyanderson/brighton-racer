@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { label, scenery, pole, orb, tau } from './art.js'
+import { scenery, pole, orb, tau } from './art.js'
 import { relief } from './grade.js'
 import { wall } from './streets.js'
 const metal = 0x204845,
@@ -46,33 +46,6 @@ export function waterfront(scene) {
       for (const h of [0.32, 1.16]) add(metal, 0, h, 5.84, 4.84, 0.072, 0.084)
       for (let i = -12; i <= 12; i++) add(i % 4 ? metal : trim, i * 0.187, 0.73, 5.84, 0.046, 0.83, 0.047)
     }
-  }
-  // Food counters on the two existing outlines facing the pier gate.
-  for (const [[x, z], [X, Z], name, tone] of [
-    [[-79.5, 780.3], [-79.4, 775.8], 'FISH & CHIPS', 0x235578],
-    [[-79.4, 775.8], [-79.3, 771], 'DONUT FACTORY', 0xa33438],
-    [[-53.7, 773.4], [-54.2, 777.2], 'ICE CREAM', 0x267e85],
-    [[-54.2, 777.2], [-55.6, 782], 'CRÊPES', 0x8f2940],
-    [[-55.6, 782], [-58.2, 784.8], 'HOT DOGS', 0x204669],
-  ]) {
-    const w = Math.hypot(X - x, Z - z),
-      c = (X - x) / w,
-      s = (Z - z) / w,
-      a = Math.atan2(s, c)
-    const y = relief((x + X) / 2, (z + Z) / 2)
-    const add = (col, u, h, v, W, H, D, tilt = 0) =>
-      b(col, (x + X) / 2 + c * u - s * v, y + h, (z + Z) / 2 + s * u + c * v, W, H, D, -a, 0, tilt)
-    add(tone, 0, 1.15, 0.069, w, 2.57, 0.18)
-    add(0x283940, 0, 1.62, 0.186, w - 0.3, 1.29, 0.079)
-    add(trim, 0, 1.01, 0.37, w, 0.126, 0.71)
-    add(tone, 0, 2.9, 0.106, w, 0.843, 0.27)
-    add(label(name, '#172c40', '#fff7d4', 'bold 55px Georgia'), 0, 2.94, 0.262, w - 0.23, 0.56, 0.061)
-    for (let k = -5; k <= 5; k++) {
-      add(k % 2 ? trim : tone, (k * w) / 11, 2.36, 0.68, w / 11 + 0.003, 0.082, 1.26, 0.256)
-      add(k % 2 ? trim : tone, (k * w) / 11, 2.103, 1.268, w / 11 + 0.003, 0.221, 0.05)
-      add(k % 2 ? 0xe9a142 : 0xbd3836, k * 0.19, 1.21, 0.32, 0.13, 0.276, 0.16)
-    }
-    for (let side of [-1, 1]) add(trim, side * (w / 2 - 0.062), 1.64, 0.183, 0.104, 3.37, 0.21)
   }
   finish()
 }

@@ -54,6 +54,20 @@ Press **L** or tap the flag while online, or [open the live races](https://brigh
 
 During timed events, local traffic clears the route. Freeplay traffic resumes when the run ends. Other online players can still drive through.
 
+## Palace Pier
+
+Drive under the [four-faced clock](https://brightonracer.com/?start=clock), follow the right-hand kiosk row or start at [the arcade doors](https://brightonracer.com/?start=arcade-drive). Take the centre aisle under the dome and slow down for the food stalls past the exit. Around [Palm Court](https://brightonracer.com/?start=palm-court) the slalom uses the west walkway. [Victoria’s Bar](https://brightonracer.com/?start=victorias) faces the rides.
+
+On foot press **E** beside a machine or choose **M → Play → Games**. Drag across the cabinet or use WASD. Press **Space** or tap to play. **C** changes view, **R** restarts and **E** leaves.
+
+- [Prize Grabber](https://brightonracer.com/?start=claw) has a green aiming ring when the fingers are lined up.
+- [2p Pusher](https://brightonracer.com/?start=pusher) gives twelve drops per round. Sweep coins off the edge for one point each, or three for stars. Win prizes at four, eight and twelve points.
+- [Hook a Duck](https://brightonracer.com/?start=ducks) has two moving rings. Lead the hook to catch each colour.
+
+Open **Prizes** or press **I** to place a souvenir on your dashboard. Select it again to remove it. Prizes and scores stay in this browser. Drive a car and press **C** twice to see your pick.
+
+The buildings use OpenStreetMap plans and elevation samples. The [entrance and trusses](https://victorianweb.org/victorian/art/architecture/iron/1.html), [arcade](https://www.brightonpier.co.uk/explore/arcades/) and [restaurant](https://www.brightonpier.co.uk/eat-drink/palm-court-restaurant/) are interpretations. Wider clearances, game cabinets, food displays and routes through the buildings are designed for play.
+
 ## Drag racing on Madeira Drive
 
 [![A Fuse and Falmer at the start on Madeira Drive](madeira.jpg)](https://brightonracer.com/?start=top-fuel&light=sunset)

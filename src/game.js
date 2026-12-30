@@ -95,6 +95,11 @@ import {
   traders,
 } from './marketPlan.js'
 import { channel } from './channel.js'
+import { machines, atMachine } from './arcadePlan.js'
+import { palaceGames } from './palaceGames.js'
+import { arcadeFloor } from './amusements.js'
+import { palmMenu, underGlass } from './palmPlan.js'
+import { pierRoof } from './palacePlan.js'
 import { onPier, promenade } from './pier.js'
 import { suburbs } from './suburbs.js'
 import { churchill } from './churchill.js'
@@ -205,6 +210,8 @@ const observationTower = observation(scene)
 const zip = skyride(scene)
 const madeiraLift = lift(scene)
 const fair = fairground(scene)
+const cabinets = arcadeFloor(scene)
+const amusements = palaceGames(scene, camera, leaveTrain)
 const updateSights = landmarkStream(scene)
 buildJumps(scene, grade)
 const updateRoad = makeCity(scene, null, renderer)
@@ -440,6 +447,8 @@ function launchBoat(kind) {
 state.launchBoat = launchBoat
 let orderTime = null
 const menuPrompts = {
+  cod: 'E  Order fish and chips',
+  lemonade: 'E  Order lemonade',
   coffee: 'E  Salted iced coffee',
   order: 'E  Order meal',
   collect: 'E  Collect meal',
@@ -447,9 +456,11 @@ const menuPrompts = {
   meal: 'E  Order meal',
 }
 function nearbyFood(p) {
-  return P.walk && atHatch(p) ? 'coffee' : foodStop(p, P.walk)
+  return (P.walk && palmMenu(p)) || (P.walk && atHatch(p) ? 'coffee' : foodStop(p, P.walk))
 }
 function takeAway(food) {
+  if (food === 'cod') return announce('Fish and chips', 'Palm Court · Brighton Palace Pier')
+  if (food === 'lemonade') return announce('Lemonade', 'Victoria’s Bar · Brighton Palace Pier')
   if (food === 'coffee') {
     state.coffeeUntil = state.time + 45
     return announce(
@@ -785,6 +796,12 @@ function stationStep(x, z, a, prior) {
   state.wp = null
   document.querySelector('#announce').style.opacity = 0
 }
+function playCabinet(m) {
+  resetContact()
+  P.eye = true
+  state.ride = amusements.board(m)
+  document.querySelector('#announce').style.opacity = 0
+}
 function playVolley(court) {
   resetContact()
   P.eye = true
@@ -965,6 +982,8 @@ function action(code, down) {
     if (!state.job && onMount(focus())) return state.startRide()
     if (!state.job && atHospitalLift(focus())) return state.startFlight()
     if (!state.job && onTurf(focus())) return playFootball()
+    const cabinet = P.walk && !state.job && atMachine(focus())
+    if (cabinet) return playCabinet(cabinet)
     const court = P.walk && !state.job && volleyAt(focus())
     if (court) return playVolley(court)
     if (P.walk && !state.job && atSwim(focus())) {
@@ -1097,6 +1116,12 @@ function travel(index) {
 state.travel = travel
 state.coast = ([id, name, x, z, a]) => {
   if (state.job) return
+  const machine = machines.find((m) => m.id === id)
+  if (machine) {
+    state.visitGarden([name, x, z, a, -65.8, 731])
+    playCabinet(machine)
+    return
+  }
   if (id === 'grandstand') {
     state.visitGarden([name, x, z, a])
     P.eye = true
@@ -1240,6 +1265,8 @@ state.coast = ([id, name, x, z, a]) => {
       'jet-ski',
       'speedboat',
       'jump',
+      'clock',
+      'arcade-drive',
       'pier-drive',
       'pier-jump',
       'sea',
@@ -1284,6 +1311,14 @@ state.coast = ([id, name, x, z, a]) => {
       announce(name, 'E  Switch  ·  F  Return to car  ·  C  View')
       return
     }
+    if (id === 'clock' || id === 'arcade-drive') {
+      if (id === 'clock') {
+        P.tilt = -0.229
+        lookTime = 4
+      }
+      document.querySelector('#announce').style.opacity = 0
+      return
+    }
     announce(
       name,
       id === 'racecourse'
@@ -1314,6 +1349,9 @@ state.coast = ([id, name, x, z, a]) => {
       'pier',
       'beach',
       'west-pier',
+      'palace',
+      'palm-court',
+      'victorias',
       'pier-head',
       'bandstand',
       'beach-huts',
@@ -1326,7 +1364,20 @@ state.coast = ([id, name, x, z, a]) => {
     ].includes(id)
   ) {
     state.visitGarden([name, x, z, a, id === 'pier-head' ? -65.8 : r.x, id === 'pier-head' ? 731 : r.z])
-    P.tilt = id === 'pier' ? -0.16 : id === 'yacht-club' ? -0.098 : 0.038
+    if (['palace', 'palm-court', 'victorias'].includes(id)) {
+      P.eye = true
+      document.querySelector('#announce').style.opacity = 0
+    }
+    P.tilt =
+      id === 'palace'
+        ? -0.388
+        : id === 'palm-court' || id === 'victorias'
+          ? -0.177
+          : id === 'pier'
+            ? -0.224
+            : id === 'yacht-club'
+              ? -0.098
+              : 0.038
     if (id === 'yacht-club') {
       P.eye = true
       document.querySelector('#announce').style.opacity = 0
@@ -2311,6 +2362,10 @@ function cameraUpdate(dt) {
     const roof = parkingCeiling(camera.position.x, camera.position.z, y)
     const cover =
       roof ??
+      underGlass(camera.position.x, camera.position.z, y) ??
+      underGlass(x, z, y) ??
+      pierRoof(camera.position.x, camera.position.z, y) ??
+      pierRoof(x, z, y) ??
       bayCeiling(x, z, y) ??
       bayCeiling(camera.position.x, camera.position.z, y) ??
       ceiling(camera.position.x, camera.position.z, y)
@@ -2380,38 +2435,41 @@ function cameraUpdate(dt) {
     (state.time - orderTime > 210 || f.x < 2140 || f.z < 1540 || f.x > 2240 || f.z > 1620)
   )
     orderTime = null
+  const cabinet = P.walk && !state.job && atMachine(f)
   const ticket = !P.afloat && !state.job && (gate(f) || excursionAt(f) || zipAt(f) || liftAt(f))
   state.railHelp = state.trial
     ? null
     : state.ride
       ? state.rideHint
-      : !state.job && onMount(f)
-        ? 'E  Ride a horse'
-        : !state.job && atHospitalLift(f)
-          ? 'E  Lift to helipad  ·  Fly helicopter'
-          : !state.job && onTurf(f)
-            ? 'E  Play Car Football'
-            : P.walk && !state.job && volleyAt(f)
-              ? 'E  Play beach doubles'
-              : P.walk && !state.job && atSwim(f)
-                ? 'E  Swim  ·  50 m freestyle'
-                : P.walk && !state.job && atGolf(f)
-                  ? 'E  Play crazy golf  ·  12 holes'
-                  : food === 'collect'
-                    ? orderTime == null
-                      ? 'Order at the intercom first'
-                      : menuPrompts.collect
-                    : orderTime != null
-                      ? 'Follow the arrows to the collection window'
-                      : food
-                        ? menuPrompts[food]
-                        : lane != null
-                          ? 'E  Bowl  ·  Lane ' + (lane + 1)
-                          : P.walk && atBowl(f)
-                            ? 'Walk up to a lane to bowl'
-                            : ticket
-                              ? 'E  Ride ' + (terraceStops.includes(ticket) ? 'Madeira Lift' : ticket[1])
-                              : !state.job && stationAction(f, P.walk)?.[1]
+      : cabinet
+        ? 'E  Play ' + cabinet.name
+        : !state.job && onMount(f)
+          ? 'E  Ride a horse'
+          : !state.job && atHospitalLift(f)
+            ? 'E  Lift to helipad  ·  Fly helicopter'
+            : !state.job && onTurf(f)
+              ? 'E  Play Car Football'
+              : P.walk && !state.job && volleyAt(f)
+                ? 'E  Play beach doubles'
+                : P.walk && !state.job && atSwim(f)
+                  ? 'E  Swim  ·  50 m freestyle'
+                  : P.walk && !state.job && atGolf(f)
+                    ? 'E  Play crazy golf  ·  12 holes'
+                    : food === 'collect'
+                      ? orderTime == null
+                        ? 'Order at the intercom first'
+                        : menuPrompts.collect
+                      : orderTime != null
+                        ? 'Follow the arrows to the collection window'
+                        : food
+                          ? menuPrompts[food]
+                          : lane != null
+                            ? 'E  Bowl  ·  Lane ' + (lane + 1)
+                            : P.walk && atBowl(f)
+                              ? 'Walk up to a lane to bowl'
+                              : ticket
+                                ? 'E  Ride ' + (terraceStops.includes(ticket) ? 'Madeira Lift' : ticket[1])
+                                : !state.job && stationAction(f, P.walk)?.[1]
   state.district =
     P.afloat && !P.walk
       ? 'English Channel'
@@ -2563,6 +2621,8 @@ function loop(now) {
   observationTower.update(state.time, focus())
   seafrontTrain.update(state.time, focus())
   fair.update(state.time, focus())
+  cabinets(focus())
+  amusements.update(state.time, focus())
   const indoors = P.walk && !state.ride?.flight && (atBowl(focus()) || atCafe(focus()))
   harbour(focus(), state.time, indoors)
   boulevard.update(focus())
@@ -2629,7 +2689,14 @@ function loop(now) {
       near(focus(), probeCamera.position) > (state.ride?.flight ? 165 : 47))
   )
     probe()
-  rain.layer.hidden = !raining || indoors || !!state.ride || state.inMarket || atStation(focus().x, focus().z)
+  rain.layer.hidden =
+    !raining ||
+    underGlass(focus().x, focus().z, focus().y) != null ||
+    pierRoof(focus().x, focus().z, focus().y) != null ||
+    indoors ||
+    !!state.ride ||
+    state.inMarket ||
+    atStation(focus().x, focus().z)
   if (!rain.layer.hidden)
     rain.draw(
       state.time,
@@ -2648,7 +2715,7 @@ function loop(now) {
   jobs.draw(dt, raining, car.root)
   hud(state)
   tricks.draw()
-  if (!indoors && !state.ride?.golf) harbourImage(focus())
+  if (!indoors && !state.ride?.golf && !state.ride?.cabinet) harbourImage(focus())
   render(raining)
   if (firstFrame) {
     firstFrame = false

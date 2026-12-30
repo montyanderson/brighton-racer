@@ -21,7 +21,13 @@ export const jumps = [
   ['New Church Road', -4177.9, -556.1, -1.3445, 2.1],
   ['Devil’s Dyke Road', -3200.5, -3920.6, -0.8218, 2.5],
   ['West Breakwater', ...parkPoint(73.48, 257.5), Math.PI + angle, 2.82],
-  ['Palace Pier', -68 - 241 * Math.sin(0.092), 787.5 + 241 * Math.cos(0.092), Math.PI + 0.092, 1.74],
+  [
+    'Palace Pier',
+    -68 - 236.4 * Math.sin(0.092) + 3.025 * Math.cos(0.092),
+    787.5 + 236.4 * Math.cos(0.092) + 3.025 * Math.sin(0.092),
+    Math.PI + 0.092,
+    1.74,
+  ],
 ].map(([name, x, z, angle, height]) => ({
   name,
   x,

@@ -435,3 +435,29 @@ export function hoofbeat(leg, pace, volume) {
   s.playbackRate.value = 0.983 + 0.112 * Math.random() + 0.066 * pace
   g.value = volume * (0.155 + 0.193 * pace)
 }
+
+// A short solenoid thud, token rattle or prize bell. Use the same
+// effects bus as the engine so the mute setting applies immediately.
+const machineFX = new Map()
+export function arcadeSound(kind) {
+  if (!ctx || !bus || muted) return
+  if (!machineFX.has(kind)) {
+    const bell = kind === 'win' || kind === 'end'
+    const token = kind === 'gold' || kind === 'coin'
+    const duration = bell ? 0.562 : token ? 0.252 : 0.158
+    const b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duration), ctx.sampleRate)
+    const out = b.getChannelData(0)
+    const pitch = bell ? 1052 : token ? 2243 : kind === 'drop' ? 198 : 103
+    for (let j = 0; j < out.length; j++) {
+      const t = j / ctx.sampleRate,
+        a = t * pitch * Math.PI * 2
+      const env = Math.exp(-t * (bell ? 12 : token ? 29 : 56))
+      out[j] =
+        env * (0.65 * Math.sin(a) + 0.221 * Math.sin(2.753 * a) + 0.1 * Math.sin(3.782 * a)) +
+        (Math.random() - 0.5) * 0.64 * Math.exp(-t * 96)
+    }
+    machineFX.set(kind, b)
+  }
+  const impact = play(machineFX.get(kind))
+  impact.g.value = 0.197
+}

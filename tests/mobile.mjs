@@ -1,3 +1,4 @@
+import { muteTestPage } from './quiet.mjs'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 await mkdir('checks/mobile', { recursive: true })
@@ -11,6 +12,7 @@ const browser =
         args: ['--use-angle=metal', '--enable-unsafe-swiftshader', '--enable-precise-memory-info'],
       })
 const p = await browser.newPage({ ...devices['iPhone 13'], viewport: { width: 390, height: 844 } })
+await p.addInitScript(muteTestPage)
 const errors = []
 p.on('pageerror', (e) => {
   errors.push(e.message)

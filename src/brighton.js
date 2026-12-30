@@ -91,6 +91,8 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
     )
       continue
     if (pts[0][0] === 1983.1 && pts[0][1] === 1479.7) continue // open marina car park
+    // The two bent rows of timber kiosks face the pier forecourt.
+    if ((pts[0][0] === -77.7 && pts[0][1] === 783.3) || (pts[0][0] === -56.7 && pts[0][1] === 788.3)) continue
     const subway = pts[0][0] === 1928 && pts[0][1] === 1319.6
     const arts = pts[0][0] === 3287.3 && pts[0][1] === -4492.1
     if (pts[0][0] === 2375.5 && pts[0][1] === 1636.8) continue // floating yacht club

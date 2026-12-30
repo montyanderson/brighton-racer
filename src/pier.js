@@ -1,15 +1,26 @@
+import { palmCourt } from './palmCourt.js'
+import { winterGarden } from './winterGarden.js'
+import { pierKit } from './pierKit.js'
+import { palaceGate } from './pierGate.js'
+import { pierShops } from './pierShops.js'
+import { pierLighting } from './pierLights.js'
+import { locatePier, deckLevel } from './palacePlan.js'
 import { pool } from './lanesPlan.js'
 import { point as beachPoint } from './esplanadePlan.js'
 import { illuminated, lantern } from './illumination.js'
 import { start, rows, step } from './cliffPlan.js'
 import * as T from 'three'
 import mariners from './pier.json' with { type: 'json' }
-import { scenery, label, orb, pole, canvas, tau } from './art.js'
+import { scenery, orb, pole, canvas } from './art.js'
 import { wall } from './streets.js'
 import { relief } from './grade.js'
 export const deck = mariners.find((p) => p[1] === 'Brighton Pier')[2]
-export const deckY = -2.45
+export const deckY = deckLevel
 export function onPier(x, z) {
+  if (z > 767 && z < 790 && x > -80 && x < -55) {
+    const [u, v] = locatePier(x, z)
+    if (v >= -18.31 && v < 0.085 && Math.abs(u + 0.406) < 9.655) return true
+  }
   if (x < -163 || x > -54 || z < 786 || z > 1304) return false
   let hit = false
   for (let i = 1; i < deck.length; i++) {
@@ -19,9 +30,7 @@ export function onPier(x, z) {
   }
   return hit
 }
-const a = 0.092,
-  c = Math.cos(a),
-  s = Math.sin(a)
+const a = 0.092
 import { pierPoint } from './pierPlan.js'
 export { pierPoint }
 export const pierWalks = [
@@ -48,11 +57,24 @@ export const pierWalks = [
     Array.from({ length: 12 }, (_, n) => [start + (i + n) * step, rows[i + n][0] + 2.29]),
   ),
   ...[-1, 1].flatMap((side) => [
-    [pierPoint(side * 4, 10), pierPoint(side * 4, 52)],
-    [pierPoint(side * 9.6, 65), pierPoint(side * 9.6, 145)],
-    [pierPoint(side * 4, 154), pierPoint(side * 4, 231)],
-    [pierPoint(side * 11, 267), pierPoint(side * 11, 307)],
-    [pierPoint(side * 4, 322), pierPoint(side * 4, 365)],
+    [pierPoint(-0.43 + side * 4.58, 1), pierPoint(-1 + side * 5.53, 21), pierPoint(-1 + side * 5.75, 62)],
+    [
+      pierPoint(-1 + side * 10.08, 66),
+      pierPoint(-1 + side * 10.08, 89),
+      pierPoint(-1 + side * 12.2, 97),
+      pierPoint(-1 + side * 12.2, 108),
+      pierPoint(-1 + side * 9.83, 116),
+      pierPoint(-1 + side * 9.83, 147),
+    ],
+    [pierPoint(-1 + side * 1.94, 75), pierPoint(-1 + side * 1.94, 142)],
+    [pierPoint(-1 + side * 5.56, 162), pierPoint(-1 + side * 5.62, 206)],
+    [
+      pierPoint(-1 + side * 10, 266),
+      pierPoint(-1 + side * 14.22, 279),
+      pierPoint(-1 + side * 14.22, 293),
+      pierPoint(-1 + side * 10, 303),
+    ],
+    [pierPoint(-1 + side * 5.54, 322), pierPoint(-1 + side * 5.54, 365)],
     [pierPoint(side * 4.1, 378), pierPoint(side * 4.1, 449)],
     [pierPoint(side * 3.9, 382), pierPoint(side * 7.6, 406), pierPoint(side * 5.2, 447)],
     [pierPoint(side * 2.7, 450), pierPoint(side * 1.4, 488)],
@@ -61,13 +83,11 @@ export const pierWalks = [
 const white = 0xf4ede1,
   navy = 0x13334d,
   gilt = 0xc6903f,
-  red = 0xb22b29,
   rust = 0x503932
 export function promenade(scene) {
   const { b, put, finish } = scenery(scene)
   const lit = new T.MeshBasicMaterial({ color: new T.Color(2.84, 2.29, 1.4) })
   const iron = new T.MeshStandardMaterial({ color: 0x403d38, roughness: 0.6, metalness: 0.44 })
-  const panes = new T.MeshStandardMaterial({ color: 0x40616e, roughness: 0.16, metalness: 0.65 })
   const boards = canvas(1024, 1024, (g) => {
     g.fillStyle = '#926646'
     g.fillRect(0, 0, 1024, 1024)
@@ -135,151 +155,13 @@ export function promenade(scene) {
       }
     }
   }
-  // Paired kiosks, decorative onion roofs and the illuminated entrance sign.
-  const cap = new T.LatheGeometry(
-    [
-      [0.16, 0],
-      [1, 0.04],
-      [0.92, 0.27],
-      [0.7, 0.49],
-      [0.34, 0.74],
-      [0.18, 0.92],
-      [0, 1.48],
-    ].map((v) => new T.Vector2(...v)),
-    12,
-  )
-  function barrier(u, v, r, height) {
-    const at = (k) => pierPoint(u + r * Math.cos((k * tau) / 16), v + r * Math.sin((k * tau) / 16))
-    for (let j = 0; j < 16; j++) wall(at(j), at(j + 1), height)
-  }
-  function turret(u, v) {
-    barrier(u, v, 2.04, 5)
-    round(pole, white, u, 2.21, v, 3.92, 4.42, 3.92)
-    round(pole, panes, u, 2.35, v, 4.01, 2.38, 4.01)
-    round(pole, navy, u, 4.26, v, 4.42, 0.43, 4.42)
-    round(cap, 0x416465, u, 4.39, v, 2.36, 2.22, 2.36)
-    round(pole, gilt, u, 7.62, v, 0.089, 2.73, 0.089)
-    box(red, u + 0.617, 8.52, v, 1.29, 0.627, 0.042)
-    for (let j = 0; j < 10; j++)
-      round(
-        pole,
-        white,
-        u + 2 * Math.cos((j * tau) / 10),
-        2.35,
-        v + 2 * Math.sin((j * tau) / 10),
-        0.144,
-        3.21,
-        0.144,
-      )
-  }
-  for (const sign of [-1, 1]) {
-    turret(sign * 6.02, 4.96)
-    turret(sign * 7.68, 64)
-    for (let j = 0; j < 12; j++) round(orb, lit, sign * 4.46, 0.582 + j * 0.32, 3.176, 0.142, 0.142, 0.142)
-  }
-  box(navy, 0, 5.39, 4.23, 11.19, 2.36, 0.48)
-  for (const [title, y, w, h] of [
-    ['B R I G H T O N', 5.947, 7.92, 0.794],
-    ['PALACE PIER', 4.982, 10.23, 1.31],
-  ]) {
-    box(label(title, '#123048', '#fff6cf', '900 111px Georgia', 1024, 128), 0, y, 3.952, w, h, 0.066, Math.PI)
-  }
-  for (let k = -19; k <= 19; k++) {
-    const h = 6.71 - 0.0019 * k * k
-    round(orb, lit, k * 0.283, h, 3.902, 0.113, 0.113, 0.115)
-  }
-  for (let v = 12; v < 365; v += 11) {
-    for (const side of [-1, 1]) {
-      const u = side * (v > 55 && v < 147 ? 10.42 : v > 263 && v < 308 ? 12 : 5.55)
-      round(pole, 0x374342, u, 1.783, v, 0.119, 3.56, 0.121)
-      round(pole, gilt, u, 3.368, v, 0.322, 0.123, 0.322)
-      lantern(...pierPoint(u, v), deckY, 3.644, 1)
-      round(orb, lit, u, 3.644, v, 0.449, 0.553, 0.449)
-    }
-  }
-  for (const [v, len, w, title] of [
-    [102, 66, 14, 'PALACE OF FUN'],
-    [286, 33, 15, 'PALM COURT'],
-  ]) {
-    box(white, 0, 2.77, v, w, 5.54, len)
-    box(0x517476, 0, 5.91, v, w + 0.74, 0.87, len + 0.72)
-    for (let side of [-1, 1]) {
-      box(0x779091, side * w * 0.244, 7.22, v, w * 0.56, 0.242, len + 0.36, 0, -side * 0.314)
-      box(panes, 0, 2.149, v + side * len * 0.5, w - 0.43, 3.48, 0.194)
-      box(
-        label(title, '#132e40', '#fff1cb', 'bold 94px Georgia', 1024, 128),
-        0,
-        4.74,
-        v + side * (len * 0.5 + 0.151),
-        w * 0.9,
-        1.23,
-        0.147,
-        side < 0 ? Math.PI : 0,
-      )
-      for (let k = -len / 2 + 1.5; k < len / 2; k += 3) {
-        box(panes, side * w * 0.5, 2.2, v + k, 0.165, 2.96, 2.68)
-        box(gilt, side * (w * 0.5 + 0.104), 4.46, v + k, 0.12, 0.18, 3.02)
-        box(white, side * (w * 0.5 + 0.092), 2.146, v + k, 0.14, 3.4, 0.052)
-      }
-      wall(pierPoint(side * w * 0.5, v - len * 0.5), pierPoint(side * w * 0.5, v + len * 0.5), 8)
-      wall(pierPoint(-w * 0.5, v + side * len * 0.5), pierPoint(w * 0.5, v + side * len * 0.5), 8)
-    }
-  }
-  // Pairs of painted seafront kiosks and festoon lamps between the larger halls.
-  const stalls = [
-    'FISH & CHIPS',
-    'HOT DONUTS',
-    'ARCADE',
-    'ICE CREAM',
-    'CANDY FLOSS',
-    'SOUVENIRS',
-    'HOT DOGS',
-    'CHURROS',
-  ]
-  for (let i = 0; i < 8; i++) {
-    const side = i % 2 ? 1 : -1,
-      u = side * 4.99,
-      v = 163 + Math.floor(i / 2) * 17
-
-    const tone = [red, navy, 0x067067, 0xb94034][i % 4]
-    box(white, u, 1.57, v, 2.95, 3.14, 6.36)
-    box(tone, u, 3.28, v, 3.09, 0.39, 6.5)
-    box(navy, u - side * 1.516, 1.926, v, 0.083, 1.44, 5.94)
-    box(white, u - side * 1.719, 1.17, v, 0.647, 0.147, 6.37)
-    for (let k = -6; k <= 6; k++) {
-      box(k % 2 ? white : tone, u - side * 1.664, 2.712, v + k * 0.469, 1.79, 0.18, 0.474, 0, side * 0.196)
-      box(k % 2 ? white : tone, u - side * 2.494, 2.443, v + k * 0.469, 0.17, 0.266, 0.474)
-      box(
-        [0xdc8127, 0xfbd158, 0xa73432][(k + 6) % 3],
-        u - side * 1.67,
-        1.352,
-        v + k * 0.443,
-        0.221,
-        0.226,
-        0.362,
-      )
-    }
-    box(
-      label(stalls[i % 8], '#10293d', '#fff5da', 'bold 88px Georgia', 768, 128),
-      u - side * 1.58,
-      3.278,
-      v,
-      5.84,
-      0.761,
-      0.072,
-      (-side * Math.PI) / 2,
-    )
-    const corners = [
-      [-1.51, -3.17],
-      [1.51, -3.17],
-      [1.51, 3.17],
-      [-1.51, 3.17],
-    ]
-    for (let j = 0; j < 4; j++) {
-      const point = ([x, z]) => pierPoint(x + u, z + v)
-      wall(point(corners[j]), point(corners[(j + 1) % 4]), 3.6)
-    }
-  }
+  const kit = pierKit(scene)
+  palmCourt(scene)
+  winterGarden(scene)
+  palaceGate(kit)
+  pierShops(scene, kit)
+  kit.finish()
+  pierLighting(scene)
   for (let i = 0; i <= 4; i++) {
     const v = 379 + i * 17.3
     lantern(...pierPoint(0, v), deckY, 5.649, 1)

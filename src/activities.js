@@ -1,3 +1,4 @@
+import { machines, collection, count } from './arcadePlan.js'
 import { heats, result as slip } from './strip.js'
 import { meetings, season, watch } from './horsePlan.js'
 import { flights, flightRecord, clock } from './flightPlan.js'
@@ -44,6 +45,11 @@ const drives = new Set([
   'jet-ski',
   'speedboat',
   'pier-drive',
+  'arcade-drive',
+  'clock',
+  'palace',
+  'palm-court',
+  'victorias',
   'cliff-jump',
   'undercliff-drive',
   'coffee',
@@ -269,6 +275,10 @@ export function activities(state, item, draw) {
   make(7, bowlStart[1], bowlStart[5], () => state.coast(bowlStart), 'Bowl', [bowlStart.slice(2, 4)])
   for (const stop of matches) make(7, stop[1], stop[5], () => state.coast(stop), 'Volley', [stop.slice(2, 4)])
   make(7, golfStart[1], golfStart[5], () => state.coast(golfStart), 'Putt', [golfStart.slice(2, 4)])
+  for (const m of machines)
+    make(7, m.name, m.stop[5], () => state.coast(m.stop), count(collection().found, m.i) + '/3', [
+      m.stop.slice(2, 4),
+    ])
   for (const c of driftCourses) {
     const best = priorDrift(c)
     make(

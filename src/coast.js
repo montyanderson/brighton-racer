@@ -13,7 +13,10 @@ import { excursions } from './excursionPlan.js'
 import { beachVisits, matches } from './volleyPlan.js'
 import { garageStops } from './workshopPlan.js'
 import { sights } from './landmarkPlan.js'
-import { fairStops } from './pierPlan.js'
+import { restaurant, bar } from './palmPlan.js'
+import { machines } from './arcadePlan.js'
+import { pierDoor, arcadeWalk, hallDrive } from './palacePlan.js'
+import { fairStops, pierPoint } from './pierPlan.js'
 import { jumps, runUp } from './jumps.js'
 // Positions in the same metre grid as all streets. Headings are clockwise from north.
 export const mallDoor = [
@@ -52,6 +55,12 @@ export const stops = [
   ['beach', 'Brighton Beach', -208, 813, 2.029, 'Shingle beach · Palace Pier view'],
   ['sunset', 'Sunset beach', -1084, 609, Math.atan2(-205, -71), 'West Pier · Over the water'],
   ['west-pier', 'West Pier', -1052, 599, 3.645, 'View from the beach by the i360'],
+  pierDoor,
+  arcadeWalk,
+  hallDrive,
+  restaurant,
+  bar,
+  ...machines.map((m) => m.stop),
   ['pier-head', 'Palace Pier fairground', -103.6, 1177, 3.232, 'At the seaward end of the pier'],
   ['freshfield', 'Freshfield Road', 753.5, 477, 0.55, 'Climb towards the racecourse'],
   ['kemp-town', 'Kemp Town', 782.3, 757, 1.87, 'St George’s Road'],
@@ -96,14 +105,7 @@ export const stops = [
     0.092,
     'Deck ramp · Race towards the shore',
   ],
-  [
-    'pier-drive',
-    'Drive the pier',
-    -68 - Math.sin(0.092) * 320,
-    787.5 + Math.cos(0.092) * 320,
-    Math.PI + 0.092,
-    'Head out to the fairground',
-  ],
+  ['pier-drive', 'Drive the pier', ...pierPoint(3.04, 317), Math.PI + 0.092, 'Head out to the fairground'],
   ['sea', 'Drive into the sea', -200, 795, Math.PI + 0.13, 'Brighton Beach · Surf the waves'],
   aquariumGate,
   zipGate,

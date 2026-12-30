@@ -139,12 +139,12 @@ try {
     Timed: 15,
     Rides: 19,
     Jumps: 20,
-    Drives: 34,
-    Games: 17,
+    Drives: 39,
+    Games: 20,
     Air: 11,
     Turf: 5,
     Drag: 10,
-    All: 170,
+    All: 178,
   })
   assert.deepEqual(errors, [])
 } finally {

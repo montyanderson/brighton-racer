@@ -107,6 +107,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
   for (const row of features)
     if (
       !gapFurniture(row) &&
+      !(row[0] === 'waste_basket' && row[1] >= -84 && row[1] < -53 && row[2] > 766 && row[2] < 804) &&
       !plaza(row[1], row[2]) &&
       !inTunnel(row[1], row[2], 2.3) &&
       !atStation(row[1], row[2]) &&
