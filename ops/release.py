@@ -21,15 +21,15 @@ def require(ok, message):
         raise SystemExit(message)
 
 
-def collect():
-    require(DIST.is_dir() and not DIST.is_symlink(), 'Run npm run build first')
+def collect(root=DIST):
+    require(root.is_dir() and not root.is_symlink(), 'Run npm run build first')
     manifest, files = {}, {}
-    for p in sorted(DIST.rglob('*')):
+    for p in sorted(root.rglob('*')):
         require(not p.is_symlink(), 'Symlink in release')
         if p.is_dir():
             continue
-        path = '/' + p.relative_to(DIST).as_posix()
-        require(path in STATIC or (p.parent == DIST / 'assets' and p.suffix in EXTENSIONS),
+        path = '/' + p.relative_to(root).as_posix()
+        require(path in STATIC or (p.parent == root / 'assets' and p.suffix in EXTENSIONS),
                 f'Unexpected file in release: {path}')
         raw = p.read_bytes()
         require(0 < len(raw) < 25 * 1024 * 1024, f'Invalid size: {path}')
@@ -40,7 +40,7 @@ def collect():
         manifest[path] = {'hash': digest, 'size': len(raw)}
         files[digest] = (p.suffix, raw)
     require(STATIC <= manifest.keys(), 'Incomplete public assets')
-    html = (DIST / 'index.html').read_text(encoding='utf-8')
+    html = (root / 'index.html').read_text(encoding='utf-8')
     require('<title>Brighton Racer</title>' in html, 'Missing title')
     links = [url for url in re.findall(r'(?:src|href)="([^"]+)"', html) if not url.startswith('data:')]
     require(any(url.endswith('.js') for url in links) and any(url.endswith('.css') for url in links)

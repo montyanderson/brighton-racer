@@ -39,6 +39,7 @@ import { aquariumRoom } from './aquarium.js'
 import { aquariumDoor, aquariumGate, zipAt, zipGate } from './esplanadePlan.js'
 import { skyride } from './skyride.js'
 import { stopsById, excursionAt } from './excursionPlan.js'
+import { heats } from './strip.js'
 import { races } from './rivals.js'
 import { balance, resetBalance, bikeStarts } from './balance.js'
 import { handlebars } from './instruments.js'
@@ -883,6 +884,7 @@ function action(code, down) {
   if (down && ['Digit9', 'Digit0'].includes(code)) return state.coast(code === 'Digit9' ? stops[0] : stops[1])
   if (down && code === 'Digit8') return state.visitMarket()
   if (down && !state.paused && state.shop?.key?.(code)) return
+  if (down && !state.paused && state.trial?.book && trials.key(code)) return
   if (controls[code]) {
     if (down && !state.paused) state.ride?.input?.(code)
     if ((!down && controls[code] === 'w') || (down && controls[code] === 's')) releaseDrift()
@@ -1799,6 +1801,7 @@ function drive(dt) {
     wet = P.y < -8.96 && !P.air
   const turn = +!!keys.d - !!keys.a
   if (car.spec.boat) pilot(P, keys, dt, raining)
+  else if (state.trial?.book) trials.accelerate(dt)
   else if (!P.walk && P.air <= 0) drivetrain(P, keys, car.spec, car.wear, dt, slide, wet, sand, raining)
   if (P.walk) {
     P.vx *= Math.exp(-dt * 3.8)
@@ -2260,7 +2263,15 @@ function cameraUpdate(dt) {
       height = P.mode ? 7.18 : 5.52
       targetY = 2.39
     }
-    const offset = crewView * (state.work?.index === 0 ? 3.38 : 1.848) * (1 - portrait * 0.47)
+    const stagger = state.trial?.book ? clamp(1 - P.speed / 36, 0, 1) : 0
+    if (stagger) {
+      // Frame both lanes before launch, then ease in behind the driver.
+      length += stagger * (0.74 + portrait * 1.17)
+      height += stagger * 0.172
+      targetY -= stagger * 0.372
+    }
+    const offset =
+      -stagger * 1.31 + crewView * (state.work?.index === 0 ? 3.38 : 1.848) * (1 - portrait * 0.47)
     const aim = state.work?.index === 0 ? crewView * portrait * 1.223 : 0
     const ax = -sn * length * Math.cos(viewTilt) + offset * cs,
       az = cs * length * Math.cos(viewTilt) + offset * sn
@@ -2335,6 +2346,7 @@ function cameraUpdate(dt) {
   if (P.walk && !f.flying && atBowl(f)) camera.far = mobile ? 111 : 169
   camera.layers.set(state.ride?.bowling ? 6 : state.ride?.golf ? 5 : 0)
   if (state.work?.route.fire) jobs.view()
+  if (state.trial?.book && P.mode === 1 && !keys.rear && !drag) trials.trackCamera(camera)
   state.ride?.camera?.(camera, sit)
   camera.updateProjectionMatrix()
   cycle.update(dt, raining, state.ride?.pod, camera.far, expanse, f.flying)
@@ -2518,7 +2530,7 @@ function loop(now) {
     audio.update(0, 0, 0, true)
     return
   }
-  garageButton.hidden = !!(state.ride || state.job || state.work || state.live?.active)
+  garageButton.hidden = !!(state.ride || state.job || state.work || state.live?.active || state.trial?.book)
   const available = !!(P.spec?.blues && !state.ride && !P.walk && !state.shop && !state.job)
   if (beaconButton.hidden === available) beaconButton.hidden = !available
   if (available) {
@@ -2599,7 +2611,15 @@ function loop(now) {
   }
   online(dt, focus())
   crowd.render(focus(), dt, camera)
-  audio.update(P.rpm, keys.w && !state.work?.spray, P.skid, P.walk, state, shoreDistance)
+  audio.update(
+    P.rpm,
+    (keys.w || (!!state.trial?.book && !state.trial.book.me.finish && state.trial.book.stage !== 'ready')) &&
+      !state.work?.spray,
+    P.skid,
+    P.walk,
+    state,
+    shoreDistance,
+  )
   if (
     !mobile &&
     ready &&
@@ -2649,7 +2669,7 @@ function loop(now) {
   else {
     const pad = launchPads.find((p) => p[0] === key)
     if (pad) state.coast(pad)
-    const trial = [...courses, ...races].find((t) => t.id === key)
+    const trial = [...courses, ...races, ...heats].find((t) => t.id === key)
     if (trial) trials.start(trial)
     const slideCourse = driftCourses.find((c) => c.id === key)
     if (slideCourse) drifting.start(slideCourse)

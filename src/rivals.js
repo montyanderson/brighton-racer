@@ -11,9 +11,10 @@ function closure(course) {
   // onto the parallel carriageway. Keep both lanes and the run-off clear.
   const width = course.road ? 17 : course.id === 'speed-trial' ? 14 : 11
   const rows = new Map()
-  for (let i = 1; i < course.points.length; i++) {
-    const [x, z] = course.points[i - 1],
-      [X, Z] = course.points[i]
+  const points = course.closed ?? course.points
+  for (let i = 1; i < points.length; i++) {
+    const [x, z] = points[i - 1],
+      [X, Z] = points[i]
     const dx = X - x,
       dz = Z - z,
       inv = 1 / (dx * dx + dz * dz || 1)

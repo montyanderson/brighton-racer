@@ -1,6 +1,6 @@
 # Freeplay
 
-The game starts on St James’s Street. Press **M** or tap the map and choose **Play**. Choose **Races**, **Shifts**, **Timed**, **Rides**, **Jumps**, **Drives**, **Games**, **Air** or **Turf** to narrow the list. Hover over an entry or tap its map pin to preview the route and stops. Select the name to start. Every activity is optional. A link with a `start` parameter opens directly at that activity.
+The game starts on St James’s Street. Press **M** or tap the map and choose **Play**. Choose **Races**, **Shifts**, **Timed**, **Rides**, **Jumps**, **Drives**, **Games**, **Air**, **Turf** or **Drag** to narrow the list. Hover over an entry or tap its map pin to preview the route and stops. Select the name to start. Every activity is optional. A link with a `start` parameter opens directly at that activity.
 
 ## Race online
 
@@ -53,6 +53,19 @@ Press **L** or tap the flag while online, or [open the live races](https://brigh
 | [Clifftop sprint](https://brightonracer.com/?start=cliff-run) | Accelerate to start the clock. Pass the yellow gates in order. Press R to restart or E to quit. |
 
 During timed events, local traffic clears the route. Freeplay traffic resumes when the run ends. Other online players can still drive through.
+
+## Drag racing on Madeira Drive
+
+[![A Fuse and Falmer at the start on Madeira Drive](madeira.jpg)](https://brightonracer.com/?start=top-fuel&light=sunset)
+
+Open **M → Play → Drag** to choose any of ten heats. The [first pair](https://brightonracer.com/?start=veteran) race two 1903 Cavaliers. The later heats include [two taxis](https://brightonracer.com/?start=night-cab), [V12s](https://brightonracer.com/?start=v12) and the [Fuse dragster](https://brightonracer.com/?start=top-fuel). Each race lends you a car without changing your saved garage selection. Opponents and medals are local. The original [head-to-head sprint](https://brightonracer.com/?start=speed-trial) remains available in freeplay and online grids.
+
+- Press **Space** or tap **Stage**. Wait for green, then tap again to launch. Jumping the lights costs 0.82 seconds.
+- Steering and throttle are automatic. Press **Space** as the bar enters green to change gears. A late automatic shift costs momentum. Aim for the green band on every change to earn gold.
+- **C** cycles between chase, tracking and cockpit views. **R** restarts the heat. **E** returns to freeplay.
+- The slip compares both cars at 60 feet, the eighth and the quarter mile. The last row shows the speed through the final beam. The ten marks at the top show your saved wins. Win all ten races to earn the championship.
+
+The course and temporary crowd are inspired by [historic Madeira Drive photographs](https://theaccelerationarchive.co.uk/roger/phillips_02.html). The side-by-side heats, starting lights, transmissions and festival signs are fictional.
 
 ## Riding at Race Hill
 
@@ -299,7 +312,7 @@ node tests/fleet.mjs http://127.0.0.1:4179/ wide
 node tests/fleet.mjs http://127.0.0.1:4179/ safe
 ```
 
-The gameplay test drives on land and water, boards each ride, changes camera and checks pursuit triggers. The competition test steers through all 11 events using the player controls and checks rival finishes in separate runs. It projects each pair of cars or boats onto both sets of axes to catch overlapping bumpers and hulls. The route test accelerates from the jump starts, crosses the stadium and leaves the cliff. It also moves the car across checkpoint triggers to verify scoring. The timed test steers the full length of all nine courses and checks each saved time. The fleet test checks preview isolation, renderer resource counts, selection and persistence across reloads.
+The gameplay test drives on land and water, boards each ride, changes camera and checks pursuit triggers. The competition test steers through all 12 events using the player controls and checks rival finishes in separate runs. It projects each pair of cars or boats onto both sets of axes to catch overlapping bumpers and hulls. The route test accelerates from the jump starts, crosses the stadium and leaves the cliff. It also moves the car across checkpoint triggers to verify scoring. The timed test steers the full length of all nine courses and checks each saved time. The fleet test checks preview isolation, renderer resource counts, selection and persistence across reloads.
 
 The drifting test visits all nine sites and plays a full round at The Bridge. The touch test presses the throttle and drift button at once, then steers and checks that lifting off the throttle releases the handbrake.
 

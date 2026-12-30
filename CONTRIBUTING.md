@@ -16,6 +16,7 @@ You don't need production access. The PR workflow uses read-only repository perm
 
 Install the test browsers once with `npx playwright install chromium webkit`. You can also set `CHROMIUM_PATH` to a local Chromium executable. Tests save screenshots in the ignored `checks/` directory.
 
+- With Vite running, `node tests/speed-meet.mjs http://127.0.0.1:5173/ desktop` drives all ten heats. Use `safe` and `wide` for portrait and landscape WebKit. The headless simulation in `npm test` also checks jump starts and missed shifts.
 - Run `npm run test:finishes` for paint, wheel and tint checks on all 100 road vehicles. Run `npm run test:vehicles` to check geometry budgets, garage repairs, distance swaps and wheel layouts. Both start their own server. With Vite running, `node tests/driver-view.mjs http://127.0.0.1:5173/ desktop` checks the 95 steering-wheel views, including looking back, returning to the garage and seeing damage inside the car. After changing a model, regenerate the preview images with `npm run showroom`. With Vite running, `node tests/fleet.mjs http://127.0.0.1:5173/ desktop` checks model selection, driver positions and repeated garage visits.
 - On the production preview, `node tests/recovery.mjs http://127.0.0.1:4188/ safe` simulates interrupted downloads on a WebKit phone profile. Use `desktop` to check Chromium.
 - With `npm run dev` running, try `node tests/impact.mjs http://127.0.0.1:5173/ desktop`. Use the port Vite prints. This test needs the development build to inspect damage and recovery.

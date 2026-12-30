@@ -53,6 +53,7 @@ try {
     'Games',
     'Air',
     'Turf',
+    'Drag',
     'All',
   ]) {
     await filter(group)
@@ -142,7 +143,8 @@ try {
     Games: 17,
     Air: 11,
     Turf: 5,
-    All: 160,
+    Drag: 10,
+    All: 170,
   })
   assert.deepEqual(errors, [])
 } finally {

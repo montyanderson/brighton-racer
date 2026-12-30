@@ -1,3 +1,4 @@
+import { heats, result as slip } from './strip.js'
 import { meetings, season, watch } from './horsePlan.js'
 import { flights, flightRecord, clock } from './flightPlan.js'
 import { carBallStart } from './marinePlan.js'
@@ -18,7 +19,7 @@ import { fairStops } from './fairground.js'
 import { stops } from './coast.js'
 import { chart, locate, resizeMap } from './atlas.js'
 
-const types = ['All', 'Races', 'Shifts', 'Timed', 'Rides', 'Jumps', 'Drives', 'Games', 'Air', 'Turf']
+const types = ['All', 'Races', 'Shifts', 'Timed', 'Rides', 'Jumps', 'Drives', 'Games', 'Air', 'Turf', 'Drag']
 const marks = [
   '',
   '#ffd148',
@@ -30,6 +31,7 @@ const marks = [
   '#a3ccff',
   '#6ce4ec',
   '#a2ef94',
+  '#ff9666',
 ]
 const drives = new Set([
   'racecourse',
@@ -200,6 +202,17 @@ export function activities(state, item, draw) {
       c.detail + ' · ' + distance(c.length) + (best ? ' · ' + formatTime(best) : ''),
       () => state.startTrial(c),
       won ? 'Won' : 'Race',
+      c.points,
+    )
+  }
+  for (const c of heats) {
+    const last = slip(c.plan)
+    make(
+      10,
+      c.name,
+      c.detail + (last.best ? ' · ' + last.best.toFixed(3) + ' s' : ''),
+      () => state.startTrial(c),
+      last.clean ? 'Gold' : last.won ? 'Won' : 'Drag',
       c.points,
     )
   }

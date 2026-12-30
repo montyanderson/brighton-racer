@@ -21,3 +21,15 @@ The game uses one Cloudflare Worker named `brighton-racer` on `brightonracer.com
 On a failed startup, the page checks the current HTML and each script and stylesheet in its build manifest before trying a single reload. An interrupted WebGL session uses the separate graphics recovery path. Reproduce a partial rollout on a local production preview with `node tests/recovery.mjs http://127.0.0.1:4188/ desktop rolling`. Use `safe` in place of `desktop` to check WebKit.
 
 The offline check validates files and assembles the Worker metadata without contacting Cloudflare. It cannot verify account permissions, DNS or the live room. For a rollback, review any Durable Object migrations before redeploying a known good revision.
+
+## Keeping both builds available during a switch
+
+When the game is already live, use two releases to give the new hashed assets time to propagate. Keep a clean copy of the current live `dist` from its Git revision, for example in `checks/previous`. Every file in that copy must match the public site. Keep both client revisions compatible with the new Worker during this switch.
+
+1. From the new revision run `npm run deploy:check`. Save a copy of the clean `dist` for the following release outside the build directory.
+2. Run `python3 ops/rollout.py --prepare checks/previous`. This checks the old files against the public site and combines both sets of hashed assets in `dist`, keeping the existing home page. The prepared page is local until published.
+3. Run `python3 ops/cloudflare.py --dry-run`, then `python3 ops/cloudflare.py --publish` with the usual release credentials.
+4. Run `python3 ops/rollout.py --promote`. It verifies every staged file on the domain before changing the local home page. If propagation is incomplete, the existing entry stays in place. Repeat this step once the assets are available.
+5. Repeat the dry run and publish commands from step 3, then run `npm run verify:live` and the two-browser check.
+
+Only the home page changes in the second release. Run the commands against the prepared directory without rebuilding between phases. The next clean build drops the extra hashes. To abandon a switch, rebuild the intended Git revision and verify the live page before starting a new rollout.

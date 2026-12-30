@@ -1,3 +1,7 @@
+import { restoreLook, materials, encode } from './finish.js'
+import { newMeeting, accelerate, score, trigger, heats } from './strip.js'
+import { timingPanel } from './timingPanel.js'
+import { paddock } from './paddock.js'
 import { climbPoints, coastalGates } from './deckPlan.js'
 import { startBox } from '../worker/courses.mjs'
 import { buoy } from './buoys.js'
@@ -180,6 +184,8 @@ export function record(course) {
 export function timeTrials(scene, state, announce) {
   const rivals = [],
     fleets = new Map()
+  let timing, meet
+  const roadCars = new Map()
   const ring = group(scene)
   const amber = new T.MeshBasicMaterial({ color: 0xffc12b })
   const check = new T.MeshBasicMaterial({
@@ -237,6 +243,10 @@ export function timeTrials(scene, state, announce) {
   const time = hud.querySelector('b'),
     count = hud.querySelector('span')
   function clear() {
+    if (state.trial?.book) {
+      timing.hide()
+      meet.hide()
+    }
     if (state.trial?.cars) {
       for (const t of state.trial.cars) t.g.visible = false
       state.epoch++
@@ -290,6 +300,31 @@ export function timeTrials(scene, state, announce) {
       prior: record(course),
       lastX: P.x,
       lastZ: P.z,
+    }
+    if (course.plan) {
+      const { plan } = course
+      const book = (state.trial.book = newMeeting(plan))
+      const model = catalogue.find((v) => v.type === plan.model)
+      if (P.spec !== model.spec)
+        state.replaceVehicle(restoreLook(trafficCar(scene, model.id, false, true)), false)
+      if (!roadCars.has(plan.rival)) {
+        const rival = trafficCar(scene, catalogue.find((v) => v.type === plan.rival).id)
+        if (plan.model === plan.rival)
+          materials(rival).apply(encode({ paint: 0x0c604e, finish: 0, rim: 0, tint: 0, stripe: 0 }))
+        roadCars.set(plan.rival, rival)
+      }
+      const g = roadCars.get(plan.rival)
+      g.visible = true
+      const t = { ...rivalStart({ ...course, pace: 0 }, 0), g, manual: true }
+      t.y = drivingSurface(t.x, t.z, state.time, false)
+      state.trial.cars = [t]
+      state.trial.place = 1
+      timing ??= timingPanel(state)
+      meet ??= paddock(scene)
+      document.querySelector('#announce').style.opacity = 0
+      timing.show(book, course)
+      meet.show()
+      return
     }
     if (course.opponents && !live) {
       const cars = (state.trial.cars = [])
@@ -354,6 +389,11 @@ export function timeTrials(scene, state, announce) {
     const { P, keys } = state
     if (P.walk || state.shop || state.ride) return clear()
     if (run.live) return followGrid(run, P)
+    if (run.book) {
+      const result = score(run, P, dt)
+      if (result) state.result = result
+      return
+    }
     if (keys.w || keys.s || P.speed > 1.25) run.rolling = true
     if (!run.rolling) return
     run.time += dt
@@ -432,6 +472,11 @@ export function timeTrials(scene, state, announce) {
   function draw(rain) {
     const run = state.trial
     if (!run) return
+    if (run.book) {
+      meet.draw(run.book, state.P, state.time)
+      timing.draw(run.book, state.P, run.cars[0])
+      return
+    }
     let scale = 1
     if (run.course.boat) {
       const { x, z } = ring.position
@@ -483,6 +528,45 @@ export function timeTrials(scene, state, announce) {
     }
     indicator.position.y = 3.417 + scale * 1.384 + Math.sin(state.time * 3.72) * 0.211
   }
+  function trackCamera(camera) {
+    const { P, trial } = state
+    const { book, course, cars } = trial
+    const v = cars[0]
+    const dx = v.x - P.x,
+      dz = v.z - P.z
+    const a = course.line[2],
+      s = Math.sin(a),
+      c = Math.cos(a)
+    const gap = Math.max(-4.8, Math.min(4.8, dx * s - dz * c))
+    const wide = innerWidth < innerHeight
+    // A low, moving three-quarter view from the seaward side. Keep the
+    // lens in the track so no banner can pass between it and the cars.
+    const u = book.stage === 'ready' ? 0 : Math.max(0, book.time)
+    const distance = (wide ? 7.83 : 4.34) + 1.46 * Math.cos(u * 0.69)
+    const shift = 2.78
+    const height = (wide ? 2.427 : 1.137) + 0.624 * (1 - Math.cos(u * 0.804))
+    camera.position.set(P.x + s * distance + c * shift, P.y + height, P.z - c * distance + s * shift)
+    camera.lookAt(P.x - c * 1.246 + s * gap * 0.337, P.y + 0.651, P.z - s * 1.246 - c * gap * 0.337)
+    camera.fov = wide ? 77 : 56
+  }
+  function key(code) {
+    const { book } = state.trial
+    if (code === 'KeyF') return true
+    if (!['Space', 'KeyW', 'ArrowUp', 'Enter'].includes(code)) return false
+    if (book.place && book.time - book.me.finish < 0.412) return true
+    if (book.place || book.stage === 'timeout') {
+      start(book.place === 1 ? heats[(book.plan.i + 1) % heats.length] : state.trial.course)
+    } else trigger(book, state.P.speed)
+    return true
+  }
   clear()
-  return { step, start, clear, draw }
+  return {
+    step,
+    start,
+    clear,
+    draw,
+    key,
+    trackCamera,
+    accelerate: (dt) => accelerate(state.trial, state.P, dt),
+  }
 }

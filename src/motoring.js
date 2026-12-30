@@ -24,7 +24,7 @@ function advance(t, dt, active, walker, bus, launch, view, priority, racing) {
     t.spin *= Math.exp(-2.7 * dt)
     t.vx *= Math.exp(-1.7 * dt)
     t.vz *= Math.exp(-1.7 * dt)
-  } else if (!t.air) {
+  } else if (!t.air && !t.manual) {
     if (t.police || t.rival) {
       desired = t.desired
       turn = t.turn

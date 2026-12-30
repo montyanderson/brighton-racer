@@ -1,0 +1,414 @@
+.sprinting #touch,
+.sprinting #help,
+.sprinting #nav,
+.sprinting #gauges,
+.sprinting #announce,
+.sprinting #openGarage {
+  display: none !important;
+}
+#timing {
+  --chassis: #071622ef;
+  --cream: #fffbeb;
+  --pad-edge: max(15px, env(safe-area-inset-bottom));
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  text-align: center;
+  color: var(--cream);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+#timing [hidden] {
+  display: none !important;
+}
+#timing button {
+  pointer-events: auto;
+  cursor: pointer;
+  color: inherit;
+  border: 0;
+  font-weight: 800;
+  background: var(--chassis);
+}
+#timing kbd {
+  background: none;
+  color: inherit;
+  font: 800 0.77em Barlow;
+  padding: 0.17em 0.43em;
+  border: 1px solid;
+  border-radius: 0.3em;
+  vertical-align: middle;
+  margin-left: 0.22em;
+  opacity: 0.87;
+}
+#timing .meet,
+#timing .shifter,
+#timing .ticket {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(25em, 94vw);
+  background: var(--chassis);
+  box-shadow:
+    0 5px 25px #0208113b,
+    inset 0 0 0 1px #e8ebf322;
+  border-radius: 0.76em;
+  overflow: hidden;
+}
+#timing .meet {
+  top: var(--pad);
+  padding: 0.78em 0.95em 0.67em;
+}
+#timing .bill,
+#timing .split,
+#timing .counter {
+  display: flex;
+  gap: 0.8em;
+  align-items: center;
+  line-height: 1;
+}
+#timing .bill {
+  font-weight: 800;
+  font-size: 0.76em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+#timing .bill b {
+  color: var(--sun);
+}
+#timing .bill span {
+  margin-right: auto;
+}
+#timing .bill strong {
+  color: var(--mint);
+}
+#timing ol {
+  list-style: none;
+  display: flex;
+  margin: 0.64em auto 0.49em;
+  padding: 0;
+  gap: 0.29em;
+  transform: skewX(-21deg);
+}
+#timing li {
+  flex: 1;
+  height: 0.3em;
+  background: #3f5361;
+}
+#timing li.won {
+  background: var(--mint);
+}
+#timing li.gold {
+  background: var(--sun);
+}
+#timing li.now {
+  outline: 2px solid var(--cream);
+}
+#timing .split {
+  margin-top: 0.7em;
+  font-family: 'Barlow Condensed';
+  font-weight: 900;
+  text-transform: uppercase;
+}
+#timing .split em {
+  font-size: 1.46em;
+  font-style: normal;
+  margin-right: auto;
+}
+#timing .split b {
+  font: 800 0.866em Barlow;
+  color: #c3d7e3;
+}
+#timing time {
+  font-size: 1.56em;
+  color: var(--sun);
+}
+#timing .raceLine {
+  margin-top: 0.57em;
+}
+#timing .raceLine i {
+  display: block;
+  height: 3px;
+  transform-origin: left;
+  background: var(--sun);
+}
+#timing .raceLine i + i {
+  background: #68d3ff;
+  margin-top: 2px;
+}
+#timing .pitKeys {
+  position: absolute;
+  bottom: max(var(--pad-edge), var(--pad));
+  left: var(--pad);
+  display: flex;
+  gap: 7px;
+}
+#timing .pitKeys button {
+  width: auto;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 0.33em;
+  font-family: Barlow, Arial, sans-serif;
+  font-size: 0.92em;
+  border-radius: 3em;
+  height: 3.06em;
+  padding: 0 1.1em;
+}
+#timing .shifter {
+  bottom: max(var(--pad), var(--pad-edge));
+  width: min(23em, 92vw);
+  padding: 0.8em;
+}
+#timing .counter {
+  position: relative;
+  justify-content: space-between;
+  margin-bottom: 0.74em;
+  font: 900 1.57em/0.9 'Barlow Condensed';
+  text-transform: uppercase;
+}
+#timing .counter strong {
+  font-style: italic;
+  color: var(--ink);
+  background: var(--sun);
+  padding: 0.12em 0.5em 0.15em;
+  border-radius: 0.2em;
+}
+#timing .counter em {
+  font-size: 0.82em;
+}
+#timing .tach {
+  position: relative;
+  background: linear-gradient(to right, #344659 82.1%, #239065 82.1%);
+  height: 0.96em;
+  border-radius: 0.15em;
+  margin: 0.5em 0.24em 1em;
+}
+#timing .tach i {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  background: var(--sun);
+}
+#timing .tach b {
+  position: absolute;
+  transform: translateX(-50%);
+  top: -0.21em;
+  bottom: -0.21em;
+  width: 4px;
+  background: white;
+  box-shadow: 0 0 6px #122e38;
+}
+#timing .lift {
+  display: flex;
+  margin: 0.3em auto 1em;
+  justify-content: center;
+  gap: 1em;
+}
+#timing .lift i {
+  width: 1.92em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #2b3f52;
+  border: 2px solid #fff3;
+}
+#timing .lift i.on {
+  background: #ffa72e;
+  box-shadow: 0 0 15px #ff9935ac;
+}
+#timing .lift i.go {
+  background: var(--mint);
+  box-shadow: 0 0 22px #30ffbe;
+}
+#timing .shifter button {
+  display: flex;
+  width: 100%;
+  height: 2.82em;
+  align-items: center;
+  justify-content: center;
+  gap: 0.52em;
+  background: var(--sun);
+  color: var(--ink);
+  font: 900 1.49em/0.96 'Barlow Condensed';
+  border-radius: 0.26em;
+  text-transform: uppercase;
+}
+#timing .shifter button span {
+  font-size: 1.34em;
+}
+#timing .shifter kbd {
+  font-size: 0.6em;
+}
+#timing button:active {
+  scale: 0.975;
+}
+#timing .lit button,
+#timing .lit .tach i {
+  background: var(--mint);
+}
+#timing .lit .counter span {
+  color: var(--mint);
+}
+#timing small {
+  display: block;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  font-size: 0.915em;
+  margin-top: 0.59em;
+}
+#timing .ticket {
+  top: 47%;
+  transform: translate(-50%, -50%) rotate(-1.2deg);
+  color: var(--ink);
+  background: var(--cream);
+  text-shadow: none;
+  padding: 1.12em 1.6em;
+}
+#timing .ticket b {
+  display: block;
+  font: 900 3.8em/0.97 'Barlow Condensed';
+  letter-spacing: -0.012em;
+  margin: 0.07em 0 0.12em;
+  text-transform: uppercase;
+}
+#timing .ticket small {
+  margin: 0;
+  font-size: 0.8em;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+}
+#timing .ticket span {
+  font-weight: 800;
+}
+#timing table {
+  margin: 0.88em auto 0;
+  border-spacing: 0;
+  border-top: 1px dashed #36526577;
+  padding-top: 0.45em;
+  text-align: right;
+  width: 100%;
+  font-size: 1.055em;
+  font-weight: 800;
+}
+#timing th:first-child {
+  text-align: left;
+}
+#timing tr td:nth-child(2) {
+  color: #008164;
+}
+#timing th {
+  color: #263a4c;
+  font-size: 0.86em;
+}
+@media (pointer: coarse) {
+  #timing kbd {
+    display: none;
+  }
+  #timing .pitKeys button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 975px), (max-height: 605px) {
+  #timing {
+    font-size: 13px;
+  }
+  #timing .pitKeys {
+    flex-direction: column;
+  }
+  #timing .meet {
+    top: 12px;
+  }
+  #timing .shifter {
+    bottom: var(--pad-edge);
+  }
+  .sprinting #brand {
+    display: none;
+  }
+  .sprinting header {
+    justify-content: flex-end;
+  }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  #timing .pitKeys {
+    flex-direction: row;
+    bottom: var(--pad-edge);
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  #timing .meet {
+    top: calc(62px + env(safe-area-inset-top));
+  }
+  #timing .shifter {
+    bottom: calc(57px + var(--pad-edge));
+  }
+  #timing.judged {
+    font-size: 12px;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  #timing .meet {
+    width: 21.25em;
+    top: 12px;
+    left: max(13px, env(safe-area-inset-left));
+    transform: none;
+    font-size: 0.894em;
+  }
+  #timing .split {
+    margin-top: 0.44em;
+  }
+  #timing .split em {
+    font-size: 1.18em;
+  }
+  #timing .shifter {
+    right: max(13px, env(safe-area-inset-right));
+    left: auto;
+    transform: none;
+    width: 19em;
+    bottom: var(--pad-edge);
+  }
+  #timing .shifter small {
+    font-size: 0.812em;
+  }
+  #timing .pitKeys {
+    left: max(13px, env(safe-area-inset-left));
+    bottom: var(--pad-edge);
+    justify-content: center;
+  }
+  #timing .ticket {
+    font-size: 0.89em;
+    top: 56%;
+    left: 33%;
+    width: min(24em, 43vw);
+  }
+  #timing.judged .meet {
+    display: none;
+  }
+  #timing .counter {
+    font-size: 1.38em;
+  }
+  #timing .bill span {
+    font-size: 0.9em;
+  }
+}
+@media (max-height: 480px) and (max-width: 745px) {
+  #timing .meet {
+    left: 12px;
+    transform: none;
+  }
+  #timing .pitKeys button {
+    padding: 0 0.79em;
+  }
+  #timing .ticket {
+    left: 34%;
+    font-size: 0.84em;
+  }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  #timing.judged .meet {
+    display: none;
+  }
+  #timing .ticket {
+    font-size: 0.88em;
+    top: 42%;
+  }
+}
