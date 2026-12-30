@@ -1,3 +1,6 @@
+import { deckHeight } from './harbourPlan.js'
+import { platformHeight } from './excursionPlan.js'
+import { onStrip } from './rivals.js'
 import { skateHeight } from './skatePlan.js'
 import { jumpHeight } from './jumps.js'
 import { across, along, point } from './gardnerPlan.js'
@@ -17,6 +20,9 @@ import { terrain } from './hills.js'
 // change direction continuously without reversing the model in a single tick.
 
 export function floorAt(x, z) {
+  if (deckHeight(x, z) != null) return terrain(x, z) + 0.019
+  const station = platformHeight(x, z, relief)
+  if (station != null) return station
   const pad = skateHeight(x, z)
   if (pad != null) return relief(x, z) + pad
   const ramp = jumpHeight(x, z)
@@ -408,6 +414,7 @@ export function createCrowd(scene, people) {
       if (p !== driver && p.pt) {
         dist = Math.hypot(focus.x - p.x, focus.z - p.z)
         p.g.visible =
+          !p.closed &&
           dist < 122 &&
           (dist < 24 || !camera || (p.x - focus.x) * facing.x + (p.z - focus.z) * facing.z > dist * 0.22 - 14)
         if (!p.g.visible) {
@@ -477,7 +484,48 @@ export function createCrowd(scene, people) {
     }
     return [dx, dz]
   }
-  function step(dt, car, walker, traffic = [], bus = false) {
+  // Spectators wait at a safe section of their own walk. On starting a
+  // course (or streaming a new walker) find a point beyond the tape first.
+  // Where no such section exists, leave that route empty until freeplay.
+  function steward(p, course, dt) {
+    if (!course || p.fall) {
+      p.closed = false
+      p.watching = null
+      return false
+    }
+    const space = Math.min(10.35, Math.max(6.95, course.r + 0.88))
+    if (p.watching !== course || p.watchedPath !== p.path) {
+      p.watching = course
+      p.watchedPath = p.path
+      p.closed = false
+      if (onStrip(course, p, space)) {
+        p.closed = true
+        const count = Math.ceil(p.path.length / 2.6)
+        for (let i = 1; i <= count; i++) {
+          const t = (p.t + i * 2.6) % p.path.length
+          p.path.position(t, p.pt)
+          if (onStrip(course, p.pt, space + 0.6)) continue
+          if (people.some((o) => o !== p && Math.abs(o.x - p.pt.x) < 0.94 && Math.abs(o.z - p.pt.z) < 0.94))
+            continue
+          p.t = t
+          p.x = p.pt.x
+          p.z = p.pt.z
+          p.g.position.set(p.x, floorAt(p.x, p.z), p.z)
+          p.travel = p.vx = p.vz = 0
+          p.closed = false
+          break
+        }
+      }
+    }
+    if (p.closed) return true
+    p.path.position((p.t + 0.7) % p.path.length, p.pt)
+    if (!onStrip(course, p.pt, space) && !onStrip(course, p, space - 0.36)) return false
+    p.vx = p.vz = 0
+    const aim = Math.atan2(p.x - p.pt.x, p.z - p.pt.z) - p.g.rotation.y
+    p.g.rotation.y += clamp(Math.atan2(Math.sin(aim), Math.cos(aim)), -dt * 4, dt * 4)
+    return true
+  }
+  function step(dt, car, walker, traffic = [], bus = false, event, guide) {
     let hits = 0
     const focus = walker || car
     const local = traffic.filter(
@@ -506,6 +554,28 @@ export function createCrowd(scene, people) {
     const speed = car.speed,
       fx = speed > 1 ? car.vx / speed : Math.sin(car.angle),
       fz = speed > 1 ? car.vz / speed : -Math.cos(car.angle)
+    // Leave time to step away from the front bumper. A bus extends
+    // several metres further forward than a saloon. Look ahead early at
+    // city speeds while still allowing a fast car to catch someone out.
+    const nose = bus ? 5.37 : 2.72
+    const verge = bus ? 2.71 : 2.28
+    const warning = Math.min(11.8, 1.21 + speed * 0.764)
+    // Walkers on a signposted service route can see the approaching
+    // vehicle before it enters the bend. Give them time to wait at the
+    // kerb, without relocating them or disabling collisions on a shift.
+    const lane = []
+    if (guide && !walker && speed > 1.3) {
+      for (let i = 1; i < guide.length; i++) {
+        const a = guide[i - 1],
+          b = guide[i]
+        const dx = b.x - a.x,
+          dz = b.z - a.z,
+          inv = 1 / (dx * dx + dz * dz)
+        const t = clamp(((car.x - a.x) * dx + (car.z - a.z) * dz) * inv, 0, 1)
+        if ((car.x - a.x - dx * t) ** 2 + (car.z - a.z - dz * t) ** 2 < 28 * 28)
+          lane.push({ x: a.x, z: a.z, dx, dz, inv })
+      }
+    }
     const pedestrians = new Map()
     const bucket = (x, z) => Math.floor(x / 2) * 10000 + Math.floor(z / 2)
     for (const p of people) {
@@ -514,7 +584,11 @@ export function createCrowd(scene, people) {
       if (!pedestrians.has(key)) pedestrians.set(key, [])
       pedestrians.get(key).push(p)
     }
+    const course = event?.road ? event : null
     for (const p of people) {
+      if ((course || p.watching) && Math.abs(p.x - focus.x) < 150 && Math.abs(p.z - focus.z) < 150) {
+        if (steward(p, course, dt)) continue
+      } else if (p.closed) continue
       const pt = p.pt
       const dx = p.x - car.x,
         dz = p.z - car.z,
@@ -573,21 +647,62 @@ export function createCrowd(scene, people) {
         continue
       }
       let urgency = 0
-      if (carHeight < 1.6 && along > -3.35 && along < 3.4 + speed * 0.32 && clearance < 2.55) {
+      if (
+        carHeight < 1.6 &&
+        along > -nose &&
+        along < nose + warning &&
+        clearance < verge &&
+        Math.abs(p.g.position.y - car.y) < 2.43
+      ) {
         urgency =
-          clamp((2.55 - clearance) * 1.3, 0, 1) *
-          clamp((3.4 + speed * 0.32 - along) / Math.max(1, speed * 0.32), 0, 1)
+          clamp((verge - clearance) * 1.48, 0, 1) *
+          clamp((nose + warning - along) / Math.max(0.88, warning * 0.52), 0, 1)
       }
       const close = Math.abs(p.x - focus.x) < 128 && Math.abs(p.z - focus.z) < 128
-      const slow = urgency > 0.1
+      let wait = 0,
+        awayX,
+        awayZ
+      if (
+        lane.length &&
+        along > nose - 2 &&
+        dx * dx + dz * dz < 625 &&
+        Math.abs(p.g.position.y - car.y) < 3.2
+      ) {
+        const margin = bus ? 2.89 : 2.57
+        let best = margin * margin
+        for (const l of lane) {
+          const t = clamp(((p.x - l.x) * l.dx + (p.z - l.z) * l.dz) * l.inv, 0, 1)
+          const ux = p.x - l.x - l.dx * t,
+            uz = p.z - l.z - l.dz * t
+          const r = ux * ux + uz * uz
+          if (r >= best) continue
+          best = r
+          const d = Math.sqrt(r)
+          if (d < 0.001) continue
+          wait = clamp((margin - d) * 1.41, 0, 1)
+          awayX = ux / d
+          awayZ = uz / d
+        }
+      }
+      const slow = urgency > 0.1 || wait > 0.07
       p.t = (p.t + dt * p.pace * (slow ? 0 : 1)) % p.path.length
       p.path.position(p.t, pt)
       let vx = pt.dx * (slow ? 0 : p.pace) + 2 * (pt.x - p.x),
         vz = pt.dz * (slow ? 0 : p.pace) + 2 * (pt.z - p.z)
       if (urgency) {
-        const sign = side >= 0 ? 1 : -1
+        const arc = clamp(
+          car.yaw * Math.max(0.0, Math.min(0.32, ((along - nose) * 0.64) / Math.max(speed, 2))),
+          -0.56,
+          0.56,
+        )
+        const sign = side * Math.cos(arc) - along * Math.sin(arc) >= 0 ? 1 : -1
         vx += (sign * -fz * 5.5 - vx) * urgency
         vz += (sign * fx * 5.5 - vz) * urgency
+      }
+      if (wait) {
+        const pace = 2.29 + urgency * 2.08
+        vx += (awayX * pace - vx) * wait
+        vz += (awayZ * pace - vz) * wait
       }
       if (close)
         for (const o of local) {

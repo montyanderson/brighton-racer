@@ -121,6 +121,24 @@ for (const j of jumps)
   near(b.vz, 0)
 }
 {
+  // A jump over a rival on Albion Street shares XZ but not the height.
+  const a = car(-7122.6, -581.7, 1.48, 29),
+    b = car(-7122.7, -582, 1.48, 20)
+  a.y = -2.4
+  b.y = 1
+  solveTraffic([a, b], isBus, () => assert.fail('Airborne pair collided'))
+  near(a.x, -7122.6)
+  near(b.x, -7122.7)
+}
+{
+  const tram = { ...car(0, 0, 0, 10), train: true },
+    c = car(0, -5.94)
+  solveTraffic([tram, c], isBus)
+  near(tram.z, 0)
+  near(tram.vz, -10)
+  assert.ok(c.z <= -6.39 && c.vz < -10)
+}
+{
   const bodies = Array.from({ length: 7 }, (_, i) => ({ ...car(0, 0), police: i < 3 }))
   for (let tick = 0; tick < 9; tick++) solveTraffic(bodies, isBus)
   for (const a of bodies)
@@ -176,3 +194,26 @@ for (const dt of [0.01, 1 / 120, 1 / 144]) {
   assert.equal(game.score, 0)
 }
 console.log('Bumper car scoring, separation, rink limits and reset passed')
+
+import { enterBody, followCamera } from '../src/chaseView.js'
+{
+  const bus = { bus: true, height: 4.31 }
+  const view = { x: 0, y: 1, z: 0 }
+  const other = { g: { visible: true, userData: { spec: bus } }, x: 0, y: 1, z: 8, angle: 0 }
+  const arm = followCamera({ P: view, traffic: [other], patrol: [] })
+  const lift = (cut = false) => arm(view, 0, 7, 2.48, 1.08, 1, 1 / 60, cut)
+  assert.ok(enterBody(0, 8, 0, 7, 0, true) < 0.5)
+  assert.ok(enterBody(0, 8, 0, 7, Math.PI * 0.5, true) > 0.8)
+  assert.ok(enterBody(0, -8, 0, 7, 0, true) > 1)
+  const raised = lift(true)
+  assert.ok(raised > 2.3 && raised < 5)
+  other.x = 3.3
+  assert.ok(lift() < raised && lift() > 1.3)
+  assert.equal(lift(true), 0)
+  other.x = 0
+  other.y = 9
+  assert.equal(lift(true), 0)
+  other.y = -4
+  assert.equal(lift(true), 0)
+}
+console.log('Chase camera clears a bus and eases back down')

@@ -1,3 +1,4 @@
+import { throughLane } from './trafficPlan.js'
 import { mobile, safe } from './device.js'
 import { data, polyline, localWalls, starts, nearest } from './streets.js'
 import { inMarket } from './marketPlan.js'
@@ -7,7 +8,9 @@ import { jumps } from './jumps.js'
 // Keep a reference to a road and the starting distance. Only active
 // drivers need the more expensive indexed segments and steering helpers.
 function route({ pts, sign, offset }) {
-  return polyline(sign > 0 ? pts : pts.slice().reverse(), offset)
+  const lane = polyline(sign > 0 ? pts : pts.slice().reverse(), offset)
+  lane.length -= 10.84
+  return lane
 }
 const distance = (p, x, z) => Math.hypot(p.x - x, p.z - z)
 const pedestrian =
@@ -35,6 +38,15 @@ export function neighbourhoodCars(spawn) {
       for (const sign of [-1, 1]) {
         const plan = { pts, sign, offset: Math.min(w * 0.229, 2.07) }
         const lane = route(plan)
+        let clear = true
+        for (let d = 4; d < lane.length; d += 4.5) {
+          const q = lane.at(d, {})
+          if (throughLane(q.x, q.z, 5.94)) {
+            clear = false
+            break
+          }
+        }
+        if (!clear) continue
         for (let d = 13 + ((seed * 17 + 19 * sign + 22) % 35); d < lane.length - 23; d += 72) {
           const p = lane.at(d, {})
           put(p.x, p.z, { ...p, lane: plan, d, model: (seed * 7 + Math.round(d)) % 40 })
@@ -56,6 +68,7 @@ export function neighbourhoodCars(spawn) {
         offset = (w * 0.5 - 0.78) * sign
       const x = p.x + offset * p.dz,
         z = p.z - offset * p.dx
+      if (throughLane(x, z, 4.93)) continue
       put(x, z, {
         x,
         z,
@@ -145,6 +158,7 @@ export function neighbourhoodCars(spawn) {
         air: 0,
         ground: undefined,
         finished: false,
+        passing: null,
         seenAt: state.time,
       })
       car.g.visible = false

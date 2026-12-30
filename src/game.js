@@ -1,3 +1,14 @@
+import { followCamera } from './chaseView.js'
+import { harbourMirror } from './harbourMirror.js'
+import { marina } from './moorings.js'
+import { shifts } from './workPlan.js'
+import { drivingJobs } from './work.js'
+import { besideRoad } from './trafficPlan.js'
+import { daylight, phases, names, evening } from './daylight.js'
+import { streetLights } from './illumination.js'
+import { observation } from './observation.js'
+import { volks } from './volks.js'
+import { stopsById, excursionAt } from './excursionPlan.js'
 import { races } from './rivals.js'
 import { seatedDriver } from './passenger.js'
 import { landmarkStream } from './landmarks.js'
@@ -56,7 +67,7 @@ import { terrain } from './hills.js'
 import * as T from 'three'
 import { v, mesh, cube, rand, pick, clamp, mix } from './art.js'
 import { trafficDisplay } from './trafficDisplay.js'
-import { catalogue, trafficCar } from './car.js'
+import { catalogue, shuttleSign, trafficCar } from './car.js'
 const people = []
 import * as audio from './audio.js'
 import { setupMap, hud, announce, menu } from './hud.js'
@@ -87,15 +98,16 @@ Object.assign(sun.shadow.camera, {
 sun.shadow.camera.updateProjectionMatrix()
 sun.shadow.normalBias = 0.019
 sun.shadow.bias = -0.000064
-scene.add(sun, sun.target, new T.HemisphereLight(0xd7e6ff, 0xffd6ca, 1.36))
+const hemi = new T.HemisphereLight(0xd7e6ff, 0xffd6ca, 1.36)
+scene.add(sun, sun.target, hemi)
+const cycle = daylight(scene, sun, hemi)
+const eveningLights = streetLights(scene)
 let ready = false
 new T.TextureLoader().load(mobile ? smallSky : './sky.jpg', (t) => {
   t.mapping = T.EquirectangularReflectionMapping
   t.colorSpace = T.SRGBColorSpace
-  scene.background = t
+  cycle.sky(t)
   if (!safe) scene.environment = t
-  scene.environmentIntensity = 0.83
-  scene.backgroundRotation.y = 1.7
   ready = true
 })
 let quality = safe ? 'safe' : compact ? 'balanced' : 'high'
@@ -138,17 +150,20 @@ addEventListener('resize', () => {
 })
 const sea = channel(scene)
 const seaSpray = spindrift(scene)
-const promenadeUpdate = promenade(scene)
+promenade(scene)
+const observationTower = observation(scene)
 const fair = fairground(scene)
 const updateSights = landmarkStream(scene)
 buildJumps(scene, grade)
 const updateRoad = makeCity(scene, null, renderer)
 waterfront(scene)
+const harbour = marina(scene)
+const harbourImage = harbourMirror(renderer, scene, camera)
 const updateStation = station(scene)
 const trains = railway(scene)
 const detailGroups = scene.children.filter((o) => o.userData.viewRange)
 const render = createRenderer(renderer, scene, camera)
-const rain = weather(scene, renderer, sun)
+const rain = weather(renderer)
 const vehicleKey = 'brighton.garage.vehicle.v1'
 let selectedVehicle
 try {
@@ -248,6 +263,16 @@ let raining = false,
   moved = false,
   lookTime = 0,
   drag
+const seafrontTrain = volks(scene, state)
+const jobs = drivingJobs(scene, state, announce, (type, active) => {
+  if (active && car.root.userData.type !== type) {
+    const item = catalogue.find((c) => c.type === type)
+    const incoming = restoreLook(trafficCar(scene, item.id, false, true))
+    state.replaceVehicle(incoming, false)
+  }
+  if (type === 'bus') shuttleSign(car.root, active)
+})
+state.startWork = jobs.start
 const trials = timeTrials(scene, state, announce)
 state.startTrial = trials.start
 const skidTrails = tyreMarks(scene, roadLevel)
@@ -290,6 +315,7 @@ function togglePause(map = false) {
 function reset() {
   if (state.job) return
   if (state.ride) leaveTrain()
+  jobs.clear()
   trials.clear()
   resetContact()
   let f = focus(),
@@ -579,6 +605,7 @@ function stationStep(x, z, a) {
   document.querySelector('#announce').style.opacity = 0
 }
 function leaveTrain() {
+  sit(null)
   stationStep(...state.ride.leave())
   state.ride = null
 }
@@ -601,7 +628,7 @@ function action(code, down) {
   if (
     !state.paused &&
     state.ride &&
-    !['KeyM', 'KeyP', 'KeyH', 'KeyV'].includes(code) &&
+    !['KeyM', 'KeyP', 'KeyH', 'KeyV', 'KeyN', 'KeyT'].includes(code) &&
     !/^Digit/.test(code)
   ) {
     if (state.ride.key(code)) leaveTrain()
@@ -622,6 +649,12 @@ function action(code, down) {
     return
   }
   if (state.paused) return
+  if (state.work && code === 'KeyR') return jobs.start(state.work.route)
+  if (state.work && code === 'KeyE') {
+    jobs.clear()
+    announce('Shift ended', 'Free roam')
+    return
+  }
   if (state.trial && code === 'KeyR') return trials.start(state.trial.course)
   if (state.trial && code === 'KeyE') {
     const event = state.trial.cars ? 'Race' : 'Time trial'
@@ -631,13 +664,14 @@ function action(code, down) {
   }
   if (code === 'KeyR') reset()
   if (/^Digit[1-7]$/.test(code)) travel(Number(code.slice(-1)) - 1)
+  if (code === 'KeyN') return chooseLight(phases[(phases.indexOf(cycle.mode) + 1) % phases.length])
   if (code === 'KeyT') {
     raining = rain.change()
     announce(raining ? 'Rain' : 'Clear skies', 'Weather')
   }
   if (code === 'KeyF') enter()
   if (code === 'KeyE') {
-    const ticket = !state.job && gate(focus())
+    const ticket = !state.job && (gate(focus()) || excursionAt(focus()))
     if (ticket) {
       if (!P.walk) {
         if (P.speed > 3) return announce('Slow down', 'Park to board ' + ticket[1])
@@ -646,7 +680,9 @@ function action(code, down) {
       }
       resetContact()
       P.eye = true
-      state.ride = fair.board(ticket, driver.g.position)
+      const operator =
+        ticket[0] === 'i360' ? observationTower : stopsById.has(ticket[0]) ? seafrontTrain : fair
+      state.ride = operator.board(ticket, driver.g.position)
       document.querySelector('#announce').style.opacity = 0
       return
     }
@@ -750,6 +786,21 @@ state.coast = ([id, name, x, z, a]) => {
     document.querySelector('#announce').style.opacity = 0
     return
   }
+  if (id === 'sunset') {
+    state.visitGarden([name, x, z, a])
+    if (!new URLSearchParams(location.search).has('light') && cycle.mode !== 'sunset') chooseLight('sunset')
+    P.eye = true
+    P.tilt = -0.071
+    document.querySelector('#announce').style.opacity = 0
+    return
+  }
+  if (stopsById.has(id) || id === 'jubilee') {
+    state.visitGarden([name, x, z, a])
+    P.eye = id === 'jubilee'
+    P.tilt = id === 'jubilee' ? -0.426 : id === 'i360' ? -0.367 : -0.14
+    document.querySelector('#announce').style.opacity = 0
+    return
+  }
   if (fairStops.some((s) => s[0] === id)) {
     state.visitGarden([name, x, z, a, -65.8, 731])
     P.tilt = id === 'sky-surge' ? -0.342 : id === 'coaster' ? -0.264 : -0.18
@@ -767,6 +818,8 @@ state.coast = ([id, name, x, z, a]) => {
       'pitch',
       'undercliff-drive',
       'cliff-jump',
+      'west-arm',
+      'east-arm',
       'skate',
       'lagoon-park',
     ].includes(id) ||
@@ -782,15 +835,17 @@ state.coast = ([id, name, x, z, a]) => {
     prepareRun(state, id.includes('jump'))
     announce(
       name,
-      id === 'amex' || id === 'pitch'
-        ? 'Drive through the players’ tunnel'
-        : id === 'undercliff-drive'
-          ? 'Follow the promenade'
-          : id === 'sea'
-            ? 'Drive into the waves'
-            : id === 'pier-drive'
-              ? 'Drive to the fairground'
-              : 'Boost for a longer jump',
+      id.endsWith('-arm')
+        ? 'Drive the sea wall'
+        : id === 'amex' || id === 'pitch'
+          ? 'Drive through the players’ tunnel'
+          : id === 'undercliff-drive'
+            ? 'Follow the promenade'
+            : id === 'sea'
+              ? 'Drive into the waves'
+              : id === 'pier-drive'
+                ? 'Drive to the fairground'
+                : 'Boost for a longer jump',
     )
     return
   }
@@ -805,6 +860,7 @@ state.coast = ([id, name, x, z, a]) => {
       'beach-huts',
       'lagoon',
       'marina',
+      'yacht-club',
       'undercliff',
       'saltdean',
       'rottingdean',
@@ -812,7 +868,11 @@ state.coast = ([id, name, x, z, a]) => {
     ].includes(id)
   ) {
     state.visitGarden([name, x, z, a, id === 'pier-head' ? -65.8 : r.x, id === 'pier-head' ? 731 : r.z])
-    P.tilt = id === 'pier' ? -0.16 : 0.038
+    P.tilt = id === 'pier' ? -0.16 : id === 'yacht-club' ? -0.098 : 0.038
+    if (id === 'yacht-club') {
+      P.eye = true
+      document.querySelector('#announce').style.opacity = 0
+    }
     return
   }
   if (['gardner', 'pearls', 'komedia'].includes(id)) {
@@ -897,15 +957,13 @@ state.visitGarden = ([name, x, z, a, X, Z]) => {
     X = near.x
     Z = near.z
   }
-  const r = nearest(X, Z)
+  let r = nearest(X, Z)
   if (Math.hypot(X - x, Z - z) < 8) {
-    const offset = 12
-    X += offset * Math.sin(r.angle)
-    Z -= offset * Math.cos(r.angle)
-    const parking = nearest(X, Z)
-    X = parking.x
-    Z = parking.z
+    r = nearest(X + 12 * Math.sin(r.angle), Z - 12 * Math.cos(r.angle))
   }
+  r = besideRoad(r, nearest, traffic, { x, z }, car.spec.bus)
+  X = r.x
+  Z = r.z
   Object.assign(P, {
     x: X,
     z: Z,
@@ -945,10 +1003,11 @@ state.visitFront = ([x, z, a, w, name, kind, street]) => {
   announce(name, street + '  ·  E  Enter')
 }
 state.portrait = (t) => portrait(renderer, scene, t ? display.preview(t) : car.root)
-state.replaceVehicle = (incoming) => {
-  try {
-    localStorage.setItem(vehicleKey, incoming.root.userData.type)
-  } catch {}
+state.replaceVehicle = (incoming, remember = true) => {
+  if (remember)
+    try {
+      localStorage.setItem(vehicleKey, incoming.root.userData.type)
+    } catch {}
   if (incoming === car) return
   resetContact()
   car.dispose()
@@ -963,7 +1022,7 @@ state.replaceVehicle = (incoming) => {
 workshop = garage(renderer, state, () => car, announce)
 const garageButton = document.getElementById('openGarage')
 state.openGarage = () => {
-  if (state.ride || state.shop || state.job || state.garage) return
+  if (state.ride || state.shop || state.job || state.garage || state.work) return
   audio.update(0, 0, 0, true)
   drag = null
   workshop.open()
@@ -978,6 +1037,21 @@ if (mobile)
   resolution.innerHTML =
     'Rendering <select aria-label="Rendering quality"><option value="safe">Low</option><option value="balanced">Balanced</option><option value="high">High</option></select>'
 document.querySelector('#controls').prepend(resolution)
+const lighting = document.createElement('label')
+lighting.className = 'resolution'
+lighting.innerHTML =
+  'Time of day <select aria-label="Time of day">' +
+  phases.map((name, i) => '<option value="' + name + '">' + names[i] + '</option>').join('') +
+  '</select>'
+resolution.after(lighting)
+const skySelect = lighting.querySelector('select')
+skySelect.value = cycle.mode
+function chooseLight(name) {
+  cycle.select(name)
+  skySelect.value = cycle.mode
+  if (!state.paused) announce(names[phases.indexOf(cycle.mode)], 'Time of day')
+}
+skySelect.addEventListener('change', () => chooseLight(skySelect.value))
 const selector = resolution.querySelector('select')
 selector.value = quality
 selector.onchange = () => {
@@ -1348,6 +1422,7 @@ const cars = motorPool(
   resolveWorld,
   collision,
   display.expose,
+  localWalls,
 )
 const jumpKey = 'brighton.longJump.v1'
 try {
@@ -1377,9 +1452,18 @@ function frame(dt) {
   law.update(focus(), dt)
   cars(dt, focus())
   trials.step(dt)
+  jobs.step(dt)
   P.speed = Math.hypot(P.vx, P.vz)
   skidTrails(P, car.spec.bus, state.time, state.epoch, raining)
-  const hits = crowd.step(dt, P, P.walk ? driver.g.position : null, traffic, car.spec.bus)
+  const hits = crowd.step(
+    dt,
+    P,
+    P.walk ? driver.g.position : null,
+    traffic,
+    car.spec.bus,
+    state.trial?.course,
+    state.work ? state.wp?.guide : null,
+  )
   if (hits) {
     if (grace <= 0 && !P.walk) law.offence('Pedestrian hit')
     P.vx *= 0.91
@@ -1403,13 +1487,12 @@ function frame(dt) {
       }
       g.visible = p.life > 0
     }
-  if (state.wp && near(state.wp, focus()) < (P.walk ? 4.5 : state.wp.follow ? 5 : 10)) {
+  if (state.wp && !state.wp.task && near(state.wp, focus()) < (P.walk ? 4.5 : state.wp.follow ? 5 : 10)) {
     if (state.wp.label) announce(state.wp.label, 'Destination reached')
     state.wp = null
   }
 }
-// A continuous afternoon sun. Keep the light-space axes fixed as the
-// shadow camera snaps to a texel grid around the player.
+// Snap the shadow camera in the changing light's local texel grid.
 const lightDir = v(-69, 53, 39).normalize().multiplyScalar(94),
   right = v(0, 1, 0).cross(lightDir).normalize(),
   up = lightDir.clone().cross(right).normalize()
@@ -1422,6 +1505,7 @@ function playerSurface(x, z) {
 }
 // Let the boom retract immediately at a wall. Ease back out so a gap
 // between adjacent shopfronts doesn't make the chase camera jump.
+const clearCamera = followCamera(state)
 let boom = 1,
   lastView = '',
   viewX = Infinity,
@@ -1526,7 +1610,9 @@ function cameraUpdate(dt) {
       if (a > 0 && a < t && b >= 0 && b <= l.length) t = Math.max(0.04, a - 0.18 / length)
     }
     boom = cut || t <= boom ? t : t + (boom - t) * Math.exp(-dt * 5.5)
-    t = boom
+    const clearance = clearCamera(f, ax, az, height + length * Math.sin(viewTilt), targetY, boom, dt, cut)
+    height += clearance
+    t = boom * (1 - 0.074 * clearance)
     const raise = car.spec.bus && !P.walk ? 3.6 : P.walk ? 1.1 : 2.3
     camera.position.set(x + ax * t, y + height + length * Math.sin(viewTilt) + (1 - t) * raise, z + az * t)
     camera.position.y = Math.max(
@@ -1551,14 +1637,13 @@ function cameraUpdate(dt) {
   )
   if (!P.walk && car.root.userData.type === 'roadster') sit(car.root, 0.41, 0.629, 0.226, 'car', P.steer)
   else if (!state.ride?.passenger) sit(null)
+  camera.far = far
   state.ride?.camera?.(camera, sit)
   camera.updateProjectionMatrix()
-  sun.color.set(raining ? 0xe3edff : 0xffd6a2)
-  sun.intensity = raining ? 0.59 : 4.02
-  if (!raining) {
-    scene.fog.color.set(0xefe3d6)
-    scene.fog.density = haze + (mobile ? 0.0006 : 0.00165)
-  }
+  cycle.update(dt, raining, state.ride?.pod, camera.far)
+  lightDir.copy(evening.solar.value).multiplyScalar(94)
+  right.set(0, 1, 0).cross(lightDir).normalize()
+  up.copy(lightDir).cross(right).normalize()
   const aim = sun.target.position.set(x + sn * 12, y, z - cs * 12)
   for (const axis of [right, up]) {
     const d = aim.dot(axis)
@@ -1579,7 +1664,7 @@ function cameraUpdate(dt) {
   state.camAngle = camAngle
   state.moved = moved
   state.focus = f
-  const ticket = !state.job && gate(f)
+  const ticket = !state.job && (gate(f) || excursionAt(f))
   state.railHelp = state.trial
     ? null
     : state.ride
@@ -1630,7 +1715,7 @@ const environment = new T.WebGLCubeRenderTarget(compact ? 128 : 256, {
 })
 const probeCamera = new T.CubeCamera(0.26, 123, environment)
 const mirror = scene.children.find((o) => o.isReflector)
-let lastRig, lastRain
+let lastRig, lastRain, lastLight
 function probe() {
   const visible = car.root.visible
   const reflected = mirror?.visible
@@ -1662,6 +1747,7 @@ function probe() {
   }
   lastRig = car
   lastRain = raining
+  if (!cycle.transitioning) lastLight = cycle.mode
 }
 let lost = false,
   firstFrame = true
@@ -1689,7 +1775,7 @@ function loop(now) {
   if (lost || document.hidden) return
   if (state.garage) return workshop.draw(now)
   if (state.paused) return
-  garageButton.hidden = !!(state.ride || state.job)
+  garageButton.hidden = !!(state.ride || state.job || state.work)
   if (mobile && last !== null && now - last < 31) return
   // The first RAF timestamp may predate the work of building the city.
   const dt = last === null ? 1 / 60 : clamp((now - last) * 0.001, 0, 0.08)
@@ -1712,8 +1798,10 @@ function loop(now) {
     if (state.ride.done) leaveTrain()
   }
   trains.update(focus())
-  promenadeUpdate?.(state.time)
+  observationTower.update(state.time, focus())
+  seafrontTrain.update(state.time, focus())
   fair.update(state.time, focus())
+  harbour(focus(), state.time)
   updateStation(focus())
   updateRoad(raining, focus())
   updateSights(focus())
@@ -1722,7 +1810,7 @@ function loop(now) {
   localFleet(focus(), state)
   const count = Math.ceil(dt / 0.013)
   if (!state.ride) for (let i = 0; i < count; i++) frame(dt / count)
-  const shoreDistance = sea?.(raining, focus(), state.time)
+  const shoreDistance = sea?.(raining, focus(), state.time, state.ride?.pod)
   seaSpray(P, dt)
   if (P.walk && !state.ride && !state.job) {
     const p = focus(),
@@ -1734,7 +1822,7 @@ function loop(now) {
       return
     }
   }
-  if (!P.walk && !car.spec.bus && keys.w) {
+  if (!P.walk && !car.spec.bus && keys.w && !state.work) {
     const entrance = forecourt(P, true)
     if (entrance) {
       shopToggle(entrance)
@@ -1743,6 +1831,7 @@ function loop(now) {
   }
   state.entrance = car.spec.bus ? null : forecourt(P)
   cameraUpdate(dt)
+  eveningLights(state, camera, car, renderer.domElement.height)
   for (const o of detailGroups) {
     const { x, z, r } = o.userData.viewRange
     o.visible = (state.focus.x - x) ** 2 + (state.focus.z - z) ** 2 < r * r
@@ -1753,13 +1842,18 @@ function loop(now) {
   if (
     !mobile &&
     ready &&
-    (lastRig !== car || lastRain !== raining || near(focus(), probeCamera.position) > 47)
+    (lastRig !== car ||
+      lastRain !== raining ||
+      (!cycle.transitioning && lastLight !== cycle.mode) ||
+      near(focus(), probeCamera.position) > 47)
   )
     probe()
   rain.layer.hidden = !raining || !!state.ride || state.inMarket || atStation(focus().x, focus().z)
   if (!rain.layer.hidden) rain.draw(state.time, P.mode === 2 && !keys.rear, P.speed)
   trials.draw()
+  jobs.draw(dt, raining)
   hud(state)
+  harbourImage(focus())
   render(raining)
   if (firstFrame) {
     firstFrame = false
@@ -1779,6 +1873,8 @@ function loop(now) {
     if (pad) state.coast(pad)
     const trial = [...courses, ...races].find((t) => t.id === key)
     if (trial) trials.start(trial)
+    const work = shifts.find((s) => s.id === key)
+    if (work) jobs.start(work)
   }
   const walk = ['morleys', 'prowler', 'black-dove', 'souvlaki'].indexOf(key)
   if (walk >= 0) state.visitFront(data.shops[walk])

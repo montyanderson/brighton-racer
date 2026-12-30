@@ -1,3 +1,4 @@
+import { illuminated } from './illumination.js'
 import { mobile } from './device.js'
 import { roadGrid } from './grade.js'
 import * as T from 'three'
@@ -98,6 +99,7 @@ export function createRenderer(renderer, scene, camera) {
       uniforms.pixel.value.set(1 / size.x, 1 / size.y)
     }
     const lens = Math.tan((camera.fov * Math.PI) / 360)
+    uniforms.clip.value.set(camera.near, camera.far)
     uniforms.lens.value.set(camera.aspect * lens, lens)
     uniforms.wet.value = wet ? 1 : 0
     renderer.setRenderTarget(target)
@@ -160,6 +162,7 @@ export function roadSurface(scene, asphalt, city = false, graded = false) {
    `,
         )
     }
+  illuminated(material)
   const road = roadGrid(material)
   road.rotation.x = -Math.PI / 2
   road.position.x = city ? 0 : -300

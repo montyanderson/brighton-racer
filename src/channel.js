@@ -1,3 +1,5 @@
+import { basin } from './harbourMirror.js'
+import { evening } from './daylight.js'
 import { mobile, far } from './device.js'
 import { relief } from './grade.js'
 import * as T from 'three'
@@ -118,7 +120,12 @@ export function channel(scene) {
   bed.magFilter = bed.minFilter = T.LinearFilter
   bed.needsUpdate = true
   const uniforms = {
+    ...basin,
     bed: { value: bed },
+    horizon: { value: 1 },
+    dusk: evening.dusk,
+    night: evening.night,
+    solar: evening.solar,
     wake: { value: new T.Vector4() },
     time: { value: 0 },
     rain: { value: 0 },
@@ -143,11 +150,17 @@ export function channel(scene) {
   swell(vec2(-.28,.96),.31,.18,1.7,p.xz,h);
   swell(vec2(.26,.966),.67,.095,2.56,p.xz,h);
   swell(vec2(-.55,.84),1.04,.052,3.21,p.xz,h);
-  p.y+=h*(1.+rain*.64);world=p.xyz;
+  float harbour=smoothstep(1960.,2050.,p.x)*(1.-smoothstep(2920.,3060.,p.x))*smoothstep(1440.,1590.,p.z)*(1.-smoothstep(1900.,2020.,p.z));
+  slope*=1.-.81*harbour;
+  p.y+=h*(1.+rain*.64)*(1.-.81*harbour);world=p.xyz;
   gl_Position=projectionMatrix*viewMatrix*p;
  }`,
     fragmentShader: `
- uniform sampler2D shore,bed;
+ uniform sampler2D shore,bed,dockImage;
+ uniform mat4 dockView;
+ uniform float reflectDocks;
+ uniform float horizon,night,dusk;
+ uniform vec3 solar;
  uniform float time,rain;
  uniform vec3 mist;
  uniform vec4 wake;
@@ -179,22 +192,37 @@ export function channel(scene) {
   float n=tide(p*vec2(.59,1.53)+vec2(clock*.29,clock*.73));
   float n2=tide(p*vec2(1.31,3.41)+vec2(19.-clock*.61,clock*1.21));
   vec2 ripple=vec2(n-.5,n2-.5)*(.45+rain*.23)*(1.-.74*smoothstep(30.,290.,d));
+  ripple*=1.-.62*harbour;
   vec3 normal=normalize(vec3(-slope.x+ripple.x,1.,-slope.y+ripple.y));
   vec3 ref=reflect(-eye,normal);
   float fresnel=.05+.95*pow(1.-max(0.,dot(normal,eye)),4.);
   vec3 sky=mix(vec3(.39,.58,.76),vec3(.12,.36,.62),smoothstep(.0,.73,ref.y));
   sky+=.17*smoothstep(.54,.83,tide(ref.xz*8.));
   vec3 water=mix(vec3(.039,.229,.197),vec3(.009,.079,.122),smoothstep(1.,135.,depth));
+  water=mix(water,vec3(.013,.127,.113),harbour);
   water*=.74+.51*n;
-  vec3 col=mix(water,sky,fresnel*.56);
-  vec3 sun=normalize(vec3(-.69,.53,.39));
+  sky=mix(sky,mix(vec3(.829,.328,.111),vec3(.152,.165,.282),smoothstep(.0,.71,ref.y)),dusk);
+  sky=mix(sky,vec3(.062,.107,.195),night);
+  water*=mix(vec3(1.),vec3(.853,.543,.536),dusk)*(1.-.848*night);
+  vec3 col=mix(water,sky,fresnel*(.56+.36*dusk));
+  if(reflectDocks>.5&&harbour>.001){
+    vec4 k=dockView*vec4(p.x,-9.16,p.y,1.);
+    vec2 pos=k.xy/k.w*.5+.5;
+    vec2 distort=vec2(.078,.17)*(ripple+.3*slope);
+    vec4 reflected=texture2D(dockImage,pos+distort);
+    float mask=harbour*reflected.a*(1.-smoothstep(42.,184.,d));
+    col=mix(col,reflected.rgb,mask*(.39+.52*fresnel));
+    col*=1.-.24*mask;
+  }
+  vec3 sun=solar;
   float shine=max(0.,dot(ref,sun));
-  col+=vec3(1.,.91,.64)*(pow(shine,520.)*5.+pow(shine,48.)*.26);
+  vec3 beam=mix(mix(vec3(1.,.91,.64),vec3(1.83,.526,.108),dusk),vec3(.205,.338,.549),night);
+  col+=beam*(pow(shine,520.)*5.+pow(shine,48.)*.26);
   // Tight, moving highlights on the crests and a long band of reflected
   // light that remains visible looking across the water towards the west.
   float glitter=pow(max(dot(normalize(ref.xz),normalize(sun.xz)),0.),21.);
   glitter*=smoothstep(.55,.87,n2)*smoothstep(.01,.33,ref.y);
-  col+=vec3(1.,.80,.53)*glitter*1.45*(1.-rain);
+  col+=beam*glitter*1.45*(1.-rain);
   float wash=depth+1.44*sin(p.x*.24)+n*2.42;
   float crest=sin(wash*.69+clock*1.82+noise(p*.17)*1.65);
   float foam=(smoothstep(.58,.99,crest)*smoothstep(.27,.72,n2)+.57*(1.-smoothstep(-3.,4.,wash)))*(1.-smoothstep(3.,32.,depth));
@@ -204,7 +232,7 @@ export function channel(scene) {
   foam+=smoothstep(.36,.85,lace)*smoothstep(.46,.99,crest)*(1.-smoothstep(1.,13.,depth));
   float edge=(1.-smoothstep(.04,.52,shallow))*(1.-smoothstep(8.,23.,abs(depth)));
   foam+=edge*(.45+.6*lace);
-  col=mix(col,vec3(.119,.335,.265),edge*.41);
+  col=mix(col,vec3(.119,.335,.265)*(1.-.916*night),edge*.41);
   // Foam breaks into disconnected flecks over the wet pebbles.
   float nearFoam=(1.-smoothstep(8.,34.,d))*edge;
   float bubbles=noise(p*vec2(29.,39.)+n*3.+clock*.6);
@@ -222,7 +250,7 @@ export function channel(scene) {
     float wash=1.-smoothstep(0.,1.3+.24*max(0.,behind),side);
     foam+=fade*(.32+.8*bubbles)*(.51*wash+1.4*spray)*smoothstep(.5,4.,knots);
   }
-  col=mix(col,vec3(.84,.92,.91),clamp(foam,0.,1.)*(1.-harbour*.94));
+  col=mix(col,mix(vec3(.84,.92,.91),vec3(.936,.575,.399),dusk)*(1.-.879*night),clamp(foam,0.,1.)*(1.-harbour*.94));
   // Distort the pier's silhouette in the reflected view and attenuate
   // diffuse light directly below the timber deck.
   vec2 pier=p-vec2(-68.,787.5);
@@ -237,8 +265,11 @@ export function channel(scene) {
   float image=(1.-smoothstep(width,width+9.,abs(dot(pierRay,vec2(.996,.092)))))*step(2.,t)*step(t,509.)*step(.04,ref.y);
   col*=1.-.38*shade-.29*image;
   col+=.018*vec3(.55,.76,.87)*smoothstep(.45,.7,n2);
-  col=mix(col,vec3(.106,.165,.20)+col*.31,rain*.75);
-  col=mix(col,mix(mist,vec3(.46,.64,.78),.56-rain*.44),smoothstep(${mobile ? '70.,' + (far - 12) + '.' : '145.,640.-rain*260.'},d));
+  float pierGlow=exp(-abs(across)*.092)*span*step(.16,n)*(.086+.48*pow(n2,5.));
+  col+=night*vec3(1.,.576,.147)*pierGlow;
+  col=mix(col,vec3(.106,.165,.20)*(1.-.841*night)+col*.31,rain*.75);
+  col=mix(col,mix(mist,vec3(.46,.64,.78),(.43-rain*.35)*(1.-dusk)*(1.-step(1.1,horizon))),smoothstep(${mobile ? '70.,' + (far - 12) + '.' : '145.,640.-rain*260.'},d/horizon));
+  if(horizon>1.)col=mix(col,mist,smoothstep(300.,${mobile ? '644.' : '1836.'},d));
   gl_FragColor=vec4(col,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -253,7 +284,10 @@ export function channel(scene) {
   const water = new T.Mesh(grid, shader)
   water.frustumCulled = false
   scene.add(water)
-  return (wet, p, t) => {
+  return (wet, p, t, panoramic = false) => {
+    const extent = panoramic ? (mobile ? 4 : 3.02) : 1
+    uniforms.horizon.value = extent
+    water.scale.set(extent, 1, extent)
     uniforms.time.value = t
     uniforms.wake.value.set(p.x, p.z, p.afloat ? p.vx : 0, p.afloat ? p.vz : 0)
     uniforms.rain.value = wet ? 1 : 0

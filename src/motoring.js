@@ -1,3 +1,5 @@
+import { crossings } from './junctions.js'
+import { pass, tryPassing } from './passing.js'
 import { onStrip } from './rivals.js'
 import { solveTraffic } from './contacts.js'
 import { followSurface, resetChassis } from './chassis.js'
@@ -6,7 +8,7 @@ const angleGap = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b))
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const damp = (v, goal, k, dt) => goal + (v - goal) * Math.exp(-k * dt)
 
-function advance(t, dt, active, walker, bus, launch) {
+function advance(t, dt, active, walker, bus, launch, view) {
   let desired = 0,
     turn = 0
   const s = Math.sin(t.angle),
@@ -26,16 +28,36 @@ function advance(t, dt, active, walker, bus, launch) {
       const lane = t.lane
       const here = lane.at(t.progress, (t.here ??= {}))
       const along = (t.x - here.x) * here.dx + (t.z - here.z) * here.dz
-      t.progress = clamp(t.progress + clamp(along, -1, 1), 0, lane.length)
-      const point = lane.at(t.progress + Math.max(4, v * 0.81), (t.ahead ??= {}))
+      const step = t.progress + clamp(along, -1, 1)
+      t.progress = lane.loop
+        ? step < 0
+          ? step + lane.length
+          : step >= lane.length
+            ? step - lane.length
+            : step
+        : clamp(step, 0, lane.length)
+      const point = lane.at(t.progress + Math.max(3.17, v * 0.783), (t.ahead ??= {}))
+      if (t.checkGap > 0) t.checkGap -= dt
+      const passing = pass(t, point)
       turn = angleGap(Math.atan2(point.x - t.x, t.z - point.z), t.angle)
-      desired = Math.min(t.speed / (1 + 0.94 * Math.abs(turn)), Math.max(0, lane.length - t.progress - 0.35))
-      if (t.progress > lane.length - 0.6) t.finished = true
+      desired = Math.min(
+        t.speed / (1 + 0.94 * Math.abs(turn)),
+        lane.loop ? here.limit : Math.max(0, lane.length - t.progress - 0.35),
+      )
+      if (passing) desired = Math.min(desired, 5.09)
+      else if (t.allowed != null) desired = Math.min(desired, t.allowed)
+      if (!lane.loop && t.progress > lane.length - 0.6) t.finished = true
       const nose = bus(t) ? 4.66 : 2.31
       // Brake for occupied space, including stopped cars and cross traffic.
       // Never overwrite a shove with the nominal route velocity.
       for (const o of active) {
-        if (o === t || Math.abs(t.x - o.x) > 21 || Math.abs(t.z - o.z) > 21 || Math.abs(t.y - o.y) > 2.4)
+        if (
+          o === t ||
+          o === passing ||
+          Math.abs(t.x - o.x) > 21 ||
+          Math.abs(t.z - o.z) > 21 ||
+          Math.abs(t.y - o.y) > 2.4
+        )
           continue
         const dx = o.x - t.x,
           dz = o.z - t.z
@@ -45,6 +67,7 @@ function advance(t, dt, active, walker, bus, launch) {
           l = bus(o) ? 4.66 : 2.31
         const cross = Math.abs(dx * c + dz * s)
         if (cross > 1.96 + f * (l - 0.44)) continue
+        if (t.lane.loop && gap > 5.25) tryPassing(t, o, active, walker, bus, view)
         const free = gap - nose - l * Math.abs(Math.cos(t.angle - o.angle)) - f - 1.25
         const leader = o.vx * s - o.vz * c
         desired = Math.min(desired, Math.max(0, free * 0.83 + Math.max(0, leader) * 0.72))
@@ -95,7 +118,11 @@ function advance(t, dt, active, walker, bus, launch) {
     t.angle += t.spin * dt
     const target =
       v +
-      clamp(desired - v, -dt * (t.police || t.rival ? 14 : 9), dt * (t.rival ? 10.15 : t.police ? 10 : 3.15))
+      clamp(
+        desired - v,
+        -dt * (t.police || t.rival ? 14 : 9),
+        dt * (t.road && t.rival ? 16.3 : t.rival ? 10.15 : t.police ? 10 : 3.15),
+      )
     const slip = (t.vx * c + t.vz * s) * Math.exp(-dt * 9)
     const f = Math.sin(t.angle),
       r = Math.cos(t.angle)
@@ -106,7 +133,7 @@ function advance(t, dt, active, walker, bus, launch) {
   t.z += t.vz * dt
 }
 
-export function motorPool(state, nearLimit, bus, road, wall, impact, expose) {
+export function motorPool(state, nearLimit, bus, road, wall, impact, expose, view) {
   const { traffic, patrol, P } = state
   let active = [],
     next = 0,
@@ -114,6 +141,7 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose) {
   // Off-screen vehicles advance in larger steps, without mesh or wheel work.
   function collect(focus) {
     active = [P]
+    const arriving = []
     for (const t of traffic) {
       const range = distance(t, focus)
       const closed = !t.rig && (onStrip(state.trial?.course, t) || (t.detour && range < 65))
@@ -127,7 +155,9 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose) {
       t.seenAt = state.time
       if (!close && t.lane && t.speed && !t.hit) {
         t.progress += dt * t.speed
-        if (t.progress >= t.lane.length || t.finished) {
+        t.passing = null
+        if (t.lane.loop) t.progress %= t.lane.length
+        else if (t.progress >= t.lane.length || t.finished) {
           if (distance(focus, t.lane.at(0, {})) < nearLimit + 18) {
             t.finished = true
             t.progress = t.lane.length
@@ -140,14 +170,46 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose) {
         t.x = q.x
         t.z = q.z
         t.angle = Math.atan2(q.dx, -q.dz)
-        t.vx = q.dx * t.speed
-        t.vz = q.dz * t.speed
+        const speed = t.lane.loop ? Math.min(q.limit, t.speed) : t.speed
+        t.vx = q.dx * speed
+        t.vz = q.dz * speed
         t.spin = 0
         t.ground = undefined
       }
+      // Two off-screen lanes can feed the same queue. Let existing cars
+      // keep their places before admitting a new one at the stream edge.
+      if (close && t.lane?.loop && !t.hit && !t.physical) {
+        arriving.push(t)
+        continue
+      }
+      t.physical = close
       expose(t, close)
       if (close || (t.hit > 0 && !closed)) active.push(t)
     }
+    for (const t of arriving) {
+      const taken = active.some((o) => {
+        const dx = t.x - o.x,
+          dz = t.z - o.z
+        if (Math.abs(dx) > 13 || Math.abs(dz) > 13) return false
+        const range = (bus(t) ? 4.69 : 2.39) + (bus(o) ? 4.69 : 2.39) + 2.18
+        if (dx * dx + dz * dz >= range * range) return false
+        const opening = Math.abs(dx * Math.cos(t.angle) + dz * Math.sin(t.angle))
+        return (
+          opening <
+          (bus(o) || bus(t) ? 2.74 : 2.31) + Math.abs(Math.sin(t.angle - o.angle)) * (bus(o) ? 3.6 : 1.58)
+        )
+      })
+      if (taken) {
+        // Try again on the following update. No overlap, jump forward
+        // through stopped traffic, or push on arrival.
+        expose(t, false)
+        continue
+      }
+      t.physical = true
+      expose(t, true)
+      active.push(t)
+    }
+    crossings(active, bus)
     next = state.time + 0.22
     epoch = state.epoch
   }
@@ -188,15 +250,18 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose) {
         project(t)
       } else if (!moving && !t.shifted) continue
       t.shifted = false
-      advance(t, dt, cars, P.walk ? focus : null, bus, state.launch)
+      advance(t, dt, cars, P.walk ? focus : null, bus, state.launch, view)
       project(t)
       followSurface(t, bus(t), road, dt)
     }
+    const tram = state.tram
+    if (tram && distance(tram, focus) < nearLimit) cars.push(tram)
     solveTraffic(cars, bus, impact, (t) => {
+      if (t.train) return
       project(t)
       t.shifted = true
     })
-    for (const t of cars) if (t !== P && t.g.visible) render(t)
+    for (const t of cars) if (t !== P && !t.train && t.g.visible) render(t)
   }
 }
 
@@ -231,6 +296,7 @@ export function prepareRun(state, long) {
         spin: 0,
         hit: 0,
         finished: false,
+        passing: null,
         seenAt: state.time,
       })
       break

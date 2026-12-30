@@ -1,0 +1,226 @@
+import * as T from 'three'
+import { character } from './people.js'
+import { nearest } from './streets.js'
+import { drivingSurface, grade, swell } from './surface.js'
+import { advanceWork, bestKey, priorShift, newWork, pounds } from './workPlan.js'
+import { group, mesh, cube, tau, clamp } from './art.js'
+
+// A small reusable passenger rig. Its pose is independent of the ambient
+// crowd so it can walk to the door while the car is parked at a stop.
+function customer(parent) {
+  const person = character(),
+    batches = new Map()
+  const fabric = new T.MeshLambertMaterial()
+  for (const part of person.parts) {
+    if (!batches.has(part.geo)) batches.set(part.geo, [])
+    batches.get(part.geo).push(part)
+  }
+  for (const [geo, parts] of batches) {
+    const m = (parts.mesh = new T.InstancedMesh(geo, fabric, parts.length))
+    m.castShadow = m.receiveShadow = true
+    m.frustumCulled = false
+    m.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    parent.add(m)
+    for (let i = 0; i < parts.length; i++) m.setColorAt(i, parts[i].color)
+  }
+  return (x, y, z, a, walk, swim, t, dt) => {
+    person.g.position.set(x, y, z)
+    person.g.rotation.y = -a
+    person.animate(walk ? 1.63 * dt : 0, dt)
+    person.reach(0)
+    if (!walk) {
+      person.limbs[1].shoulder.rotation.x = 2.59 + 0.19 * Math.sin(t * 4)
+      person.limbs[1].elbow.rotation.x = 0.52 * Math.sin(t * 6)
+      if (swim) person.limbs[0].shoulder.rotation.x = 1.52 + 0.37 * Math.sin(t * 5.4)
+    }
+    person.g.updateMatrixWorld()
+    for (const parts of batches.values()) {
+      for (let i = 0; i < parts.length; i++) parts.mesh.setMatrixAt(i, parts[i].node.matrixWorld)
+      parts.mesh.instanceMatrix.needsUpdate = true
+    }
+  }
+}
+function destination(scene) {
+  const root = group(scene),
+    flag = group(root),
+    person = group(root),
+    tube = group(root),
+    parcel = group(root)
+  const paint = new T.MeshBasicMaterial({ color: 0xffd345, side: T.DoubleSide })
+  const edge = new T.MeshBasicMaterial({ color: 0x192639 })
+  const shape = new T.ConeGeometry(0.915, 1.12, 4)
+  for (const [m, b, h] of [
+    [edge, 1.13, 0.138],
+    [paint, 1, 0],
+  ]) {
+    const arrow = mesh(flag, shape, m, 0, h, 0, b, b, b, false)
+    arrow.rotation.z = Math.PI
+  }
+  const n = 72,
+    ring = new T.RingGeometry(0.971, 1, n).rotateX(-Math.PI * 0.5)
+  const band = new T.Mesh(ring, paint)
+  band.frustumCulled = false
+  root.add(band)
+  const waiting = customer(person)
+  const buoy = new T.TorusGeometry(0.434, 0.097, 9, 32)
+  mesh(tube, buoy, 0xf45320, 0, 0, 0, 1, 1, 1, false).rotation.x = Math.PI / 2
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI * 0.5
+    const tab = mesh(
+      tube,
+      cube,
+      0xfff7df,
+      0.436 * Math.cos(a),
+      0,
+      0.436 * Math.sin(a),
+      0.205,
+      0.213,
+      0.179,
+      false,
+    )
+    tab.rotation.y = -a
+  }
+  for (let j = 0; j < 2; j++) {
+    mesh(parcel, cube, 0xc69550, 0, 0.16 + j * 0.31, 0, 0.488 - j * 0.085, 0.298, 0.42)
+    mesh(parcel, cube, 0xffdb90, 0, 0.16 + j * 0.31, 0, 0.097, 0.305, 0.431)
+  }
+  let customerX, customerZ, customerY
+  function move(leg, route) {
+    const { x, z, angle } = leg
+    const road = nearest(x, z, true)
+    const offset = Math.max(
+      1.93,
+      Math.min(7.48, (road.width || 6) * 0.51 + 0.72 - Math.hypot(x - road.x, z - road.z)),
+    )
+    customerX = route.sea ? x : x - Math.cos(angle) * offset
+    customerZ = route.sea ? z : z - Math.sin(angle) * offset
+    customerY = grade(customerX, customerZ)
+    const v = ring.attributes.position
+    for (let j = 0; j <= n; j++) {
+      const a = (tau * j) / n
+      for (let k = 0; k < 2; k++) {
+        const r = route.radius - 0.245 * (1 - k)
+        const u = x + Math.cos(a) * r,
+          w = z + Math.sin(a) * r
+        const y = drivingSurface(u, w, 0, false) + 0.207
+        v.setXYZ(j + k * (n + 1), u, route.sea ? Math.max(-8.81, y) : y, w)
+      }
+    }
+    v.needsUpdate = true
+  }
+  function draw(run, p, time, dt, wet) {
+    const route = run.route,
+      l = route.legs[run.index]
+    const gap = Math.hypot(l.x - p.x, l.z - p.z)
+    root.visible = gap < 175
+    if (!root.visible) return
+    const swim = route.sea && l.pick
+    const y = swim ? swell(l.x, l.z, time, wet) : grade(l.x, l.z)
+    flag.position.set(l.x, y + 3.85 + 0.187 * Math.sin(time * 3.2), l.z)
+    flag.rotation.y = time * 1.65
+    flag.scale.setScalar(1 + Math.min(1.3, gap / 61))
+    paint.color.set(run.progress > 0 ? 0x55ffc8 : 0xffd345)
+    person.visible = gap < 66
+    parcel.visible = tube.visible = false
+    if (!person.visible) return
+    const door = route.bus ? 1.45 : 1.284
+    const u = clamp(run.progress * 1.24, 0, 1)
+    const boarding = l.pick || route.bus
+    const ease = boarding ? u : 1 - u
+    const collect = boarding ? u < 1 : u > 0.021
+    person.visible = collect
+    const dx = p.x - customerX,
+      dz = p.z - customerZ
+    const side = Math.sign(-dx * Math.cos(p.angle) - dz * Math.sin(p.angle)) || -1
+    const x = customerX + (dx + side * door * Math.cos(p.angle)) * ease
+    const z = customerZ + (dz + side * door * Math.sin(p.angle)) * ease
+    const a = Math.atan2(dx, -dz) + (boarding ? 0 : Math.PI)
+    const level = swim ? y - 1.267 : customerY + ease * (p.y - customerY)
+    waiting(x, level, z, a, u > 0, swim, time, dt)
+    tube.visible = swim && collect
+    if (tube.visible) tube.position.set(x, y + 0.047, z)
+    parcel.visible = route.vehicle === 'van'
+    if (parcel.visible) parcel.position.set(customerX + 0.512, customerY, customerZ)
+  }
+  return {
+    move,
+    draw,
+    hide() {
+      root.visible = false
+    },
+  }
+}
+export function drivingJobs(scene, state, announce, vehicle) {
+  let marker
+  const board = document.createElement('div')
+  board.id = 'shift'
+  board.hidden = true
+  board.innerHTML = '<b></b><span></span><time></time><i></i>'
+  const [amount, counter, clock, fill] = board.children
+  document.querySelector('#hud').appendChild(board)
+  function clear() {
+    if (state.work?.route.bus) vehicle('bus', false)
+    marker?.hide()
+    board.hidden = true
+    if (state.wp?.task) state.wp = null
+    state.work = null
+  }
+  function next() {
+    const { route, index } = state.work
+    const leg = route.legs[index]
+    state.wp = { x: leg.x, z: leg.z, task: true, water: route.sea, label: leg.title, guide: leg.path }
+    marker.move(leg, route)
+    counter.textContent = index + 1 + ' / ' + route.legs.length
+  }
+  function start(route) {
+    if (state.job) return
+    state.coast(['trial', route.name, ...route.start])
+    vehicle(route.vehicle, true)
+    marker ??= destination(scene)
+    state.work = newWork(route)
+    next()
+    board.hidden = false
+    announce(route.name, 'Stop in each circle  ·  E to quit')
+  }
+  function step(dt) {
+    const run = state.work
+    if (!run) return
+    const { route } = run
+    if (state.P.walk || state.shop || state.ride || !state.wp?.task) return clear()
+    const result = advanceWork(run, state.P, dt)
+    if (!result) return
+    if (result.done) {
+      const best = run.total > priorShift(route)
+      if (best)
+        try {
+          localStorage.setItem(bestKey(route), String(run.total))
+        } catch {}
+      state.lastShift = { id: route.id, total: run.total, time: run.elapsed }
+      clear()
+      announce(
+        route.name + '  ·  ' + pounds(run.total),
+        best ? 'New best  ·  Shift complete' : 'Shift complete',
+      )
+    } else {
+      next()
+      announce('+' + pounds(result.pay), route.legs[run.index].action + '  ·  ' + state.wp.label)
+    }
+  }
+  function draw(dt, wet) {
+    const run = state.work
+    if (!run) return
+    marker.draw(run, state.P, state.time, dt, wet)
+    const seconds = Math.floor(run.elapsed)
+    amount.textContent = pounds(run.total)
+    clock.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+    fill.style.transform = 'scaleX(' + run.progress + ')'
+    const l = run.route.legs[run.index]
+    const metres = state.wp.remaining ?? Math.round(Math.hypot(state.P.x - l.x, state.P.z - l.z))
+    run.hint = run.near
+      ? run.progress > 0
+        ? 'Hold still  ·  ' + Math.floor(run.progress * 100) + '%'
+        : 'Brake to a stop'
+      : l.action + '  ·  ' + l.title + '  ·  ' + metres + ' m'
+  }
+  return { start, step, draw, clear }
+}

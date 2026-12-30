@@ -1,3 +1,4 @@
+import { illuminated, lantern } from './illumination.js'
 import { start, rows, step } from './cliffPlan.js'
 import * as T from 'three'
 import mariners from './pier.json'
@@ -96,6 +97,7 @@ export function promenade(scene) {
     deckGeo,
     new T.MeshStandardMaterial({ map: boards, bumpMap: boards, bumpScale: 0.022 }),
   )
+  illuminated(pier.material)
   pier.rotation.x = -Math.PI / 2
   pier.position.y = deckY
   pier.receiveShadow = true
@@ -194,6 +196,7 @@ export function promenade(scene) {
       const u = side * (v > 55 && v < 147 ? 10.42 : v > 263 && v < 308 ? 12 : 5.55)
       round(pole, 0x374342, u, 1.783, v, 0.119, 3.56, 0.121)
       round(pole, gilt, u, 3.368, v, 0.322, 0.123, 0.322)
+      lantern(...pierPoint(u, v), deckY, 3.644, 1)
       round(orb, lit, u, 3.644, v, 0.449, 0.553, 0.449)
     }
   }
@@ -282,6 +285,7 @@ export function promenade(scene) {
   }
   for (let i = 0; i <= 4; i++) {
     const v = 379 + i * 17.3
+    lantern(...pierPoint(0, v), deckY, 5.649, 1)
     for (const side of [-1, 1]) {
       round(pole, navy, side * 9, 3.63, v, 0.184, 7.26, 0.184)
       box(gilt, side * 9, 7.36, v, 0.36, 0.46, 0.36)
@@ -361,23 +365,6 @@ export function promenade(scene) {
     }
   for (let j = 0; j < 12; j++)
     for (const d of [-1, 1]) skeleton(d * 6.8, 2.694, -46 - j * 9, 0.44, 7 + 1.39 * Math.sin(j), 0.44)
-  const mast = new T.CylinderGeometry(0.5, 0.5, 1, 48)
-  const x = -1085.3,
-    z = 539.6
-  put(mast, 0x989e9f, x, 77.4, z, 3.92, 162, 3.92)
-  put(mast, white, x, 1.1, z, 17.9, 7.87, 17.9)
-  put(mast, panes, x, 3.94, z, 18.14, 2.19, 18.14)
-  const pod = new T.Group()
-  const shell = new T.Mesh(new T.SphereGeometry(1, 56, 22), panes)
-  shell.scale.set(9, 3.28, 9)
-  pod.add(shell)
-  for (const h of [-1.92, 1.92]) {
-    const rim = new T.Mesh(new T.TorusGeometry(7.34, 0.237, 8, 58), iron)
-    rim.rotation.x = Math.PI / 2
-    rim.position.y = h
-    pod.add(rim)
-  }
-  scene.add(pod)
   for (const [kind, , line] of mariners) {
     if (!['groyne', 'breakwater', 'quay'].includes(kind)) continue
     for (let j = 1; j < line.length; j++) {
@@ -411,7 +398,4 @@ export function promenade(scene) {
     }
   }
   finish()
-  return (t) => {
-    pod.position.set(x, 83 - 72 * Math.cos(t * 0.017), z)
-  }
 }

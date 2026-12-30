@@ -17,7 +17,7 @@ try {
     timeout: 24000,
   })
   const ids = await p.evaluate(async () => (await import('/src/trials.js')).courses.map((q) => q.id))
-  assert.equal(ids.length, 8)
+  assert.equal(ids.length, 9)
   for (const id of ids) {
     if (which.length && !which.includes(id)) continue
     await p.evaluate(
@@ -34,6 +34,7 @@ try {
       // to the steering error and allow for the yaw it carries into each bend.
       const cap = {
         'pier-run': 9,
+        breakwater: 14,
         'james-run': 12,
         'coast-run': 22,
         'hove-run': 21,

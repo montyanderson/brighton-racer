@@ -3,6 +3,7 @@ import argparse
 import hashlib
 from pathlib import Path
 import re
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,11 +49,18 @@ def collect():
 
 
 def verify_live(manifest, files):
+    headers = {
+        'Accept-Encoding': 'identity',
+        'User-Agent': 'BrightonRacer-Release/1.0 (+https://github.com/montyanderson/brighton-racer)',
+    }
     for path, info in manifest.items():
         url = 'https://' + HOST + ('/' if path == '/index.html' else path)
-        with urlopen(Request(url, headers={'Accept-Encoding': 'identity'}), timeout=45) as response:
-            require(response.status == 200 and response.read() == files[info['hash']][1],
-                    f'Production differs at {path}')
+        try:
+            with urlopen(Request(url, headers=headers), timeout=45) as response:
+                require(response.status == 200 and response.read() == files[info['hash']][1],
+                        f'Production differs at {path}')
+        except HTTPError as error:
+            raise SystemExit(f'HTTP {error.code} verifying {path}') from None
     print('All assets match production.')
 
 

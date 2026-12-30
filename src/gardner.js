@@ -1,3 +1,4 @@
+import { lantern } from './illumination.js'
 import { angle as axisAngle, row as frontages, planters, point, bicycle } from './gardnerPlan.js'
 import { buildRow, frameAt } from './gardnerRow.js'
 import { paving } from './gardnerArt.js'
@@ -172,6 +173,7 @@ function build(scene, panels, renderer) {
   const kinds = ['clothes', 'shoes', 'fabric', 'gift', 'toys', 'books', 'optician']
   shops.forEach(([x, z, a, w, name, kind, street, num], i) => {
     const { box, shape, pt, base } = frame(x, z, a)
+    lantern(...pt(0, 0.84), base, 2.31, 2)
     const [paint] = styles[name] || [night]
     if (frontages.includes(shops[i])) {
       const simple = frameAt(far.put, x, z, a)

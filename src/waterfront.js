@@ -1,8 +1,7 @@
 import * as T from 'three'
-import { label, scenery, pole, orb, cube, tau } from './art.js'
+import { label, scenery, pole, orb, tau } from './art.js'
 import { relief } from './grade.js'
 import { wall } from './streets.js'
-import mariners from './pier.json'
 const metal = 0x204845,
   trim = 0xfff0ce,
   gold = 0xc39851
@@ -74,46 +73,6 @@ export function waterfront(scene) {
       add(k % 2 ? 0xe9a142 : 0xbd3836, k * 0.19, 1.21, 0.32, 0.13, 0.276, 0.16)
     }
     for (let side of [-1, 1]) add(trim, side * (w / 2 - 0.062), 1.64, 0.183, 0.104, 3.37, 0.21)
-  }
-  // Pontoons follow the mapped berth lines. Boats are decorative.
-  const hull = new T.CylinderGeometry(0.5, 0.32, 1, 12)
-  const glass = new T.MeshStandardMaterial({ color: 0x315577, metalness: 0.45, roughness: 0.19 })
-  let index = 0
-  for (const [kind, , line] of mariners) {
-    if (kind !== 'pier' || line[0][0] < 1900 || line[0][0] > 3100) continue
-    for (let i = 1; i < line.length; i++) {
-      const [x, z] = line[i - 1],
-        [X, Z] = line[i],
-        len = Math.hypot(X - x, Z - z)
-      if (len < 1) continue
-      const a = Math.atan2(Z - z, X - x),
-        c = Math.cos(a),
-        s = Math.sin(a)
-      const add = (geo, col, u, h, v, w, H, D) =>
-        put(geo, col, x + c * u - s * v, -9.16 + h, z + s * u + c * v, w, H, D, -a)
-      add(cube, 0xa0907e, len / 2, 0.47, 0, len + 0.06, 0.54, 2.02)
-      for (let u = 2; u < len; u += 12) add(pole, 0x24313a, u, 0.32, -0.66, 0.26, 3.9, 0.26)
-      if (len < 30 || Math.abs(s) > 0.56) continue
-      for (let u = 7; u < len - 6; u += 6.3) {
-        index++
-        const side = index % 3 === 0 ? -1 : 1
-        const U = x + c * u - s * 7 * side,
-          V = z + s * u + c * 7 * side
-        if (relief(U, V) > -9.38 || index % 7 === 0) continue
-        const color = [0xfaf9ee, 0x163755, 0xe5dfcd, 0x467288, 0xf3f2e7][index % 5]
-        const L = 7.2 + Math.abs(Math.sin(x + u)) * 4,
-          v = side * (L / 2 + 1.56)
-        add(hull, color, u, 0.42, v, 3.29, 1.66, L)
-        add(hull, 0xfff9ef, u, 1.25, v, 3.33, 0.12, L)
-        add(cube, glass, u, 1.73, v, 2.1, 0.91, L * 0.51)
-        add(cube, trim, u, 2.23, v, 2.22, 0.12, L * 0.55)
-        if (index % 4) {
-          add(pole, 0xc5c3be, u, 7.91, v, 0.125, 11.47, 0.125)
-          add(cube, trim, u, 3.28, v + side * 1.77, 0.132, 0.152, 3.57)
-          add(cube, color, u, 12.84, v + 0.69, 0.05, 0.74, 1.38)
-        }
-      }
-    }
   }
   finish()
 }

@@ -1,12 +1,19 @@
 # Freeplay
 
-The game starts on St James’s Street. Press **M** or tap the map and choose **Play**. Every activity is optional. A link with a `start` parameter opens directly at that activity.
+The game starts on St James’s Street. Press **M** or tap the map and choose **Play**. Choose **Races**, **Shifts**, **Timed**, **Rides**, **Jumps** or **Drives** to narrow the list. Hover over an entry or tap its map pin to preview the route and stops. Select the name to start. Every activity is optional. A link with a `start` parameter opens directly at that activity.
 
 | Start | What to try |
 | --- | --- |
 | [Madeira quarter mile](https://brightonracer.com/?start=speed-trial) | Hold W and Shift to take on a single rival. Follow the gates through the bend. |
 | [Stadium Cup](https://brightonracer.com/?start=stadium-cup) | Race three rivals around the Falmer pitch for three laps. Lift off before each turn. |
 | [Surf Cup](https://brightonracer.com/?start=surf-cup) | Steer around the sea gates and beat three other cars back to the start. |
+| [Kemp Town Circuit](https://brightonracer.com/?start=kemp-circuit) | Climb St James’s Street and return via Marine Parade. Two laps. |
+| [Last Train](https://brightonracer.com/?start=station-dash&light=night) | Leave Brighton Station, pass the Clock Tower and race to Kemp Town. |
+| [Kingsway Cup](https://brightonracer.com/?start=kings-cup) | Race from Hove Lagoon to Palace Pier. |
+| [Brunswick Circuit](https://brightonracer.com/?start=west-circuit) | Two laps along Western Road and Kingsway. |
+| [Downs to Sea](https://brightonracer.com/?start=downs-run) | Descend Ditchling Road and run through the city to the pier. |
+| [Coast to Coast](https://brightonracer.com/?start=city-enduro&light=sunset) | A 16.7 km point-to-point race from Southwick towards the eastern edge of the map. |
+| [Breakwater run](https://brightonracer.com/?start=breakwater) | Follow the gates along the bends of the marina’s eastern sea wall. |
 | [Dodgems](https://brightonracer.com/?start=dodgems) | Press E to board. Steer with WASD. Score points for hits, with a bonus for faster impacts. |
 | [Marine Drive](https://brightonracer.com/?start=jump) | Hold W and Shift together. Aim for the chevrons and stay straight over the crest. |
 | [Saltdean](https://brightonracer.com/?start=cliff-jump) | Drive straight off the cliff. Once afloat, steer back to the beach or press R to recover. |
@@ -18,7 +25,32 @@ The game starts on St James’s Street. Press **M** or tap the map and choose **
 
 During timed events, local traffic clears the route. Freeplay traffic resumes when the run ends. Other online players can still drive through.
 
-The garage opens with **G**. Pick a model, edit the paint and trim, then choose **Drive** or **Save look**. Closing without applying discards the preview. The last vehicle, individual finishes, longest jump, bumper car score, race wins and best course times live in this browser. Multiplayer sends the selected vehicle and its applied finish to the room. Computer rivals, traffic and police are simulated independently on each device.
+## Driving jobs
+
+In **Play**, pick a shift. The satnav follows the left-hand lane to the next stop. Brake inside the yellow circle and hold still until the progress bar fills. Finish quickly and avoid damage to earn more. A late arrival still counts. Use **R** to restart and **E** to end a shift. The vehicle supplied for a shift leaves your saved garage choice intact.
+
+| Shift | Route |
+| --- | --- |
+| [Brighton Cabs](https://brightonracer.com/?start=cab&light=night) | Pick up three fares between the station, North Street, Kemp Town and West Pier. |
+| [Hove Cabs](https://brightonracer.com/?start=hove-cab) | Carry two passengers from Goldstone Villas to the seafront. |
+| [Seafront shuttle](https://brightonracer.com/?start=bus) | Drive a double-decker through Churchill Square and Old Steine to Palace Pier. |
+| [Kemp Town deliveries](https://brightonracer.com/?start=delivery) | Collect a takeaway at Souvlaki Greekery and make four drops. |
+| [Market deliveries](https://brightonracer.com/?start=market-run) | Run supplies up London Road via Open Market. |
+| [Beach Patrol](https://brightonracer.com/?start=beach-patrol) | Drive into the Channel, slow down by each swimmer and return to the beach. |
+
+## Exploring the seafront
+
+Press **N** or use **Map → Controls → Time of day**. Rain toggles independently with **T**. Append `&light=sunset` or `&light=night` to any start link to set the initial sky.
+
+[![Sunset on the Brighton seafront](sunset.jpg)](https://brightonracer.com/?start=sunset)
+
+- At [Aquarium](https://brightonracer.com/?start=volks), [Halfway](https://brightonracer.com/?start=halfway) or [Black Rock](https://brightonracer.com/?start=black-rock), press **E** to ride Volk’s Electric Railway. Switch cameras with **C**, then press **E** to get off.
+- Take the [i360](https://brightonracer.com/?start=i360) to see the skyline. Press **E** to board, drag or use **A/D** to look round the pod and switch cameras with **C**.
+- Walk the [West Jetty](https://brightonracer.com/?start=yacht-club) past the floating clubhouse, or drive the [western](https://brightonracer.com/?start=west-arm) and [eastern](https://brightonracer.com/?start=east-arm) breakwaters.
+
+## Personal records and multiplayer
+
+The garage opens with **G**. Pick a model, edit the paint and trim, then choose **Drive** or **Save look**. Closing without applying discards the preview. The last vehicle, individual finishes, longest jump, bumper car score, race wins, best shift earnings and course times live in this browser. Multiplayer sends the selected vehicle and its applied finish to the room. Computer rivals, traffic and police are simulated independently on each device.
 
 Patrols respond to taking someone else’s vehicle, striking a pedestrian or driving hard into another car under power. The HUD shows the reason. Break line of sight and stay away until the timer expires. A nearby patrol can arrest a driver it holds at a standstill for three seconds. A moving driver can break out.
 
@@ -26,7 +58,9 @@ Patrols respond to taking someone else’s vehicle, striking a pedestrian or dri
 
 - `src/chassis.js` samples four tyre contacts on the same surface as the road, skateparks and jump meshes. It tracks pitch, bank, twist, vertical speed, suspension and landings. Keep the visual geometry and the driving profiles in agreement.
 - `src/contacts.js` resolves oriented vehicle bodies, including translation, spin, height separation and class-dependent mass. `src/motoring.js` steers traffic and returns displaced vehicles to their lanes. `src/pursuit.js` handles reports, dispatch, pursuit, escape and arrest.
-- `src/jumps.js` describes the 19 two-way ramps. The positions are fixed so online players can line up for the same jump. `src/trials.js` builds eight time trials. `src/rivals.js` defines the three optional races and drives the opposition. `src/fairground.js` animates the 13 boardable pier rides and attaches the cameras to their seats.
+- `src/jumps.js` describes the 19 two-way ramps. The positions are fixed so online players can line up for the same jump. `src/trials.js` builds nine time trials. `src/rivals.js` defines nine optional races and drives the opposition. `src/fairground.js` animates the 13 boardable pier rides and attaches the cameras to their seats.
+- Traffic follows 27 directional circuits. The fleet includes 1,591 vehicles on those circuits plus parked cars and shorter local journeys. The browser simulates close vehicles individually and advances distant drivers in larger steps. `src/motoring.js` checks for space when a car joins the local simulation.
+- `src/workPlan.js` owns the service stops, clean driving bonus and scoring. `src/work.js` places the passengers and markers on the actual surfaces. These are fictional services and the earnings are local scores.
 - Keep `src/car.js` model numbers consistent between the garage, traffic and multiplayer. The Worker validates every incoming pose. Changes to the wire format also need local two-player checks.
 
 ## Browser tests
@@ -40,9 +74,16 @@ node tests/competition.mjs
 node tests/competition.mjs http://127.0.0.1:4179/ safe
 node tests/routes.mjs
 node tests/timed.mjs
+node tests/activities.mjs
+node tests/work.mjs
+node tests/daylight.mjs
+node tests/excursions.mjs
+node tests/marina.mjs
 node tests/fleet.mjs
 node tests/fleet.mjs http://127.0.0.1:4179/ wide
 node tests/fleet.mjs http://127.0.0.1:4179/ safe
 ```
 
-The gameplay test drives on land and water, boards each ride, changes camera and checks pursuit triggers. The competition test steers through all three events using the player controls and checks rival finishes in separate runs. The route test accelerates from the jump starts, crosses the stadium and leaves the cliff. It also moves the car across checkpoint triggers to verify scoring. The timed test steers the full length of all eight courses and checks each saved time. The fleet test checks preview isolation, renderer resource counts, selection and persistence across reloads.
+The gameplay test drives on land and water, boards each ride, changes camera and checks pursuit triggers. The competition test steers through all nine events using the player controls and checks rival finishes in separate runs. The route test accelerates from the jump starts, crosses the stadium and leaves the cliff. It also moves the car across checkpoint triggers to verify scoring. The timed test steers the full length of all nine courses and checks each saved time. The fleet test checks preview isolation, renderer resource counts, selection and persistence across reloads.
+
+The work test moves the vehicle to each of the 32 stops and checks the stop sequence, score and saved record. The daylight, excursion and marina tests exercise the cameras, sky, boat geometry, boarding points and sea wall. Pass `http://127.0.0.1:4179/ safe` to those tests to repeat them in the mobile WebKit profile.

@@ -1,3 +1,4 @@
+import { illuminated, lantern } from './illumination.js'
 import { excavated } from './skatePlan.js'
 import { pavement } from './paving.js'
 import { shell, windows } from './shopfront.js'
@@ -43,6 +44,10 @@ function panels(scene) {
     a.pos.push(x, bottom, z, X, bottom, Z, X, top, Z, x, top, z)
     if (uv) a.uv.push(...uv)
     else a.uv.push(u, v, U, v, U, V, u, V)
+    if (m.userData.rooms) {
+      const seed = Math.floor(Math.sin(x * 3.11 + z * 11.8 + y * 7.126) * 11549) & 255
+      ;(a.rooms ??= []).push(seed, seed, seed, seed)
+    }
     a.indices.push(i, i + 1, i + 2, i, i + 2, i + 3)
     for (let j = 0; j < 4; j++) {
       const s = color * (j < 2 && y < 0.1 ? 0.58 : 1)
@@ -99,11 +104,12 @@ function panels(scene) {
     }
   }
   function finish() {
-    for (const { pos, uv, indices, tint, m } of batches.values()) {
+    for (const { pos, uv, indices, tint, m, rooms } of batches.values()) {
       const g = new T.BufferGeometry()
       g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
       g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
       if (!mobile || m.vertexColors) g.setAttribute('color', new T.Float32BufferAttribute(tint, 3))
+      if (rooms) g.setAttribute('room', new T.Uint8BufferAttribute(rooms, 1, true))
       g.setIndex(indices)
       g.computeVertexNormals()
       const o = new T.Mesh(g, m)
@@ -182,7 +188,7 @@ export function makeCity(scene, preview = null, renderer) {
     asphalt.colorSpace = T.SRGBColorSpace
     asphalt.anisotropy = 12
     updateRoad = roadSurface(scene, asphalt, true, true)
-    const pavingMat = pavement()
+    const pavingMat = illuminated(pavement())
     surf.paving = pavingMat
     blocks = cityBlocks(scene, panels, asphalt, pavingMat, drawShop)
     if (!mobile) for (let t of data.paving) surf.flat(pavingMat, t, 0.095, 3.41)
@@ -244,6 +250,17 @@ export function makeCity(scene, preview = null, renderer) {
       paint = front.colors[i],
       isPub = type === 'pub',
       accent = isPub ? 0xf0b964 : paint
+    if (register)
+      for (let k = 0, n = Math.min(8, Math.ceil(w / 5.5)); k < n; k++) {
+        const u = w * ((k + 0.5) / n - 0.5)
+        lantern(
+          x + u * Math.cos(a) - 0.59 * Math.sin(a),
+          z + u * Math.sin(a) + 0.59 * Math.cos(a),
+          surf.datum,
+          2.35,
+          2,
+        )
+      }
     if (shipStreet(unit.shop)) return roasteryFront(add)
     if (id >= 6) shell(unit, paint, add, surf, backdrop)
     else {
@@ -424,6 +441,9 @@ export function makeCity(scene, preview = null, renderer) {
       add(iron, 0, 6.89, edge - s * 0.642, 0.091, 0.09, 1.39)
       add(iron, 0, 6.88, edge - s * 1.491, 0.373, 0.151, 0.813)
       add(lamp, 0, 6.792, edge - s * 1.491, 0.306, 0.031, 0.642)
+      const u = p.x - p.dz * (edge - s * 1.491),
+        v = p.z + p.dx * (edge - s * 1.491)
+      lantern(u, v, relief(u, v), 6.792)
       add(iron, 0, 0.69, edge, 0.214, 1.38, 0.212)
       if (d === 7 && major) labelPanels.push([p.x, p.z, a, edge, name])
     }

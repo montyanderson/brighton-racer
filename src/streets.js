@@ -1,3 +1,4 @@
+import { circulate, throughLane } from './trafficPlan.js'
 import rawSurvey from './rooflines.json?raw'
 import { indexSurvey } from './roofSurvey.js'
 import { planShops } from './shopPlan.js'
@@ -215,33 +216,9 @@ export function polyline(points, offset = 0) {
 }
 export const starts = data.starts
 export function cityTraffic(spawn) {
-  let i = 0
-  for (const [offset, pts, name] of data.lanes.slice(0, -1)) {
-    if (name === 'Gardner Street') continue
-    for (let sign of [-1, 1]) {
-      if (sign === -1 && name === streets[0]) continue
-      const lane = polyline(sign > 0 ? pts : pts.slice().reverse(), offset)
-      const spacing = offset > 2 ? 38 : 51
-      for (let d = 35; d < lane.length - 5; d += spacing) {
-        const p = lane.at(d, {})
-        if (starts.slice(4).some(([x, z]) => Math.hypot(p.x - x, p.z - z) < 28)) continue
-        if (Math.hypot(p.x - starts[0][0], p.z - starts[0][1]) < 55) continue
-        const bus =
-          offset > 2.31 && ['Marine Parade', 'Grand Parade'].includes(name) && ((d - 35) / spacing) % 7 === 1
-        const t = spawn(
-          bus ? -1 : i++,
-          p.x,
-          p.z,
-          Math.atan2(p.dx, -p.dz),
-          bus ? 6.2 : offset < 1.8 ? 5.7 : 8.5,
-        )
-        t.lane = lane
-        t.progress = d
-      }
-    }
-  }
+  let i = circulate(spawn, starts, data.parking)
   for (let [x, z, a] of data.parking) {
     const isStop = x === 179.27 || x === 13.18
-    spawn(isStop ? -1 : i++, x, z, a + Math.PI / 2, 0)
+    if (!throughLane(x, z, isStop ? 5.22 : 3.46)) spawn(isStop ? -1 : i++, x, z, a + Math.PI / 2, 0)
   }
 }

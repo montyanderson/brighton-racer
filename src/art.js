@@ -1,3 +1,4 @@
+import { illuminated } from './illumination.js'
 import { mobile, safe } from './device.js'
 import * as T from 'three'
 export const v = (...args) => new T.Vector3(...args),
@@ -77,11 +78,12 @@ export function shadow(g, w, d) {
   return mesh(g, tile, blob, 0, 0.025, 0, w, 1, d, false)
 }
 // Batch scenery by material and district, with colors per instance.
+const scenicWhite = illuminated(new T.MeshLambertMaterial({ color: 0xffffff }))
 export function scenery(scene, singleCell = false) {
   const batches = new Map(),
     obj = new T.Object3D(),
     col = new T.Color(),
-    white = mat(0xffffff)
+    white = scenicWhite
   function put(geo, c, x, y, z, w, h, d, ry = 0, rz = 0, rx = 0, cast = true) {
     const m = c?.isMaterial ? c : white,
       span = geo.userData.range || (geo === cube && m === white) ? 72 : 200,

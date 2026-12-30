@@ -1,3 +1,4 @@
+import { evening } from './daylight.js'
 import * as T from 'three'
 import { mobile, safe } from './device.js'
 import { relief } from './grade.js'
@@ -13,6 +14,8 @@ export function shopGlass() {
     transparent: true,
     depthWrite: false,
     uniforms: {
+      night: evening.night,
+      dusk: evening.dusk,
       street: { value: null },
       center: { value: center },
       axis: { value: new T.Vector2(east, north) },
@@ -29,6 +32,7 @@ export function shopGlass() {
         gl_Position=projectionMatrix*viewMatrix*p;
       }`,
     fragmentShader: `
+      uniform float night,dusk;
       uniform sampler2D street;
       uniform vec3 center;
       uniform vec2 axis;
@@ -48,7 +52,7 @@ export function shopGlass() {
         vec3 sky=mix(vec3(.15,.185,.22),vec3(.72,.88,1.05),smoothstep(-.16,.42,ray.y));
         vec3 reflected=texture2D(street,vec2(clamp(u,.003,.997),.5*clamp(v,.008,.992)+(side<0.? .5:0.))).rgb;
         float visible=(1.-smoothstep(.445,.50,abs(u-.5)))*smoothstep(.0,.12,v)*(1.-smoothstep(.94,1.,v))*step(.0,travel);
-        vec3 colour=mix(sky,reflected,baked*visible);
+        vec3 colour=mix(sky,reflected,baked*visible)*mix(vec3(1.),vec3(1.,.72,.54),dusk)*(1.-.798*night);
         float rim=pow(1.-clamp(dot(n,eye),0.,1.),3.);
         float shine=.14+.57*rim+.1*damp;
         gl_FragColor=vec4(colour*vec3(.80,.93,1.04)+vec3(.014,.023,.03),shine);

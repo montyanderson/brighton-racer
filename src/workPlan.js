@@ -1,0 +1,170 @@
+import streets from './workRoutes.json' with { type: 'json' }
+
+// Service stops are game objectives. They use the same directed lane survey
+// as the traffic, while remaining optional and independent of the races.
+const channel = [
+  [220, 857],
+  [271, 961],
+  [392, 1053],
+  [579, 1087],
+  [701, 1162],
+  [810, 1061],
+]
+const water = channel.slice(1).map((p, i) => [channel[i], p])
+const paths = { ...streets, 'beach-patrol': water }
+const specs = [
+  [
+    'cab',
+    'Brighton Cabs',
+    'taxi',
+    'Three fares from the station to West Pier',
+    ['Queen’s Road', 'North Street', 'The Black Dove', 'Palace Pier', 'King’s Road', 'West Pier'],
+  ],
+  [
+    'delivery',
+    'Kemp Town deliveries',
+    'van',
+    'Pick up a takeaway and make four drops',
+    ['Souvlaki Greekery', 'The Black Dove', 'Upper St James’s Street', 'St George’s Road', 'Sussex Square'],
+  ],
+  [
+    'bus',
+    'Seafront shuttle',
+    'bus',
+    'Double-decker from Hove to Palace Pier',
+    [
+      'Norfolk Square',
+      'Churchill Square',
+      'Clock Tower',
+      'Old Steine',
+      'St James’s Street',
+      'Lower Rock Gardens',
+      'Marine Parade',
+      'Palace Pier',
+    ],
+  ],
+  [
+    'beach-patrol',
+    'Beach Patrol',
+    'trail',
+    'Collect four swimmers and return to the beach',
+    ['Aquarium', 'Madeira Drive', 'Royal Crescent', 'Kemp Town', 'Back to shore'],
+  ],
+  [
+    'hove-cab',
+    'Hove Cabs',
+    'taxi',
+    'Two fares from Hove Station to the seafront',
+    ['Goldstone Villas', 'Wilbury Road', 'Church Road', 'Hove seafront'],
+  ],
+  [
+    'market-run',
+    'Market deliveries',
+    'van',
+    'Collect supplies for London Road',
+    ['Gloucester Place', 'London Road', 'Open Market', 'Rose Hill Terrace'],
+  ],
+]
+const point = ([x, z]) => ({ x, z })
+const angle = (a, b) => Math.atan2(b.x - a.x, a.z - b.z)
+export const shifts = specs.map(([id, name, vehicle, info, titles]) => {
+  const bus = vehicle === 'bus',
+    sea = vehicle === 'trail'
+  const legs = paths[id].map((p, i) => {
+    const path = p.map(point)
+    const end = path.at(-1)
+    const metres = path.reduce(
+      (sum, q, k) => (k ? sum + Math.hypot(q.x - path[k - 1].x, q.z - path[k - 1].z) : 0),
+      0,
+    )
+    const pick =
+      vehicle === 'taxi' ? i % 2 === 0 : bus ? i < titles.length - 1 : sea ? i < titles.length - 1 : i === 0
+    const action = sea
+      ? pick
+        ? 'Rescue'
+        : 'Land'
+      : bus
+        ? 'Bus stop'
+        : vehicle === 'van'
+          ? pick
+            ? 'Collect'
+            : 'Deliver'
+          : pick
+            ? 'Pick up'
+            : 'Drop off'
+    return {
+      ...end,
+      path,
+      angle: angle(path.at(-2), end),
+      metres,
+      pick,
+      action,
+      title: titles[i],
+      target: metres / (sea ? 7.8 : bus ? 8.3 : 11.5) + 9 + path.length * 0.24,
+    }
+  })
+  const initial = legs[0].path
+  const start = [initial[0].x, initial[0].z, angle(initial[0], initial[1])]
+  const length = Math.round(legs.reduce((a, b) => a + b.metres, 0))
+  return {
+    id,
+    name,
+    vehicle,
+    info,
+    bus,
+    sea,
+    legs,
+    start,
+    length,
+    radius: sea ? 10 : bus ? 9 : 7.3,
+    dwell: bus ? 1.46 : 1.08,
+  }
+})
+export function advanceWork(run, p, dt) {
+  const { route, index } = run
+  const leg = route.legs[index]
+  const gap = Math.hypot(p.x - leg.x, p.z - leg.z)
+  run.near = gap <= route.radius
+  const stopped = run.near && !p.air && p.speed < (route.sea ? 2.2 : 1.23)
+  run.progress = stopped ? Math.min(1, run.progress + dt / route.dwell) : 0
+  if (run.rolling || p.speed > 0.76 || run.near) {
+    run.rolling = true
+    run.seconds += dt
+    run.elapsed += dt
+  }
+  if (run.progress < 1) return
+  // A late or dented arrival still advances the run. A clean, prompt
+  // arrival pays more. Earnings are a local score, never real currency.
+  const tip = Math.max(0, Math.min(1, (leg.target * 1.46 - run.seconds) / (0.6 * leg.target)))
+  const clean = 1 - Math.max(0, Math.min(1, (p.damage - run.damage) / 12))
+  const base = route.sea ? 640 : route.bus ? 290 : 235
+  const pay = Math.round((base + leg.metres * 0.507) * (0.72 + 0.39 * tip + 0.37 * clean))
+  run.total += pay
+  run.index++
+  run.seconds = run.progress = 0
+  run.damage = p.damage
+  run.near = false
+  return { pay, done: run.index === route.legs.length }
+}
+export function newWork(route) {
+  return {
+    route,
+    index: 0,
+    progress: 0,
+    total: 0,
+    seconds: 0,
+    elapsed: 0,
+    damage: 0,
+    near: false,
+    rolling: false,
+  }
+}
+export const pounds = (p) => '£' + (p / 100).toFixed(2)
+export const bestKey = (route) => 'brighton.shift.v1.' + route.id
+export function priorShift(route) {
+  try {
+    return Math.max(0, parseInt(localStorage.getItem(bestKey(route)), 10) || 0)
+  } catch {
+    return 0
+  }
+}

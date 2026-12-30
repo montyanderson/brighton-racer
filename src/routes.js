@@ -135,10 +135,32 @@ export function route(from, to) {
   }
   return []
 }
+// Show the remaining street segments of a service route. Free driving can
+// still take a shortcut or return to the route from another road.
+function guidance(p, wp) {
+  if (!wp.guide) return route(p, wp)
+  if (wp.water) return [wp.guide.at(-1)]
+  let closest = Infinity,
+    segment = 0
+  for (let i = 1; i < wp.guide.length; i++) {
+    const a = wp.guide[i - 1],
+      b = wp.guide[i]
+    const dx = b.x - a.x,
+      dz = b.z - a.z
+    const t = Math.min(1, Math.max(0, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz || 1)))
+    const gap = Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t)
+    if (gap < closest) {
+      closest = gap
+      segment = i
+    }
+  }
+  if (closest > 39) return route(p, wp)
+  return wp.guide.slice(segment)
+}
 export function navigation(p, wp) {
   const changed = !wp.path || distance(p, wp.origin) > 6 || distance(wp, wp.last) > 7
   if (changed) {
-    wp.path = route(p, wp)
+    wp.path = guidance(p, wp)
     wp.origin = {
       x: p.x,
       z: p.z,

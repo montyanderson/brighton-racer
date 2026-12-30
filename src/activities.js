@@ -1,0 +1,210 @@
+import { shifts, priorShift, pounds } from './workPlan.js'
+import { excursions } from './excursionPlan.js'
+import { races } from './rivals.js'
+import { courses, launchPads, formatTime, record } from './trials.js'
+import { fairStops } from './fairground.js'
+import { stops } from './coast.js'
+import { chart, locate, resizeMap } from './atlas.js'
+
+const types = ['All', 'Races', 'Shifts', 'Timed', 'Rides', 'Jumps', 'Drives']
+const marks = ['', '#ffd148', '#6af3d3', '#ff9a65', '#ffadb1', '#acceff', '#fff8de']
+const drives = new Set([
+  'sea',
+  'pier-drive',
+  'cliff-jump',
+  'undercliff-drive',
+  'amex',
+  'pitch',
+  'skate',
+  'lagoon-park',
+  'west-arm',
+  'east-arm',
+  'marina',
+  'yacht-club',
+  'sunset',
+])
+const el = (id) => document.getElementById(id)
+const distance = (n) => (n < 1000 ? n + '\u00a0m' : (n / 1000).toFixed(2) + '\u00a0km')
+const pin =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 4.4-7 11-7 11S5 14.4 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>'
+let current = null,
+  job = 0
+export function dismissPreview(state, draw) {
+  clearTimeout(job)
+  const was = current
+  if (was) was.row.classList.remove('peek')
+  current = null
+  if (was && draw && state.paused) {
+    locate(el('map'), state.focus, state.wp)
+    el('caption').textContent = state.wp?.label || 'Drag to pan · Tap a pin or street to route'
+    draw(state, true)
+  }
+}
+function show(state, card, draw) {
+  if (!state.paused || card.row.hidden || !card.row.isConnected) return
+  dismissPreview(state)
+  current = card
+  fitPreview()
+  card.row.classList.add('peek')
+  el('caption').textContent = card.name + '   ·   ' + card.info
+  draw(state, true)
+}
+export function previewPoints() {
+  return current?.points
+}
+export function fitPreview() {
+  if (!current) return
+  const map = el('map')
+  resizeMap(map)
+  const points = current.points
+  const u = points.map((q) => q[0]),
+    v = points.map((q) => q[1])
+  const west = Math.min(...u),
+    north = Math.min(...v)
+  const w = Math.max(...u) - west,
+    h = Math.max(...v) - north
+  chart.scale = Math.max(
+    0.006,
+    Math.min(
+      1.87,
+      Math.min(map.clientWidth * 0.72, Math.max(60, map.clientWidth - 98)) / (w + 105),
+      Math.min(map.clientHeight * 0.691, Math.max(60, map.clientHeight - 74)) / (h + 105),
+    ),
+  )
+  chart.x = west + w * 0.5 + 23 / chart.scale
+  chart.z = north + h * 0.5
+}
+export function previewRoute(g) {
+  if (!current) return false
+  const { points, colour, stops } = current
+  const s = chart.scale
+  g.save()
+  g.lineJoin = 'round'
+  g.lineCap = 'round'
+  g.beginPath()
+  for (const [x, z] of points) g.lineTo(x, z)
+  g.strokeStyle = '#06151fe6'
+  g.lineWidth = 8 / s
+  g.stroke()
+  g.strokeStyle = colour
+  g.lineWidth = 4 / s
+  g.stroke()
+  function point([x, z], r, c) {
+    g.beginPath()
+    g.arc(x, z, r / s, 0, Math.PI * 2)
+    g.fillStyle = c
+    g.fill()
+    g.strokeStyle = '#081621'
+    g.lineWidth = 2.4 / s
+    g.stroke()
+  }
+  if (stops) for (const q of stops) point([q.x, q.z], 4.9, '#fffff3')
+  const [x, z] = points[0]
+  const [endX, endZ] = points.at(-1)
+  const loop = Math.hypot(x - endX, z - endZ) * s < 32
+  if (!loop) point(points.at(-1), 7.8, '#fffff3')
+  point(points[0], 9.1, colour)
+  point(points[0], 2.55, '#121c26')
+  // An upright chequered flag stays legible at city and street zoom.
+  if (points.length > 1) {
+    g.translate(endX, endZ)
+    g.scale(1 / s, 1 / s)
+    g.fillStyle = '#101e2a'
+    g.fillRect(-1.4, -31, 2.8, 24)
+    g.fillRect(-1.4, -31, 19.8, 14.4)
+    g.fillStyle = '#fffaf1'
+    for (let i = 0; i < 4; i++)
+      for (let j = 0; j < 3; j++) {
+        if ((i + j) % 2 === 0) g.fillRect(i * 4.2, -29.8 + j * 4, 4.3, 4.05)
+      }
+  }
+  g.restore()
+  return true
+}
+export function activities(state, item, draw) {
+  const bar = el('activityTypes'),
+    rows = []
+  bar.replaceChildren()
+  const make = (type, title, info, action, badge, points, stops) => {
+    const button = item(title, info, action, badge)
+    const row = document.createElement('div'),
+      peek = document.createElement('button')
+    button.replaceWith(row)
+    row.className = 'eventRow'
+    row.style.setProperty('--cat', marks[type])
+    row.append(button, peek)
+    peek.setAttribute('aria-label', 'Preview ' + title + ' on map')
+    peek.className = 'eventPin'
+    peek.title = 'Preview on map'
+    peek.innerHTML = pin
+    const entry = { row, name: title, info, points, type, colour: marks[type], stops }
+    rows.push(entry)
+    peek.onclick = () => show(state, entry, draw)
+    button.onfocus = () => show(state, entry, draw)
+    row.onpointerenter = (e) => {
+      if (e.pointerType !== 'mouse') return
+      clearTimeout(job)
+      job = setTimeout(() => show(state, entry, draw), 132)
+    }
+    row.onpointerleave = () => clearTimeout(job)
+  }
+  for (const c of races) {
+    const best = record(c)
+    let won = false
+    try {
+      won = localStorage.getItem('brighton.won.v1.' + c.id) === '1'
+    } catch {}
+    make(
+      1,
+      c.name,
+      c.detail + ' · ' + distance(c.length) + (best ? ' · ' + formatTime(best) : ''),
+      () => state.startTrial(c),
+      won ? 'Won' : 'Race',
+      c.points,
+    )
+  }
+  for (const route of shifts) {
+    const best = priorShift(route)
+    make(
+      2,
+      route.name,
+      route.info + ' · ' + route.legs.length + '\u00a0stops',
+      () => state.startWork(route),
+      best ? pounds(best) : 'Shift',
+      route.legs.flatMap((leg) => leg.path.map((p) => [p.x, p.z])),
+      route.legs,
+    )
+  }
+  for (const c of courses) {
+    const best = record(c)
+    make(
+      3,
+      c.name,
+      c.detail + ' · ' + distance(c.length),
+      () => state.startTrial(c),
+      best ? formatTime(best) : 'Timed',
+      c.points,
+    )
+  }
+  for (const s of [...excursions, ...fairStops])
+    make(4, s[1], s[5], () => state.coast(s), 'Ride', [s.slice(2, 4)])
+  for (const s of launchPads) make(5, s[1], s[5], () => state.coast(s), 'Jump', [s.slice(2, 4)])
+  for (const s of stops)
+    if (drives.has(s[0])) make(6, s[1], s[5], () => state.coast(s), 'Visit', [s.slice(2, 4)])
+  function filter(k) {
+    for (let i = 0; i < bar.children.length; i++)
+      bar.children[i].setAttribute('aria-pressed', String(i === k))
+    for (const r of rows) r.row.hidden = !!k && r.type !== k
+    el('directory').scrollTop = 0
+    const first = rows.find((r) => !r.row.hidden)
+    if (first) show(state, first, draw)
+  }
+  for (const [i, name] of types.entries()) {
+    const button = document.createElement('button')
+    button.textContent = name
+    button.title = (i ? rows.filter((r) => r.type === i) : rows).length + ' activities'
+    button.onclick = () => filter(i)
+    bar.append(button)
+  }
+  filter(0)
+}

@@ -1,5 +1,6 @@
 // Optional local races. Rival bodies share the same contact solver, walls,
 // wheel sampling and hit recovery as everyday traffic. Timing is per client.
+import roads from './roadCourses.json' with { type: 'json' }
 import { stadiumPoint } from './falmerPlan.js'
 const atan = (x, z) => Math.atan2(x, -z)
 const delta = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b))
@@ -74,9 +75,70 @@ export const races = [
     20.4,
   ],
   ['surf-cup', 'Surf Cup', 'Race offshore at Palace Pier', breakers, 1, 15.1, 2.43, 3, 8.45],
+  [
+    'kemp-circuit',
+    'Kemp Town Circuit',
+    'Two laps · St James’s and Marine Parade',
+    roads['kemp-circuit'],
+    2,
+    6.3,
+    1.47,
+    3,
+    25.5,
+  ],
+  [
+    'station-dash',
+    'Last Train',
+    'Station to Kemp Town via the Clock Tower',
+    roads['station-dash'],
+    1,
+    6.2,
+    1.5,
+    3,
+    28,
+  ],
+  ['kings-cup', 'Kingsway Cup', 'Hove Lagoon to Palace Pier', roads['kings-cup'], 1, 8.8, 1.62, 3, 40],
+  [
+    'west-circuit',
+    'Brunswick Circuit',
+    'Two laps · Western Road and Kingsway',
+    roads['west-circuit'],
+    2,
+    6.6,
+    1.58,
+    3,
+    30.7,
+  ],
+  ['downs-run', 'Downs to Sea', 'Ditchling Road to the pier', roads['downs-run'], 1, 8.65, 1.53, 3, 38.6],
+  [
+    'city-enduro',
+    'Coast to Coast',
+    'Southwick to the east end of the map',
+    roads['city-enduro'],
+    1,
+    9.5,
+    1.65,
+    3,
+    41.3,
+  ],
 ].map(([id, name, detail, local, laps, r, grid, opponents, pace]) => {
   const points = [local[0]]
   for (let lap = 0; lap < laps; lap++) points.push(...local.slice(1))
+  const turns = [],
+    remaining = [],
+    speeds = []
+  // Work back from each bend to give the field enough braking distance.
+  for (let j = points.length - 1; j >= 0; j--) {
+    const d = j + 1 < points.length ? gap(points[j], points[j + 1]) : 0
+    remaining[j] = d + (remaining[j + 1] || 0)
+    const turn = j > 0 && d ? delta(dir(points[j], points[j + 1]), dir(points[j - 1], points[j])) : 0
+    turns[j] = turn
+    const limit =
+      Math.abs(turn) < 0.102
+        ? Infinity
+        : Math.max(5.8, Math.sqrt((r * 12) / Math.max(0.04, 1 - Math.cos(turn))) * 0.81)
+    speeds[j] = Math.min(limit, Math.sqrt((speeds[j + 1] ?? Infinity) ** 2 + 19 * d))
+  }
   const line = [...points[0], dir(points[0], points[1])]
   const start = gate(line, grid, 0)
   return {
@@ -84,6 +146,10 @@ export const races = [
     name,
     detail,
     points,
+    road: !!roads[id],
+    turns,
+    remaining,
+    speeds,
     r,
     grid,
     opponents,
@@ -124,23 +190,27 @@ function closure(course) {
         rows.get(key).push({ x, z, dx, dz, inv })
       }
   }
-  const road = (p) => {
+  const road = (p, margin = width) => {
     for (const r of rows.get(cell(p.x, p.z)) || []) {
       const x = p.x - r.x,
         z = p.z - r.z
       const u = Math.max(0, Math.min(1, (x * r.dx + z * r.dz) * r.inv))
-      if ((x - u * r.dx) ** 2 + (z - u * r.dz) ** 2 < width * width) return true
+      if ((x - u * r.dx) ** 2 + (z - u * r.dz) ** 2 < margin * margin) return true
     }
     return false
   }
   closures.set(course, road)
   return road
 }
-export function onStrip(course, p) {
-  return course && (closures.get(course) || closure(course))(p)
+export function onStrip(course, p, margin) {
+  return course && (closures.get(course) || closure(course))(p, margin)
 }
 export function rivalStart(course, i) {
-  const [x, z, angle] = gate(course.line, i === 1 ? course.grid : -course.grid, i ? 8.3 : 0)
+  const [x, z, angle] = gate(
+    course.line,
+    i === 1 ? course.grid : -course.grid,
+    i ? (course.road ? 11.34 : 8.3) : 0,
+  )
   return {
     x,
     z,
@@ -158,8 +228,9 @@ export function rivalStart(course, i) {
     lastZ: z,
     index: 1,
     finish: 0,
-    pace: course.pace * (1 - 0.074 * i),
-    laneSide: i === 1 ? 1 : i === 2 ? -0.17 : -1,
+    road: course.road,
+    pace: course.road ? course.pace * [1.025, 1.091, 0.967][i] : course.pace * (1 - 0.074 * i),
+    laneSide: i === 1 ? 1 : i === 2 && !course.road ? -0.17 : -1,
   }
 }
 // Advance only when the vehicle's actual swept path touched this gate.
@@ -183,7 +254,7 @@ function gapToGate(body, index, course) {
   const p = course.points[index]
   return p ? Math.hypot(body.x - p[0], body.z - p[1]) : 0
 }
-export function runRivals(run, P) {
+export function runRivals(run, P, dt) {
   const { course, cars } = run
   const { points, grid } = course
   run.place = 1
@@ -205,7 +276,18 @@ export function runRivals(run, P) {
     const direction = dir(a, b),
       after = points[t.index + 1] || b
     const bend = after === b ? 0 : delta(dir(b, after), direction)
-    const lane = grid * t.laneSide
+    let side = t.laneSide
+    if (course.road) {
+      // Leave room for a slower player or a car parked on the start line.
+      const dx = P.x - t.x,
+        dz = P.z - t.z
+      const towards = dx * Math.sin(direction) - dz * Math.cos(direction)
+      if (towards > 0 && towards < 43 && P.speed + 1.5 < Math.hypot(t.vx, t.vz)) {
+        const offset = (P.x - a[0]) * Math.cos(direction) + (P.z - a[1]) * Math.sin(direction)
+        if (Math.abs(offset) < 3.7) side = offset > 0 ? -1 : 1
+      }
+    }
+    const lane = grid * side * (course.road ? Math.max(0.21, 1 - Math.abs(bend) * 0.6) : 1)
     const [x, z] = gate([...b, direction + bend * 0.5], lane, 0)
     const d = Math.hypot(t.x - x, t.z - z),
       v = Math.hypot(t.vx, t.vz)
@@ -215,5 +297,21 @@ export function runRivals(run, P) {
     const yaw = atan(x - t.x, z - t.z) + bend * turnIn * 0.48
     t.turn = delta(yaw, t.angle)
     t.desired = Math.max(3.2, t.pace / (1 + 0.73 * Math.abs(t.turn) + 0.32 * Math.abs(bend) * turnIn))
+    if (course.road) {
+      const cap = course.speeds[t.index]
+      t.desired = Math.min(t.desired, Math.sqrt(cap * cap + 18.4 * Math.max(0, d - course.r - 2.1)))
+      if (Math.abs(t.turn) > 0.55) t.desired = Math.min(t.desired, Math.max(4.7, 8.3 / Math.abs(t.turn)))
+      // Pull back and steer away from a wall after a collision.
+      t.blocked = v < 1.3 && !t.hit && !t.back ? (t.blocked || 0) + dt : 0
+      if (t.blocked > 0.86) {
+        t.back = 0.81
+        t.blocked = 0
+      }
+      if (t.back > 0) {
+        t.desired = -4
+        t.turn = Math.sign(t.turn || 1) * 1.32
+        t.back = Math.max(0, t.back - dt)
+      }
+    }
   }
 }

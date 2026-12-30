@@ -4,11 +4,11 @@
 
 Explore Brighton and Hove on foot, by train or in one of 20 vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or take a convertible into the Channel. Freeplay opens by default.
 
-**Press M and choose Play** to line up against computer drivers or try jumps, time trials and pier rides. **Press G** to change vehicles or customise paint, wheels, stripes and glass.
+**Press M and choose Play** for nine races against computer drivers, nine time trials, six driving jobs, 19 jump starts and 13 pier rides. **G** opens the garage. **N** switches between day, sunset and night.
 
-[Race the quarter mile](https://brightonracer.com/?start=speed-trial) · [Play dodgems](https://brightonracer.com/?start=dodgems) · [Jump on Marine Drive](https://brightonracer.com/?start=jump) · [Drop into the Channel](https://brightonracer.com/?start=cliff-jump) · [Ride Crazy Mouse](https://brightonracer.com/?start=coaster) · [Drive The Level](https://brightonracer.com/?start=skate) · [Visit the Pavilion](https://brightonracer.com/?start=pavilion)
+[Race coast to coast](https://brightonracer.com/?start=city-enduro&light=sunset) · [Drive a taxi](https://brightonracer.com/?start=cab&light=night) · [Rescue swimmers](https://brightonracer.com/?start=beach-patrol) · [Play dodgems](https://brightonracer.com/?start=dodgems) · [Jump on Marine Drive](https://brightonracer.com/?start=jump) · [Drop into the Channel](https://brightonracer.com/?start=cliff-jump) · [Ride Crazy Mouse](https://brightonracer.com/?start=coaster) · [Ride Volk’s Railway](https://brightonracer.com/?start=volks) · [Visit the marina](https://brightonracer.com/?start=marina) · [Go up the i360](https://brightonracer.com/?start=i360)
 
-![Driving up St James’s Street in a red Kestrel S6](docs/st-jamess-street.jpg)
+[![St James’s Street at night](docs/brighton-night.jpg)](https://brightonracer.com/?start=james&light=night)
 
 ## Run locally
 
@@ -35,11 +35,12 @@ See [Freeplay](docs/freeplay.md) for routes, controls, simulation and tests. For
 | Boost or sprint | Shift |
 | Handbrake | Space |
 | Enter or leave a car | F |
-| Interact, board or leave a ride, quit a trial | E |
+| Interact, board or leave a ride, quit a race or shift | E |
 | Choose or customise a vehicle | G |
 | Map, activities and destinations | M |
 | Change camera or look back | C or Q |
-| Repair, recover or restart a trial | R |
+| Repair, recover or restart an activity | R |
+| Time of day | N |
 | Rain, sound, HUD | T, V, H |
 | Pause | Esc |
 
@@ -53,6 +54,9 @@ Touch controls appear on mobile. Select the online count to leave or rejoin mult
 | --- | --- |
 | Loading, device limits, rendering | `src/boot.js`, `src/device.js`, `src/render.js` |
 | Simulation and driving | `src/game.js`, `src/dynamics.js`, `src/chassis.js`, `src/contacts.js` |
+| Traffic, service routes and jobs | `src/trafficPlan.js`, `src/workPlan.js`, `src/work.js` |
+| Time of day, headlights and water | `src/daylight.js`, `src/illumination.js`, `src/channel.js` |
+| Marina and seafront rides | `src/moorings.js`, `src/volks.js`, `src/observation.js` |
 | Garage and shared paint codes | `src/garage.js`, `src/finish.js` |
 | Streets, shops and scenery | `src/streets.js`, `src/brighton.js`, `src/frontage.js` |
 | Terrain and districts | `src/grade.js`, `src/districts.js`, `vite.config.mjs` |

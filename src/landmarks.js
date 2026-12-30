@@ -1,3 +1,7 @@
+import { buildings } from './excursionPlan.js'
+import { aquarium, halfway, workshop, blackrock } from './volksStations.js'
+import { tollhouse } from './observation.js'
+import { jubilee } from './jubilee.js'
 import { skateParks } from './skatePlan.js'
 import { skate } from './skate.js'
 import { sections } from './cliffPlan.js'
@@ -15,6 +19,12 @@ import { grand, metropole, centre, waterfrontHotel } from './kingsRoad.js'
 import { pavilion, concertHall, church } from './heritage.js'
 
 const builders = {
+  aquarium,
+  halfway,
+  workshop,
+  blackrock,
+  tollhouse,
+  jubilee,
   skate,
   chalk,
   lido,
@@ -33,11 +43,12 @@ export function landmarkStream(scene) {
   stadiumWalls()
   chalkWalls()
   supports()
-  const plans = [...sites, falmer, ...wrought, ...sections, ...skateParks]
+  const plans = [...buildings, ...sites, falmer, ...wrought, ...sections, ...skateParks]
   const live = new Map()
   let prevX = Infinity,
     prevZ = Infinity
   return function update(p) {
+    for (const node of live.values()) node.userData.update?.()
     if (Math.hypot(prevX - p.x, prevZ - p.z) < 15) return
     prevX = p.x
     prevZ = p.z

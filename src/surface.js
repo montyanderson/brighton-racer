@@ -1,3 +1,5 @@
+import { shelter, deckHeight } from './harbourPlan.js'
+import { platformHeight } from './excursionPlan.js'
 import { skateHeight } from './skatePlan.js'
 import { inPool } from './lidoPlan.js'
 import { onPitch } from './falmerPlan.js'
@@ -13,10 +15,13 @@ import { across, along } from './gardnerPlan.js'
 // Terrain is the road surface in the centre. Paving and the road ribbons in
 // the outer districts are raised above the triangulated landscape.
 export function grade(x, z) {
+  const station = platformHeight(x, z, relief)
+  if (station != null) return station
   const pad = skateHeight(x, z)
   if (pad != null) return relief(x, z) + pad
   if (inMarket(x, z)) return 0.105
   const y = terrain(x, z)
+  if (deckHeight(x, z) != null) return y
   if (inPool(x, z)) return y - 0.05
   if (onPitch(x, z)) return y + 0.078
   if (y < -5 || onPier(x, z)) return y
@@ -37,6 +42,7 @@ export function swell(x, z, t, rain) {
   return (
     -9.16 +
     (rain ? 1.64 : 1) *
+      (1 - 0.81 * shelter(x, z)) *
       (0.18 * Math.sin((-0.28 * x + 0.96 * z) * 0.31 + t * 1.7) +
         0.095 * Math.sin((0.26 * x + 0.966 * z) * 0.67 + t * 2.56) +
         0.052 * Math.sin((-0.55 * x + 0.84 * z) * 1.04 + t * 3.21))

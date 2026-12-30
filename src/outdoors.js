@@ -1,3 +1,4 @@
+import { lantern } from './illumination.js'
 import * as T from 'three'
 import { pole, orb, canvas } from './art.js'
 import { nearest, wall } from './streets.js'
@@ -266,6 +267,7 @@ export function outside([kind, x, z, a, w, d, sport], surf, along, put, register
       b(wood, 0, 0.53, 1.54, 1.91, 0.088, 0.46)
     }
   } else if (kind === 'street_lamp') {
+    if (register) lantern(x, z, relief(x, z), 5.13, 1)
     put(pole, iron, x, 2.53, z, 0.122, 5, 0.122)
     put(pole, iron, x, 0.58, z, 0.26, 1.17, 0.26)
     put(orb, 0xfff4cd, x, 5.13, z, 0.47, 0.65, 0.47)

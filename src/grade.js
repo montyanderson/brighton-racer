@@ -1,3 +1,4 @@
+import { dredge } from './harbourPlan.js'
 import { bisect } from './terrainCuts.js'
 import { cutTile } from './skatePlan.js'
 import { trimCoast } from './cliffPlan.js'
@@ -14,6 +15,7 @@ gradeStadium(xs, zs, h)
 levelMadeira(xs, zs, h)
 levelLido(xs, zs, h)
 trimCoast(xs, zs, h)
+dredge(xs, zs, h)
 
 // The centre uses 16m cells. Wider cells near the Downs keep the mesh compact.
 function cell(edges, t) {

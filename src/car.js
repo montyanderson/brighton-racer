@@ -569,6 +569,15 @@ function bake(parent, key, paint) {
 }
 const destination = label('25   Old Steine', '#111614', '#ffe196', '700 61px Arial', 560, 98)
 const stopNumber = label('25', '#101313', '#ffe9b8', 'bold 98px Arial', 187, 126)
+let express
+export function shuttleSign(root, active) {
+  if (root.userData.type !== 'bus') return
+  if (active) express ??= label('25   Palace Pier', '#111614', '#ffe196', '700 61px Arial', 560, 98)
+  root.traverse((o) => {
+    if (o.isMesh && (o.material === destination || o.material === express))
+      o.material = active ? express : destination
+  })
+}
 const flank = label('BRIGHTON       /       CITY   LINE', '#b21321', '#fff4c9', 'bold 43px Arial', 920, 85)
 const busPaint = steel(0xbe0d1b, 0.256, 0.33)
 const coachGeo = new RoundedBoxGeometry(2.41, 4.047, 9.25, 5, 0.292)

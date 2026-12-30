@@ -1,3 +1,4 @@
+import { evening } from './daylight.js'
 import * as T from 'three'
 import { mobile } from './device.js'
 import { shopLayout } from './shopPlan.js'
@@ -7,7 +8,13 @@ import { shopLayout } from './shopPlan.js'
 export const windows = new T.ShaderMaterial({
   transparent: true,
   depthWrite: false,
-  uniforms: { skyMap: { value: null }, ready: { value: 0 }, rain: { value: 0 } },
+  uniforms: {
+    night: evening.night,
+    dusk: evening.dusk,
+    skyMap: { value: null },
+    ready: { value: 0 },
+    rain: { value: 0 },
+  },
   defines: mobile ? {} : { STREET_CUBE: 1 },
   vertexShader: `
     varying vec3 world, face;
@@ -20,6 +27,7 @@ export const windows = new T.ShaderMaterial({
       gl_Position=projectionMatrix*viewMatrix*p;
     }`,
   fragmentShader: `
+      uniform float night,dusk;
     varying vec3 world, face;
     varying vec2 pane;
     uniform float rain;
@@ -33,6 +41,7 @@ export const windows = new T.ShaderMaterial({
       float x=dot(r.xz,vec2(n.z,-n.x));
       float roof=.245+.071*floor(sin(x*13.)+.5);
       vec3 sky=mix(vec3(.083,.108,.13),vec3(.65,.76,.92),smoothstep(roof,roof+.055,r.y));
+      sky*=mix(vec3(1.),vec3(1.,.59,.36),dusk)*(1.-.885*night);
       #ifdef STREET_CUBE
         sky=mix(sky,textureCube(skyMap,r,1.).rgb,ready*.9);
       #endif

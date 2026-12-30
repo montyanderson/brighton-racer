@@ -2,8 +2,10 @@
 // include the bumpers, but mirrors can pass one another in narrow streets.
 const car = { w: 1.037, l: 2.31, h: 1.44, im: 1, ii: 3 / (1.037 ** 2 + 2.31 ** 2) }
 const bus = { w: 1.23, l: 4.66, h: 4, im: 1 / 3.6, ii: 3 / (3.6 * (1.23 ** 2 + 4.66 ** 2)) }
+const tram = { w: 1.0, l: 4.09, h: 2.77, im: 0, ii: 0 }
 const bodiesBySpec = new WeakMap()
 function vehicle(t, isBus) {
+  if (t.train) return tram
   if (isBus(t)) return bus
   const spec = t.spec || t.rig?.spec || t.g?.userData.spec
   if (!spec) return car
@@ -65,6 +67,7 @@ function pair(a, b, onImpact) {
   const px = a.x + ax,
     pz = a.z + az
   const mass = A.im + B.im
+  if (!mass) return false
   const correction = (depth + 0.0005) / mass
   a.x -= nx * correction * A.im
   a.z -= nz * correction * A.im
@@ -94,7 +97,7 @@ function pair(a, b, onImpact) {
   rotate(b, (bn * impulse + bt * friction) * B.ii)
   if (impulse > 0.75) {
     for (const t of [a, b])
-      if (t.yaw == null) t.hit = Math.max(t.hit || 0, Math.min(1.65, 0.19 + impulse * 0.076))
+      if (!t.train && t.yaw == null) t.hit = Math.max(t.hit || 0, Math.min(1.65, 0.19 + impulse * 0.076))
     onImpact?.(a, b, impulse, px, pz, intoA, intoB)
   }
   return true

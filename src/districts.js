@@ -1,3 +1,4 @@
+import { illuminated, lantern } from './illumination.js'
 import { closeStreets, detailCells } from './streetDetail.js'
 import { streetObjects, streetDetail } from './streetlife.js'
 import { atStation } from './stationPlan.js'
@@ -163,6 +164,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
     metalness: 0.22,
     side: T.DoubleSide,
   })
+  illuminated(tarmac)
   colors.water.userData.floor = true
   colors.grass = meadow
   colors.beach = shingle()
@@ -236,6 +238,11 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
           add(0x364348, 0, h - 0.04, -0.62 * side, 0.109, 0.092, 1.34)
           add(0x2c333c, 0, h, -1.41 * side, 0.337, 0.167, 0.82)
           add(0xf6f0de, 0, h - 0.096, -1.41 * side, 0.276, 0.048, 0.743)
+          if (!block.registered) {
+            const u = X + s * 1.41 * side,
+              v = Z - c * 1.41 * side
+            lantern(u, v, relief(u, v), h - 0.096)
+          }
         }
       }
       if (w >= 7) for (let u = 1; u < L - 2; u += 6) band(line, 0.104, 0.065, 0, u, u + 2.2)

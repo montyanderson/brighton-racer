@@ -46,6 +46,14 @@ The Undercliff Walk uses 1,011 sections at four-metre intervals. The game smooth
 
 Reference material includes Historic England’s records for [the Grand](https://historicengland.org.uk/listing/the-list/list-entry/1381654), [Madeira Terrace](https://historicengland.org.uk/listing/the-list/list-entry/1381696) and [London Road railway viaduct](https://historicengland.org.uk/education/schools-resources/educational-images/london-road-railway-viaduct-brighton-brighton-and-hove-ioe01-02382-04), [Saltdean Lido’s history](https://www.saltdeanlido.co.uk/thehistory) and [Brighton Palace Pier’s ride listings](https://www.brightonpier.co.uk/explore/rides-and-attractions/).
 
+### Seafront, light and traffic
+
+The seafront railway uses an OpenStreetMap track alignment, three [Volk’s stations](https://volksrailway.org.uk/stations/) and a moving train. The [i360](https://www.poma.net/en/work/i360/) loads a distant skyline while the pod is in use. The [Jubilee Clock Tower](https://historicengland.org.uk/listing/the-list/list-entry/1380624) displays local Brighton time.
+
+The [marina plan](https://www.premiermarinas.com/media/grudvj4e/brighton-final-map-2025-low.pdf) and [yacht club photographs](https://bmyc.uk/page/ClubHouse) informed the two jetties, the terrace and the clubhouse’s curved roof. Berths follow the mapped pontoons. The individual boats are fictional. The game shares boat geometry between instances and varies detail with distance. The extra water reflection pass runs only on desktop close to the harbour. The game’s walkways, navigation lights and vehicle access are for play.
+
+The lighting controls share uniforms between sky, fog, windows, headlights and water. Night lighting on the road uses a small moving texture, updated when the player changes area. Keep the mobile profiles’ texture and frame budgets in mind when adding lights.
+
 ### Optional survey rebuild
 
 Normal builds use the checked-in data. To regenerate measurements, use Python 3.12 in a virtual environment, curl and the [source datasets and licences](../README.md#map-and-asset-credits). Put the two Geofabrik extracts at `data/brighton/east-sussex.osm.pbf` and `data/brighton/west-sussex.osm.pbf`. The downloader keeps each validated Environment Agency archive under `data/brighton/` and skips it on subsequent runs. Allow several gigabytes for the source data.
@@ -60,3 +68,5 @@ node tests/physics.mjs
 ```
 
 The last two Python commands replace `src/rooflines.json` and `src/foreshore.json`. Inspect both diffs before committing. A newer map extract can change the geometry, even when the code is unchanged.
+
+For the traffic and driving jobs, run `python3 ops/traffic.py` and `node tests/traffic.mjs`. The generator reads the same Sussex extracts and caches road attributes in the ignored data directory. Review `src/traffic.json` and `src/workRoutes.json` together, especially turns and one-way streets. Run `node tests/harbour.mjs` after changing deck levels, boats or gangways.

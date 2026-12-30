@@ -1,23 +1,15 @@
-import { haze } from './device.js'
-import * as T from 'three'
 import { rand } from './art.js'
-export function weather(scene, renderer, sun) {
+export function weather(renderer) {
   const layer = document.createElement('canvas')
   layer.className = 'rain'
   document.querySelector('#hud').prepend(layer)
   const g = layer.getContext('2d')
   const drops = Array.from({ length: 680 }, () => [rand(), rand(), rand()])
-  const hemi = scene.children.find((o) => o.isHemisphereLight)
   let wet = false
   function change() {
     wet = !wet
     layer.hidden = !wet
     renderer.domElement.classList.toggle('wet', wet)
-    sun.intensity = wet ? 0.59 : 3.18
-    hemi.intensity = wet ? 1.75 : 1.36
-    scene.fog.color.set(wet ? 0x9ba9b9 : 0xd0dfeb)
-    scene.fog.density = wet ? Math.max(haze, 0.0072) : haze
-    scene.backgroundIntensity = wet ? 0.54 : 1
     return wet
   }
   function draw(t, cockpit, speed) {

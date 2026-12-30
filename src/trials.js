@@ -1,3 +1,4 @@
+import { arms } from './harbourPlan.js'
 import { trafficCar } from './car.js'
 import { rivalStart, runRivals, passedGate } from './rivals.js'
 import { start as shore, rows as walk, step as spacing } from './cliffPlan.js'
@@ -57,6 +58,13 @@ export const courses = [
     'White cliffs to Ovingdean',
     walk.flatMap(([z], i) => (i >= 70 && i <= 366 && i % 15 === 0 ? [[shore + i * spacing, z]] : [])),
     4.6,
+  ],
+  [
+    'breakwater',
+    'Breakwater run',
+    'Mind the sea wall · Eastern arm',
+    [[2974.8, 1703.14], ...arms[1].slice(2, -1), [2079, 1852]],
+    4.1,
   ],
   [
     'channel-run',
@@ -174,6 +182,10 @@ export function timeTrials(scene, state, announce) {
     m.rotation.z = side * 0.625
   }
   const hud = document.querySelector('#race')
+  const signal = document.createElement('div')
+  signal.id = 'raceNote'
+  signal.hidden = true
+  hud.append(signal)
   const time = hud.querySelector('b'),
     count = hud.querySelector('span')
   function clear() {
@@ -182,7 +194,8 @@ export function timeTrials(scene, state, announce) {
       state.epoch++
     }
     ring.visible = false
-    hud.hidden = true
+    hud.hidden = signal.hidden = true
+    hud.classList.remove('distance')
     state.trial = null
   }
   function gate() {
@@ -221,6 +234,7 @@ export function timeTrials(scene, state, announce) {
     }
     ring.visible = true
     hud.hidden = false
+    hud.classList.toggle('distance', !!course.road)
     time.textContent = 'Ready'
     gate()
     announce(course.name, 'Accelerate to start  ·  E to quit')
@@ -233,7 +247,7 @@ export function timeTrials(scene, state, announce) {
     if (keys.w || keys.s || P.speed > 1.25) run.rolling = true
     if (!run.rolling) return
     run.time += dt
-    if (run.cars) runRivals(run, P)
+    if (run.cars) runRivals(run, P, dt)
     if (run.time >= 3600) return clear()
     if (!passedGate(run, P, run.course)) return
     if (run.index < run.course.points.length) return gate()
@@ -258,12 +272,55 @@ export function timeTrials(scene, state, announce) {
       )
     clear()
   }
+  // Give the player a braking reference before a blind turn. Distance
+  // follows the gates, so a bend across the block never appears early.
+  function readAhead({ course, index }) {
+    const { points, turns, remaining } = course
+    const [x, z] = points[index]
+    const { P } = state
+    const d = Math.hypot(x - P.x, z - P.z)
+    const gap = remaining[index] + d
+    hud.style.setProperty('--travel', Math.max(0, Math.min(1, 1 - gap / course.length)).toFixed(4))
+    const active = Math.atan2(x - P.x, P.z - z) - P.angle
+    const angle = Math.atan2(Math.sin(active), Math.cos(active))
+    let label = '',
+      warning = false
+    if (Math.abs(angle) > 1.93 && P.speed > 1.2) {
+      label = 'Turn back   ·   ' + Math.round(d) + ' m'
+      warning = true
+    } else {
+      for (let i = index; i < points.length; i++) {
+        const dist = gap - remaining[i]
+        if (dist > Math.max(80, P.speed * 4.1)) break
+        if (i === points.length - 1) {
+          label = 'Finish    ' + Math.ceil(dist) + ' m'
+          break
+        }
+        if (Math.abs(turns[i]) < 0.46) continue
+        const left = turns[i] < 0,
+          tight = Math.abs(turns[i]) > 0.94
+        const alert = course.speeds[i]
+        warning = P.speed > Math.sqrt(alert * alert + Math.max(0, dist - course.r - 4) * 16)
+        label =
+          (left ? (tight ? '↰  Left' : '↖  Bear left') : tight ? '↱  Right' : '↗  Bear right') +
+          '   ' +
+          Math.ceil(dist) +
+          ' m' +
+          (warning ? '   ·   Brake' : '')
+        break
+      }
+    }
+    signal.hidden = !label
+    signal.classList.toggle('brake', warning)
+    if (signal.textContent !== label) signal.textContent = label
+  }
   function draw() {
     const run = state.trial
     if (!run) return
     if (run.rolling) time.textContent = formatTime(run.time)
     if (run.cars) {
       const { course, index, place } = run
+      if (course.road) readAhead(run)
       const progress =
         course.laps === 1
           ? index + ' / ' + course.gates

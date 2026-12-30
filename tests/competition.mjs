@@ -4,7 +4,7 @@ import { chromium, webkit, devices } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { races } from '../src/rivals.js'
-const [base = 'http://127.0.0.1:4179/', mode = 'desktop'] = process.argv.slice(2)
+const [base = 'http://127.0.0.1:4179/', mode = 'desktop', ...which] = process.argv.slice(2)
 assert.equal(new URL(base).hostname, '127.0.0.1')
 const phone = mode !== 'desktop'
 await mkdir('checks/gameplay', { recursive: true })
@@ -29,7 +29,9 @@ try {
   await p.waitForFunction(() => window.playa && document.querySelector('#startup').hidden, null, {
     timeout: 60000,
   })
+  assert.equal(races.length, 9)
   for (const event of races) {
+    if (which.length && !which.includes(event.id)) continue
     await p.keyboard.press('m')
     await p.locator('#modes').getByText('Play', { exact: true }).click()
     await p.locator('#directory strong').getByText(event.name, { exact: true }).last().click()
@@ -57,30 +59,46 @@ try {
         frame(0.01)
         keys.w = false
         const field = [P, ...trial.cars]
-        for (let i = 0; i < 12500 && state.trial; i++) {
+        const limit = course.road ? Math.ceil((course.length / 16 + 66) * 100) : 12500
+        let heat = 0
+        for (let i = 0; i < limit && state.trial; i++) {
           const [x, z] = course.points[trial.index]
           const angle = Math.atan2(x - P.x, P.z - z)
-          const delta = angle - P.angle - P.yaw * 0.2
+          const delta = angle - P.angle - P.yaw * (course.road ? 0.22 : 0.2)
           const turn = Math.atan2(Math.sin(delta), Math.cos(delta))
-          keys.a = !idle && turn < -0.02
-          keys.d = !idle && turn > 0.02
-          keys.w = !idle && P.speed < maxspeed
+          const dead = course.road ? 0.009 : 0.02
+          const room = Math.max(0, Math.hypot(x - P.x, z - P.z) - course.r - 2.9)
+          const target = course.road
+            ? Math.min(
+                49,
+                Math.sqrt(course.speeds[trial.index] ** 2 * 0.92 + room * 17),
+                Math.abs(turn) > 0.51 ? Math.max(5.9, 7.51 / Math.abs(turn)) : 48,
+              )
+            : maxspeed
+          keys.a = !idle && turn < -dead
+          keys.d = !idle && turn > dead
+          keys.w = !idle && P.speed < target
+          keys.s = course.road && !idle && P.speed > target + 1
           keys.boost = keys.w && !stadium
           frame(0.01)
+          heat = Math.max(heat, P.heat)
           for (const t of field) {
             if (!Number.isFinite(t.x + t.y + t.z + t.angle)) finite = false
-            for (const u of field) if (t !== u && Math.hypot(u.x - t.x, u.z - t.z) < 1.8) separated = false
+            for (const u of field)
+              if (t !== u && Math.abs(u.y - t.y) < 1.31 && Math.hypot(u.x - t.x, u.z - t.z) < 1.8)
+                separated = false
           }
           if (idle && trial.cars.every((t) => t.finish)) break
+          if (course.road && i % 191 === 0) await new Promise(requestAnimationFrame)
         }
-        keys.a = keys.d = keys.w = keys.boost = false
+        keys.a = keys.d = keys.w = keys.s = keys.boost = false
         return {
           ready,
           separated,
           finite,
           other: trial.cars.map((t) => +t.finish.toFixed(2)),
           result: idle ? null : state.result,
-          heat: P.heat,
+          heat,
           live: !!state.trial,
           loss: renderer.getContext().isContextLost(),
         }

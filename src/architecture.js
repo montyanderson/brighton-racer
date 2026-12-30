@@ -1,3 +1,5 @@
+import { evening } from './daylight.js'
+import { illuminated } from './illumination.js'
 import * as T from 'three'
 import { canvas, tau, mesh } from './art.js'
 
@@ -68,6 +70,7 @@ export function surface(type) {
       )
     }
   }
+  if (type !== 'roof') illuminated(material)
   surfaceCache.set(type, material)
   return material
 }
@@ -226,9 +229,16 @@ export function apertures() {
       }
   })
   const mat = new T.MeshLambertMaterial({ map, side: T.DoubleSide, alphaTest: 0.46 })
+  mat.userData.rooms = true
   // Mask the frame and door columns before adding reflected light. A grazing
   // view picks up more of the sky, even in shadow and on the mobile renderer.
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.night = evening.night
+    shader.uniforms.dusk = evening.dusk
+    shader.vertexShader =
+      'attribute float room; varying float roomKey;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nroomKey=room;')
+    shader.fragmentShader = 'uniform float night,dusk; varying float roomKey;\n' + shader.fragmentShader
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <opaque_fragment>',
       `
@@ -241,9 +251,13 @@ export function apertures() {
       float fresnel=pow(1.-max(dot(eye,normal),0.),3.);
       float roof=.23+.061*floor(1.7*sin(16.*ray.x+21.*ray.z));
       vec3 sky=mix(vec3(.044,.060,.081),vec3(.49,.69,.89),smoothstep(roof-.03,roof+.03,ray.y));
-      outgoingLight+=sky*glazing*(.154+.46*fresnel);
-      float lit=step(.965,fract(sin(dot(floor(vMapUv*vec2(12.,8.)),vec2(2.43,7.94)))*17.36));
-      outgoingLight+=vec3(.19,.084,.019)*glazing*lit;
+      sky=mix(sky,sky*vec3(1.,.65,.51),dusk);
+      outgoingLight+=sky*glazing*(.154+.46*fresnel)*(1.-night*.848);
+      float lit=step(.973-.136*dusk-.251*night,roomKey);
+      float bulbs=.185+.586*night+.165*dusk;
+      vec3 warmth=mix(vec3(1.,.42,.101),vec3(1.,.77,.483),fract(roomKey*18.3));
+      float glow=(.73+min(.49,3.16*diffuseColor.g))*(.39+.74*pane.y);
+      outgoingLight+=warmth*glazing*lit*glow*bulbs;
       #include <opaque_fragment>
     `,
     )

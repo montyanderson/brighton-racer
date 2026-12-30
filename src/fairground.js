@@ -109,7 +109,7 @@ function sideEntry(root, title, x, z, w, h, tone) {
 }
 // A local -Z axis faces forward. Bank the running gear around the tangent
 // and keep the rider's eye in the same coordinate frame as the seats.
-function passenger(batch, x, y, z, a, n, hands = false) {
+export function passenger(batch, x, y, z, a, n, hands = false) {
   const skin = [0xcd855b, 0x8d5737, 0xf3be96, 0xdd976b][n % 4]
   const coat = [0xf2d683, 0x4c89ac, 0xc84832, 0xfaf2df, 0x226648][n % 5]
   const { put } = batch

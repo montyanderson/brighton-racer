@@ -1,3 +1,4 @@
+import { arms, docks, berths } from './harbourPlan.js'
 import { data, survey, streets, outer, footprints, nearest } from './streets.js'
 import { mobile, safe } from './device.js'
 import { stops, labels } from './coast.js'
@@ -103,7 +104,9 @@ function visible(pts, x, z, w, h) {
   }
   return r[0] < x + w && r[2] > x - w && r[1] < z + h && r[3] > z - h
 }
-function paint(canvas, x, z, scale, dpr, small) {
+// Extend the coastline beyond the surveyed area when a route spans the full map.
+const channel = [[-100000, -484], ...outer.shore, [100000, 4804], [100000, 100000], [-100000, 100000]]
+function paint(canvas, x, z, scale, dpr, small, route) {
   const g = canvas.getContext('2d'),
     W = canvas.width / dpr,
     H = canvas.height / dpr
@@ -135,9 +138,32 @@ function paint(canvas, x, z, scale, dpr, small) {
   g.lineJoin = 'round'
   g.lineCap = 'round'
   for (const [k, p, r] of survey.land)
-    if (inView(p))
-      fill(p, k === 'sea' ? sea : k === 'beach' ? '#c5a578' : k === 'water' ? '#237492' : '#275749', r)
+    if (k === 'sea') fill(channel, sea)
+    else if (inView(p)) fill(p, k === 'beach' ? '#c5a578' : k === 'water' ? '#237492' : '#275749', r)
   if (inView(deck)) fill(deck, '#d0b789')
+  if (x + w >= 1890 && x - w < 3040 && z + h >= 1400 && z - h < 2020) {
+    g.beginPath()
+    for (const line of arms) trace(line)
+    stroke('#1c3845', 10.1)
+    stroke('#d1c0a4', 7.5)
+    if (small || scale > 0.23) {
+      g.beginPath()
+      for (const p of docks) {
+        g.moveTo(p.x, p.z)
+        g.lineTo(p.X, p.Z)
+      }
+      stroke('#c0aa8c', Math.max(2.31, 0.85 / scale))
+    }
+    if (scale > 1.1) {
+      g.beginPath()
+      for (const p of berths) {
+        if (!on(p.x, p.z)) continue
+        g.moveTo(p.x + p.s * p.length * 0.34, p.z - p.c * p.length * 0.34)
+        g.lineTo(p.x - p.s * p.length * 0.34, p.z + p.c * p.length * 0.34)
+      }
+      stroke('#84adbd', 2.32)
+    }
+  }
   if (small || scale > 0.26) {
     g.beginPath()
     for (const pts of footprints(x, z, Math.max(w, h) + 155)) if (inView(pts)) trace(pts, true)
@@ -216,6 +242,21 @@ function paint(canvas, x, z, scale, dpr, small) {
     [W - 60, 0, W, 190],
     [0, H - 47, 140, H],
   ]
+  // Let labels avoid crossing a route or hiding the chequered flag.
+  if (route) {
+    for (let i = 0; i < route.length; i++) {
+      const q = route[i],
+        a = route[i - 1] || q
+      const l = X(q[0]),
+        t = Z(q[1]),
+        r = X(a[0]),
+        b = Z(a[1])
+      if (Math.min(l, r) > W + 40 || Math.max(l, r) < -40 || Math.min(t, b) > H + 40 || Math.max(t, b) < -40)
+        continue
+      boxes.push([Math.min(l, r) - 6, Math.min(t, b) - 6, Math.max(l, r) + 6, Math.max(t, b) + 6])
+      if (i === route.length - 1) boxes.push([l - 12, t - 33, l + 21, t + 11])
+    }
+  }
   pins.length = 0
   function claim(x, y, w, h) {
     if (x - w < 2 || y - h < 3 || x + w > W - 3 || y + h > H - 2) return false
@@ -276,8 +317,16 @@ function paint(canvas, x, z, scale, dpr, small) {
   }
   if (scale < 0.3) {
     g.font = '800 14px Barlow'
-    for (const [name, u, v] of labels)
-      if (on(u, v) && claim(X(u), Z(v), g.measureText(name).width / 2, 8)) text(name, X(u), Z(v), '#fff6e1')
+    for (const [name, u, v] of labels) {
+      if (!on(u, v)) continue
+      const half = g.measureText(name).width / 2
+      const at = claim(X(u), Z(v), half, 8)
+        ? Z(v)
+        : route && claim(X(u), Z(v) - 19, half, 8)
+          ? Z(v) - 19
+          : null
+      if (at != null) text(name, X(u), at, '#fff6e1')
+    }
   }
   if (scale >= 0.12) for (const p of places) symbol(...p)
   if (scale > 0.22) {
@@ -328,10 +377,11 @@ function paint(canvas, x, z, scale, dpr, small) {
     for (const [u, v, , , name, kind] of outer.shops)
       if (shopKinds[kind] && on(u, v)) symbol(shopKinds[kind], name, u, v, true)
   }
-  if (on(-460, 1150) && claim(X(-460), Z(1150), 87, 10)) {
+  const seaZ = Math.max(1150, 790 + 58 / scale)
+  if (on(-460, seaZ) && claim(X(-460), Z(seaZ), 87, 10)) {
     g.font = 'italic 700 16px "Barlow Condensed"'
     g.fillStyle = '#acdce5'
-    g.fillText('E N G L I S H   C H A N N E L', X(-460), Z(1150))
+    g.fillText('E N G L I S H   C H A N N E L', X(-460), Z(seaZ))
   }
   const len = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].filter((n) => n * scale < 90).at(-1) || 5
   g.textAlign = 'left'
@@ -340,7 +390,8 @@ function paint(canvas, x, z, scale, dpr, small) {
   g.fillStyle = '#fff'
   g.fillRect(17, H - 19, len * scale, 3)
 }
-export function base(g, big, x, z) {
+let lastRoute
+export function base(g, big, x, z, route) {
   if (!big) {
     if (Math.hypot(x - miniX, z - miniZ) > 88) {
       inset ??= document.createElement('canvas')
@@ -354,13 +405,14 @@ export function base(g, big, x, z) {
   }
   const { w, h, dpr, scale } = chart,
     key = [x, z, w, h, scale, dpr].join()
-  if (key !== cacheKey) {
+  if (key !== cacheKey || route !== lastRoute) {
     background ??= document.createElement('canvas')
     if (background.width !== w || background.height !== h) {
       background.width = w
       background.height = h
     }
-    paint(background, x, z, scale, dpr, false)
+    paint(background, x, z, scale, dpr, false, route)
+    lastRoute = route
     cacheKey = key
   }
   g.drawImage(
@@ -400,7 +452,7 @@ export function locate(canvas, p, wp) {
     )
   }
 }
-export function gestures(canvas, state, redraw) {
+export function gestures(canvas, state, redraw, dismissPreview) {
   const article = canvas.parentNode
   article.insertAdjacentHTML(
     'beforeend',
@@ -427,6 +479,7 @@ export function gestures(canvas, state, redraw) {
     draw()
   }
   function clear() {
+    dismissPreview()
     state.wp = null
     caption.textContent = 'Waypoint cleared'
     draw()
@@ -435,6 +488,8 @@ export function gestures(canvas, state, redraw) {
   plus.onclick = () => zoom(1.62)
   minus.onclick = () => zoom(1 / 1.62)
   centre.onclick = () => {
+    dismissPreview()
+    caption.textContent = state.wp?.label || 'Drag to pan · Tap a pin or street to route'
     locate(canvas, state.focus)
     draw()
   }
@@ -482,6 +537,7 @@ export function gestures(canvas, state, redraw) {
     if (state.wp && Math.hypot(state.wp.x - x, state.wp.z - z) * chart.scale < 14) return clear()
     const pin = pins.find((p) => Math.hypot(p.x - x, p.z - z) * chart.scale < 14)
     if (!pin && (x < -7735 || x > 8820 || z < -6900 || z > 3700)) return
+    dismissPreview()
     state.wp = pin
       ? {
           ...pin,

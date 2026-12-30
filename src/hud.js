@@ -1,6 +1,4 @@
-import { races } from './rivals.js'
-import { courses, launchPads, formatTime, record } from './trials.js'
-import { fairStops } from './fairground.js'
+import { activities, dismissPreview, previewRoute, previewPoints, fitPreview } from './activities.js'
 import { jumps } from './jumps.js'
 import { listings, plazaName } from './marketPlan.js'
 import { stops } from './coast.js'
@@ -23,6 +21,8 @@ const walkIn = new Set(stores)
 let roadIndex
 function directory(state) {
   const list = el('directory')
+  dismissPreview(state, mode === 'Play' ? null : draw)
+  el('activityTypes').hidden = mode !== 'Play'
   list.replaceChildren()
   list.scrollTop = 0
   function item(title, detail, fn, tag = '', meter) {
@@ -83,6 +83,13 @@ function directory(state) {
       item(shop[4], shop[7] + ' ' + shop[6] + ' · Visit on foot', () => state.visitFront(shop), 'Walk')
     }
   } else if (mode === 'Play') {
+    if (state.work)
+      item(
+        'Retry ' + state.work.route.name,
+        'Restart this shift',
+        () => state.startWork(state.work.route),
+        'R',
+      )
     if (state.trial)
       item(
         'Retry ' + state.trial.course.name,
@@ -90,44 +97,7 @@ function directory(state) {
         () => state.startTrial(state.trial.course),
         'R',
       )
-    for (const c of races) {
-      const best = record(c)
-      let won = false
-      try {
-        won = localStorage.getItem('brighton.won.v1.' + c.id) === '1'
-      } catch {}
-      item(
-        c.name,
-        c.detail + ' · ' + c.length + ' m' + (best ? ' · ' + formatTime(best) : ''),
-        () => state.startTrial(c),
-        won ? 'Won' : 'Race',
-      )
-    }
-    for (const s of stops.filter((s) =>
-      [
-        'jump',
-        'sea',
-        'pier-drive',
-        'cliff-jump',
-        'undercliff-drive',
-        'amex',
-        'pitch',
-        'skate',
-        'lagoon-park',
-      ].includes(s[0]),
-    ))
-      item(s[1], s[5], () => state.coast(s), 'Drive')
-    for (const c of courses) {
-      const best = record(c)
-      item(
-        c.name,
-        c.detail + ' · ' + c.length + ' m',
-        () => state.startTrial(c),
-        best ? formatTime(best) : 'Timed',
-      )
-    }
-    for (const s of fairStops) item(s[1], s[5], () => state.coast(s), 'Ride')
-    for (const s of launchPads.slice(1)) item(s[1], s[5], () => state.coast(s), 'Jump')
+    activities(state, item, draw)
   } else if (mode === 'Parks') {
     const clean = (s) => s.toLowerCase().replace(/[’'.]/g, '')
     const results = survey.sites.filter(([title]) => clean(title).includes(clean(query)))
@@ -340,7 +310,7 @@ export function setupMap(state) {
   panel.querySelector('h1').after(nav)
   nav.insertAdjacentHTML(
     'afterend',
-    '<div id="search"><input id="findPlace" placeholder="Find a business or street" type="search" aria-label="Find a business or street"><small id="count"></small></div><div id="directory"></div>',
+    '<div id="activityTypes" role="group" aria-label="Activity type" hidden></div><div id="search"><input id="findPlace" placeholder="Find a business or street" type="search" aria-label="Find a business or street"><small id="count"></small></div><div id="directory"></div>',
   )
   el('findPlace').oninput = (e) => {
     query = e.target.value
@@ -354,7 +324,8 @@ export function setupMap(state) {
     'beforeend',
     '<div id="caption">Click the map to mark a destination</div><small class="attribution">© OpenStreetMap contributors · ODbL</small><small class="credit"></small>',
   )
-  gestures(elMap, state, draw)
+  window.addEventListener('resize', fitPreview)
+  gestures(elMap, state, draw, () => dismissPreview(state))
   el('mini').onclick = () => state.action('KeyM', true)
   el('caption').textContent = 'Drag to pan · Tap a pin or street to route'
   article.querySelector('.credit').textContent =
@@ -384,6 +355,7 @@ const commands = [
   ['G', 'Garage · Customise car'],
   ['C · Q', 'Camera / look back'],
   ['Drag', 'Look around'],
+  ['N', 'Cycle time of day'],
   ['T', 'Toggle rain'],
   ['H', 'Hide or show HUD'],
   ['R', 'Repair & recover'],
@@ -425,7 +397,8 @@ export function draw(state, big) {
     g.fillStyle = c
     g.fill()
   }
-  base(g, big, x, z)
+  base(g, big, x, z, big ? previewPoints() : null)
+  if (big && previewRoute(g)) return
   for (let c of state.traffic) if (!big && c.g.visible) dot('#f6f6f9', c.x, c.z, 3)
   g.lineJoin = 'round'
   g.lineWidth = big ? 6 : 4
@@ -532,12 +505,12 @@ export function draw(state, big) {
 }
 export function menu(state) {
   el('pause').hidden = !state.paused
-  if (!state.paused) return
-  directory(state)
+  if (!state.paused) return dismissPreview(state)
   locate(elMap, state.focus, state.wp)
   el('caption').textContent = state.wp
     ? state.wp.label || 'Waypoint'
     : 'Drag to pan · Tap a pin or street to route'
+  directory(state)
   draw(state, true)
 }
 export function hud(state) {
@@ -616,7 +589,10 @@ export function hud(state) {
       : d
         ? '◆ &nbsp; ' + d + ' m'
         : ''
-  if (state.railHelp) {
+  if (state.work) {
+    const msg = state.work.hint || state.work.route.name
+    if (el('help').textContent !== msg) el('help').textContent = msg
+  } else if (state.railHelp) {
     if (el('help').textContent !== state.railHelp) el('help').textContent = state.railHelp
   } else if (!P.walk && P.air > 0.14) {
     el('help').textContent =

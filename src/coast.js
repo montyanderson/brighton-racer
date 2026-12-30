@@ -1,3 +1,5 @@
+import { marinaStops } from './harbourPlan.js'
+import { excursions } from './excursionPlan.js'
 import { sights } from './landmarkPlan.js'
 import { fairStops } from './pierPlan.js'
 import { jumps, runUp } from './jumps.js'
@@ -29,12 +31,14 @@ export const stops = [
   ['gardner', 'Gardner Street', -296.48, 189.29, 5.59, 'North Laine · Shops and cafés'],
   ['pearls', 'Pearls Bubble Tea', -302.45, 182.02, 4.9845, '5 Gardner Street · Walk in'],
   ['komedia', 'Komedia', -278.58, 141.19, 1.8513, 'Gardner Street · Cinema and comedy'],
+  ['jubilee', 'Jubilee Clock Tower', -559, 289, -0.809, 'Queen’s Road · North Street'],
   ['station', 'Brighton Station', -409.35, -234.4, 0.14, 'Queen’s Road · Walk to platforms 1–8'],
   ['concourse', 'Station concourse', -399.85, -291.7, 0.09, 'Departure boards · Trains'],
   ['train', 'Platform 2', -419.1, -332.42, 1.32, 'Brighton Station · Board for Hove'],
   ['hove-station', 'Hove Station', -2421.46, -978.17, 0.19, 'Platform 3 · Return to Brighton'],
   ['pier', 'Brighton Palace Pier', -67.8, 771.6, Math.PI - 0.003, 'Entrance · Walk out over the Channel'],
   ['beach', 'Brighton Beach', -208, 813, 2.029, 'Shingle beach · Palace Pier view'],
+  ['sunset', 'Sunset beach', -1084, 609, Math.atan2(-205, -71), 'West Pier · Over the water'],
   ['west-pier', 'West Pier', -1052, 599, 3.645, 'View from the beach by the i360'],
   ['pier-head', 'Palace Pier fairground', -103.6, 1177, 3.232, 'At the seaward end of the pier'],
   ['freshfield', 'Freshfield Road', 753.5, 477, 0.55, 'Climb towards the racecourse'],
@@ -50,7 +54,8 @@ export const stops = [
   ['beach-huts', 'Hove Beach Huts', -3299, 130, 1.57, 'Hove promenade · West of the lawns'],
   ['lagoon', 'Hove Lagoon', -4465, -173, 2.98, 'Kingsway · Lagoon and foreshore'],
   ['madeira', 'Madeira Drive', 836, 1033, -1.66, 'Kemp Town waterfront'],
-  ['marina', 'Brighton Marina', 2420, 1588, 3.52, 'Waterfront · Marina berths'],
+  ['marina', 'Brighton Marina', 2424, 1603.2, 4.109, 'Waterfront · Marina berths'],
+  ...marinaStops,
   ['undercliff', 'Undercliff Walk', 4512, 2204.67, 2.06, 'Ovingdean · Foreshore'],
   ['rottingdean', 'Rottingdean Beach', 5348, 2581.32, 1.88, 'Undercliff Walk · Rottingdean'],
   ['saltdean', 'Saltdean Beach', 6637, 2908, 2.17, 'East of the lido'],
@@ -85,6 +90,7 @@ export const stops = [
     'Head out to the fairground',
   ],
   ['sea', 'Drive into the sea', -200, 795, Math.PI + 0.13, 'Brighton Beach · Surf the waves'],
+  ...excursions,
   ...fairStops,
   ...sights,
 ]

@@ -1,3 +1,4 @@
+import { specialBuildings } from './excursionPlan.js'
 import { dimensions, measurement, upstairs } from './roofSurvey.js'
 import { footprintSite } from './landmarkPlan.js'
 import { forecourt } from './paving.js'
@@ -65,6 +66,13 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
   const { brick, plaster, roof, atlas, glass } = library
   const tint = new T.Color()
   for (const [index, [n, style, pts, venue, spec]] of entries) {
+    if (pts[0][0] === 2375.5 && pts[0][1] === 1636.8) continue // floating yacht club
+    if (specialBuildings.has(pts[0].join())) {
+      if (register)
+        for (let j = 0; j < pts.length; j++)
+          wall(pts[j], pts[(j + 1) % pts.length], pts[0][0] === -569.8 ? 22 : 5)
+      continue
+    }
     if (pts[0][0] === -428.2 && pts[0][1] === -294.6) continue
     // Railway canopy and footbridge are open underneath, not brick blocks.
     if ((pts[0][0] === -2518.5 && pts[0][1] === -985.2) || (pts[0][0] === -2465.5 && pts[0][1] === -1049.7))
@@ -736,34 +744,4 @@ export function brightonLandmarks(scene, surf, put, b, along, tree) {
       put(pole, 0x96c9cf, fx + r * Math.cos(a), y - 0.67, fz + r * Math.sin(a), 0.031, 1.33, 0.031)
     }
   }
-  // Jubilee Clock Tower at the head of North Street.
-  const dial = new T.MeshBasicMaterial({
-    map: canvas(512, 512, (g) => {
-      g.fillStyle = '#323736'
-      g.fillRect(0, 0, 512, 512)
-      g.fillStyle = '#ffffea'
-      g.beginPath()
-      g.arc(256, 256, 236, 0, tau)
-      g.fill()
-      g.translate(256, 256)
-      g.fillStyle = '#1b1811'
-      for (let i = 0; i < 12; i++) {
-        g.fillRect(-5, -220, 10, 41)
-        g.rotate(tau / 12)
-      }
-      g.rotate(0.94)
-      g.fillRect(-6, -173, 12, 180)
-      g.rotate(-2.11)
-      g.fillRect(-8, -112, 16, 120)
-    }),
-  })
-  for (let i = 0; i < 4; i++) {
-    const add = along(-570.51, 278.06, (i * Math.PI) / 2)
-    add(0xc88f74, 0, 6, 0, 3.28, 12, 3.28)
-    for (const y of [0.3, 1.05, 4.06, 8.8, 12.25, 12.72]) add(ivory, 0, y, 0, 3.72, 0.34, 3.72)
-    add(dial, 0, 10.51, 1.672, 2.63, 2.63, 0.086)
-    for (const d of [-1, 1]) add(ivory, d * 1.487, 6.37, 1.58, 0.321, 4.49, 0.313)
-  }
-  put(new T.ConeGeometry(2.64, 5, 4), 0x3c4845, -570.51, 15.26, 278.06, 1, 1, 1, Math.PI / 4)
-  put(pole, gold, -570.51, 19, 278.06, 0.13, 4, 0.13)
 }
