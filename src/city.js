@@ -12,7 +12,7 @@ import smallFronts from './phone/fronts.jpg?no-inline'
 import { cityBlocks } from './districts.js'
 import { openMarket } from './market.js'
 import { relief, drape } from './grade.js'
-import { streetSigns } from './frontage.js'
+import { streetSigns, signPage } from './frontage.js'
 import { shipStreet, roasteryFront } from './trading.js'
 import * as T from 'three'
 import { brightonBuildings, brightonLandmarks, featureFront } from './brighton.js'
@@ -218,45 +218,37 @@ export function makeCity(scene, preview = null, renderer) {
       b(col, x + u * c - v * s, y, z + u * s + v * c, w, h, d, -a, az, rx)
   }
   if (preview) brightonBuildings(surf, along, put)
-  for (let i = 0; i < (preview ? data.shops.length : 6); i++) drawShop(i, surf, along)
-  function drawShop(id, surf, along, register = true) {
+  const selected = preview
+    ? data.shops.flatMap(([x, z, , , name], i) =>
+        preview.shops.includes(name) && Math.hypot(preview.x - x, preview.z - z) <= preview.radius + 5
+          ? [i]
+          : [],
+      )
+    : [0, 1, 2, 3, 4, 5]
+  const hero = signPage(selected.length, true)
+  for (const i of selected) drawShop(i, surf, along, hero)
+  function drawShop(id, surf, along, page, register = true) {
     const unit = shops.units[id]
     const [x, z, a, w, name, type, street] = unit.shop
     const core = id < data.shops.length
     const i = core ? id : id - data.shops.length
-    const front = core ? signs : signs.outer
     if (unit.skip || unit.fixture) return
     surf.datum = name === 'BlackRock Subway Studios' ? 5.74 : relief(x, z)
-    if (
-      preview &&
-      (!preview.shops.includes(name) || Math.hypot(preview.x - x, preview.z - z) > preview.radius + 5)
-    )
-      return
+    const { material, uv, trim } = page.paint(unit)
+    const sign = (a, b, y, h) => surf.quad(material, ...a, ...b, y, h, ...uv)
     if (!w) {
       // Shared shop units get an individual projecting directory sign.
       const c = Math.cos(a),
-        s = Math.sin(a),
-        col = i % front.cols,
-        row = Math.floor(i / front.cols)
+        s = Math.sin(a)
       const pt = (u, v) => [x + u * c - v * s, z + u * s + v * c]
       const height = 3.65 + (i % 3) * 0.415
       along(x, z, a)(iron, 0, height + 0.379, 0.868, 0.069, 0.072, 1.76)
       for (let t of [-1, 1])
-        surf.quad(
-          front.material,
-          ...pt(t * 0.018, 0.96 + t * 0.76),
-          ...pt(t * 0.018, 0.96 - t * 0.76),
-          height,
-          0.346,
-          (col + 0.005) / front.cols,
-          1 - (row + 0.986) / front.rows,
-          (col + 0.995) / front.cols,
-          1 - (row + 0.014) / front.rows,
-        )
+        sign(pt(t * 0.018, 0.96 + t * 0.76), pt(t * 0.018, 0.96 - t * 0.76), height, 0.346)
       return
     }
     const add = along(x, z, a),
-      paint = front.colors[i],
+      paint = trim,
       isPub = type === 'pub',
       accent = isPub ? 0xf0b964 : paint
     if (register)
@@ -273,7 +265,7 @@ export function makeCity(scene, preview = null, renderer) {
     if (shipStreet(unit.shop)) return roasteryFront(add)
     if (id >= 6) shell(unit, paint, add, surf, backdrop)
     else {
-      featureFront(i, add, w, front, surf, data.shops[i])
+      featureFront(i, add, w, surf, data.shops[i])
       add(paint, 0, -0.26, 0.074, w, 0.75, 0.194)
       add(paint, 0, 1.74, 0.075, w, 3.31, 0.195)
       add(windowMat, 0, 1.485, 0.188, w - 0.28, 2.31, 0.048)
@@ -338,30 +330,15 @@ export function makeCity(scene, preview = null, renderer) {
     const point = (u, v) => [x + u * c - v * s, z + u * s + v * c]
     if (register) wall(point(-w * 0.5, 0.33), point(w * 0.5, 0.33), 3.48)
     if (register) wall(point(-w * 0.5, 1.3), point(w * 0.5, 1.3), 4.08, true)
-    const col = i % front.cols,
-      row = Math.floor(i / front.cols)
-    function sign(a, b, y, h) {
-      surf.quad(
-        front.material,
-        ...a,
-        ...b,
-        y,
-        h,
-        (col + 0.005) / front.cols,
-        1 - (row + 0.986) / front.rows,
-        (col + 0.995) / front.cols,
-        1 - (row + 0.014) / front.rows,
-      )
-    }
     sign(point(-w * 0.49, 0.36), point(w * 0.49, 0.36), 2.572, 0.659)
-    if (isPub || front.blades[name] || i % 4 === 0) {
+    if (isPub || signs.blades.get(name) || i % 4 === 0) {
       add(iron, w * 0.396, 3.914, 0.636, 0.069, 0.079, 1.44)
       for (let side of [-1, 1]) {
         let u = w * 0.396 + 0.032 * side
-        if (front.blades[name]) {
-          const [i, j] = front.blades[name]
+        if (signs.blades.get(name)) {
+          const [i, j] = signs.blades.get(name)
           surf.quad(
-            front.badges,
+            signs.badges,
             ...point(u, 0.99 + 0.438 * side),
             ...point(u, 0.99 - 0.438 * side),
             3.296,

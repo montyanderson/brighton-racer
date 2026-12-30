@@ -37,6 +37,7 @@ import { relief } from './grade.js'
 import { districtParts } from './terrainCuts.js'
 import { replacesShop } from './esplanadePlan.js'
 import { brightonBuildings } from './brighton.js'
+import { signPage } from './frontage.js'
 import { districtSize as size, districtKey } from './cityGrid.js'
 import { data, outer, shops, nearest, wallBatch, houseBlocks, unpack } from './streets.js'
 
@@ -245,8 +246,10 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
     allotments(block, batch)
     for (const t of block.paving || []) surf.flat(paving, t, 0.095, 3.41)
     yield
+    const signs = signPage(block.shops?.length)
+    group.userData.disposeSigns = signs?.dispose
     for (const i of block.shops || []) {
-      drawShop(i, surf, along, !block.registered)
+      drawShop(i, surf, along, signs, !block.registered)
       if (++n % 6 === 0) yield
     }
     surf.datum = null
@@ -400,6 +403,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
       for (const [b, g] of active)
         if (distance(b, p) > unloadRadius) {
           scene.remove(g)
+          g.userData.disposeSigns?.()
           for (const o of g.children)
             if (o.isInstancedMesh) o.dispose()
             else o.geometry.dispose()

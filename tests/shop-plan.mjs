@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { placeEntrances } from '../src/entrances.js'
 import { fitMarket } from '../src/marketPlan.js'
 import { planShops, shopLayout } from '../src/shopPlan.js'
 
 const read = (name) => JSON.parse(readFileSync(new URL('../src/' + name + '.json', import.meta.url)))
-const centre = fitMarket(read('brighton'))
+const source = read('brighton')
+const centre = fitMarket({ ...source, shops: placeEntrances(source.shops) })
 const outer = read('districts')
 const plan = planShops(centre.shops, outer)
 const matched = new Map()
@@ -19,12 +21,19 @@ for (const unit of plan.units) {
   }
   if (skip || custom || fixture || !shop[3]) continue
   const layout = shopLayout(unit)
-  const { width, door, span, center, bays } = layout
+  const { width, door, windows } = layout
   const half = shop[3] / 2
-  assert.ok(span > 0 && width > 0 && bays >= 1)
   assert.ok(Math.abs(door) + width / 2 < half)
-  assert.ok(Math.abs(center) + span / 2 < half)
-  assert.ok(Math.abs(center - door) > (span + width) / 2)
+  assert.equal(windows.length, door === 0 ? 2 : 1)
+  for (const { span, center, bays } of windows) {
+    assert.ok(span > 0 && width > 0 && bays >= 1 && Number.isInteger(bays))
+    assert.ok(Math.abs(center) + span / 2 < half)
+    assert.ok(Math.abs(center - door) > (span + width) / 2)
+  }
+  if (door === 0) {
+    assert.equal(windows[0].center, -windows[1].center)
+    assert.equal(windows[0].span, windows[1].span)
+  }
   total++
 }
 for (const [, , pts] of centre.buildings.concat(outer.buildings)) {

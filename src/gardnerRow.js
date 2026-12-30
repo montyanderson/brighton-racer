@@ -1,3 +1,4 @@
+import { shopStyle } from './signPlan.js'
 import * as T from 'three'
 import { scenery, cube, pole, orb, tile, blob, label } from './art.js'
 import { relief } from './grade.js'
@@ -146,8 +147,9 @@ export function buildRow(parent, panels, shops, styles, fascia, logo) {
     const n = +num,
       pearl = n === 5,
       toys = n === 6 || n === 9
+    const profile = shopStyle(shop)
     const [paint] = styles[name],
-      trim = pearl ? 0xfbf4e6 : paint
+      trim = pearl ? 0xfbf4e6 : (profile?.paint ?? paint)
     const [plaster, floors] = facades[n]
     const f = frameAt(shell.put, x, z, a),
       { box, shape, pt, base } = f
@@ -156,7 +158,8 @@ export function buildRow(parent, panels, shops, styles, fascia, logo) {
       add = small.shape
     surf.datum = fine.datum = base
     const half = w * 0.5,
-      dir = [2, 3, 6, 9, 50, 53, 56].includes(n) ? -1 : 1
+      dir =
+        profile?.door === 'r' ? 1 : profile?.door === 'l' ? -1 : [2, 3, 6, 9, 50, 53, 56].includes(n) ? -1 : 1
     const door = dir * (half - 0.762),
       mid = -dir * 0.604,
       span = w - 1.605

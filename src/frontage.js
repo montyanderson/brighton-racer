@@ -1,26 +1,24 @@
-import { mobile } from './device.js'
-import smallLogos from './phone/brighton.png?no-inline'
-function sourceRect(x, y, w, h) {
-  const sx = image.naturalWidth / 2640,
-    sy = image.naturalHeight / 2808
-  return [x * sx, y * sy, w * sx, h * sy]
-}
 import * as T from 'three'
-import { data, shops } from './streets.js'
-import beachMarks from './brightonMarks.json'
-const marks = beachMarks
+import { mobile, safe } from './device.js'
 import { canvas } from './art.js'
+import { sheetPlan } from './signPlan.js'
+import { writeSign } from './signWriting.js'
+import beachMarks from './brightonMarks.json'
+import localMarks from './shopMarks.json'
+import smallLogos from './phone/brighton.png?no-inline'
+import largeSheet from './textures/shopmarks.png?no-inline'
+import smallSheet from './phone/shopmarks.png?no-inline'
 
-// Fascia, frame, lettering.
 const finishes = {
-  ...{
-    "Morley's": ['#700815', '#5e0c12', '#ffffff'],
-    Prowler: ['#fffefa', '#093b54', '#143448'],
-    'The Black Dove': ['#151814', '#151716', '#f9e9be'],
-    'Souvlaki Greekery': ['#102d43', '#0e2639', '#f5eeda'],
-    Poundland: ['#007783', '#00727f', '#ffffff'],
-    "McDonald's": ['#1b332a', '#303332', '#ffffff'],
-  },
+  "Morley's": ['#700815', 0x5e0c12, '#ffffff'],
+  Prowler: ['#fffefa', 0x093b54, '#143448'],
+  'The Black Dove': ['#151814', 0x151716, '#f9e9be'],
+  'Souvlaki Greekery': ['#102d43', 0x0e2639, '#f5eeda'],
+  Poundland: ['#007783', 0x00727f, '#ffffff'],
+  "McDonald's": ['#1b332a', 0x303332, '#ffffff'],
+  Greggs: ['#076eb4', 0x244458, '#ffffff'],
+  "Sainsbury's Local": ['#393e43', 0x373d40, '#ffffff'],
+  'Tesco Express': ['#fcfaf5', 0x27364a, '#16334d'],
 }
 const paints = [
   '#102e28',
@@ -37,147 +35,157 @@ const paints = [
   '#684137',
   '#9d432b',
 ]
-const image = new Image()
-export function logoCard(name, c) {
-  const src = marks[name]
-  if (!src) return
-  c ??= document.createElement('canvas')
-  const [x, y, w, h, dark] = src
+
+const marks = new Map()
+function artwork(url, width, height) {
+  const image = new Image()
+  const pending = new Set()
+  image.onload = () => {
+    for (const draw of pending) draw()
+    pending.clear()
+  }
+  image.onerror = () => pending.clear()
+  image.src = url
+  return { image, width, height, pending }
+}
+const beach = artwork(mobile ? smallLogos : './brighton.png', 2640, 2808)
+const region = artwork(mobile ? smallSheet : largeSheet, 2048, 1634)
+for (const [name, [x, y, w, h, dark]] of Object.entries(beachMarks)) {
+  marks.set(name, { source: beach, x, y, w, h, base: dark ? '#22292c' : '#f6f1e4' })
+}
+for (const [name, [x, y, w, h, base, rx, ry]] of Object.entries(localMarks)) {
+  marks.set(name, { source: region, x, y, w, h, base: '#' + base, rx, ry })
+}
+
+function dark(color) {
+  const n = parseInt(color.slice(1), 16)
+  return (n >> 16) * 3 + ((n >> 8) & 255) * 6 + (n & 255) < 1400
+}
+
+function stamp(ctx, mark, base, cx, cy, w, h) {
+  const { source, x, y, w: sw, h: sh, rx, ry } = mark
+  const sx = source.image.naturalWidth / source.width
+  const sy = source.image.naturalHeight / source.height
+  const inverse = rx != null && dark(base)
+  ctx.drawImage(
+    source.image,
+    (inverse ? rx : x) * sx,
+    (inverse ? ry : y) * sy,
+    sw * sx,
+    sh * sy,
+    cx - w / 2,
+    cy - h / 2,
+    w,
+    h,
+  )
+}
+
+export function logoCard(name) {
+  const mark = marks.get(name)
+  if (!mark) return
+  const c = document.createElement('canvas')
   c.width = 152
   c.height = 98
   c.className = 'shopmark'
   const ctx = c.getContext('2d')
-  ctx.fillStyle = dark ? '#1d2a3b' : '#fcf9f0'
+  ctx.fillStyle = mark.base
   ctx.fillRect(0, 0, 152, 98)
-  const scale = Math.min(135 / w, 80 / h)
-  const draw = () =>
-    ctx.drawImage(
-      image,
-      ...sourceRect(x, y, w, h),
-      76 - (w * scale) / 2,
-      49 - (h * scale) / 2,
-      w * scale,
-      h * scale,
-    )
-  if (image.naturalWidth) draw()
-  else
-    image.addEventListener('load', draw, {
-      once: true,
-    })
+  const k = Math.min(135 / mark.w, 80 / mark.h)
+  const draw = () => stamp(ctx, mark, mark.base, 76, 49, k * mark.w, k * mark.h)
+  if (mark.source.image.naturalWidth) draw()
+  else if (!mark.source.image.complete) mark.source.pending.add(draw)
   return c
 }
-function signSheet(entries, scale) {
-  const cols = 16,
-    rows = Math.ceil(entries.length / cols),
-    colors = [],
-    tasks = []
-  const map = canvas(cols * 512 * scale, rows * 64 * scale, (g) => {
-    g.scale(scale, scale)
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
-    entries.forEach(([, , a, width, name, kind, street, num], i) => {
-      const logo = marks[name]
-      const tile = finishes[name]
-      let base =
-        tile?.[0] ||
-        (logo ? (logo[4] ? '#22292c' : '#f6f1e4') : paints[(i * 31 + name.length) % paints.length])
-      let ink =
-        tile?.[2] ||
-        (base === '#e4dbc9' || base === '#f6f1e4' ? '#282222' : kind === 'pub' ? '#fad18f' : '#fff8e9')
-      const frame = tile?.[1] || base
-      colors.push(parseInt(frame.slice(1), 16))
-      const x = (i % cols) * 512,
-        y = Math.floor(i / cols) * 64
-      g.save()
-      g.translate(x, y)
-      g.fillStyle = base
-      g.fillRect(0, 0, 512, 64)
-      g.fillStyle = ink
-      const write = (txt, font, cy, max = 480, cx = 256) => {
-        g.font = font
-        g.fillText(txt, cx, cy, max)
-      }
-      if (name === 'Souvlaki Greekery') {
-        write('S O U V L A K I', 'bold 36px Georgia', 23)
-        g.fillStyle = '#ffc767'
-        write('G R E E K E R Y', 'bold 18px Arial', 51)
-      } else if (name === 'Tesco Express') {
-        g.fillStyle = '#c82e34'
-        write('TESCO', 'bold 38px Georgia', 26, 209, 152)
-        g.fillStyle = '#1961a4'
-        write('express', 'italic 37px Arial', 36, 209, 376)
-        for (let j = 0; j < 5; j++) g.fillRect(79 + j * 30, 48, 24, 4)
-      } else {
-        const small = logo && logo[2] / logo[3] < 2.76 && name !== "Morley's"
-        if (logo)
-          tasks.push({
-            x,
-            y,
-            logo,
-            small,
-            width,
-          })
-        if (!logo || small) {
-          const title = name
-          const style = kind === 'pub' || i % 3 === 0 ? 'Georgia' : 'Arial'
-          write(
-            i % 3 === 0 && kind !== 'pub' ? title : title.toUpperCase(),
-            (i % 4 === 0 ? '' : 'bold ') + (title.length > 21 ? 27 : 36) + 'px ' + style,
-            34,
-            small ? 337 : 458,
-            small ? 309 : 256,
-          )
-          if (kind === 'pub' || i % 6 === 0) {
-            g.fillRect(8, 4, 496, 1)
-            g.fillRect(8, 59, 496, 1)
-          }
-        }
-      }
-      g.restore()
-    })
-  })
-  map.anisotropy = mobile ? 2 : 12
-  return { material: new T.MeshBasicMaterial({ map }), cols, rows, colors, tasks }
-}
+
 export function streetSigns() {
-  const core = signSheet(data.shops, 1),
-    outer = signSheet(shops.outer, 0.5)
-  const blades = {}
-  const decals = canvas(2048, 2048, () => {})
-  const badges = new T.MeshBasicMaterial({
-    map: decals,
-  })
-  Object.keys(marks).forEach((name, i) => {
-    blades[name] = [i % 16, Math.floor(i / 16)]
-  })
-  image.onload = () => {
-    const ctx = decals.image.getContext('2d')
-    const scratch = document.createElement('canvas')
-    for (const [name, [i, j]] of Object.entries(blades))
-      ctx.drawImage(logoCard(name, scratch), 128 * i, 128 * j, 128, 128)
-    decals.needsUpdate = true
-    for (const {
-      material: { map },
-      tasks,
-    } of [core, outer]) {
-      const g = map.image.getContext('2d')
-      g.imageSmoothingQuality = 'high'
-      for (const {
-        x,
-        y,
-        logo: [X, Y, w, h],
-        small,
-        width,
-      } of tasks) {
-        const ratio = ((((w / h) * 512 * 0.659) / Math.max(3.5, width)) * 0.98) / 64
-        let W = Math.min(small ? 96 : 460, ratio * 52),
-          H = W / ratio
-        g.drawImage(image, ...sourceRect(X, Y, w, h), x + (small ? 67 : 256) - W / 2, y + 32 - H / 2, W, H)
-      }
-      map.needsUpdate = true
-      tasks.length = 0
+  const blades = new Map()
+  const decals = canvas(1536, 1536, () => {})
+  const ctx = decals.image.getContext('2d')
+  const badges = new T.MeshBasicMaterial({ map: decals })
+  for (const [name, mark] of marks) {
+    const col = blades.size % 16,
+      row = Math.floor(blades.size / 16)
+    blades.set(name, [col, row])
+    ctx.fillStyle = mark.base
+    ctx.fillRect(col * 96, row * 96, 96, 96)
+    const draw = () => {
+      const k = Math.min(84 / mark.w, 125 / mark.h)
+      stamp(ctx, mark, mark.base, col * 96 + 48, row * 96 + 48, mark.w * k, mark.h * k * 0.68)
+      decals.needsUpdate = true
     }
+    if (mark.source.image.naturalWidth) draw()
+    else if (!mark.source.image.complete) mark.source.pending.add(draw)
   }
-  image.src = mobile ? smallLogos : './brighton.png'
-  return { ...core, outer: { ...outer, badges, blades }, badges, blades }
+  return { blades, badges }
+}
+
+function emblem(mark, base, name) {
+  if (!mark?.source.image.naturalWidth) return
+  if (mark.rx == null && dark(mark.base) !== dark(base)) return
+  const ratio = mark.w / mark.h
+  const small = ratio < 2.45 && name !== "Morley's"
+  return (ctx, stretch, height) => {
+    const w = Math.min(small ? 102 : 450, height * stretch * ratio)
+    const h = w / (stretch * ratio)
+    stamp(ctx, mark, base, small ? 74 : 256, 32, w, h)
+    return small ? 110 : 512
+  }
+}
+
+// One material per district, filled incrementally as drawShop yields. A much
+// sharper sheet covers just the close streets. Both are freed with their cells.
+export function signPage(count, near = false) {
+  if (!count) return
+  const { width, height, w, h, cols, rows } = sheetPlan(count, near, mobile, safe)
+  const c = document.createElement('canvas')
+  c.width = width
+  c.height = height
+  const ctx = c.getContext('2d', { alpha: false })
+  if (!ctx) throw new Error('Unable to allocate shop signs')
+  ctx.scale(w / 512, h / 64)
+  const map = new T.CanvasTexture(c)
+  map.colorSpace = T.SRGBColorSpace
+  map.anisotropy = mobile ? 2 : 8
+  const material = new T.MeshBasicMaterial({ map })
+  material.userData.signs = near ? 'near' : 'district'
+  material.userData.floor = true
+  let slot = 0
+  const waiting = []
+  function paint({ id, shop, style }) {
+    const col = slot % cols,
+      row = Math.floor(slot++ / cols)
+    const [, , , , name, kind] = shop
+    const mark = marks.get(name)
+    const finish = finishes[name]
+    const base = style?.board || finish?.[0] || mark?.base || paints[(id * 31 + name.length) % paints.length]
+    const ink =
+      style?.ink || finish?.[2] || (!dark(base) ? '#282222' : kind === 'pub' ? '#fad18f' : '#fff8e9')
+    const trim = style?.paint ?? finish?.[1] ?? parseInt(base.slice(1), 16)
+    const draw = () => {
+      ctx.save()
+      ctx.translate(col * 512, row * 64)
+      writeSign(ctx, shop, style, base, ink, emblem(mark, base, name))
+      ctx.restore()
+    }
+    draw()
+    if (mark && !mark.source.image.complete) {
+      const repaint = () => {
+        draw()
+        map.needsUpdate = true
+      }
+      waiting.push([mark.source, repaint])
+      mark.source.pending.add(repaint)
+    }
+    const u = (col + 0.62 / w) / cols,
+      v = (row + 0.59 / h) / rows
+    return { trim, material, uv: [u, 1 - (row + 1 - 0.59 / h) / rows, (col + 1 - 0.62 / w) / cols, 1 - v] }
+  }
+  function dispose() {
+    for (const [src, draw] of waiting) src.pending.delete(draw)
+    waiting.length = 0
+    material.dispose()
+    map.dispose()
+    c.width = c.height = 1
+  }
+  return { paint, dispose }
 }

@@ -6,9 +6,9 @@ The [Gardner Street study](gardner.md) supplied the first shop interiors, painte
 
 The central survey stores a shop’s position, orientation and frontage width together. The outer survey keeps premises and frontage measurements separately. `src/shopPlan.js` joins them and indexes the positions in 16 m cells. The six bespoke shop IDs stay stable. Public facilities are excluded from the display system. Motorcycle parking and cycle hire use their original point coordinates to find the kerb.
 
-The renderer checks the distance, alignment and fit of each storefront against a surveyed building edge. Each match opens an interval below its own lintel, leaving the collision edge, roof and adjoining masonry in place. Identical overlapping survey edges both need the same cut. The current survey gives 3,782 fitted displays and 47 independent shells. Those counts exclude the hand-built fronts. The test in `tests/shop-plan.mjs` scans both datasets and checks the bay dimensions and overlapping cuts.
+The renderer checks the distance, alignment and fit of each storefront against a surveyed building edge. Each match opens an interval below its own lintel, leaving the collision edge, roof and adjoining masonry in place. Identical overlapping survey edges both need the same cut. The current survey gives 3,781 fitted displays and 49 independent shells. Those counts exclude the hand-built fronts. The test in `tests/shop-plan.mjs` scans both datasets and checks the bay dimensions and overlapping cuts.
 
-Use `src/shopfront.js` for the display box and glazing, `src/frontage.js` for both sheets of sign artwork, and `src/streetDetail.js` for the contents of the windows. Name and business type come from the existing survey. Where the local artwork has no matching logo the game typesets a sign. Shop fittings, planting and unclassified ground are interpretations. Use a dedicated model for a specific, documented interior.
+Use `src/shopfront.js` for display boxes and glazing, `src/frontage.js` for the streamed sign textures, and `src/streetDetail.js` for window contents. The [shopfront survey](frontages.md) documents branch-specific paint, lettering and entrances. Name and business type come from the map. Fittings, planting and unclassified ground are interpretations. Use a dedicated model for a specific, documented interior.
 
 ## Performance
 

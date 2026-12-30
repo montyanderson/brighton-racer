@@ -7,6 +7,8 @@ import { data, wall } from './streets.js'
 import { canvas, scenery, orb, pole, label } from './art.js'
 import { relief } from './grade.js'
 import { mobile, safe } from './device.js'
+import { shopStyle } from './signPlan.js'
+import { writeSign } from './signWriting.js'
 import logoUrl from './gardner/pearls.png?no-inline'
 
 // North Laine. Shop positions and widths come from the street survey.
@@ -69,6 +71,11 @@ const styles = {
 }
 const css = (n) => '#' + n.toString(16).padStart(6, '0')
 const shops = data.shops.filter((a) => a[6] === 'Gardner Street' && a[3])
+for (const shop of shops) {
+  const profile = shopStyle(shop)
+  if (profile && shop[4] !== 'Pearls')
+    styles[shop[4]] = [parseInt(profile.board.slice(1), 16), parseInt(profile.ink.slice(1), 16)]
+}
 export const pearls = shops.find((a) => a[4] === 'Pearls')
 export const theatre = shops.find((a) => a[4] === 'Komedia')
 const color = [0xed702a, 0xf6c233, 0x489fa7, 0x77a545, 0xdd344b, 0x8a5795]
@@ -86,6 +93,13 @@ function signs() {
         [bg, fg, title = name] = styles[name] || [night, ivory]
       g.save()
       g.translate((i % 4) * 768, Math.floor(i / 4) * 120)
+      const profile = shopStyle(shop)
+      if (profile && name !== 'Pearls') {
+        g.scale(1.5, 1.875)
+        writeSign(g, shop, profile, profile.board, profile.ink)
+        g.restore()
+        return
+      }
       g.fillStyle = css(bg)
       g.fillRect(0, 0, 768, 120)
       g.fillStyle = css(fg)
@@ -188,12 +202,15 @@ function build(scene, panels, renderer) {
     }
     const bird = num === '41',
       cinema = ['44-47', '44-46', '45 - 46'].includes(num)
-    const trim = paint
+    const profile = shopStyle(shops[i])
+    const trim = profile?.paint ?? paint
     const half = w * 0.5
     surf.datum = base
     const picture = (mat, u, y, v, width, height) =>
       surf.quad(mat, ...pt(u - width / 2, v), ...pt(u + width / 2, v), y, height)
-    const door = (i % 3 === 0 ? 1 : -1) * (half - 0.72)
+    const middle = profile?.door === 'c' && w >= 3.12
+    const dir = profile?.door === 'l' ? -1 : profile?.door === 'r' ? 1 : i % 3 === 0 ? 1 : -1
+    const door = middle ? 0 : dir * (half - 0.72)
     const face = 0x1e2b37
     box(trim, 0, 1.45, 0.08, w + 0.08, 3.98, 0.27)
     box(face, 0, 1.53, 0.232, w - 0.2, 2.21, 0.11)
@@ -208,11 +225,12 @@ function build(scene, panels, renderer) {
     box(trim, door, 2.07, 0.43, 1, 0.077, 0.1)
     box(gold, door - 0.37, 1.16, 0.49, 0.035, 0.45, 0.065)
     box(0xb8af9e, door, 0.145, 0.52, 1.21, 0.092, 0.65)
-    box(trim, 0, 0.39, 0.336, w, 0.46, 0.19)
     box(trim, 0, 2.56, 0.34, w, 0.13, 0.25)
-    const windowWidth = w - 1.51,
-      mid = -Math.sign(door) * 0.57
-    if (windowWidth > 0) {
+    const windowWidth = middle ? (w - 1.54) * 0.5 : w - 1.51
+    const offset = windowWidth / 2 + 0.59
+    for (const mid of middle ? [-offset, offset] : [-dir * 0.57]) {
+      if (windowWidth < 0.1) continue
+      box(trim, mid, 0.39, 0.336, windowWidth + 0.14, 0.46, 0.19)
       box(lamp, mid, 2.37, 0.34, windowWidth, 0.044, 0.08)
       if (kind === 'clothes' || kind === 'fabric') {
         box(gold, mid, 2.14, 0.411, windowWidth, 0.046, 0.057)
@@ -281,7 +299,9 @@ function build(scene, panels, renderer) {
           }
         }
       box(windowGlass, mid, 1.55, 0.508, windowWidth, 1.89, 0.01)
-      if (windowWidth > 2) box(trim, mid, 1.54, 0.525, 0.057, 1.92, 0.077)
+      const panes = Math.min(profile?.divisions ?? (windowWidth > 2 ? 2 : 1), Math.floor(windowWidth / 0.59))
+      for (let j = 1; j < panes; j++)
+        box(trim, mid + windowWidth * (j / panes - 0.5), 1.54, 0.525, 0.057, 1.92, 0.077)
     }
     box(paint, 0, 2.995, 0.366, w, 0.798, 0.26)
     const col = i % 4,
@@ -301,9 +321,11 @@ function build(scene, panels, renderer) {
       num !== '6' &&
       !cinema &&
       w > 3.65 &&
-      (i % 3 === 1 || ['2', '7', '10', '12', '41', '52', '50'].includes(num))
+      (profile
+        ? profile.cloth != null
+        : i % 3 === 1 || ['2', '7', '10', '12', '41', '52', '50'].includes(num))
     ) {
-      const shade = num === '2' ? 0xddd5c9 : num === '7' ? 0x433333 : paint
+      const shade = profile?.cloth ?? (num === '2' ? 0xddd5c9 : num === '7' ? 0x433333 : paint)
       box(shade, 0, 2.84, 1.02, w - 0.1, 0.062, 1.68, 0, 0, 0.34)
       box(shade, 0, 2.456, 1.795, w - 0.08, 0.252, 0.057)
       surf.quad(

@@ -1,3 +1,4 @@
+import { shopStyle } from './signPlan.js'
 import { volleyShop } from './volleyPlan.js'
 import { customBay } from './leisurePlan.js'
 // Both survey formats describe a frontage by its centre and outward normal.
@@ -22,7 +23,7 @@ export function planShops(shops, districts) {
       name === 'Brighton Bandstand' ||
       (x > -430 && x < -339 && z < -268 && z > -312) ||
       (x > -95 && x < -45 && z > 760 && z < 790)
-    const unit = { shop, id, fixture, custom, skip: !!skip }
+    const unit = { shop, id, fixture, custom, skip: !!skip, style: shopStyle(shop) }
     if (custom || skip || fixture || !w) return unit
     const key = cell(x) * 2000 + cell(z)
     if (!grid.has(key)) grid.set(key, [])
@@ -52,7 +53,7 @@ export function planShops(shops, districts) {
   return { units, outer, openings }
 }
 
-export function shopLayout({ id, shop: [, , , w, name, type] }) {
+export function shopLayout({ id, shop: [, , , w, name, type], style }) {
   const cafe = /^(bakery|restaurant|cafe|fast_food|ice_cream|food_court)$/.test(type)
   const pub = /^(pub|bar|alcohol|wine|nightclub)$/.test(type)
   const clothing = /^(clothes|shoes|charity|tailor|second_hand|boutique|fashion_accessories)$/.test(type)
@@ -64,11 +65,22 @@ export function shopLayout({ id, shop: [, , , w, name, type] }) {
       type,
     )
   const display = clothing ? 0 : type === 'bakery' ? 1 : cafe || pub ? 3 : flower ? 4 : food ? 5 : 2
-  const width = Math.min(w * 0.47, w > 7.3 ? 1.55 : 1.04)
-  const side = id % 2 ? 1 : -1
-  const door = side * (w * 0.5 - width * 0.5 - 0.219)
-  const span = w - width - 0.54
-  const center = -side * (width + 0.116) * 0.5
+  const middle = style?.door === 'c' && w >= 3.1
+  const width = middle ? (w > 5 ? 1.48 : 1.08) : Math.min(w * 0.47, w > 7.3 ? 1.55 : 1.04)
+  const side = style?.door === 'l' ? -1 : style?.door === 'r' ? 1 : id % 2 ? 1 : -1
+  const door = middle ? 0 : side * (w * 0.5 - width * 0.5 - 0.219)
+  // A pane ends at the inner face of the door jamb. All three detail
+  // passes use the same spans, including tables behind the glass.
+  const span = middle ? (w - width - 0.656) * 0.5 : w - width - 0.54
+  const offset = middle ? (width + span) / 2 + 0.116 : (width + 0.116) * 0.5
+  const bays = style?.divisions
+    ? Math.max(1, Math.min(style.divisions, Math.floor(span / 0.57)))
+    : Math.max(1, Math.round(span / (pub || civic ? 1.17 : 1.84)))
+  const windows = [{ center: -side * offset, span, bays, side }]
+  if (middle) windows.push({ center: side * offset, span, bays, side: -side })
+  const canopy = style
+    ? style.cloth != null
+    : hotel || (cafe && id % 4 !== 2) || flower || (!civic && id % 13 === 0)
   return {
     display,
     cafe,
@@ -80,10 +92,9 @@ export function shopLayout({ id, shop: [, , , w, name, type] }) {
     civic,
     width,
     door,
-    span,
-    center,
-    side,
-    bays: Math.max(1, Math.round(span / (pub || civic ? 1.17 : 1.84))),
-    canopy: w > 2.6 && (hotel || (cafe && id % 4 !== 2) || flower || (!civic && id % 13 === 0)),
+    windows,
+    double: width >= 1.38,
+    ...windows[0],
+    canopy: w > 2.6 && canopy,
   }
 }

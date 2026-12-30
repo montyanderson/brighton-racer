@@ -9,6 +9,7 @@ import { nearest } from './streets.js'
 import { relief } from './grade.js'
 import { frameAt, leanBike } from './gardnerRow.js'
 import { graphics, dice, leafSprigs } from './gardnerArt.js'
+import { signPage } from './frontage.js'
 import { shopLayout } from './shopPlan.js'
 
 const ink = 0x222528,
@@ -83,8 +84,23 @@ function dressShop(f, surf, { unit, paint }) {
     id,
     shop: [x, z, , w, , type],
   } = unit
-  const { door, width, side, center, span, bays, canopy, cafe, pub, hotel, civic, flower, clothing, food } =
-    shopLayout(unit)
+  const {
+    door,
+    width,
+    side,
+    center,
+    span,
+    windows: panes,
+    double,
+    canopy,
+    cafe,
+    pub,
+    hotel,
+    civic,
+    flower,
+    clothing,
+    food,
+  } = shopLayout(unit)
   const rand = dice(2237 + id * 811)
   const pick = () => colors[Math.floor(rand() * colors.length)]
   const metal = pub || hotel || id % 3 === 1 ? brass : 0xbab9ad
@@ -92,9 +108,11 @@ function dressShop(f, surf, { unit, paint }) {
   const edge = w * 0.5 - 0.127
   const step = relief(...pt(door, 0.36)) - base
   box(0x887b6b, door, step * 0.5 + 0.088, 0.363, width + 0.1, 0.13 + Math.abs(step), 0.42)
-  box(metal, door - side * width * 0.317, 1.23, -0.029, 0.031, 0.48, 0.043)
+  for (const u of double ? [door - 0.112, door + 0.112] : [door - side * width * 0.317]) {
+    box(metal, u, 1.23, -0.029, 0.031, 0.48, 0.043)
+    for (const k of sides) box(metal, u, 1.23 + k * 0.196, -0.072, 0.04, 0.043, 0.135)
+  }
   for (const k of sides) {
-    box(metal, door - side * width * 0.317, 1.23 + k * 0.196, -0.072, 0.04, 0.043, 0.135)
     box(paint, door + k * (width * 0.5 - 0.037), 1.31, -0.162, 0.084, 2.34, 0.098)
     box(paint, edge * k, 0.345, 0.287, 0.25, 0.56, 0.17)
     box(paint, edge * k, 2.427, 0.303, 0.256, 0.206, 0.218)
@@ -108,7 +126,13 @@ function dressShop(f, surf, { unit, paint }) {
     box(cream, 0, 2.179, 1.418, w, 0.022, 0.014)
     for (const k of sides) box(ink, edge * k, 2.172, 0.827, 0.027, 0.033, 1.14, 0, 0, -0.235)
   }
-  if (!safe && id % 3 === 2) {
+  if (!safe && unit.style?.detail === 'bulbs') {
+    for (let i = -5; i <= 5; i++) {
+      const b = (w - 0.24) * i * 0.1
+      box(ink, b, 3.293, 0.414, 0.075, 0.06, 0.12)
+      shape(blob, warm, b, 3.256, 0.469, 0.064, 0.071, 0.064)
+    }
+  } else if (!safe && id % 3 === 2) {
     for (const k of sides) {
       box(ink, k * w * 0.318, 3.424, 0.49, 0.047, 0.034, 0.612)
       box(ink, k * w * 0.318, 3.375, 0.767, 0.39, 0.107, 0.129)
@@ -119,125 +143,148 @@ function dressShop(f, surf, { unit, paint }) {
   const studio = /^(beauty|hairdresser|barber|tattoo|optician|massage)$/.test(type)
   const art = /^(art|antiques|gift|interior_decoration|photography|jewelry|furniture)$/.test(type)
   const shelf = type === 'books' || type === 'music' || food || type === 'pharmacy' || type === 'newsagent'
-  const section = span / bays
-  for (let j = 0; j < bays; j++) {
-    const u = center + section * (j + 0.5 - bays * 0.5)
-    // A warm pendant or a recessed strip above each display.
-    if ((pub || cafe || hotel) && section > 0.65) {
-      const y = 1.84 + rand() * 0.29
-      box(ink, u, (2.47 + y) * 0.5, -0.68, 0.017, 2.49 - y, 0.016)
-      shape(shade, pub ? 0x57705b : metal, u, y, -0.68, 0.354, 0.177, 0.354)
-      shape(pole, warm, u, y - 0.099, -0.68, 0.31, 0.026, 0.31)
-    } else box(warm, u, 2.399, -0.396, section * 0.71, 0.039, 0.089)
-    if (section < 0.5) continue
-    const length = section * 0.87
-    if (pub) {
-      for (let k = 1; k <= 3; k++)
-        box(brass, u + section * (k * 0.25 - 0.5), 2.316, 0.216, 0.02, 0.298, 0.023)
-      box(wood, u, 0.849, -0.412, section, 0.103, 0.59)
-      const count = safe ? 2 : Math.min(7, Math.floor(length / 0.17))
-      for (let i = 0; i < count; i++) {
-        const b = u + length * ((i + 0.5) / count - 0.5),
-          h = 0.239 + rand() * 0.119
-        shape(bottle, [0x476232, 0x78412a, 0x362420][i % 3], b, 0.91, -0.35, 0.104, h, 0.104)
-        if (!safe) box(i % 3 ? cream : 0xc48242, b, 1.025, -0.301, 0.074, 0.094, 0.013)
-      }
-    } else if (cafe) {
-      box(wood, u, 0.798, -0.522, section * 0.986, 0.088, 0.617)
-      if (type === 'bakery' || type === 'fast_food' || j % 2) {
-        const tiers = safe ? 1 : 2
-        for (let k = 0; k < tiers; k++) {
-          const y = 0.85 + k * 0.309
-          box(0x996c46, u, y, -0.405, length, 0.048, 0.452)
-          for (let i = 0; i < Math.min(8, Math.floor(length / 0.224)); i++)
-            shape(
-              bud,
-              i % 2 ? 0xc3844c : 0xe9b875,
-              u - length * 0.5 + 0.145 + i * 0.22,
-              y + 0.094,
-              -0.354,
-              0.209,
-              0.144,
-              0.278,
-              0.43,
-            )
-        }
-      } else {
-        for (const k of sides) {
-          shape(pole, cream, u + k * 0.164, 0.917, -0.39, 0.127, 0.146, 0.127)
-          shape(pole, cream, u + k * 0.164, 0.85, -0.39, 0.197, 0.017, 0.197)
-        }
-        if (length > 1.08) pot(f, u + length * 0.33, 0.843, -0.571, 0.146)
-      }
-      if (j === 0 && !safe && length > 0.73)
-        print(surf, f, type === 'bakery' ? 6 : 7, u, 1.29, -0.259, 0.579, 0.424)
-    } else if (clothing) {
-      box(metal, u, 1.865, -0.568, length, 0.041, 0.039)
-      const count = Math.min(safe ? 3 : 7, Math.floor(length / 0.205))
-      for (let i = 0; i < count; i++) {
-        const X = u + length * ((i + 0.5) / count - 0.5),
-          color = pick(),
-          h = 0.49 + rand() * 0.388
-        box(wood, X, 1.783, -0.571, 0.025, 0.168, 0.04)
-        box(color, X, 1.71 - h * 0.5, -0.576, 0.338, h, 0.166, 0.9)
-        for (const k of sides)
-          box(color, X + k * 0.115, 1.573, -0.576 - k * 0.171, 0.15, 0.259, 0.183, 0.9, k * 0.33)
-      }
-      box(wood, u, 0.614, -0.454, length, 0.064, 0.566)
-    } else if (flower) {
-      box(wood, u, 0.638, -0.413, length, 0.077, 0.611)
-      pot(f, u, 0.677, -0.382, Math.min(0.354, section * 0.42))
-    } else if (electronics) {
-      const width = Math.min(length, 0.88)
-      box(0x45403b, u, 1.33, -0.61, section, 2.24, 0.123)
-      for (const k of sides) {
-        const y = 1.356 + k * 0.34
-        box(ink, u, y, -0.529, width, 0.539, 0.083)
-        box(0x325267, u, y, -0.481, width * 0.94, 0.491, 0.024)
-        for (let i = 0; i < 4; i++) {
-          box(i % 2 ? 0x478469 : 0x315565, u, y + 0.147 - 0.093 * i, -0.462, width * 0.872, 0.082, 0.016)
-          box(cream, u - width * 0.193, y + 0.147 - 0.093 * i, -0.449, width * 0.29, 0.019, 0.013)
-          box(
-            i % 2 ? 0xfab03a : cream,
-            u + width * 0.271,
-            y + 0.147 - 0.093 * i,
-            -0.449,
-            width * 0.106,
-            0.022,
-            0.013,
-          )
-        }
-      }
-    } else if (studio) {
-      box(wood, u, 1.503, -1.13, length * 0.74, 1.49, 0.092)
-      box(0x8da4a6, u, 1.503, -1.065, length * 0.66, 1.391, 0.055)
-      shape(pole, metal, u, 0.533, -0.494, 0.11, 0.591, 0.11)
-      box(ink, u, 0.799, -0.494, 0.59, 0.151, 0.519)
-      box(ink, u, 1.071, -0.686, 0.584, 0.489, 0.134, 0, 0, 0.131)
-    } else if (hotel || civic || art) {
-      const ww = Math.min(length * 0.88, 0.884)
-      box(wood, u, 1.404, -0.564, ww, 1.13, 0.063)
-      box(cream, u, 1.406, -0.511, ww * 0.91, 1.062, 0.045)
-      if (hotel) print(surf, f, 11, u, 0.958, -0.477, ww * 0.86, 0.889)
-      else {
-        box(pick(), u, 1.506, -0.476, ww * 0.738, 0.578, 0.024)
-        box(pick(), u, 1.291, -0.452, ww * 0.738, 0.295, 0.023)
-        box(art ? brass : ink, u, 1.055, -0.457, ww * 0.54, 0.041, 0.014)
-      }
-    } else {
-      const count = Math.max(2, Math.min(safe ? 4 : 10, Math.floor(length / 0.148)))
-      for (let k = 0; k < (safe ? 1 : shelf ? 3 : 2); k++) {
-        const y = 0.64 + k * 0.395
-        box(wood, u, y, -0.389, length, 0.039, 0.402)
+  for (const { center, span, bays } of panes) {
+    const section = span / bays
+    for (let j = 0; j < bays; j++) {
+      const u = center + section * (j + 0.5 - bays * 0.5)
+      // A warm pendant or a recessed strip above each display.
+      if ((pub || cafe || hotel) && section > 0.65) {
+        const y = 1.84 + rand() * 0.29
+        box(ink, u, (2.47 + y) * 0.5, -0.68, 0.017, 2.49 - y, 0.016)
+        shape(shade, pub ? 0x57705b : metal, u, y, -0.68, 0.354, 0.177, 0.354)
+        shape(pole, warm, u, y - 0.099, -0.68, 0.31, 0.026, 0.31)
+      } else box(warm, u, 2.399, -0.396, section * 0.71, 0.039, 0.089)
+      if (section < 0.5) continue
+      const length = section * 0.87
+      if (pub) {
+        for (let k = 1; k <= 3; k++)
+          box(brass, u + section * (k * 0.25 - 0.5), 2.316, 0.216, 0.02, 0.298, 0.023)
+        box(wood, u, 0.849, -0.412, section, 0.103, 0.59)
+        const count = safe ? 2 : Math.min(7, Math.floor(length / 0.17))
         for (let i = 0; i < count; i++) {
           const b = u + length * ((i + 0.5) / count - 0.5),
-            h = 0.127 + rand() * 0.208
-          box(pick(), b, y + 0.019 + h * 0.5, -0.384, (length / count) * 0.93, h, 0.207)
-          if (!mobile && shelf) box(cream, b, y + 0.091, -0.276, (length / count) * 0.77, 0.028, 0.019)
+            h = 0.239 + rand() * 0.119
+          shape(bottle, [0x476232, 0x78412a, 0x362420][i % 3], b, 0.91, -0.35, 0.104, h, 0.104)
+          if (!safe) box(i % 3 ? cream : 0xc48242, b, 1.025, -0.301, 0.074, 0.094, 0.013)
+        }
+      } else if (cafe) {
+        box(wood, u, 0.798, -0.522, section * 0.986, 0.088, 0.617)
+        if (type === 'bakery' || type === 'fast_food' || j % 2) {
+          const tiers = safe ? 1 : 2
+          for (let k = 0; k < tiers; k++) {
+            const y = 0.85 + k * 0.309
+            box(0x996c46, u, y, -0.405, length, 0.048, 0.452)
+            for (let i = 0; i < Math.min(8, Math.floor(length / 0.224)); i++)
+              shape(
+                bud,
+                i % 2 ? 0xc3844c : 0xe9b875,
+                u - length * 0.5 + 0.145 + i * 0.22,
+                y + 0.094,
+                -0.354,
+                0.209,
+                0.144,
+                0.278,
+                0.43,
+              )
+          }
+        } else {
+          for (const k of sides) {
+            shape(pole, cream, u + k * 0.164, 0.917, -0.39, 0.127, 0.146, 0.127)
+            shape(pole, cream, u + k * 0.164, 0.85, -0.39, 0.197, 0.017, 0.197)
+          }
+          if (length > 1.08) pot(f, u + length * 0.33, 0.843, -0.571, 0.146)
+        }
+        if (j === 0 && !safe && length > 0.73)
+          print(surf, f, type === 'bakery' ? 6 : 7, u, 1.29, -0.259, 0.579, 0.424)
+      } else if (clothing) {
+        box(metal, u, 1.865, -0.568, length, 0.041, 0.039)
+        const count = Math.min(safe ? 3 : 7, Math.floor(length / 0.205))
+        for (let i = 0; i < count; i++) {
+          const X = u + length * ((i + 0.5) / count - 0.5),
+            color = pick(),
+            h = 0.49 + rand() * 0.388
+          box(wood, X, 1.783, -0.571, 0.025, 0.168, 0.04)
+          box(color, X, 1.71 - h * 0.5, -0.576, 0.338, h, 0.166, 0.9)
+          for (const k of sides)
+            box(color, X + k * 0.115, 1.573, -0.576 - k * 0.171, 0.15, 0.259, 0.183, 0.9, k * 0.33)
+        }
+        box(wood, u, 0.614, -0.454, length, 0.064, 0.566)
+      } else if (flower) {
+        box(wood, u, 0.638, -0.413, length, 0.077, 0.611)
+        pot(f, u, 0.677, -0.382, Math.min(0.354, section * 0.42))
+      } else if (type === 'jewelry' || type === 'watches') {
+        // Tiered cases, velvet necklace stands and spots in the Lanes.
+        const velvet = id % 2 ? 0x292333 : 0xe5d3b3
+        const gold = 0xf2c86e
+        const count = safe ? 1 : Math.max(1, Math.min(5, Math.floor(length / 0.49)))
+        box(wood, u, 0.7, -0.29, section, 0.386, 0.68)
+        box(brass, u, 0.898, -0.255, section, 0.023, 0.618)
+        box(warm, u, 1.912, -0.249, length, 0.038, 0.086)
+        for (let k = 0; k < count; k++) {
+          const b = u + length * ((k + 0.5) / count - 0.5)
+          const rise = k % 2 ? 0.17 : 0.05
+          box(velvet, b, 0.91 + rise / 2, -0.33, 0.337, rise, 0.308)
+          shape(taper, velvet, b, 1.123 + rise, -0.388, 0.276, 0.336, 0.162)
+          for (const k of sides)
+            box(gold, b + k * 0.061, 1.174 + rise, -0.306, 0.013, 0.204, 0.015, 0, k * 0.48)
+          shape(blob, gold, b, 1.078 + rise, -0.303, 0.044, 0.052, 0.028)
+          if (!safe) {
+            box(velvet, b, 0.94, -0.064, 0.278, 0.067, 0.123)
+            for (const k of sides) shape(blob, gold, b + k * 0.061, 0.982, -0.064, 0.053, 0.049, 0.05)
+          }
+        }
+      } else if (electronics) {
+        const width = Math.min(length, 0.88)
+        box(0x45403b, u, 1.33, -0.61, section, 2.24, 0.123)
+        for (const k of sides) {
+          const y = 1.356 + k * 0.34
+          box(ink, u, y, -0.529, width, 0.539, 0.083)
+          box(0x325267, u, y, -0.481, width * 0.94, 0.491, 0.024)
+          for (let i = 0; i < 4; i++) {
+            box(i % 2 ? 0x478469 : 0x315565, u, y + 0.147 - 0.093 * i, -0.462, width * 0.872, 0.082, 0.016)
+            box(cream, u - width * 0.193, y + 0.147 - 0.093 * i, -0.449, width * 0.29, 0.019, 0.013)
+            box(
+              i % 2 ? 0xfab03a : cream,
+              u + width * 0.271,
+              y + 0.147 - 0.093 * i,
+              -0.449,
+              width * 0.106,
+              0.022,
+              0.013,
+            )
+          }
+        }
+      } else if (studio) {
+        box(wood, u, 1.503, -1.13, length * 0.74, 1.49, 0.092)
+        box(0x8da4a6, u, 1.503, -1.065, length * 0.66, 1.391, 0.055)
+        shape(pole, metal, u, 0.533, -0.494, 0.11, 0.591, 0.11)
+        box(ink, u, 0.799, -0.494, 0.59, 0.151, 0.519)
+        box(ink, u, 1.071, -0.686, 0.584, 0.489, 0.134, 0, 0, 0.131)
+      } else if (hotel || civic || art) {
+        const ww = Math.min(length * 0.88, 0.884)
+        box(wood, u, 1.404, -0.564, ww, 1.13, 0.063)
+        box(cream, u, 1.406, -0.511, ww * 0.91, 1.062, 0.045)
+        if (hotel) print(surf, f, 11, u, 0.958, -0.477, ww * 0.86, 0.889)
+        else {
+          box(pick(), u, 1.506, -0.476, ww * 0.738, 0.578, 0.024)
+          box(pick(), u, 1.291, -0.452, ww * 0.738, 0.295, 0.023)
+          box(art ? brass : ink, u, 1.055, -0.457, ww * 0.54, 0.041, 0.014)
+        }
+      } else {
+        const count = Math.max(2, Math.min(safe ? 4 : 10, Math.floor(length / 0.148)))
+        for (let k = 0; k < (safe ? 1 : shelf ? 3 : 2); k++) {
+          const y = 0.64 + k * 0.395
+          box(wood, u, y, -0.389, length, 0.039, 0.402)
+          for (let i = 0; i < count; i++) {
+            const b = u + length * ((i + 0.5) / count - 0.5),
+              h = 0.127 + rand() * 0.208
+            box(pick(), b, y + 0.019 + h * 0.5, -0.384, (length / count) * 0.93, h, 0.207)
+            if (!mobile && shelf) box(cream, b, y + 0.091, -0.276, (length / count) * 0.77, 0.028, 0.019)
+          }
         }
       }
+      if (!safe) box(paint, u, 0.284, 0.278, section * 0.94, 0.238, 0.049)
     }
-    if (!safe) box(paint, u, 0.284, 0.278, section * 0.94, 0.238, 0.049)
   }
   if (safe) return
   // Keep pavement objects out of carriageways and leave each entrance clear.
@@ -368,7 +415,7 @@ function dressHouse(f, row) {
     const v = bay ? 0.45 : 0.023
     const w = Math.min(width * (style === 4 ? 0.92 : 0.645), style === 4 ? 3.21 : 1.68)
     for (let j = 1; j < Math.min(levels, mobile ? 2 : 4); j++) {
-      const { y, h } = upstairs(H, levels, j)
+      const { y, h } = upstairs(H, levels, j, row.shopHead)
       upperSash(f, row, u, y, v, w, h, k, j, regency, bay)
       for (const d of sides) box(reveal, u + d * (w * 0.5 + 0.018), y + h * 0.5, v + 0.009, 0.068, h, 0.13)
       box(0x5b5047, u, y + h - 0.077, v + 0.016, w, 0.036, 0.065)
@@ -446,7 +493,7 @@ export function closeStreets(scene, panels, active) {
     queue = []
   const built = new Map()
   let pending
-  function* build(cell) {
+  function* build(cell, signs) {
     const group = new T.Group()
     group.name = 'Street detail'
     const { put, finish } = scenery(group, true)
@@ -465,7 +512,12 @@ export function closeStreets(scene, panels, active) {
         for (const d of sides) f.shape(pole, ink, d * 0.42, 0.48, 0.143, 0.054, 0.821, 0.054)
         f.box(ink, 0, 0.896, 0.143, 0.878, 0.052, 0.054)
       }
-      if (row.kind === 'shop') dressShop(f, surf, row)
+      if (row.kind === 'shop') {
+        dressShop(f, surf, row)
+        const { material, uv } = signs.paint(row.unit)
+        const half = row.unit.shop[3] * 0.49
+        surf.quad(material, ...f.pt(-half, 0.378), ...f.pt(half, 0.378), 2.572, 0.659, ...uv)
+      }
       if (row.kind === 'house') dressHouse(f, row)
       if (row.kind === 'tree') treeDetail(f, row)
     }
@@ -476,6 +528,7 @@ export function closeStreets(scene, panels, active) {
     surf.finish()
     fixedScenery(group)
     scene.add(group)
+    group.userData.disposeSigns = signs?.dispose
     built.set(cell, group)
   }
   function update(p, changed) {
@@ -495,11 +548,15 @@ export function closeStreets(scene, panels, active) {
           if (d <= radius && pending?.cell !== cell && !built.has(cell)) queue.push({ cell, d })
         }
       }
-      if (pending && !keep.has(pending.cell)) pending = null
+      if (pending && !keep.has(pending.cell)) {
+        pending.signs?.dispose()
+        pending = null
+      }
       queue.sort((a, b) => b.d - a.d)
       for (const [cell, g] of built)
         if (!keep.has(cell)) {
           scene.remove(g)
+          g.userData.disposeSigns?.()
           for (const m of g.children)
             if (m.isInstancedMesh) m.dispose()
             else m.geometry.dispose()
@@ -511,7 +568,8 @@ export function closeStreets(scene, panels, active) {
     do {
       if (!pending) {
         const { cell } = queue.pop()
-        pending = { cell, steps: build(cell) }
+        const signs = signPage(cell.rows.filter((r) => r.kind === 'shop').length, true)
+        pending = { cell, signs, steps: build(cell, signs) }
       }
       if (pending.steps.next().done) pending = null
     } while ((pending || queue.length) && performance.now() < deadline)

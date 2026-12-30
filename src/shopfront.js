@@ -65,13 +65,13 @@ const iron = 0x1c2024,
   ivory = 0xe8dac1,
   brass = 0xc29b5c
 export function shell(unit, paint, add, surf, backdrop) {
-  const { shop, id } = unit
+  const { shop, id, style } = unit
   const [x, z, a, w] = shop
   const c = Math.cos(a),
     s = Math.sin(a)
   const pt = (u, v) => [x + u * c - v * s, z + u * s + v * c]
-  const { door, side, width, span, center, bays, display, pub, hotel, civic, canopy } = shopLayout(unit)
-  const accent = pub || hotel ? brass : paint
+  const { door, width, display, pub, hotel, civic, canopy, windows: panes, double } = shopLayout(unit)
+  const accent = pub || hotel || style?.detail === 'brass' ? brass : paint
   const lining = pub ? 0x462520 : civic ? 0x68655b : 0x64473b
   // A closed, deep display box. The floor and ceiling meet the lintel, so
   // oblique views never expose an empty building as the close props unload.
@@ -99,29 +99,36 @@ export function shell(unit, paint, add, surf, backdrop) {
       )
   } else {
     add(0x343538, 0, 1.37, -1.48, w - 0.13, 2.6, 0.055)
-    for (let j = 0; j < bays; j++)
-      add(ivory, center + span * ((j + 0.5) / bays - 0.5), 1.78, -1.37, (span / bays) * 0.88, 1.29, 0.081)
+    for (const { center, span, bays } of panes)
+      for (let j = 0; j < bays; j++)
+        add(ivory, center + span * ((j + 0.5) / bays - 0.5), 1.78, -1.37, (span / bays) * 0.88, 1.29, 0.081)
   }
   add(paint, 0, 2.916, 0.126, w, 0.82, 0.415)
   add(iron, 0, 3.34, 0.184, w + 0.044, 0.087, 0.52)
   add(accent, 0, 2.532, 0.24, w, 0.083, 0.217)
-  add(paint, center, 0.046, 0.109, span + 0.145, 0.91, 0.34)
-  add(accent, center, 0.49, 0.213, span + 0.174, 0.077, 0.255)
-  add(paint, center + side * span * 0.5, 1.34, -0.015, 0.114, 2.52, 0.59)
+  for (const { center, span, side, bays } of panes) {
+    add(paint, center, 0.046, 0.109, span + 0.145, 0.91, 0.34)
+    add(accent, center, 0.49, 0.213, span + 0.174, 0.077, 0.255)
+    add(paint, center + side * span * 0.5, 1.34, -0.015, 0.114, 2.52, 0.59)
+    for (let k = 1; k < bays; k++)
+      add(paint, center + span * (k / bays - 0.5), 1.488, 0.205, 0.07, 2.008, 0.116)
+    surf.quad(windows, ...pt(center - span * 0.5, 0.188), ...pt(center + span * 0.5, 0.188), 0.5, 1.982)
+  }
+  if (double) add(paint, door, 1.34, -0.12, 0.074, 2.32, 0.1)
   add(iron, door, 0.057, -0.036, width, 0.241, 0.75)
   add(paint, door, 0.355, -0.18, width, 0.36, 0.099)
   add(paint, door, 2.147, -0.17, width, 0.081, 0.116)
   add(accent, 0, 2.154, 0.228, w, 0.067, 0.085)
-  for (let k = 1; k < bays; k++)
-    add(paint, center + span * (k / bays - 0.5), 1.488, 0.205, 0.07, 2.008, 0.116)
-  surf.quad(windows, ...pt(center - span * 0.5, 0.188), ...pt(center + span * 0.5, 0.188), 0.5, 1.982)
   surf.quad(windows, ...pt(door - width * 0.5, -0.19), ...pt(door + width * 0.5, -0.19), 0.49, 1.978)
   if (canopy) {
-    const cloth = hotel ? 0x242923 : paint
+    const cloth = style?.cloth ?? (hotel ? 0x242923 : paint)
     add(cloth, 0, 2.43, 0.808, w, 0.074, 1.18, 0, 0.192)
     add(cloth, 0, 2.245, 1.383, w, 0.175, 0.06)
-    if (id % 3 !== 1 && !hotel)
-      for (let k = -4; k <= 4; k++) add(ivory, (k * w) / 9, 2.47, 0.811, w / 19, 0.015, 1.18, 0, 0.192)
+    if (style ? style.stripes : id % 3 !== 1 && !hotel)
+      for (let k = -4; k <= 4; k++) {
+        add(ivory, (k * w) / 9, 2.47, 0.811, w / 19, 0.015, 1.18, 0, 0.192)
+        if (style) add(ivory, (k * w) / 9, 2.245, 1.415, w / 19, 0.175, 0.012)
+      }
   }
   surf.close?.({ kind: 'shop', x, z, a, unit, paint })
 }

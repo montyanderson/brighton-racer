@@ -1,7 +1,5 @@
 import { buildingGrid, nearbyFootprints } from './cityGrid.js'
-import { venueDoors } from './lanesPlan.js'
-import { point } from './esplanadePlan.js'
-import { liftSite } from './terracePlan.js'
+import { placeEntrances } from './entrances.js'
 import { circulate, throughLane } from './trafficPlan.js'
 import rawSurvey from './rooflines.json?raw'
 import { indexSurvey } from './roofSurvey.js'
@@ -34,16 +32,7 @@ const coast = {
     )
     .concat(outer.buildings),
   sites: centre.sites.concat(outer.sites),
-  shops: centre.shops.map((s) => (s[4] === 'Brighton Bandstand' ? [...s.slice(0, 3), 0, ...s.slice(4)] : s)),
-}
-// Keep search, walking prompts and interiors on the same surveyed door.
-for (const [name, x, z, a, w] of [
-  ...venueDoors,
-  ['Concorde 2', ...point(liftSite, -10.801, 13.839), liftSite.a, 2.675],
-]) {
-  const entry = coast.shops.find((s) => s[4] === name)
-  if (entry) entry.splice(0, 4, x, z, a, w)
-  else coast.shops.push([x, z, a, w, name, 'restaurant', 'Madeira Drive', ''])
+  shops: placeEntrances(centre.shops),
 }
 const survey = {
   sites: coast.sites,

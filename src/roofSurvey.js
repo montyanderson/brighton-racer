@@ -73,8 +73,8 @@ export function dimensions({
 }
 // Shared by the distant window atlas and the modelled joinery. Spacing
 // follows the measured eaves so lintels stay clear of the roof.
-export function upstairs(H, levels, j) {
-  const step = (H - 3.38) / Math.max(1, levels - 1)
+export function upstairs(H, levels, j, shopHead = 3.38) {
+  const step = (H - shopHead) / Math.max(1, levels - 1)
   const offset = Math.min(0.72, step * (j === 1 ? 0.194 : 0.226))
-  return { y: 3.38 + (j - 1) * step + offset, h: Math.min(j === 1 ? 2.36 : 2.14, step * 0.68), step }
+  return { y: shopHead + (j - 1) * step + offset, h: Math.min(j === 1 ? 2.36 : 2.14, step * 0.68), step }
 }

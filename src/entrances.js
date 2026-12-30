@@ -1,0 +1,18 @@
+import { venueDoors } from './lanesPlan.js'
+import { point } from './esplanadePlan.js'
+import { liftSite } from './terracePlan.js'
+
+// Shared by the renderer, search directory, interiors and offline audit.
+// Don't mutate the source array when moving a hand-built venue's door.
+export function placeEntrances(shops) {
+  const result = shops.map((s) => (s[4] === 'Brighton Bandstand' ? [...s.slice(0, 3), 0, ...s.slice(4)] : s))
+  for (const [name, x, z, a, w] of [
+    ...venueDoors,
+    ['Concorde 2', ...point(liftSite, -10.801, 13.839), liftSite.a, 2.675],
+  ]) {
+    const i = result.findIndex((s) => s[4] === name)
+    if (i < 0) result.push([x, z, a, w, name, 'restaurant', 'Madeira Drive', ''])
+    else result[i] = [x, z, a, w, ...result[i].slice(4)]
+  }
+  return result
+}

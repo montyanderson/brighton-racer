@@ -250,6 +250,7 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
       const sill = insetFront(x, z, dx, dz) ? 3.19 : 0
       const cuts = shops.openings(A, B, L)
       const finish = masonry ? brick : plaster
+      let shopHead = 3.38
       if (!cuts) surf.quad(finish, ...A, ...B, sill, H - sill, 0, (sill || -4) / 3.8, L / 3.8, H / 3.8, tint)
       else {
         // Retain party walls, lintels and the original brick UVs across
@@ -275,7 +276,9 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
         for (const { from, to, unit } of cuts) {
           const [X, Z] = unit.shop
           panel(start, from, 0)
-          panel(from, to, Math.max(0.01, relief(X, Z) - surf.datum + 2.63))
+          const slope = relief(X, Z) - surf.datum
+          shopHead = Math.max(shopHead, slope + 3.4)
+          panel(from, to, Math.max(0.01, slope + 2.63))
           start = to
         }
         panel(start, L, 0)
@@ -368,6 +371,9 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
       }
       const vacant = (u) =>
         !cuts?.some(({ from, to }) => u + L * 0.5 + width * 0.5 > from && u + L * 0.5 - width * 0.5 < to)
+      // Each shop follows its own pavement. Keep the projecting bays and
+      // stone sills above the highest fascia on this wall, including hills.
+      const count = cuts ? Math.max(1, Math.min(levels, 1 + Math.floor((H - shopHead) / 1.72))) : levels
       const chimney =
         (levels > 2 || profile) && style !== 4 && L > 3.7 && (domestic || period || index % 3 === 0)
       if (front && special) {
@@ -391,7 +397,8 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
           base: surf.datum,
           L,
           H,
-          levels,
+          levels: count,
+          shopHead,
           bays,
           width,
           style,
@@ -477,8 +484,8 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
           if (rearDoor) opening(u, 0.138, 0.024, 1.121, 2.495, 7, index + k)
           else opening(u, 0.79, 0.025, Math.min(width * 0.59, 1.47), 1.83, masonry ? 0 : 10, index + k)
         }
-        for (let j = 1; j < levels; j++) {
-          const { y, h, step } = upstairs(H, levels, j)
+        for (let j = 1; j < count; j++) {
+          const { y, h, step } = upstairs(H, count, j, shopHead)
           const w = Math.min(width * (style === 4 ? 0.92 : 0.645), style === 4 ? 3.21 : 1.68)
           const type =
             style === 4
@@ -495,7 +502,7 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
           opening(u, y, recess, w, h, type, index + i + j * 5 + k)
           if (!special) continue
           if (bay) {
-            add(ivory, u, y + h * 0.5, -0.02, w + 0.18, step + 0.006, 0.88)
+            add(ivory, u, shopHead + (j - 0.5) * step, -0.02, w + 0.18, step + 0.006, 0.88)
             for (const d of [-1, 1])
               add(glass, u + d * (w * 0.5 + 0.097), y + h * 0.5, 0.204, 0.019, h - 0.06, 0.36)
           }
@@ -518,7 +525,7 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
   surf.datum = null
 }
 
-export function featureFront(i, add, w, front, surf, [x, z, a, , name]) {
+export function featureFront(i, add, w, surf, [x, z, a, , name]) {
   const point = (u, v) => [x + u * Math.cos(a) - v * Math.sin(a), z + u * Math.sin(a) + v * Math.cos(a)]
   const img = (src, size, pts, u, v, y, width, h) =>
     projection(surf, src, size, pts, point(u - width / 2, v), point(u + width / 2, v), y, h)

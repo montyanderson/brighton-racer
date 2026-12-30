@@ -2,6 +2,7 @@
 // a shop well beyond the original high-detail neighbourhood.
 import { chromium, webkit, devices } from 'playwright'
 import assert from 'node:assert/strict'
+import { muteTestPage } from './quiet.mjs'
 const [base = 'http://127.0.0.1:5173/', ...profiles] = process.argv.slice(2)
 assert.equal(new URL(base).hostname, '127.0.0.1')
 for (const profile of profiles.length ? profiles : ['desktop', 'phone', 'safe']) {
@@ -18,6 +19,7 @@ for (const profile of profiles.length ? profiles : ['desktop', 'phone', 'safe'])
         ? { ...devices['iPhone 13'], viewport: { width: 844, height: 390 } }
         : { viewport: { width: 1280, height: 720 } },
     )
+    await p.addInitScript(muteTestPage)
     const errors = []
     p.on('pageerror', (e) => errors.push(e.message))
     p.on('console', (m) => {
@@ -54,8 +56,31 @@ for (const profile of profiles.length ? profiles : ['desktop', 'phone', 'safe'])
         window.lastCells = ids
         const uniforms = scene.children.flatMap((g) => g.children).find((m) => m.material?.uniforms?.skyMap)
           .material.uniforms
+        // A page lives exactly as long as its group. Observe actual dispose
+        // events on the previous visit, including culled pages.
+        const pages = new Set()
+        scene.traverse((m) => {
+          if (m.material?.userData?.signs) pages.add(m.material)
+        })
+        const stale = (window.oldSigns || []).filter(
+          (m) => !pages.has(m) && (!m.released || !m.map.released || m.map.image.width > 1),
+        ).length
+        window.oldSigns = [...pages]
+        for (const m of pages)
+          for (const resource of [m, m.map]) {
+            if (!resource.watched) {
+              resource.watched = true
+              resource.addEventListener('dispose', () => {
+                resource.released = true
+              })
+            }
+          }
+        const images = [...pages].map((m) => m.map.image)
         const positions = new Set(shops.outer.map((s) => s.slice(0, 5).join()))
         return {
+          stale,
+          pixels: images.reduce((n, c) => n + c.width * c.height, 0),
+          longest: Math.max(...images.map((c) => Math.max(c.width, c.height))),
           count: ids.length,
           retained: ids.filter((id) => previous.includes(id)).length,
           walls: localWalls(state.focus).length,
@@ -77,6 +102,9 @@ for (const profile of profiles.length ? profiles : ['desktop', 'phone', 'safe'])
       max = Math.max(max, sample.count)
       assert.equal(sample.wet, 1)
       assert.equal(sample.lost, false)
+      assert.equal(sample.stale, 0)
+      assert.ok(sample.pixels > 0 && sample.pixels < (mobile ? 3 : 20) * 1024 * 1024)
+      assert.ok(sample.longest <= (mobile ? 1024 : 2048))
       assert.equal(sample.retained, 0, id)
       assert.ok(sample.count > 0 && sample.count < 60, id + ' ' + sample.count)
       if (id === 'shop') {

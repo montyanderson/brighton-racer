@@ -36,6 +36,8 @@ For rendering changes, try a desktop view and a narrow phone view. Check `?safe=
 
 ## Map and texture changes
 
+Run `npm run survey:shops` to find buildings that still need a local photograph or a sign. The [frontage guide](docs/frontages.md) explains how to update a branch and check it in the game.
+
 - Keep edits local to the feature you are changing. Game coordinates are in metres, with x increasing east and z increasing south. The origin is near 50.8262° N, 0.1355° W.
 - Keep building indices stable. The district packer and material tables depend on them. Avoid reformatting whole map datasets.
 - The processed map in `src/` is checked in. The optional GIS scripts in `ops/` are for rebuilding specific layers from local source extracts. They can overwrite data. Read the script first and inspect the diff. No raw survey archives or GIS libraries are needed to run the game.
