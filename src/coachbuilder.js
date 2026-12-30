@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { box, mesh, orb, v, label } from './art.js'
 import { specials } from '../worker/vehicles.mjs'
+import { motorbike } from './motorbikes.js'
+import { customs } from './customs.js'
 import { trackCars } from './trackCars.js'
 import { heritageCars } from './heritageCars.js'
 import { beachCars } from './beachCars.js'
@@ -157,7 +159,7 @@ export function coachbuild(opts) {
           part(mat, x * s + j * 0.057, y + 0.141, z + 0.124, 0.042, 0.297, 0.027).rotation.x = 0.134
       }
     }
-    part(black, 0, y + 0.173, wheelZ - 0.121, one ? 0.513 : 1.51, 0.19, 0.178)
+    part(black, 0, y + 0.173, wheelZ - 0.121, one ? 0.513 : type === 'sprint' ? 1.145 : 1.51, 0.19, 0.178)
     tube(black, x, y + 0.227, wheelZ, 0.153).rotation.x = -0.53
     for (let j = 0; j < 3; j++) {
       const a = 2.094 * j
@@ -203,11 +205,13 @@ export function coachbuild(opts) {
     cockpit,
     sides,
   }
-  if (['meteor', 'horizon', 'comet'].includes(type)) trackCars(kit)
+  if (spec.bike) return motorbike(kit)
+  if (['single', 'coach', 'fin', 'sprint', 'tuner', 'hauler'].includes(type)) customs(kit)
+  else if (['meteor', 'horizon', 'comet'].includes(type)) trackCars(kit)
   else if (['pearl', 'heron', 'halcyon', 'crown'].includes(type)) heritageCars(kit)
   else beachCars(kit)
-  const classic = ['pearl', 'heron', 'halcyon', 'split'].includes(type)
-  const bare = ['buggy', 'comet', 'halcyon'].includes(type)
+  const classic = ['fin', 'pearl', 'heron', 'halcyon', 'split'].includes(type)
+  const bare = ['sprint', 'coach', 'buggy', 'comet', 'halcyon'].includes(type)
   const wide = ['comet', 'rover', 'buggy'].includes(type)
   for (const s of sides)
     for (const z of [-axle, axle]) {

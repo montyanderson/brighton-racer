@@ -71,6 +71,11 @@ try {
       }
     }
     return {
+      scooter: await pair(car(4, 0, 37), car(1.798, 0, 37), car(0, 0, 37)),
+      trackBike: await pair(car(4, 0, 18), car(2, 0, 18), car(0, 0, 18)),
+      between: await pair(car(3, 0.861, 18), car(1, 0.861, 18), car(0, 0, 18)),
+      handlebars: await pair(car(3, 0.79, 18), car(1, 0.79, 18), car(0, 0, 18)),
+      recovery: await pair(car(7.4, 0, 16), car(5.985, 0, 16), car(0, 0, 16)),
       jets: await pair(car(5, 0, 41), car(3, 0, 41), car(0, 0, 41)),
       launches: await pair(car(9, 0, 42), car(7.1, 0, 42), car(0, 0, 42)),
       clearJet: await pair(car(6, 1.56, 41), car(2.9, 1.56, 41), car(0, 0, 41)),
@@ -102,6 +107,10 @@ try {
   })
   for (const [name, [a, b]] of Object.entries(results)) {
     const expected = [
+      'scooter',
+      'trackBike',
+      'handlebars',
+      'recovery',
       'jets',
       'launches',
       'rear',

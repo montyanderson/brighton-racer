@@ -79,7 +79,7 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining) {
   const speed = Math.abs(fwd),
     gas = +!!keys.w - !!keys.s,
     hand = !!keys.brake
-  const loose = Number(sand) || 0
+  const loose = (Number(sand) || 0) * (spec.bike === 'cross' ? 0.29 : 1)
   const pavement = wet ? 0.48 : (raining ? 0.82 : 1) * (1 - 0.29 * loose)
   const grip = spec.grip * pavement * (1 - 0.23 * Math.max(wear.left, wear.right))
   const steer = +!!keys.d - !!keys.a
@@ -117,6 +117,7 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining) {
   const rate = Math.min(speed * 0.31, 2.11 / (1 + speed * 0.032))
   const yaw =
     spec.steer *
+    (spec.bike ? 1 - (P.wheelie || 0) * 0.645 : 1) *
     P.steer *
     Math.sign(fwd) *
     rate *
@@ -125,6 +126,9 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining) {
   P.yaw = ease(P.yaw, yaw, slide ? 3.6 : powerSlide ? 6.6 : hand ? 4.6 : 8.4)
   const rear = powerSlide ? 2.14 : hand ? 1.47 : slide ? 2.38 : 10.3 - 8.16 * P.powerSlide
   side *= Math.exp(-dt * grip * rear)
+  // At walking pace the longitudinal slip model has no restoring force
+  // across the wheel. Static friction holds a braked vehicle at rest.
+  if (hold && Math.abs(fwd) < 0.05) side = Math.sign(side) * Math.max(0, Math.abs(side) - dt * 7.4 * grip)
   P.slip = Math.atan2(side, Math.max(1.5, Math.abs(fwd)))
   P.vx = s * fwd + c * side
   P.vz = -c * fwd + s * side

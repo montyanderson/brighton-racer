@@ -89,11 +89,36 @@ async function impact(a, b) {
 }
 try {
   const marine = scenario === 'boats'
-  const a = await join(marine ? 'slalom' : null)
-  const b = await join(marine ? 'jet-ski' : null)
+  const bikes = scenario === 'bikes'
+  const a = await join(marine ? 'slalom' : bikes ? 'bike' : null)
+  const b = await join(marine ? 'jet-ski' : bikes ? 'bike' : null)
   await wait(() => a.moves.has(b.id) && b.moves.has(a.id))
   console.log('Both connected')
-  if (scenario === 'garage') {
+  if (bikes) {
+    const pose = () => a.moves.get(b.id)
+    assert.equal(pose()[6], 18)
+    await b.keyboard.down('w')
+    await b.keyboard.down('Shift')
+    await wait(() => pose()[4] > 0.45)
+    await a.screenshot({ path: 'checks/' + tag + '-remote-wheelie.jpg' })
+    await b.keyboard.up('Shift')
+    await b.keyboard.down('d')
+    await wait(() => pose()[5] < -0.27)
+    await b.keyboard.up('d')
+    await b.keyboard.up('w')
+    await b.keyboard.press('r')
+    await wait(() => Math.abs(pose()[5]) < 0.15)
+    await b.locator('#openGarage').tap()
+    await b.locator('#modelList').selectOption('piccolo')
+    await b.locator('#applyLook').tap()
+    await wait(() => pose()[6] === 37)
+    await b.keyboard.press('f')
+    await wait(() => pose()[6] === -2)
+    await b.keyboard.press('f')
+    await wait(() => pose()[6] === 37)
+    assert.deepEqual(errors, [])
+    console.log('Remote wheelie, corner lean, scooter change, dismount and ride passed')
+  } else if (scenario === 'garage') {
     await b.locator('#openGarage').tap()
     await b.locator('[data-field=paint] button[aria-label=Lagoon]').tap()
     await b.locator('[data-field=stripe] button[aria-label=White]').tap()

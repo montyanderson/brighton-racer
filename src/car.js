@@ -642,15 +642,24 @@ export const catalogue = [
   'gt',
   'track',
   'comet',
+  'single',
   'meteor',
   'horizon',
   'sport',
   'roadster',
   'rally',
+  'tuner',
+  'sprint',
+  'dart',
+  'piccolo',
+  'kest',
+  'rocker',
   'hatch',
   'retro',
   'pearl',
   'heron',
+  'fin',
+  'coach',
   'halcyon',
   'crown',
   'muscle',
@@ -669,6 +678,7 @@ export const catalogue = [
   'split',
   'gelato',
   'rescue',
+  'hauler',
   'taxi',
   'bus',
 ].map((type) => ({
@@ -806,7 +816,9 @@ export function trafficCar(scene, i, police = false, playable = false) {
       bake(body, key, c)
       return root
     }
-    const bags = (type === 'comet' ? [0] : [-0.33, 0.33]).map((x) =>
+    const bags = (
+      spec.bike || type === 'sprint' ? [] : type === 'comet' || type === 'single' ? [0] : [-0.33, 0.33]
+    ).map((x) =>
       mesh(body, orb, 0xfff4e0, x, Math.min(spec.height * 0.77, 1.207), -0.31, 0.001, 0.001, 0.001),
     )
     return finishCar(root, body, wheels, bags, c, tail, shadowMesh, spec)

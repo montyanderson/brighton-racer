@@ -105,6 +105,7 @@ export function studio(renderer, stage) {
     deck.material.uniforms.breadth.value = bus ? 1.24 : (car.spec.halfWidth ?? 1.037) / 1.037
     model = car.root.clone()
     model.getObjectByName('Seated driver')?.removeFromParent()
+    model.getObjectByName('Clocks')?.removeFromParent()
     model.visible = true
     model.position.set(0, 0, 0)
     model.rotation.set(0, 0, 0)
@@ -182,14 +183,14 @@ export function studio(renderer, stage) {
     camera.aspect = w / h
     camera.updateProjectionMatrix()
     const bus = car.spec.bus
-    const fit = Math.max(0.767, (car.spec.halfLength ?? 2.31) / 2.31)
+    const fit = car.spec.bike ? 0.582 : Math.max(0.767, (car.spec.halfLength ?? 2.31) / 2.31)
     const extent = Math.max(
       (bus ? 12.7 : 6.46 * fit) / camera.aspect,
-      (bus ? 10.25 : Math.max(4.4 * fit, car.spec.height * 2.18)) +
+      (bus ? 10.25 : Math.max(4.4 * fit, car.spec.bike ? 2.62 : car.spec.height * 2.18)) +
         Math.max(0, pitch - 0.24) * (bus ? 5 : 4.5 * fit),
     )
     const reach = extent / (2 * Math.tan((camera.fov * Math.PI) / 360))
-    const centre = car.spec.height * 0.5 + extent * 0.035
+    const centre = (car.spec.bike ? 0.593 : car.spec.height * 0.5) + extent * 0.035
     camera.position.set(
       Math.sin(yaw) * reach * Math.cos(pitch),
       centre + Math.sin(pitch) * reach,

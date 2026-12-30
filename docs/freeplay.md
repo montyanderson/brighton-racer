@@ -88,9 +88,11 @@ Press **N** or use **Map → Controls → Time of day**. Rain toggles independen
 
 ## Personal records and multiplayer
 
-The garage opens with **G** and has 32 vehicles. Take the Comet S1 to Falmer for a tight circuit, the Meteor V12 or Horizon 88 to Kingsway, or the Dune 66 onto the shingle. The Pebble EV fits the alleys and the longer Crown Twelve needs room to turn. For a slow drive along the front, try the split-screen Coastliner 67 or the Gelato Van. The Heron 55 and Halcyon 30 have open cabins with a visible driver.
+The garage opens with **G** and has 42 road vehicles. Try the Nightingale X for a slide, the exposed V8 in the Demon or the single-seat Falmer 24H for time trials. The Oceanic Estate has a fluted tailgate and chrome luggage rack. The Seven Dials roadster is short enough for the Lanes. Take the Comet S1 to Falmer for a tight circuit, the Meteor V12 or Horizon 88 to Kingsway, or the Dune 66 onto the shingle. The Pebble EV fits the alleys and the longer Crown Twelve needs room to turn. For a slow drive along the front, try the split-screen Coastliner 67 or the Gelato Van. The Heron 55 and Halcyon 30 have open cabins with a visible driver.
 
-Pick a model, edit the paint and trim, then choose **Drive** or **Save look**. Closing without applying discards the preview. The last vehicle, individual finishes, longest jump, bumper car score, race wins, best shift earnings and course times live in this browser. Multiplayer sends the selected vehicle and its applied finish to the room. Computer rivals, traffic and police are simulated independently on each device.
+Four motorbikes have their own starting points in **Play → Drives**. Take the Dart RR to [Madeira Drive](https://brightonracer.com/?start=bike), the Piccolo 150 to [Kemp Town](https://brightonracer.com/?start=scooter), the Kestrel MX to [Race Hill](https://brightonracer.com/?start=scrambler) or the Rocker 1200 to [Kingsway](https://brightonracer.com/?start=cruiser). These starts leave your saved garage choice intact. Hold **W + Shift** or **↑ + Boost** in a straight line for a wheelie. Release boost to settle the front wheel. Turn gently to stay up. **C** twice switches to the handlebars and **F** gets off after you stop.
+
+Pick a model, edit the paint and trim, then choose **Drive** or **Save look**. Closing without applying discards the preview. The last vehicle, individual finishes, longest wheelie, longest jump, bumper car score, race wins, best shift earnings and course times live in this browser. Multiplayer sends the selected vehicle and its applied finish to the room. Computer rivals, traffic and police are simulated independently on each device.
 
 Patrols respond to taking someone else’s vehicle, striking a pedestrian or driving hard into another car under power. The HUD shows the reason. Break line of sight and stay away until the timer expires. A nearby patrol can arrest a driver it holds at a standstill for three seconds. A moving driver can break out.
 
@@ -134,6 +136,8 @@ node tests/putting.mjs http://127.0.0.1:4179/ portrait
 node tests/daylight.mjs
 node tests/excursions.mjs
 node tests/marina.mjs
+node tests/motorbikes.mjs
+node tests/motorbikes.mjs http://127.0.0.1:4179/ safe
 node tests/fleet.mjs
 node tests/fleet.mjs http://127.0.0.1:4179/ wide
 node tests/fleet.mjs http://127.0.0.1:4179/ safe

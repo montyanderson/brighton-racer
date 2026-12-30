@@ -1,3 +1,4 @@
+import { bikeStarts } from './balance.js'
 import { driftCourses, priorDrift } from './drift.js'
 import { bowlStart, golfStart } from './leisurePlan.js'
 import { shifts, priorShift, pounds } from './workPlan.js'
@@ -201,6 +202,7 @@ export function activities(state, item, draw) {
   for (const s of launchPads) make(5, s[1], s[5], () => state.coast(s), 'Jump', [s.slice(2, 4)])
   for (const s of stops)
     if (drives.has(s[0])) make(6, s[1], s[5], () => state.coast(s), 'Visit', [s.slice(2, 4)])
+  for (const s of bikeStarts) make(6, s[1], s[5], () => state.coast(s), 'Ride', [s.slice(2, 4)])
   make(7, bowlStart[1], bowlStart[5], () => state.coast(bowlStart), 'Bowl', [bowlStart.slice(2, 4)])
   make(7, golfStart[1], golfStart[5], () => state.coast(golfStart), 'Putt', [golfStart.slice(2, 4)])
   for (const c of driftCourses) {

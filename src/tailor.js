@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { instrument } from './instruments.js'
 import { canvas, group, mesh, box } from './art.js'
 
 // Modelled in metres with the front facing local +Z. Stripe spacing stays
@@ -322,26 +323,9 @@ export function cockpit(camera, hero) {
   box(cab, leather, 0, -0.446, -0.854, 3, 0.394, 0.398)
   box(cab, leather, 0, -0.658, -0.691, 3, 0.63, 0.13)
   box(cab, metal, 0, -0.303, -0.643, 3, 0.009, 0.018)
-  for (let i = 0; i < 3; i++) {
-    const x = (i - 1) * 0.159
-    mesh(cab, new T.TorusGeometry(0.076, 0.006, 9, 48), metal, x, -0.242, -0.626)
-    mesh(cab, new T.CircleGeometry(0.075, 48), leather, x, -0.242, -0.627)
-    for (let k = 0; k <= 14; k++) {
-      const a = -0.54 + (4.24 * k) / 14
-      box(
-        cab,
-        0xece1cd,
-        x + 0.064 * Math.cos(a),
-        -0.242 + 0.064 * Math.sin(a),
-        -0.62,
-        0.012,
-        0.003,
-        0.003,
-      ).rotation.z = a
-    }
-  }
-  const pointer = group(cab, 0, -0.242, -0.61)
-  box(pointer, 0xf13919, 0.028, 0, 0, 0.064, 0.005, 0.004)
+  const dials = ['rpm', 'mph', 'body'].map((scale, i) =>
+    instrument(cab, (i - 1) * 0.16, -0.217, -0.624, 0.074, scale, metal),
+  )
   cab.visible = false
   cab.traverse((o) => {
     o.castShadow = false
@@ -350,7 +334,7 @@ export function cockpit(camera, hero) {
     cab.visible = on
     if (on) {
       wheel.rotation.z = -p.steer * 0.54
-      pointer.rotation.z = 3.68 - p.speed * 0.104
+      for (const draw of dials) draw(p)
     }
   }
 }

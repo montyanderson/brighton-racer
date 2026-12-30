@@ -1,4 +1,4 @@
-import { mixedCar, colours } from './vehicleMix.js'
+import { mixedCar, colours, cabId, electricIds } from './vehicleMix.js'
 import packed from './kerbs.json' with { type: 'json' }
 
 // The two tags describe the road segment and the signed use of that
@@ -96,7 +96,7 @@ export function bays(f, offset, accept) {
       if (opposite(offset, d - 29, d + 29, f.side)) continue
     }
     const model =
-      f.kind === 9 ? [1, 13, 23, 38][seed % 4] : f.kind === 13 ? [10, 22, 36][seed % 3] : mixedCar(seed)
+      f.kind === 9 ? cabId : f.kind === 13 ? electricIds[seed % electricIds.length] : mixedCar(seed)
     const [x, z] = kerbPoint(f, u, inset)
     const tint = f.kind === 9 ? 0 : colours[(seed >>> 15) % colours.length]
     accept({ x, z, tint, dx: f.c, dz: f.s, offset: f.edge - inset, model, mark: f.kind })

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { trafficCar, trafficInfo } from './car.js'
+import { showRider } from './motorbikes.js'
 import { distantCar } from './distantCars.js'
 import { mobile, safe } from './device.js'
 
@@ -53,6 +54,7 @@ export function trafficDisplay(scene) {
       t.g = spares.get(key) || (distant ? distantCar(stock(i)) : stock(i))
       spares.delete(key)
       finish(t.g, t.tint)
+      if (t.g.userData.spec?.bike) showRider(t.g, t.occupied)
       scene.add(t.g)
     }
     if (visible) t.g.visible = true

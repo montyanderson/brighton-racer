@@ -619,6 +619,11 @@ export function hud(state) {
       : d
         ? '◆ &nbsp; ' + d + ' m'
         : ''
+  if (!P.walk && P.spec?.bike && !state.trial && !state.work && !state.drift && !d && !P.afloat && !moved) {
+    help = matchMedia('(pointer:coarse)').matches
+      ? 'Hold ↑ and Boost for a wheelie'
+      : '<kbd>W + Shift</kbd> Wheelie <kbd>F</kbd> Dismount'
+  }
   if (state.drift) {
     const msg = state.drift.started
       ? 'Slide through gold gates  ·  E  Leave'
@@ -634,6 +639,8 @@ export function hud(state) {
   } else if (!P.walk && P.air > 0.14) {
     el('help').textContent =
       'Airborne  ·  ' + Math.round(Math.hypot(P.x - P.takeoffX, P.z - P.takeoffZ)) + ' m'
+  } else if (!P.walk && P.spec?.bike && P.stunt > 1 && !P.afloat) {
+    el('help').textContent = 'Wheelie  ·  ' + P.stunt.toFixed(1) + ' m'
   } else if (!P.walk && state.stunt?.until > state.time) {
     el('help').textContent =
       (state.stunt.record ? 'New best  ' : 'Jump  ') +
@@ -642,6 +649,15 @@ export function hud(state) {
       state.stunt.seconds.toFixed(2) +
       ' s' +
       (state.stunt.record ? '' : '  ·  Best ' + state.best.toFixed(1) + ' m')
+  } else if (!P.walk && P.spec?.bike && state.wheelie?.until > state.time && !P.afloat && !state.trial) {
+    const r = state.wheelie
+    el('help').textContent =
+      (r.record ? 'New best  ·  ' : 'Wheelie  ·  ') +
+      r.m.toFixed(1) +
+      ' m  ·  ' +
+      r.time.toFixed(2) +
+      ' s' +
+      (r.record ? '' : '  ·  Best ' + r.best.toFixed(1) + ' m')
   } else if (state.trial) {
     const { index, course } = state.trial
     const [x, z] = course.points[index]

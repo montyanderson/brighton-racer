@@ -15,6 +15,7 @@ export function portrait(renderer, scene, source) {
   camera.position.set(5.96, 2.76, -4.5)
   const bus = source.userData.type === 'bus'
   if (bus) camera.position.multiplyScalar(2.18)
+  if (source.userData.spec?.bike) camera.position.multiplyScalar(0.6)
   camera.lookAt(0, bus ? 2.04 : 0.74, 0)
   const model = source.clone()
   model.visible = true

@@ -21,6 +21,8 @@ import { observation } from './observation.js'
 import { volks } from './volks.js'
 import { stopsById, excursionAt } from './excursionPlan.js'
 import { races } from './rivals.js'
+import { balance, resetBalance, bikeStarts } from './balance.js'
+import { handlebars } from './instruments.js'
 import { seatedDriver } from './passenger.js'
 import { landmarkStream } from './landmarks.js'
 import { sights } from './landmarkPlan.js'
@@ -195,6 +197,7 @@ const crowd = createCrowd(scene, people),
 driver.g.visible = false
 const sit = seatedDriver(driver)
 scene.add(camera)
+const clocks = handlebars()
 const cabin = cockpit(camera, driver.outfit)
 // The car faces local -Z. Heading increases toward +X.
 const P = {
@@ -305,6 +308,8 @@ let slide = 0,
   shoveX = 0,
   shoveZ = 0
 function resetContact() {
+  resetBalance(P)
+  state.wheelie = null
   releaseDrift()
   state.epoch++
   state.nearbyCars = null
@@ -477,7 +482,15 @@ function nearbyVehicle() {
       z = t.z + s * side * offset - c * forward
     const dist = Math.hypot(x - p.x, z - p.z)
     if (dist > 2.48 || (best && best.dist <= dist)) return
-    const label = owned ? 'Enter' : t.occupied ? 'Take over' : 'Break into'
+    const label = spec.bike
+      ? owned
+        ? 'Ride'
+        : 'Take'
+      : owned
+        ? 'Enter'
+        : t.occupied
+          ? 'Take over'
+          : 'Break into'
     best = {
       t,
       spec,
@@ -576,16 +589,17 @@ function takeStep(dt) {
   driver.reach(progress)
   if (!j.owned && !j.broken && progress > 0.42) {
     j.broken = true
-    burst(
-      j.x - Math.cos(t.angle) * j.side * 0.498,
-      p.y + Math.min(1.62, j.spec.height * 0.765),
-      j.z - Math.sin(t.angle) * j.side * 0.498,
-      19,
-      3.5,
-      shards,
-      0.044,
-    )
-    audio.impact(5.5)
+    if (!j.spec.bike)
+      burst(
+        j.x - Math.cos(t.angle) * j.side * 0.498,
+        p.y + Math.min(1.62, j.spec.height * 0.765),
+        j.z - Math.sin(t.angle) * j.side * 0.498,
+        19,
+        3.5,
+        shards,
+        0.044,
+      )
+    audio.impact(j.spec.bike ? 1.9 : 5.5)
   }
   if (progress >= 1) claimVehicle(j)
 }
@@ -902,6 +916,21 @@ function travel(index) {
 state.travel = travel
 state.coast = ([id, name, x, z, a]) => {
   if (state.job) return
+  const bikes = bikeStarts.find((b) => b[0] === id)
+  if (bikes) {
+    if (state.shop) shopToggle()
+    if (state.paused) togglePause()
+    reset()
+    const item = catalogue.find((k) => k.type === bikes[6])
+    state.replaceVehicle(restoreLook(trafficCar(scene, item.id, false, true)), false)
+    Object.assign(P, { x, z, y: roadLevel(x, z), angle: a, cam: a, mode: 0 })
+    state.focus = P
+    state.wp = null
+    state.camAngle = a
+    prepareRun(state, true)
+    announce(name, mobile ? 'Hold ↑ and Boost for a wheelie' : 'Hold W + Shift for a wheelie')
+    return
+  }
   if (!['amex', 'pitch'].includes(id) && sights.some((s) => s[0] === id)) {
     state.visitGarden([name, x, z, a])
     P.eye = true
@@ -1362,7 +1391,7 @@ function crash(speed, x, z) {
     burst(x, P.y + 0.52, z, Math.min(58, Math.floor(speed * 1.43)), Math.min(16, speed * 0.49), bits, 0.085)
     if (speed > 17) burst(x, P.y + 1.07, z, 22, 6, shards, 0.069)
   }
-  if (!car.spec.boat && speed > 18 && lz < -length * 0.69 && P.bag <= 0 && !car.spec.bus) {
+  if (!car.spec.bike && !car.spec.boat && speed > 18 && lz < -length * 0.69 && P.bag <= 0 && !car.spec.bus) {
     P.bag = 2.6
     announce('Airbags deployed', 'R   Repair & recover')
   }
@@ -1616,6 +1645,22 @@ const cars = motorPool(
   localWalls,
   seaLevel,
 )
+const wheelieKey = 'brighton.wheelie.v1'
+let longWheelie = 0
+try {
+  const m = Number(localStorage.getItem(wheelieKey))
+  if (m > 0 && m < 50000) longWheelie = m
+} catch {}
+function setWheelie(m, time) {
+  const record = m > longWheelie
+  if (record) {
+    longWheelie = m
+    try {
+      localStorage.setItem(wheelieKey, m.toFixed(2))
+    } catch {}
+  }
+  state.wheelie = { record, m, time, best: longWheelie, until: state.time + 2.92 }
+}
 const jumpKey = 'brighton.longJump.v1'
 try {
   const n = Number(localStorage.getItem(jumpKey))
@@ -1643,6 +1688,7 @@ function frame(dt) {
   drive(dt)
   law.update(focus(), dt)
   cars(dt, focus())
+  if (car.spec.bike) balance(P, keys, dt, setWheelie)
   trials.step(dt)
   jobs.step(dt)
   P.speed = Math.hypot(P.vx, P.vz)
@@ -1718,16 +1764,25 @@ let viewYaw = 0,
 function cameraUpdate(dt) {
   const s = Math.sin(P.angle),
     c = Math.cos(P.angle)
-  car.root.position.set(P.x, P.y, P.z)
-  car.root.rotation.set(P.pitch, -P.angle, P.bank || 0, 'YXZ')
+  const bike = car.spec.bike
+  const tip = bike ? P.tip || 0 : 0
+  const roll = bike ? P.balance || 0 : 0
+  car.root.position.set(P.x, P.y + (bike ? P.nose || 0 : 0), P.z)
+  car.root.rotation.set(P.pitch + tip, -P.angle, (P.bank || 0) + roll, 'YXZ')
   car.shadowMesh.visible = !P.afloat && P.y - (P.ground ?? P.y) < 5
   car.shadowMesh.position.set(P.x, (P.ground ?? P.y) + 0.03, P.z)
   car.shadowMesh.rotation.set(P.groundPitch || 0, -P.angle, P.groundBank || 0, 'YXZ')
-  car.body.rotation.z = P.lean
+  car.body.rotation.z = bike ? 0 : P.lean
   car.body.rotation.x = P.dive
   car.body.position.y = (P.spring || 0) + Math.sin(P.dist * 2.1) * 0.003
   if (car.tail) car.tail.color.set(P.stopping ? 0xff634e : 0xff1734).multiplyScalar(P.stopping ? 4.5 : 1.65)
   car.wheels.forEach(({ hub, rim }, i) => {
+    if (bike) {
+      hub.position.y = car.spec.radius
+      if (!i) hub.rotation.y = -P.steer * 0.34
+      rim.rotation.x = -(P.dist + (i ? P.spinDist || 0 : 0)) / car.spec.radius
+      return
+    }
     hub.position.y =
       (car.spec.bus ? 0.468 : (car.spec.radius ?? 0.354)) +
       (i === 0 || i === 3 ? 1 : -1) * (P.twist || 0) -
@@ -1771,13 +1826,26 @@ function cameraUpdate(dt) {
   const closeView = shoulder ? P.marketEye || y > 0.2 || traderAt(x, z) : P.walk && P.eye
   if (P.walk) driver.g.visible = !closeView
   const cockpit = !P.walk && P.mode === 2 && !keys.rear
-  cabin(cockpit && !car.spec.boat, P)
-  car.body.visible = !cockpit || !!car.spec.boat
-  car.root.visible = !cockpit || !!car.spec.boat
+  clocks(car, P, cockpit && bike)
+  cabin(cockpit && !car.spec.boat && !bike, P)
+  car.body.visible = !cockpit || !!car.spec.boat || !!bike
+  car.root.visible = car.body.visible
   if (closeView) {
     camera.position.set(x, y + 1.64, z)
     const angle = market ? (y > 0.2 ? -0.117 : 0.084) : 0
     camera.lookAt(x + sn, y + 1.64 + angle - viewTilt, z - cs)
+  } else if (cockpit && bike) {
+    const [, v, z] = car.spec.seat
+    const tuck = bike === 'race'
+    camera.position.set(0, v + (tuck ? 0.605 : bike === 'cruise' ? 0.733 : 0.691), z + (tuck ? 0.133 : 0.102))
+    car.root.localToWorld(camera.position)
+    const sight = P.angle + P.look
+    camera.lookAt(
+      camera.position.x + Math.sin(sight) * 25,
+      camera.position.y - 6.856 + P.pitch * 21 + tip * 8.4 - viewTilt * 14,
+      camera.position.z - Math.cos(sight) * 25,
+    )
+    camera.rotateZ(((P.bank || 0) + roll) * 0.61)
   } else if (cockpit && car.spec.boat) {
     const [u, v, w] = car.spec.seat
     const eye = v + (car.spec.jet ? 0.651 : 0.735)
@@ -1806,6 +1874,11 @@ function cameraUpdate(dt) {
       length += portrait * (jet ? 0.68 : 1.33)
       height = P.mode ? 4.55 : jet ? 2.28 : 2.76
       targetY = 0.794 - 0.322 * portrait
+    }
+    if (bike && !P.walk) {
+      length = (P.mode ? 8.31 : 4.91) + portrait * 0.42
+      height = P.mode ? 3.8 : 2.17 + tip * 0.34
+      targetY = 1.023 + tip * 0.41 - portrait * 0.247
     }
     if (car.spec.bus && !P.walk) {
       length += 4.81
@@ -1864,6 +1937,7 @@ function cameraUpdate(dt) {
   )
   if (!P.walk && car.spec.boat && !cockpit)
     sit(car.body, ...car.spec.seat, car.spec.jet ? 'jet' : 'car', P.steer)
+  else if (!P.walk && bike) sit(car.body, ...car.spec.seat, car.spec, P.steer, cockpit)
   else if (!P.walk && car.spec.seat && !car.spec.boat) sit(car.root, ...car.spec.seat, 'car', P.steer)
   else if (!state.ride?.passenger) sit(null)
   const openness = nearSea(f) ? 1 : 0
@@ -2126,7 +2200,9 @@ function loop(now) {
     ?.replace(/^gardener(-street)?$|^gardner-street$/, 'gardner')
   const idx = ['james', 'steine', 'north', 'a23', 'dove', 'poundland', 'mcdonalds'].indexOf(key)
   if (idx >= 0) travel(idx)
-  const destination = stops.find((s) => s[0] === key || (key === 'kemptown' && s[0] === 'kemp-town'))
+  const destination =
+    bikeStarts.find((b) => b[0] === key) ||
+    stops.find((s) => s[0] === key || (key === 'kemptown' && s[0] === 'kemp-town'))
   if (destination) state.coast(destination)
   else {
     const pad = launchPads.find((p) => p[0] === key)

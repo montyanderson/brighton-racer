@@ -1,3 +1,4 @@
+import { showRider } from './motorbikes.js'
 import { watercraft } from './powerboats.js'
 import { materials } from './finish.js'
 import { nearest, starts } from './streets.js'
@@ -73,11 +74,11 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide) {
                 : id % 40
     return [
       round(f.x),
-      round(f.y),
+      round(f.y + (!P.walk && P.spec.bike ? P.nose || 0 : 0)),
       round(f.z),
       round(turn(P.walk ? -driver.g.rotation.y : P.angle)),
-      P.walk ? 0 : round(P.pitch || 0),
-      P.walk ? 0 : round(P.bank || 0),
+      P.walk ? 0 : round((P.pitch || 0) + (P.spec.bike ? P.tip || 0 : 0)),
+      P.walk ? 0 : round((P.bank || 0) + (P.spec.bike ? P.balance || 0 : 0)),
       model,
       state.paused || state.job || shop ? -1 : state.epoch,
       ...(model >= -1 && getCar().styleCode ? [getCar().styleCode] : []),
@@ -222,7 +223,10 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide) {
     } else if (p.kind === 41 || p.kind === 42) {
       p.root = watercraft(p.kind, 4)
       scene.add(p.root)
-    } else p.root = trafficCar(scene, p.kind)
+    } else {
+      p.root = trafficCar(scene, p.kind)
+      showRider(p.root, true)
+    }
     const texture = canvas(384, 104, (g, w, h) => {
       g.fillStyle = '#0b2335'
       g.fillRect(0, 0, w, h)

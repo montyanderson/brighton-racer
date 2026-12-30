@@ -3,6 +3,7 @@ import { inRun, runway } from './jumps.js'
 import { crossings } from './junctions.js'
 import { pass, tryPassing } from './passing.js'
 import { onStrip } from './rivals.js'
+import { bikeLean } from './balance.js'
 import { solveTraffic, dimensions } from './contacts.js'
 import { followSurface, resetChassis } from './chassis.js'
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
@@ -256,6 +257,8 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
   function render(t) {
     t.g.position.set(t.x, t.y, t.z)
     t.g.rotation.set(t.pitch, -t.angle, t.bank + (t.hit > 0 ? Math.sin(t.hit * 17) * 0.05 * t.hit : 0), 'YXZ')
+    if (t.occupied && t.g.userData?.spec?.bike)
+      t.g.rotation.z += bikeLean(t.spin, Math.hypot(t.vx, t.vz), t.bank, 0.54)
     if (t.rig) {
       const shadow = t.rig.shadowMesh
       shadow.position.set(t.x, t.ground + 0.035, t.z)

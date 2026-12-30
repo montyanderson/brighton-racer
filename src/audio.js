@@ -64,7 +64,10 @@ export function update(rpm, gas, skid, quiet, state, shoreDistance) {
   let t = ctx.currentTime
   ambience(state, shoreDistance, t)
   if (motor) {
-    motor.s.playbackRate.setTargetAtTime(0.8 + rpm * 3.2, t, 0.075)
+    const bike = state?.P?.spec?.bike
+    const ratio =
+      bike === 'step' ? 1.6 : bike === 'race' ? 1.43 : bike === 'cross' ? 1.25 : bike === 'cruise' ? 0.754 : 1
+    motor.s.playbackRate.setTargetAtTime((0.8 + rpm * 3.2) * ratio, t, bike ? 0.047 : 0.075)
     motor.g.setTargetAtTime(quiet ? 0 : gas ? 0.67 : 0.19, t, 0.06)
   }
   if (slide) slide.g.setTargetAtTime(quiet ? 0 : Math.min(0.32, skid * 0.036), t, 0.06)
