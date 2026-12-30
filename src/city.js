@@ -13,7 +13,7 @@ import { shipStreet, roasteryFront } from './trading.js'
 import * as T from 'three'
 import { brightonBuildings, brightonLandmarks, featureFront } from './brighton.js'
 import { data, wall, streets, polyline, shops } from './streets.js'
-import { canvas, scenery, cube, pole, tile, pick, rand, tau } from './art.js'
+import { canvas, scenery, cube, pole, tile, pick } from './art.js'
 import { roadSurface } from './render.js'
 const repeat = (map, n = 1) => {
   map.wrapS = map.wrapT = T.RepeatWrapping
@@ -494,128 +494,8 @@ export function makeCity(scene, preview = null, renderer) {
 }
 function landmarks(put, b, along, lamp, scene, surf) {
   const green = 0x164a37
-  const bark = 0x64513e
   const foliage = new T.IcosahedronGeometry(0.5, 1)
-  const sprays = new T.PlaneGeometry()
-  sprays.userData.range = 108
-  const branch = new T.CylinderGeometry(0.33, 0.5, 1, 6)
-  branch.userData.range = 102
-  // Plane trees have irregular, backlit leaf sprays outside a denser crown.
-  const cluster = canvas(256, 256, (g) => {
-    g.translate(128, 128)
-    for (let i = 0; i < 320; i++) {
-      const a = rand() * tau,
-        r = 110 * Math.sqrt(rand()) * (0.84 + 0.16 * Math.sin(7 * a))
-      g.fillStyle = pick(['#93aa47', '#557432', '#6e963d', '#b4c862', '#407032', '#87ad45'])
-      g.beginPath()
-      g.ellipse(Math.cos(a) * r, Math.sin(a) * r, 4 + rand() * 8, 3 + rand() * 6, a + rand(), 0, tau)
-      g.fill()
-    }
-  })
-  const spraysMat = new T.MeshLambertMaterial({
-    map: cluster,
-    side: T.DoubleSide,
-    alphaTest: 0.4,
-  })
-  const leaf = canvas(256, 256, (g) => {
-    for (let i = 0; i < 2100; i++) {
-      g.fillStyle = pick(['#afc66b', '#719544', '#64792d', '#bfcb6b', '#476633', '#354d25'])
-      g.beginPath()
-      g.ellipse(rand() * 256, rand() * 256, 2 + rand() * 5, 2 + rand() * 5, rand() * Math.PI, 0, tau)
-      g.fill()
-    }
-  })
-  const canopy = new T.MeshLambertMaterial({
-    map: repeat(leaf, 2),
-    alphaTest: 0.43,
-    side: T.DoubleSide,
-  })
-  const bole = new T.CylinderGeometry(0.28, 0.56, 1, 10, 4)
-  const barkMap = repeat(
-    canvas(256, 512, (g) => {
-      g.fillStyle = '#8a7359'
-      g.fillRect(0, 0, 256, 512)
-      for (let j = 0; j < 6300; j++) {
-        const x = rand() * 256,
-          y = rand() * 512
-        g.fillStyle = pick(['#3c2b225a', '#3f382760', '#bdab8348', '#ccbea080', '#49433170'])
-        g.beginPath()
-        g.ellipse(x, y, rand() * 5 + 0.4, rand() * 15 + 2, 0.19 * Math.sin(x + y), 0, tau)
-        g.fill()
-      }
-    }),
-    2,
-  )
-  const trunkMat = new T.MeshLambertMaterial({
-    map: barkMap,
-  })
-  const roots = new T.CylinderGeometry(0.31, 0.66, 1, 7)
-  roots.userData.range = 54
-  const canopyVariants = [
-    canopy,
-    ...[0xc2dca4, 0xf2d6a1, 0xa2be8f].map(
-      (color) =>
-        new T.MeshLambertMaterial({
-          map: canopy.map,
-          side: T.DoubleSide,
-          color,
-        }),
-    ),
-  ]
-  function tree(x, z, h, y = 0.1, w = h * 0.78, species = 0) {
-    w = Math.max(w, h * (species === 4 ? 0.27 : species === 1 ? 0.76 : 0.54))
-    const crown = canopyVariants[Math.abs(Math.floor(x * 3 + z * 2)) % 4]
-    const trunk = Math.max(0.15, Math.min(0.74, h * 0.036))
-    const wood = species === 3 ? 0xc4b69e : species === 1 ? 0x97856a : bark
-    put(bole, trunkMat, x, y + h * 0.284, z, trunk, h * 0.568, trunk, x)
-    if (mobile) {
-      put(foliage, crown, x, y + h * 0.68, z, w, h * 0.74, w, x)
-      if (h > 4.5) wall([x - trunk * 0.28, z], [x + trunk * 0.28, z], h * 0.52)
-      return
-    }
-    put(roots, trunkMat, x, y + 0.26, z, trunk * 1.33, 0.58, trunk * 1.33, x)
-    if (h > 4.5) wall([x - trunk * 0.28, z], [x + trunk * 0.28, z], h * 0.52)
-    for (let j = 0; j < 4; j++) {
-      const a = j * 2.095 + x,
-        off = w * (j === 3 ? 0 : 0.252)
-      put(
-        branch,
-        wood,
-        x + off * 0.48 * Math.cos(a),
-        y + h * 0.413,
-        z + off * 0.48 * Math.sin(a),
-        trunk * 0.54,
-        Math.hypot(off, h * 0.37),
-        trunk * 0.54,
-        -a,
-        -Math.atan2(off, h * 0.314),
-      )
-      const H = y + h * (j === 3 ? 0.79 : 0.56 + rand() * 0.138)
-      const X = x + off * Math.cos(a),
-        Z = z + off * Math.sin(a)
-      put(foliage, crown, X, H, Z, w * 0.59, h * 0.409, w * 0.576, a)
-      for (let k = 0; k < 6; k++) {
-        const angle = k * 2.4 + j,
-          rad = w * (0.287 + 0.108 * rand()),
-          size = w * (0.242 + rand() * 0.236)
-        put(
-          sprays,
-          spraysMat,
-          X + Math.cos(angle) * rad,
-          H + h * (rand() - 0.5) * 0.32,
-          Z + Math.sin(angle) * rad,
-          size,
-          size,
-          1,
-          angle * 0.82,
-          rand() * 0.61,
-          rand() * 0.74 - 0.36,
-          false,
-        )
-      }
-    }
-  }
-  brightonLandmarks(scene, surf, put, b, along, tree)
+  brightonLandmarks(scene, surf, put, b, along)
   openMarket(scene, surf)
 
   // Flower stalls, bouquets and striped canopies, leaving a clear route through the market.

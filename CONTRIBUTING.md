@@ -16,7 +16,8 @@ You don't need production access. The PR workflow uses read-only repository perm
 
 Install the test browsers once with `npx playwright install chromium webkit`. You can also set `CHROMIUM_PATH` to a local Chromium executable. Tests save screenshots in the ignored `checks/` directory.
 
-- Run `npm run test:finishes` for isolated checks on all 20 playable vehicle types. It starts its own server.
+- Run `npm run test:finishes` for isolated checks on all 32 playable vehicle types. It starts its own server. With Vite running, `node tests/fleet.mjs http://127.0.0.1:5173/ desktop` checks model selection, driver positions and repeated garage visits.
+- On the production preview, `node tests/recovery.mjs http://127.0.0.1:4188/ safe` simulates interrupted downloads on a WebKit phone profile. Use `desktop` to check Chromium.
 - With `npm run dev` running, try `node tests/impact.mjs http://127.0.0.1:5173/ desktop`. Use the port Vite prints. This test needs the development build to inspect damage and recovery.
 - With `npm run multiplayer` running and other game tabs closed, run the following checks one at a time in another terminal.
 

@@ -384,13 +384,32 @@ function dressHouse(f, row) {
   if (masonry && L > 3.25) box(0x313136, 0, H - 0.12, 0.201, L, 0.101, 0.158)
 }
 
-function treeDetail(f, { x, z, outer, forest }) {
-  const h = outer
-    ? (forest ? 6 : 4.5) + 4 * Math.abs(Math.cos(x * 35 + z * 31))
-    : 5.1 + Math.abs(Math.sin(z * 0.79)) * 5
-  groundShadow(f, 0, 0, h * 0.56, h * 0.53)
+const grate = new T.RingGeometry(0.292, 0.499, 32).rotateX(-Math.PI / 2)
+const verge = new T.CylinderGeometry(0.5, 0.5, 1, 22)
+function treeDetail(f, { x, z, w, d }) {
+  groundShadow(f, 0, 0, Math.max(0.8, d * 5.4), Math.max(0.7, d * 4.7))
+  if (w > 2) groundShadow(f, 0, 0, w * 0.82, w * 0.74)
   if (safe) return
-  if (!mobile && gardenName(x, z)) {
+  const garden = gardenName(x, z)
+  const lane = nearest(x, z, true)
+  if (!garden && lane.distance < lane.width * 0.5 + 3.4) {
+    // Cast iron rings and the soil aperture follow the local pavement.
+    const r = Math.max(1.04, d * 1.985)
+    const slope = (x1, z1, x2, z2) => Math.atan(relief(...f.pt(x1, z1)) - relief(...f.pt(x2, z2)))
+    const roll = slope(0.5, 0, -0.5, 0),
+      tilt = -slope(0, 0.5, 0, -0.5)
+    f.shape(verge, 0x493d2d, 0, 0.11, 0, r, 0.044, r, 0, roll, tilt, false)
+    f.shape(grate, 0x384040, 0, 0.141, 0, r, 1, r, 0, roll, tilt, false)
+    if (!mobile)
+      for (let k = 0; k < 24; k++) {
+        const angle = (k * Math.PI) / 12
+        const u = r * 0.395 * Math.sin(angle),
+          v = r * 0.395 * Math.cos(angle)
+        const y = 0.147 + u * Math.sin(roll) - v * Math.sin(tilt)
+        f.box(ink, u, y, v, 0.03, 0.008, r * 0.159, angle, 0, 0, false)
+      }
+  }
+  if (!mobile && garden) {
     // A broken ring of ground cover at the drip line of park trees.
     const random = dice(Math.floor(z * 123 + x * 71))
     for (let j = 0; j < 11; j++) {
@@ -398,44 +417,10 @@ function treeDetail(f, { x, z, outer, forest }) {
         r = 0.43 + random() * 0.55,
         u = Math.cos(a) * r,
         v = Math.sin(a) * r
-      const y = relief(...f.pt(u, v)) - f.base + (outer ? 0.067 : 0.152)
+      const y = relief(...f.pt(u, v)) - f.base + 0.105
       f.shape(sprig, leafSprigs(), u, y + 0.126, v, 0.67, 0.39, 1, a, j * 0.16, -0.44)
       if (j % 3 === 0) f.shape(bud, cream, u, y + 0.224, v, 0.084, 0.042, 0.079)
     }
-  }
-  const count = mobile ? 9 : outer ? 29 : 14
-  for (let j = 0; j < count; j++) {
-    const a = j * 2.39996 + x,
-      height = (j + 0.5) / count - 0.5
-    const r = h * (0.327 + 0.038 * Math.sin(z + j * 11)) * Math.sqrt(1 - 3.43 * height * height)
-    const w = h * (mobile ? 0.35 : 0.247)
-    f.shape(
-      sprig,
-      leafSprigs(),
-      Math.sin(a) * r,
-      h * (0.674 + height * 0.65),
-      Math.cos(a) * r,
-      w,
-      w,
-      1,
-      a,
-      j,
-      Math.sin(a) * 1.42,
-    )
-    if (outer && j < 5)
-      f.shape(
-        pole,
-        0x54402f,
-        0.067 * h * Math.sin(a),
-        h * (0.41 + j * 0.024),
-        0.067 * h * Math.cos(a),
-        h * 0.018,
-        h * 0.317,
-        h * 0.018,
-        a,
-        -0.08,
-        0.497,
-      )
   }
 }
 

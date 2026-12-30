@@ -2,7 +2,7 @@
 
 [Play Brighton Racer](https://brightonracer.com) · [Contribute](CONTRIBUTING.md) · [Report a bug](https://github.com/montyanderson/brighton-racer/issues/new)
 
-Explore Brighton and Hove on foot, by train or in one of 20 vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or take a convertible into the Channel. Freeplay opens by default.
+Explore Brighton and Hove on foot, by train or in one of 32 vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or take a convertible into the Channel. Freeplay opens by default.
 
 **Press M and choose Play** for nine races against computer drivers, nine time trials, six driving jobs, 19 jump starts and 13 pier rides. **G** opens the garage. **N** switches between day, sunset and night.
 
@@ -57,7 +57,7 @@ Touch controls appear on mobile. Select the online count to leave or rejoin mult
 | Traffic, service routes and jobs | `src/trafficPlan.js`, `src/workPlan.js`, `src/work.js` |
 | Time of day, headlights and water | `src/daylight.js`, `src/illumination.js`, `src/channel.js` |
 | Marina and seafront rides | `src/moorings.js`, `src/volks.js`, `src/observation.js` |
-| Garage and shared paint codes | `src/garage.js`, `src/finish.js` |
+| Garage and shared paint codes | `src/garage.js`, `src/finish.js`, `src/coachbuilder.js` |
 | Streets, shops and scenery | `src/streets.js`, `src/brighton.js`, `src/frontage.js` |
 | Terrain and districts | `src/grade.js`, `src/districts.js`, `vite.config.mjs` |
 | Live play | `src/online.js`, `worker/live.mjs` |
@@ -69,5 +69,6 @@ The game is a stylised reconstruction. Some locations are historical, and some i
 
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), including [Geofabrik Sussex extracts](https://download.geofabrik.de/europe/united-kingdom/england.html). The adapted map databases are provided under the [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 - Terrain and buildings use the Environment Agency’s 2022 LiDAR [digital terrain model](https://environment.data.gov.uk/tiles/collections/survey/lidar_composite_dtm/2022/1/TQ3000) and [digital surface model](https://www.data.gov.uk/dataset/cf3f1137-c12b-44a1-a835-e80fe4a60b92/lidar-composite-dsm-2022-1m). Contains Environment Agency information © Environment Agency and/or database right, licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+- Tree placement combines the Environment Agency’s [first-return surface model](https://www.data.gov.uk/dataset/92534f24-0b92-4b28-9986-347cf6678b39/lidar-composite-first-return-digital-surface-model-fz_dsm-1m), OpenStreetMap and the [Brighton & Hove City Council tree inventory](https://gis.brighton-hove.gov.uk/server/rest/services/City_Parks/CityParks_TreeRiskZones_Sep26/FeatureServer). Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
 - Trader map © [Brighton Open Market](https://brightonopenmarket.co.uk/). Shop signs, photographs, illustrations and trademarks belong to their respective owners.
 - Barlow, Barlow Condensed and Racing Sans One are supplied through Fontsource. See the font packages for licence files.

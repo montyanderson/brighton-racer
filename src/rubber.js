@@ -40,7 +40,7 @@ export function tyreMarks(scene, level) {
     else {
       const s = Math.sin(p.angle),
         c = Math.cos(p.angle),
-        rear = bus ? 3 : 1.39
+        rear = bus ? 3 : (p.spec?.axle ?? 1.39)
       const x = p.x - s * rear,
         z = p.z + c * rear
       const dist = previous ? Math.hypot(previous.x - x, previous.z - z) : Infinity
@@ -48,7 +48,7 @@ export function tyreMarks(scene, level) {
         const ends = []
         for (const side of [-1, 1])
           for (const edge of [-1, 1]) {
-            const d = side * (bus ? 0.98 : 0.8) + edge * (bus ? 0.14 : 0.11)
+            const d = side * (bus ? 0.98 : (p.spec?.track ?? 0.8)) + edge * (bus ? 0.14 : 0.11)
             const X = x + c * d,
               Z = z + s * d
             ends.push([X, level(X, Z) + 0.116, Z])

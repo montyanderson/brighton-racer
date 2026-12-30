@@ -1,3 +1,5 @@
+import { specials } from '../worker/vehicles.mjs'
+import { onStrip, races } from '../src/rivals.js'
 import { rink } from '../src/dodgems.js'
 import assert from 'node:assert/strict'
 import { followSurface, resetChassis } from '../src/chassis.js'
@@ -19,6 +21,54 @@ const car = (x, z, a = 0, v = 0) => ({
 const isBus = (t) => !!t.bus
 const near = (x, y, tol = 0.002) => assert.ok(Math.abs(x - y) < tol, x + ' != ' + y)
 
+// The northern carriageway at Brunswick had live cross traffic less
+// than 13 m from a gate on a two-lap route.
+const brunswick = races.find((r) => r.id === 'west-circuit')
+assert(onStrip(brunswick, { x: -1498.18, z: 369.62 }))
+assert(!onStrip(brunswick, { x: -1498.18, z: 317.9 }))
+assert.equal(new Set(Object.values(specials).map((s) => s.slot)).size, 12)
+for (const spec of Object.values(specials)) {
+  const me = { ...car(0, 0, 0, 17), spec }
+  const wheels = []
+  followSurface(
+    me,
+    false,
+    (x, z) => {
+      wheels.push([x, z])
+      return 0
+    },
+    0.01,
+  )
+  assert(wheels.length >= 4)
+  for (const x of [-spec.track, spec.track])
+    for (const z of [-spec.axle, spec.axle])
+      assert(
+        wheels.some(([u, v]) => u === x && v === z),
+        spec.name,
+      )
+  const limit = spec.halfLength * 2
+  const other = { ...car(0, -limit - 0.035), spec }
+  solveTraffic([me, other], isBus)
+  near(me.vz, -17)
+  near(other.vz, 0)
+  other.z = -limit + 0.031
+  solveTraffic([me, other], isBus)
+  assert(other.vz < me.vz && me.z - other.z >= limit - 0.003, spec.name)
+  near(me.vz + other.vz, -17)
+  for (let j = 0; j < jumps.length; j++) {
+    const [x, z, angle] = runUp(jumps[j], 17)
+    const racer = { ...car(x, z, angle, 24), spec }
+    let peak = 0,
+      landings = 0
+    for (let i = 0; i < 308; i++) {
+      racer.x += racer.vx / 80
+      racer.z += racer.vz / 80
+      followSurface(racer, false, jumpHeight, 1 / 80, () => landings++)
+      peak = Math.max(peak, racer.y - racer.ground)
+    }
+    assert(landings === 1 && peak > 1.12, spec.name + ' on ' + jumps[j].name)
+  }
+}
 for (const bus of [false, true])
   for (const angle of [0, 1.32, 3.14, -2.54]) {
     const c = car(1, 4, angle)

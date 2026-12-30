@@ -9,6 +9,8 @@ npm run deploy:check
 
 The game uses one Cloudflare Worker named `brighton-racer` on `brightonracer.com`. The client opens a same-origin WebSocket at `/live`. The Worker routes it through the `ROOMS` binding to one shared `Freeplay` Durable Object. The `ASSETS` binding serves the built game. The local equivalent is `npm run multiplayer`.
 
+`worker/live.mjs` and `worker/vehicles.mjs` ship together. The browser imports the same vehicle table for steering, contact dimensions and model IDs. Keep existing primary IDs stable and run `npm run test:room` against the local simulator after editing the table.
+
 ## Production
 
 1. Start from a clean checkout of the reviewed commit. Check the Worker changes, package scripts and dependencies before providing credentials.

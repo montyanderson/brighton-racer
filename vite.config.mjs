@@ -6,6 +6,17 @@ export default defineConfig({
       name: 'brighton-neighbourhoods',
       enforce: 'pre',
       load(id) {
+        // The survey pipeline fuses old planting records into the new
+        // compact layer. Keep original inputs available for regeneration.
+        if (id.endsWith('/places.json?raw')) {
+          const rows = JSON.parse(readFileSync(id.split('?')[0], 'utf8'))
+          return 'export default ' + JSON.stringify(JSON.stringify(rows.filter((r) => r[0] !== 'copse')))
+        }
+        if (id.endsWith('/brighton.json')) {
+          const data = JSON.parse(readFileSync(id, 'utf8'))
+          data.trees = []
+          return JSON.stringify(data)
+        }
         if (!id.endsWith('/districts.json?raw')) return
         const data = JSON.parse(readFileSync(id.split('?')[0], 'utf8'))
         // Preserve the original indices, used for finishes and architecture.
@@ -17,6 +28,7 @@ export default defineConfig({
           groups.get(key).push([i, building])
         })
         data.buildings = []
+        data.trees = []
         data.packed = Array.from(groups, ([key, rows]) => [
           ...key.split(',').map(Number),
           JSON.stringify(rows),

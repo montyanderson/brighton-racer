@@ -14,6 +14,7 @@ from release import HOST, ROOT, collect, require
 
 SERVICE = 'brighton-racer'
 MODULE = 'live.mjs'
+MODULES = (MODULE, 'vehicles.mjs')
 API = 'https://api.cloudflare.com/client/v4'
 
 
@@ -101,7 +102,7 @@ def upload(api, account, script, manifest, files):
 def worker_parts(worker, meta):
     return multipart([
         ('metadata', 'application/json', json.dumps(meta).encode()),
-        (MODULE, 'application/javascript+module', worker),
+        *((name, 'application/javascript+module', worker[name]) for name in MODULES),
     ])
 
 
@@ -119,7 +120,8 @@ def publish(manifest, files, worker):
     require(bool(token) != bool(key) and (token or email), 'Provide exactly one Cloudflare credential')
     for value in (token, key, email, expected):
         if value:
-            require(value.encode() not in worker and all(value.encode() not in raw for _, raw in files.values()),
+            require(all(value.encode() not in source for source in worker.values())
+                    and all(value.encode() not in raw for _, raw in files.values()),
                     'Refusing to publish private configuration')
     api = client({'Authorization': 'Bearer ' + token} if token else
                  {'X-Auth-Email': email, 'X-Auth-Key': key})
@@ -162,8 +164,8 @@ def main():
     action.add_argument('--publish', action='store_true')
     args = parser.parse_args()
     manifest, files = collect()
-    worker = (ROOT / 'worker' / MODULE).read_bytes()
-    require(b'export class Freeplay' in worker and b'env.ASSETS.fetch' in worker, 'Missing Worker bindings')
+    worker = {name: (ROOT / 'worker' / name).read_bytes() for name in MODULES}
+    require(b'export class Freeplay' in worker[MODULE] and b'env.ASSETS.fetch' in worker[MODULE], 'Missing Worker bindings')
     if args.dry_run:
         for migrate in (True, False):
             worker_parts(worker, metadata('dry-run', migrate))

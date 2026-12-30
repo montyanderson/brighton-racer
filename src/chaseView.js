@@ -1,15 +1,15 @@
 // Return where a horizontal camera arm first meets the vehicle body.
 // Work in the obstructing vehicle's rotated frame and include room for
 // the near plane. A car on a bridge should leave the camera below it.
-export function enterBody(x, z, ax, az, angle, bus) {
+export function enterBody(x, z, ax, az, angle, bus, spec) {
   const s = Math.sin(angle),
     c = Math.cos(angle)
   const side = x * c + z * s,
     front = x * s - z * c
   const alongSide = ax * c + az * s,
     alongFront = ax * s - az * c
-  const width = bus ? 1.46 : 1.18,
-    length = bus ? 4.94 : 2.56
+  const width = bus ? 1.46 : (spec?.halfWidth ?? 1.04) + 0.14,
+    length = bus ? 4.94 : (spec?.halfLength ?? 2.31) + 0.25
   let t = 0,
     u = 1
   if (Math.abs(alongSide) < 1e-6) {
@@ -41,7 +41,7 @@ export function followCamera(state) {
       if (Math.abs(dx) > 23 || Math.abs(dz) > 23 || !Number.isFinite(o.y) || o.y > y + height + 0.41) return
       const top = o.y - y + (spec?.height ?? 1.65) + 0.36
       if (top < aim + 0.18) return
-      const t = enterBody(dx, dz, ax, az, o.angle ?? o.a, !!spec?.bus)
+      const t = enterBody(dx, dz, ax, az, o.angle ?? o.a, !!spec?.bus, spec)
       if (t > boom) return
       // Raise the lens before the closest point. A smaller pull-in keeps
       // the steepest views from looking vertically down on the driver.

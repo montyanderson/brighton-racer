@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { circulate, circuit } from '../src/trafficPlan.js'
-import { motorPool } from '../src/motoring.js'
+import { trafficInfo } from '../worker/vehicles.mjs'
+import { motorPool, prepareRun } from '../src/motoring.js'
 import map from '../src/brighton.json' with { type: 'json' }
 
 const fleet = []
@@ -17,7 +18,7 @@ function car(i, x, z, angle, speed) {
     vz: 0,
     hit: 0,
     occupied: speed > 0,
-    g: { userData: {}, position: { set() {} }, rotation: { set() {} } },
+    g: { userData: trafficInfo(i), position: { set() {} }, rotation: { set() {} } },
   }
 }
 circulate(
@@ -215,3 +216,48 @@ console.log({ fails, crashes, cases: 531, examples: log.slice(0, 10) })
 
 assert.equal(fails, 0)
 assert.equal(crashes, 0)
+
+// A Rottingdean driver used to meet the player in the landing zone.
+// The 105 m phone draw distance must not change the closure. A stationary
+// vehicle knocked into the area remains solid, as in free driving.
+for (const draw of [105, 144, 225]) {
+  const P = car(2, 0, 0, 0, 0)
+  const other = car(20, 2, -153, Math.PI, 10)
+  const stopped = car(6, -2, -18, 0, 0)
+  const state = { P, traffic: [other, stopped], patrol: [], time: 0, epoch: 0 }
+  prepareRun(state, true)
+  other.lane = circuit('Approach', [
+    [2, -153],
+    [2, 125],
+    [150, 125],
+    [150, -153],
+  ])
+  other.progress = 0
+  const tick = motorPool(
+    state,
+    draw,
+    (t) => t.bus,
+    () => 0,
+    () => {},
+    () => assert.fail('Jump obstructed'),
+    (t, v) => {
+      t.g.visible = v
+    },
+  )
+  for (let i = 0; i < 500; i++) {
+    state.time += 0.01
+    P.z = -i * 0.32
+    tick(0.01, P)
+    assert(!other.g.visible)
+    if (i < 90) assert(stopped.g.visible)
+  }
+  assert(other.detour)
+  P.z = -225
+  state.time += 0.4
+  tick(0.01, P)
+  assert.equal(state.launch, null)
+  state.time += 0.4
+  tick(0.01, P)
+  assert.equal(other.detour, false)
+}
+console.log('Jump approach, rolling traffic, braking clearance and release passed')

@@ -557,8 +557,10 @@ export function createCrowd(scene, people) {
     // Leave time to step away from the front bumper. A bus extends
     // several metres further forward than a saloon. Look ahead early at
     // city speeds while still allowing a fast car to catch someone out.
-    const nose = bus ? 5.37 : 2.72
-    const verge = bus ? 2.71 : 2.28
+    const dl = (car.spec?.halfLength ?? 2.31) - 2.31,
+      dw = (car.spec?.halfWidth ?? 1.037) - 1.037
+    const nose = bus ? 5.37 : 2.72 + dl
+    const verge = bus ? 2.71 : 2.28 + dw
     const warning = Math.min(11.8, 1.21 + speed * 0.764)
     // Walkers on a signposted service route can see the approaching
     // vehicle before it enters the bend. Give them time to wait at the
@@ -602,8 +604,8 @@ export function createCrowd(scene, people) {
         !walker &&
         !p.fall &&
         speed > 3.6 &&
-        Math.abs(dx * s - dz * c) < (bus ? 5.18 : 2.44) &&
-        Math.abs(dx * c + dz * s) < (bus ? 1.43 : 1.14) &&
+        Math.abs(dx * s - dz * c) < (bus ? 5.18 : 2.44 + dl) &&
+        Math.abs(dx * c + dz * s) < (bus ? 1.43 : 1.14 + dw) &&
         Math.abs(p.g.position.y - car.y) < 1.24
       ) {
         const impulse = Math.min(9, 2.1 + speed * 0.34),
@@ -620,8 +622,8 @@ export function createCrowd(scene, people) {
       if (p.fall) {
         const f = p.fall
         const beneathCar =
-          Math.abs(dx * s - dz * c) < (bus ? 5.4 : 2.8) &&
-          Math.abs(dx * c + dz * s) < (bus ? 1.44 : 1.36) &&
+          Math.abs(dx * s - dz * c) < (bus ? 5.4 : 2.8 + dl) &&
+          Math.abs(dx * c + dz * s) < (bus ? 1.44 : 1.36 + dw) &&
           Math.abs(p.g.position.y - car.y) < 1.3
         f.t = beneathCar ? Math.min(2.39, f.t + dt) : f.t + dt
         const t = f.t
@@ -668,7 +670,7 @@ export function createCrowd(scene, people) {
         dx * dx + dz * dz < 625 &&
         Math.abs(p.g.position.y - car.y) < 3.2
       ) {
-        const margin = bus ? 2.89 : 2.57
+        const margin = bus ? 2.89 : 2.57 + dw
         let best = margin * margin
         for (const l of lane) {
           const t = clamp(((p.x - l.x) * l.dx + (p.z - l.z) * l.dz) * l.inv, 0, 1)
@@ -714,8 +716,8 @@ export function createCrowd(scene, people) {
           const side = x * c + z * s,
             forward = x * s - z * c
           const bus = o.g.userData.type === 'bus'
-          const extent = bus ? 5.1 : 2.75,
-            margin = bus ? 2.12 : 1.8
+          const extent = bus ? 5.1 : 2.75 + dl,
+            margin = bus ? 2.12 : 1.8 + dw
           if (forward < -extent || forward > extent + 0.6 + o.speed * 0.32 || Math.abs(side) > margin)
             continue
           const push = (side < 0 ? -1 : 1) * (margin - Math.abs(side)) * 6

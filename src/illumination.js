@@ -210,8 +210,8 @@ export function streetLights(scene) {
     const bus = spec?.bus
     const s = Math.sin(p.angle),
       c = Math.cos(p.angle)
-    const width = bus ? 0.889 : 0.72,
-      head = bus ? 4.649 : 2.306
+    const width = bus ? 0.889 : (spec?.halfWidth ?? 1) * 0.72,
+      head = bus ? 4.649 : (spec?.halfLength ?? 2.306)
     const pitch = p.pitch || 0
     const y = p.y + (bus ? 0.662 : 0.656)
     for (const k of [-1, 1]) {
@@ -249,7 +249,7 @@ export function streetLights(scene) {
     const { P } = state
     n = 0
     axis.set(0, 0, -1).applyQuaternion(car.root.quaternion)
-    pt.set(0, 0.774, car.spec.bus ? -4.61 : -2.09)
+    pt.set(0, 0.774, car.spec.bus ? -4.61 : -(car.spec.halfLength ?? 2.31) + 0.22)
       .applyQuaternion(car.root.quaternion)
       .add(car.root.position)
     source.set(pt.x, pt.y, pt.z, P.walk || P.afloat || state.ride ? 0 : 1)

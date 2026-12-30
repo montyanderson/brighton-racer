@@ -167,7 +167,9 @@ export const races = [
 const closures = new WeakMap()
 const cell = (x, z) => Math.floor(x / 48) * 10000 + Math.floor(z / 48)
 function closure(course) {
-  const width = course.id === 'speed-trial' ? 14 : 11
+  // On divided streets, a missed gate or wide corner can carry racers
+  // onto the parallel carriageway. Keep both lanes and the run-off clear.
+  const width = course.road ? 17 : course.id === 'speed-trial' ? 14 : 11
   const rows = new Map()
   for (let i = 1; i < course.points.length; i++) {
     const [x, z] = course.points[i - 1],

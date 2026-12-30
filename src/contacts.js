@@ -1,17 +1,18 @@
+import { bounds } from '../worker/vehicles.mjs'
 // XZ rigid bodies. Positive yaw turns local -Z towards +X. Shape dimensions
 // include the bumpers, but mirrors can pass one another in narrow streets.
-const car = { w: 1.037, l: 2.31, h: 1.44, im: 1, ii: 3 / (1.037 ** 2 + 2.31 ** 2) }
-const bus = { w: 1.23, l: 4.66, h: 4, im: 1 / 3.6, ii: 3 / (3.6 * (1.23 ** 2 + 4.66 ** 2)) }
 const tram = { w: 1.0, l: 4.09, h: 2.77, im: 0, ii: 0 }
+const busSpec = { bus: true }
 const bodiesBySpec = new WeakMap()
+export function dimensions(t) {
+  return t.spec || t.rig?.spec || t.g?.userData.spec
+}
 function vehicle(t, isBus) {
   if (t.train) return tram
-  if (isBus(t)) return bus
-  const spec = t.spec || t.rig?.spec || t.g?.userData.spec
-  if (!spec) return car
+  const spec = bounds(isBus(t) ? busSpec : dimensions(t))
   if (!bodiesBySpec.has(spec)) {
-    const mass = spec.mass || 1
-    bodiesBySpec.set(spec, { ...car, h: spec.height ?? car.h, im: 1 / mass, ii: car.ii / mass })
+    const { w, l, h, mass } = spec
+    bodiesBySpec.set(spec, { w, l, h, im: 1 / mass, ii: 3 / (mass * (w * w + l * l)) })
   }
   return bodiesBySpec.get(spec)
 }

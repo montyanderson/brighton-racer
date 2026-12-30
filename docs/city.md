@@ -54,6 +54,12 @@ The [marina plan](https://www.premiermarinas.com/media/grudvj4e/brighton-final-m
 
 The lighting controls share uniforms between sky, fog, windows, headlights and water. Night lighting on the road uses a small moving texture, updated when the player changes area. Keep the mobile profiles’ texture and frame budgets in mind when adding lights.
 
+### Tree survey
+
+The grove layer contains 147,674 tree positions. Of these, 21,633 come from [Brighton & Hove City Council’s highway, parks, housing and cemetery records](https://gis.brighton-hove.gov.uk/server/rest/services/City_Parks/CityParks_TreeRiskZones_Sep26/FeatureServer) and 25,517 come from the mapped inventory. The remaining 100,524 are estimates from foliage peaks in [Environment Agency first-return LiDAR](https://www.data.gov.uk/dataset/92534f24-0b92-4b28-9986-347cf6678b39/lidar-composite-first-return-digital-surface-model-fz_dsm-1m), checked against last returns, terrain, building and street masks. Dense crowns can hide smaller trees or yield multiple peaks. Tree condition and locations may have changed since each survey. See the [council’s data licence decision](https://democracy.brighton-hove.gov.uk/ieDecisionDetails.aspx?Id=1684) and the project credits.
+
+`ops/canopy.py` gives surveyed stems priority and packs height, spread, form, trunk size, source and local coordinates into five bytes. `src/grove.js` decodes 192 m cells as they enter the streaming radius, shares mesh instances between trees and reserves physical obstructions for surveyed stems clear of the road. Vite removes superseded tree layers from the compiled street data. Review `tests/city-views.mjs` screenshots of Old Steine, Preston Park and the Level when changing canopy height, lighting or density.
+
 ### Optional survey rebuild
 
 Normal builds use the checked-in data. To regenerate measurements, use Python 3.12 in a virtual environment, curl and the [source datasets and licences](../README.md#map-and-asset-credits). Put the two Geofabrik extracts at `data/brighton/east-sussex.osm.pbf` and `data/brighton/west-sussex.osm.pbf`. The downloader keeps each validated Environment Agency archive under `data/brighton/` and skips it on subsequent runs. Allow several gigabytes for the source data.
@@ -61,12 +67,15 @@ Normal builds use the checked-in data. To regenerate measurements, use Python 3.
 ```sh
 python3 -m pip install numpy shapely pyproj rasterio scipy osmium
 python3 ops/survey_tiles.py
+python3 ops/tree_inventory.py
+python3 ops/canopy.py
+node tests/canopy.mjs
 python3 ops/rooflines.py
 python3 ops/foreshore.py
 node tests/roofs.mjs
 node tests/physics.mjs
 ```
 
-The last two Python commands replace `src/rooflines.json` and `src/foreshore.json`. Inspect both diffs before committing. A newer map extract can change the geometry, even when the code is unchanged.
+The geometry scripts replace `src/canopy.json`, `src/rooflines.json` and `src/foreshore.json`. Inspect each diff before committing. A newer map extract can change the geometry, even when the code is unchanged.
 
 For the traffic and driving jobs, run `python3 ops/traffic.py` and `node tests/traffic.mjs`. The generator reads the same Sussex extracts and caches road attributes in the ignored data directory. Review `src/traffic.json` and `src/workRoutes.json` together, especially turns and one-way streets. Run `node tests/harbour.mjs` after changing deck levels, boats or gangways.

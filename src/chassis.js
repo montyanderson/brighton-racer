@@ -1,3 +1,4 @@
+import { dimensions } from './contacts.js'
 // Four contact patches, in wheel build order (left front, left rear, right front, right rear).
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi))
 export function resetChassis(p) {
@@ -12,8 +13,9 @@ export function followSurface(p, bus, surface, dt, land) {
   if (p.spring == null) resetChassis(p)
   const s = Math.sin(p.angle),
     c = Math.cos(p.angle)
-  const axle = bus ? 2.58 : 1.43,
-    track = bus ? 1.098 : 0.923
+  const spec = dimensions(p)
+  const axle = bus ? 2.58 : (spec?.axle ?? 1.43),
+    track = bus ? 1.098 : (spec?.track ?? 0.923)
   const xf = s * axle,
     zf = -c * axle,
     xr = c * track,

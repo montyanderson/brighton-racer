@@ -1,7 +1,8 @@
+import { inRun, runway } from './jumps.js'
 import { crossings } from './junctions.js'
 import { pass, tryPassing } from './passing.js'
 import { onStrip } from './rivals.js'
-import { solveTraffic } from './contacts.js'
+import { solveTraffic, dimensions } from './contacts.js'
 import { followSurface, resetChassis } from './chassis.js'
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
 const angleGap = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b))
@@ -47,7 +48,7 @@ function advance(t, dt, active, walker, bus, launch, view) {
       if (passing) desired = Math.min(desired, 5.09)
       else if (t.allowed != null) desired = Math.min(desired, t.allowed)
       if (!lane.loop && t.progress > lane.length - 0.6) t.finished = true
-      const nose = bus(t) ? 4.66 : 2.31
+      const nose = bus(t) ? 4.66 : (dimensions(t)?.halfLength ?? 2.31)
       // Brake for occupied space, including stopped cars and cross traffic.
       // Never overwrite a shove with the nominal route velocity.
       for (const o of active) {
@@ -64,7 +65,7 @@ function advance(t, dt, active, walker, bus, launch, view) {
         const gap = dx * s - dz * c
         if (gap <= 0 || gap > 21) continue
         const f = Math.abs(Math.sin(t.angle - o.angle)),
-          l = bus(o) ? 4.66 : 2.31
+          l = bus(o) ? 4.66 : (dimensions(o)?.halfLength ?? 2.31)
         const cross = Math.abs(dx * c + dz * s)
         if (cross > 1.96 + f * (l - 0.44)) continue
         if (t.lane.loop && gap > 5.25) tryPassing(t, o, active, walker, bus, view)
@@ -98,9 +99,10 @@ function advance(t, dt, active, walker, bus, launch, view) {
         const turnIn = (s * launch.c - c * launch.s) * lateral < 0
         const facing = s * launch.s + c * launch.c
         if (
-          (Math.abs(lateral) < 16 && turnIn && along > 0 && along < 131) ||
+          (Math.abs(lateral) < 16 && turnIn && along > 0 && along < runway) ||
           (Math.abs(lateral) < 5.62 &&
-            ((facing < -0.5 && along > 115 && along < 153) || (facing > 0.5 && along < 0 && along > -18)))
+            ((facing < -0.5 && along > runway && along < runway + 38) ||
+              (facing > 0.5 && along < 0 && along > -18)))
         )
           desired = 0
       }
@@ -144,7 +146,11 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
     const arriving = []
     for (const t of traffic) {
       const range = distance(t, focus)
-      const closed = !t.rig && (onStrip(state.trial?.course, t) || (t.detour && range < 65))
+      const closed =
+        !t.rig &&
+        (onStrip(state.trial?.course, t) ||
+          (t.lane && !t.hit && inRun(state.launch, t)) ||
+          (t.detour && range < 65))
       if (closed && !t.detour) {
         t.hit = t.spin = t.air = 0
         t.ground = undefined
@@ -191,7 +197,10 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
         const dx = t.x - o.x,
           dz = t.z - o.z
         if (Math.abs(dx) > 13 || Math.abs(dz) > 13) return false
-        const range = (bus(t) ? 4.69 : 2.39) + (bus(o) ? 4.69 : 2.39) + 2.18
+        const range =
+          (bus(t) ? 4.69 : (dimensions(t)?.halfLength ?? 2.39)) +
+          (bus(o) ? 4.69 : (dimensions(o)?.halfLength ?? 2.39)) +
+          2.18
         if (dx * dx + dz * dz >= range * range) return false
         const opening = Math.abs(dx * Math.cos(t.angle) + dz * Math.sin(t.angle))
         return (
@@ -228,7 +237,7 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
   }
   return function tick(dt, focus) {
     if (epoch !== state.epoch || state.time >= next) collect(focus)
-    if (state.launch && distance(state.launch, focus) > 131) state.launch = null
+    if (state.launch && (P.walk || distance(state.launch, focus) > runway - 36)) state.launch = null
     const cars = active.slice()
     if (state.trial?.cars)
       for (const t of state.trial.cars) {
@@ -276,7 +285,7 @@ export function prepareRun(state, long) {
     x -= P.x
     z -= P.z
     const d = x * s - z * c
-    return Math.abs(x * c + z * s) < 3.3 + pad && d > -6 - pad && d < (long ? 138 : 13) + pad
+    return Math.abs(x * c + z * s) < 3.3 + pad && d > -6 - pad && d < (long ? runway : 13) + pad
   }
   state.launch = long ? { x: P.x, z: P.z, s, c } : null
   for (const t of traffic) {

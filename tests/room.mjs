@@ -77,6 +77,14 @@ try {
       bus: await pair(car(8), car(6.6), car(0, 0, -1)),
       walk: await pair(car(4), car(2.3), car(0, 0, -2)),
       runners: await pair(car(1, 0, -2), car(0.5, 0, -2), car(0, 0, -2)),
+      // A pair of Pebble EVs still has room at four metres. A pair of
+      // Crown Twelves is already touching at five. Check the true heights too.
+      compact: await pair(car(6, 0, 22), car(4, 0, 22), car(0, 0, 22)),
+      limo: await pair(car(7, 0, 28), car(5, 0, 28), car(0, 0, 28)),
+      clear: await pair(car(6), car(4.45), car(0, 0, 33, 0, 1, -1.26)),
+      tall: await pair(car(7), car(4.45), car(0, 0, 35, 0, 1, -2.24)),
+      narrow: await pair(car(6, 1.72, 19), car(2.5, 1.72, 19), car(0, 0, 19)),
+      light: await pair(car(6), car(3.67), car(0, 0, 22)),
       miss: await pair(car(6, 2.15), car(2, 2.15), car(0)),
       away: await pair(car(4.4), car(6), car(0)),
       above: await pair(car(6), car(4.45), car(0, 0, 40, 0, 1, 4)),
@@ -88,7 +96,20 @@ try {
     }
   })
   for (const [name, [a, b]] of Object.entries(results)) {
-    const expected = ['rear', 'crossing', 'side', 'head', 'bus', 'walk', 'runners'].includes(name) ? 1 : 0
+    const expected = [
+      'rear',
+      'crossing',
+      'side',
+      'head',
+      'bus',
+      'walk',
+      'runners',
+      'limo',
+      'tall',
+      'light',
+    ].includes(name)
+      ? 1
+      : 0
     assert.equal(a.length, expected, name)
     assert.equal(b.length, expected, name)
     if (expected) {

@@ -5,8 +5,10 @@ import { atStation } from './stationPlan.js'
 import { mobile, far } from './device.js'
 import gardens from './gardens.json'
 import rawFeatures from './places.json?raw'
-import { outside, meadow, tree } from './outdoors.js'
-const features = JSON.parse(rawFeatures).concat(gardens)
+import { plant, woodland } from './grove.js'
+import planting from './canopy.json'
+import { outside, meadow } from './outdoors.js'
+const features = JSON.parse(rawFeatures).concat(gardens.filter((r) => r[0] !== 'row'))
 // Keep a continuous graph, but only build meshes for nearby blocks.
 import * as T from 'three'
 import { foreshore, shingle } from './channel.js'
@@ -23,8 +25,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
   const cell = (x) => Math.floor(x / size)
   function block(i, j) {
     const key = i * 1000 + j
-    if (!blocks.has(key))
-      blocks.set(key, { key, i, j, features: [], houses: [], trees: [], roads: [], land: [] })
+    if (!blocks.has(key)) blocks.set(key, { key, i, j, features: [], houses: [], roads: [], land: [] })
     return blocks.get(key)
   }
   function at(x, z) {
@@ -83,8 +84,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
     const [x, z] = b[2][0]
     at(x, z).houses.push([i, b])
   }
-  for (const [x, z] of data.trees) (at(x, z).canopy ??= []).push([x, z])
-  for (const t of outer.trees) at(...t).trees.push(t)
+  for (const [i, j, payload] of planting) block(i, j).grove = payload
   function kerbs(add, x, z, X, Z, w) {
     const len = Math.hypot(X - x, Z - z),
       n = Math.ceil(len / 32)
@@ -186,7 +186,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
     for (const row of block.kerbs || []) surf.close(row)
     for (const road of block.roads) kerbs(surf.close, ...road)
     for (const row of block.cycles || []) surf.close(row)
-    for (const [x, z] of block.canopy || []) surf.close({ kind: 'tree', x, z })
+    plant(block, group, surf)
     for (const t of block.paving || []) surf.flat(paving, t, 0.095, 3.41)
     for (const i of block.shops || []) drawShop(i, surf, along, !block.registered)
     surf.datum = null
@@ -247,10 +247,6 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
       }
       if (w >= 7) for (let u = 1; u < L - 2; u += 6) band(line, 0.104, 0.065, 0, u, u + 2.2)
     }
-    for (const [x, z] of block.trees) {
-      tree(put, x, z)
-      surf.close({ kind: 'tree', x, z, outer: true })
-    }
     batch.finish()
     surf.finish()
     scene.add(group)
@@ -258,6 +254,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
   }
   const loadRadius = mobile ? far + 168 : 620,
     unloadRadius = mobile ? loadRadius + 56 : 790
+  const trees = woodland(scene, active)
   const close = closeStreets(scene, panels, active)
   let visible = []
   let lastX = Infinity,
@@ -269,7 +266,10 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
       const { x, z, r } = mesh.userData.viewRange
       mesh.visible = (x - p.x) ** 2 + (z - p.z) ** 2 < (r + 48) ** 2
     }
-    if (Math.hypot(lastX - p.x, lastZ - p.z) < 36) return close(p, false)
+    if (Math.hypot(lastX - p.x, lastZ - p.z) < 36) {
+      trees(p)
+      return close(p, false)
+    }
     lastX = p.x
     lastZ = p.z
     for (const [b, g] of active)
@@ -293,6 +293,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
           else make(b)
         }
       }
+    trees(p, true)
     close(p, true)
     visible = Array.from(active.values()).flatMap((group) =>
       group.children.filter((m) => m.userData.viewRange),

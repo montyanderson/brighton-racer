@@ -101,8 +101,8 @@ export function studio(renderer, stage) {
     yaw = angle = 0.91
     pitch = incline = 0.235
     const bus = car.spec.bus
-    deck.material.uniforms.size.value = bus ? 2.01 : 1
-    deck.material.uniforms.breadth.value = bus ? 1.24 : 1
+    deck.material.uniforms.size.value = bus ? 2.01 : (car.spec.halfLength ?? 2.31) / 2.31
+    deck.material.uniforms.breadth.value = bus ? 1.24 : (car.spec.halfWidth ?? 1.037) / 1.037
     model = car.root.clone()
     model.getObjectByName('Seated driver')?.removeFromParent()
     model.visible = true
@@ -182,9 +182,11 @@ export function studio(renderer, stage) {
     camera.aspect = w / h
     camera.updateProjectionMatrix()
     const bus = car.spec.bus
+    const fit = Math.max(0.767, (car.spec.halfLength ?? 2.31) / 2.31)
     const extent = Math.max(
-      (bus ? 12.7 : 6.46) / camera.aspect,
-      (bus ? 10.25 : 4.4) + Math.max(0, pitch - 0.24) * (bus ? 5 : 4.5),
+      (bus ? 12.7 : 6.46 * fit) / camera.aspect,
+      (bus ? 10.25 : Math.max(4.4 * fit, car.spec.height * 2.18)) +
+        Math.max(0, pitch - 0.24) * (bus ? 5 : 4.5 * fit),
     )
     const reach = extent / (2 * Math.tan((camera.fov * Math.PI) / 360))
     const centre = car.spec.height * 0.5 + extent * 0.035

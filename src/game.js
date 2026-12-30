@@ -1,3 +1,4 @@
+import { dimensions } from './contacts.js'
 import { followCamera } from './chaseView.js'
 import { harbourMirror } from './harbourMirror.js'
 import { marina } from './moorings.js'
@@ -378,7 +379,7 @@ function nearbyVehicle() {
     const c = Math.cos(t.angle),
       s = Math.sin(t.angle)
     const side = (p.x - t.x) * c + (p.z - t.z) * s > 0 ? 1 : -1
-    const offset = spec.bus ? 1.67 : 1.41,
+    const offset = spec.bus ? 1.67 : (spec.halfWidth ?? 1.04) + 0.37,
       forward = spec.bus && (p.x - t.x) * s - (p.z - t.z) * c > 1.69 ? 3.79 : 0.24
     const x = t.x + c * side * offset + s * forward,
       z = t.z + s * side * offset - c * forward
@@ -1166,7 +1167,7 @@ function crash(speed, x, z) {
     X = x - P.x,
     Z = z - P.z
   const lx = clamp(X * c + Z * s, -1.22, 1.22),
-    length = car.spec.bus ? 4.61 : 2.28,
+    length = car.spec.bus ? 4.61 : (car.spec.halfLength ?? 2.28),
     lz = clamp(Z * c - X * s, -length, length)
   if (speed >= 4.6) {
     car.deform(lx, lz, speed)
@@ -1194,7 +1195,9 @@ function wallImpact(nx, nz, u, x, z, c, s) {
 function resolveWorld(obj, r, carHit = false) {
   const vehicle = carHit || obj === P || !!obj.g
   const bus = vehicle && isBus(obj)
+  const spec = vehicle ? dimensions(obj) : null
   if (bus) r = 1.23
+  else if (spec?.halfWidth) r = spec.halfWidth
   const base = terrain(obj.x, obj.z)
   const under = obj.y < -5.3 && onPier(obj.x, obj.z)
   const s = Math.sin(obj.angle || 0),
@@ -1209,7 +1212,7 @@ function resolveWorld(obj, r, carHit = false) {
       obj.y > l.h + base
     )
       continue
-    for (let u of vehicle ? (bus ? busSegments : carSegments) : [0]) {
+    for (let u of vehicle ? (bus ? busSegments : (spec?.segments ?? carSegments)) : [0]) {
       const x = obj.x - u * s,
         z = obj.z + u * c
       const t = clamp((x - l.x) * l.c + (z - l.z) * l.s, 0, l.length)
@@ -1244,8 +1247,9 @@ function separateFromCar(p, vehicle) {
     dz = p.z - vehicle.z
   let x = dx * c + dz * s,
     z = dz * c - dx * s
-  const width = bus ? 1.6 : 1.36,
-    length = bus ? 4.94 : 2.58
+  const spec = dimensions(vehicle)
+  const width = bus ? 1.6 : (spec?.halfWidth ?? 1.04) + 0.32,
+    length = bus ? 4.94 : (spec?.halfLength ?? 2.31) + 0.27
   const a = width - Math.abs(x),
     b = length - Math.abs(z)
   if (a <= 0 || b <= 0) return
@@ -1277,12 +1281,12 @@ function playerImpact([, , x, z, nx, nz, kick, strength, spin]) {
   P.vz += nz * kick
   P.yaw = clamp(P.yaw + spin, -4, 4)
   slide = Math.max(slide, Math.min(0.53, kick * 0.032))
-  const reach = car.spec.bus ? 4.61 : 2.24
+  const reach = car.spec.bus ? 4.61 : (car.spec.halfLength ?? 2.24)
   const s = Math.sin(P.angle),
     c = Math.cos(P.angle)
   const radius = Math.min(
     reach / Math.abs(nx * s - nz * c),
-    (car.spec.bus ? 1.2 : 0.98) / Math.abs(nx * c + nz * s),
+    (car.spec.bus ? 1.2 : (car.spec.halfWidth ?? 0.98)) / Math.abs(nx * c + nz * s),
   )
   crash(Math.min(strength, kick * 1.7), P.x - nx * radius, P.z - nz * radius)
 }
@@ -1527,11 +1531,11 @@ function cameraUpdate(dt) {
   car.tail.color.set(P.stopping ? 0xff634e : 0xff1734).multiplyScalar(P.stopping ? 4.5 : 1.65)
   car.wheels.forEach(({ hub, rim }, i) => {
     hub.position.y =
-      (car.spec.bus ? 0.468 : 0.354) +
+      (car.spec.bus ? 0.468 : (car.spec.radius ?? 0.354)) +
       (i === 0 || i === 3 ? 1 : -1) * (P.twist || 0) -
       Math.min(0.078, P.air * 0.48)
     if (i % 2 === 0) hub.rotation.y = -P.steer * 0.38
-    rim.rotation.x = -P.dist / (car.spec.bus ? 0.469 : 0.35)
+    rim.rotation.x = -P.dist / (car.spec.bus ? 0.469 : (car.spec.radius ?? 0.35))
   })
   for (let m of car.bags) {
     const size = P.bag ? Math.min(0.659, (2.6 - P.bag) * 7, P.bag * 0.74) : 0.001
@@ -1576,9 +1580,9 @@ function cameraUpdate(dt) {
     const angle = market ? (y > 0.2 ? -0.117 : 0.084) : 0
     camera.lookAt(x + sn, y + 1.64 + angle - viewTilt, z - cs)
   } else if (cockpit) {
-    const driverX = 0.39,
-      seat = car.spec.bus ? 3.89 : 0.28,
-      eye = car.spec.bus ? 1.86 : car.spec.height - 0.11
+    const driverX = car.spec.seat?.[0] ?? 0.39,
+      seat = car.spec.bus ? 3.89 : car.spec.seat ? 0.11 - car.spec.seat[2] : 0.28,
+      eye = car.spec.bus ? 1.86 : car.spec.seat ? car.spec.seat[1] + 0.612 : car.spec.height - 0.11
     camera.position.set(x + driverX * c + seat * s, y + eye, z + driverX * s - seat * c)
     camera.lookAt(x + sn * 30, y + eye + 0.07 + P.pitch * 27 - viewTilt * 15, z - cs * 30)
   } else {
@@ -1635,7 +1639,7 @@ function cameraUpdate(dt) {
     5,
     dt,
   )
-  if (!P.walk && car.root.userData.type === 'roadster') sit(car.root, 0.41, 0.629, 0.226, 'car', P.steer)
+  if (!P.walk && car.spec.seat) sit(car.root, ...car.spec.seat, 'car', P.steer)
   else if (!state.ride?.passenger) sit(null)
   camera.far = far
   state.ride?.camera?.(camera, sit)

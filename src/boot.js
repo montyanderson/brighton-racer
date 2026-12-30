@@ -71,6 +71,16 @@ if (hold) {
     true,
   )
   import('./game.js').catch((error) => {
+    if (
+      /fetch.*module|importing.*module|load failed|preload CSS|networkerror|error loading.*module/i.test(
+        error?.message,
+      )
+    ) {
+      clearTimeout(watchdog)
+      mark(false)
+      window.dispatchEvent(new Event('brighton-bundle-error'))
+      return
+    }
     failed()
     console.error(error)
   })

@@ -1,0 +1,101 @@
+// Drop requests deliberately on a private build. Never run against a public site.
+import { chromium, webkit, devices } from 'playwright'
+import assert from 'node:assert/strict'
+const [base = 'http://127.0.0.1:4188/', mode = 'desktop', only] = process.argv.slice(2)
+assert.equal(new URL(base).hostname, '127.0.0.1')
+const phone = mode === 'safe'
+const browser = phone
+  ? await webkit.launch()
+  : await chromium.launch({
+      executablePath: process.env.CHROMIUM_PATH,
+      args: ['--use-angle=metal', '--enable-unsafe-swiftshader'],
+    })
+try {
+  for (const id of ['sound', 'entry', 'chunk', 'blocked', 'style']) {
+    if (only && only !== id) continue
+    const p = await browser.newPage(
+      phone ? { ...devices['iPhone 13'] } : { viewport: { width: 1280, height: 720 } },
+    )
+    let navigations = 0,
+      manual = false
+    p.on('framenavigated', (f) => {
+      if (f === p.mainFrame()) navigations++
+    })
+
+    const errors = []
+    p.on('pageerror', (e) => {
+      errors.push(e.message)
+      console.log('browser', e.message.slice(0, 126))
+    })
+    let drops = 0,
+      count = 0
+    const target =
+      id === 'entry'
+        ? /\/assets\/index-.*\.js$/
+        : id === 'style'
+          ? /\/assets\/index-.*\.css$/
+          : id === 'sound'
+            ? /\/audio\/motor.wav$/
+            : /\/assets\/game-.*\.js(?:\?.*)?$/
+    await p.route(target, (route) => {
+      count++
+      if ((id === 'sound' ? count === 1 : navigations <= 1) || (id === 'blocked' && !manual)) {
+        drops++
+        return id === 'sound'
+          ? route.abort('failed')
+          : route.fulfill({
+              status: 404,
+              contentType: 'text/plain',
+              headers: { 'cache-control': 'no-store' },
+              body: 'Offline',
+            })
+      }
+      return route.continue()
+    })
+    const ready = () =>
+      p.waitForFunction(() => document.querySelector('#startup')?.hidden === true, null, { timeout: 14400 })
+    await p.goto(base + '?start=cab&light=night' + (phone ? '&safe=1' : ''), { waitUntil: 'commit' })
+    if (id === 'style') {
+      const start = Date.now()
+      while (navigations < 2 && Date.now() - start < 8000) await p.waitForTimeout(100)
+    }
+    if (id === 'blocked') {
+      await p.locator('#reconnect button').waitFor({ timeout: 15000 })
+      await p.waitForTimeout(3800)
+      assert.equal(navigations, 2)
+      manual = true
+      await p.locator('#reconnect button').click()
+    }
+    await ready().catch(async (err) => {
+      console.log(
+        'Startup failed',
+        count,
+        navigations,
+        await p.evaluate(() => [
+          navigator.onLine,
+          document.getElementById('reconnect')?.textContent,
+          sessionStorage.getItem('brighton.retry'),
+        ]),
+        await p
+          .locator('body')
+          .innerText()
+          .then((t) => t.slice(-180)),
+        await p.locator('#reconnect').count(),
+      )
+      throw err
+    })
+    assert(await p.locator('#shift').isVisible())
+    assert.equal(await p.locator('#reconnect').count(), 0)
+    if (id === 'sound') {
+      await p.keyboard.press('w')
+      await p.waitForTimeout(2150)
+    }
+    console.log(mode, id, { drops, count })
+    assert.equal(navigations, id === 'sound' ? 1 : id === 'blocked' ? 3 : 2)
+    assert(drops >= 1 && count > drops)
+    assert.deepEqual(errors, [])
+    await p.close()
+  }
+} finally {
+  await browser.close()
+}

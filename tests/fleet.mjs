@@ -48,7 +48,7 @@ try {
   assert.equal(await selected(), 'gt')
   await open()
   const types = await p.locator('#modelList option').evaluateAll((o) => o.map((e) => e.value))
-  assert.equal(types.length, 20)
+  assert.equal(types.length, 32)
   await p.click('#nextCar')
   await p.click('[data-field="paint"] [aria-label="Cobalt"]')
   await p.click('#nextCar')
@@ -78,18 +78,29 @@ try {
   await p.reload()
   await load()
   assert.equal(await selected(), 'camper')
-  for (const type of ['bus', 'retro', 'truck', 'electric', 'roadster', 'gt']) {
+  for (const type of [
+    'bus',
+    'retro',
+    'truck',
+    'electric',
+    'heron',
+    'halcyon',
+    'buggy',
+    'comet',
+    'roadster',
+    'gt',
+  ]) {
     await open()
     await p.selectOption('#modelList', type)
     await p.click('#applyLook')
     assert.equal(await selected(), type)
-    if (type === 'roadster') {
-      await shot('seated')
+    if (['roadster', 'comet', 'heron', 'halcyon', 'buggy'].includes(type)) {
+      await shot(type + '-seated')
       assert.ok(await p.evaluate(() => playa.car.root.getObjectByName('Seated driver')?.visible))
       await p.keyboard.press('c')
-      await shot('seated-wide')
+      await shot(type + '-seated-wide')
       await p.keyboard.press('c')
-      await shot('seated-front')
+      await shot(type + '-seated-front')
       await p.keyboard.press('c')
     }
     assert.ok(

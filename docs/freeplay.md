@@ -50,7 +50,9 @@ Press **N** or use **Map → Controls → Time of day**. Rain toggles independen
 
 ## Personal records and multiplayer
 
-The garage opens with **G**. Pick a model, edit the paint and trim, then choose **Drive** or **Save look**. Closing without applying discards the preview. The last vehicle, individual finishes, longest jump, bumper car score, race wins, best shift earnings and course times live in this browser. Multiplayer sends the selected vehicle and its applied finish to the room. Computer rivals, traffic and police are simulated independently on each device.
+The garage opens with **G** and has 32 vehicles. Take the Comet S1 to Falmer for a tight circuit, the Meteor V12 or Horizon 88 to Kingsway, or the Dune 66 onto the shingle. The Pebble EV fits the alleys and the longer Crown Twelve needs room to turn. For a slow drive along the front, try the split-screen Coastliner 67 or the Gelato Van. The Heron 55 and Halcyon 30 have open cabins with a visible driver.
+
+Pick a model, edit the paint and trim, then choose **Drive** or **Save look**. Closing without applying discards the preview. The last vehicle, individual finishes, longest jump, bumper car score, race wins, best shift earnings and course times live in this browser. Multiplayer sends the selected vehicle and its applied finish to the room. Computer rivals, traffic and police are simulated independently on each device.
 
 Patrols respond to taking someone else’s vehicle, striking a pedestrian or driving hard into another car under power. The HUD shows the reason. Break line of sight and stay away until the timer expires. A nearby patrol can arrest a driver it holds at a standstill for three seconds. A moving driver can break out.
 

@@ -60,73 +60,14 @@ for (let i = 0; i < pos.count; i++) {
   pos.setXYZ(i, x * f, y * f, z * f)
 }
 crown.computeVertexNormals()
-// Break up the silhouettes of the outer tree crowns. All species share one
-// dappled texture, and the lower canopy is shaded in the vertex colours.
-const tints = []
-for (let i = 0; i < pos.count; i++) {
-  const v = 0.53 + 0.87 * (pos.getY(i) + 0.32) + random() * 0.17
-  tints.push(v, v, v * 0.92)
-}
-crown.setAttribute('color', new T.Float32BufferAttribute(tints, 3))
-const leaves = canvas(256, 256, (g) => {
-  for (let j = 0; j < 2350; j++) {
-    const v = 96 + random() * 135
-    g.fillStyle = 'rgb(' + v + ',' + v + ',' + (v - 14) + ')'
-    g.beginPath()
-    g.ellipse(
-      random() * 256,
-      random() * 256,
-      random() * 6 + 1.7,
-      random() * 3 + 1.4,
-      random() * Math.PI,
-      0,
-      Math.PI * 2,
-    )
-    g.fill()
-  }
-})
-leaves.wrapS = leaves.wrapT = T.RepeatWrapping
-leaves.repeat.set(3, 2)
-const canopies = [0x6e933c, 0x83a647, 0x99b055, 0x66864a].map(
-  (color) =>
-    new T.MeshLambertMaterial({
-      map: leaves,
-      color,
-      vertexColors: true,
-      alphaTest: 0.43,
-      side: T.DoubleSide,
-    }),
-)
 const wood = 0x805137,
   iron = 0x263535,
   cream = 0xeee6d0
-export function tree(put, x, z, forest = false) {
-  const yaw = x * 35 + z * 31,
-    h = (forest ? 6 : 4.5) + 4 * Math.abs(Math.cos(yaw))
-  put(pole, 0x614833, x, h * 0.28, z, h * 0.037, h * 0.56, h * 0.037)
-  const col = canopies[Math.abs(Math.floor(yaw)) % canopies.length]
-  put(crown, col, x, h * 0.69, z, h * 0.69, h * 0.68, h * 0.67, yaw)
-  if (!forest)
-    for (let i = 0; i < 3; i++) {
-      const a = yaw + i * 2.094
-      put(
-        crown,
-        i === 0 ? canopies[2] : col,
-        x + Math.cos(a) * h * 0.216,
-        h * (0.54 + i * 0.055),
-        z + Math.sin(a) * h * 0.216,
-        h * 0.45,
-        h * 0.43,
-        h * 0.41,
-        a,
-      )
-    }
-}
 export function outside([kind, x, z, a, w, d, sport], surf, along, put, register) {
-  if (['wall', 'fence', 'flowers', 'hedge', 'row'].includes(kind)) {
+  if (['wall', 'fence', 'flowers', 'hedge'].includes(kind)) {
     const len = Math.hypot(a - x, w - z),
       angle = Math.atan2(w - z, a - x)
-    const count = Math.ceil(len / (kind === 'row' ? 8 : kind === 'flowers' ? 1.12 : 3.48))
+    const count = Math.ceil(len / (kind === 'flowers' ? 1.12 : 3.48))
     const step = len / count
     for (let j = 0; j < count; j++) {
       const x0 = x + ((a - x) * j) / count,
@@ -134,11 +75,6 @@ export function outside([kind, x, z, a, w, d, sport], surf, along, put, register
       const X = x0 + (0.5 * (a - x)) / count,
         Z = z0 + (0.5 * (w - z)) / count
       if (nearest(X, Z, true).distance < 2.7) continue
-      if (kind === 'row') {
-        tree(put, X, Z)
-        surf.close?.({ kind: 'tree', x: X, z: Z, outer: true })
-        continue
-      }
       const tilt = Math.atan2(relief(x0 + (a - x) / count, z0 + (w - z) / count) - relief(x0, z0), step)
       const add = along(X, Z, angle),
         width = step / Math.cos(tilt) + 0.036
@@ -157,13 +93,6 @@ export function outside([kind, x, z, a, w, d, sport], surf, along, put, register
         for (const k of [-1, 0, 1])
           put(orb, hue, X + 0.221 * k, 0.459 + 0.041 * k, Z + 0.13 * k, 0.214, 0.162, 0.215)
       }
-    }
-    return
-  }
-  if (kind === 'copse') {
-    if (nearest(x, z, true).distance > 6) {
-      tree(put, x, z, true)
-      surf.close?.({ kind: 'tree', x, z, outer: true, forest: true })
     }
     return
   }

@@ -6,6 +6,96 @@
     <meta name="theme-color" content="#091620" />
     <link rel="icon" href="data:," />
     <title>Brighton Racer</title>
+    <script>
+      // Keep the fallback in the HTML so it also works if the entry
+      // module itself disappears between a deployment and a page load.
+      ;(() => {
+        const key = 'brighton.retry'
+        const misses = 'brighton.missing'
+        const missing = new Set()
+        // Safari can reuse a failed modulepreload even after a page reload.
+        // Refresh only hashed local scripts that actually failed.
+        try {
+          const imports = {}
+          for (const path of JSON.parse(sessionStorage.getItem(misses) || '[]')) {
+            if (/^\/assets\/[A-Za-z0-9_-]+\.js$/.test(path)) {
+              imports[path] = path + '?retry=' + Date.now()
+              missing.add(path)
+            }
+          }
+          if (missing.size && HTMLScriptElement.supports?.('importmap')) {
+            const map = document.createElement('script')
+            map.type = 'importmap'
+            map.textContent = JSON.stringify({ imports })
+            document.head.append(map)
+          }
+        } catch {}
+        let handled = false
+        const recover = () => {
+          if (handled) return
+          handled = true
+          let automatic = false
+          try {
+            automatic = Date.now() - Number(sessionStorage.getItem(key)) > 75000
+            sessionStorage.setItem(key, String(Date.now()))
+            sessionStorage.removeItem('brighton.boot')
+          } catch {
+            automatic = false
+          }
+          const panel = document.createElement('div')
+          panel.id = 'reconnect'
+          panel.setAttribute('role', 'alert')
+          panel.style.cssText =
+            'position:fixed;inset:0;z-index:3000;display:grid;align-content:center;justify-items:center;gap:20px;padding:24px;background:#0b1d2b;color:#fffbec;text-align:center;font:800 18px Barlow,system-ui,sans-serif'
+          const message = document.createElement('div')
+          message.textContent = !navigator.onLine
+            ? 'Reconnect to load Brighton Racer.'
+            : automatic
+              ? 'Refreshing Brighton Racer…'
+              : 'Part of Brighton Racer couldn’t load.'
+          const retry = document.createElement('button')
+          retry.textContent = 'Reload game'
+          retry.style.cssText =
+            'display:block;width:auto;height:auto;background:#ffd148;color:#0b1d2b;padding:14px 22px;font:inherit;border:none;border-radius:8px'
+          retry.onclick = () => location.reload()
+          panel.append(message, retry)
+          document.documentElement.append(panel)
+          if (automatic) {
+            if (navigator.onLine) setTimeout(retry.onclick, 2100)
+            else addEventListener('online', retry.onclick, { once: true })
+          }
+        }
+        addEventListener(
+          'error',
+          (event) => {
+            if (!handled && event.target?.rel === 'modulepreload') {
+              const url = new URL(event.target.href)
+              if (url.origin === location.origin) {
+                missing.add(url.pathname)
+                try {
+                  sessionStorage.setItem(misses, JSON.stringify([...missing]))
+                } catch {}
+              }
+            }
+            if (event.target?.matches?.('script[type="module"][src],link[rel="stylesheet"]')) recover()
+          },
+          true,
+        )
+        addEventListener('brighton-bundle-error', recover)
+        addEventListener(
+          'brighton-frame',
+          () => {
+            if (handled) return
+            handled = true
+            try {
+              sessionStorage.removeItem(key)
+              sessionStorage.removeItem(misses)
+            } catch {}
+          },
+          { once: true },
+        )
+      })()
+    </script>
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/theme.css" />
   </head>

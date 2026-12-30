@@ -1,8 +1,8 @@
 // Speeds in metres per second. All state belongs to an individual vehicle.
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi))
-export function damageModel(bus = false) {
-  const length = bus ? 4.6 : 2.24,
-    width = bus ? 1.18 : 1
+export function damageModel(bus = false, spec = {}) {
+  const length = bus ? 4.6 : (spec.halfLength ?? 2.24),
+    width = bus ? 1.18 : (spec.halfWidth ?? 1)
   // Three crumple zones on each bumper and three on each flank.
   const zones = []
   for (const s of [-1, 1])
@@ -56,7 +56,7 @@ export function damageModel(bus = false) {
         if (q.side) side = Math.max(side, push)
         else end = Math.max(end, push)
       }
-      const axle = Math.abs(Math.abs(z) - (bus ? 3 : 1.42)) < 0.41 && y < 0.72
+      const axle = Math.abs(Math.abs(z) - (bus ? 3 : (spec.axle ?? 1.42))) < 0.41 && y < 0.72
       array[i] = x - Math.sign(x) * side * (axle ? 0.07 : 0.21)
       array[i + 1] =
         y + (end + 0.45 * side) * (0.11 + 0.059 * Math.sin(14 * z + 4 * x) + 0.022 * Math.sin(19 * x))

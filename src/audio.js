@@ -1,8 +1,18 @@
 let ctx, bus, motor, slide, hit
 let muted = false
 async function load(name) {
-  const raw = await fetch('./audio/' + name + '.wav')
-  return ctx.decodeAudioData(await raw.arrayBuffer())
+  // iOS may cancel in-flight sounds when leaving a page. A missing
+  // sound should never bring down the game or the other two samples.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const raw = await fetch('./audio/' + name + '.wav')
+      if (raw.ok) return await ctx.decodeAudioData(await raw.arrayBuffer())
+    } catch {
+      /* Network or decoding interrupted. */
+    }
+    if (document.hidden || attempt) return
+    await new Promise((resolve) => setTimeout(resolve, 650))
+  }
 }
 function play(buf, loop = false) {
   const s = ctx.createBufferSource(),
@@ -16,19 +26,25 @@ function play(buf, loop = false) {
 }
 export function start() {
   if (ctx) {
-    if (ctx.state === 'suspended') ctx.resume()
+    if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume().catch(() => {})
     return
   }
-  ctx = new AudioContext()
+  try {
+    ctx = new AudioContext()
+  } catch {
+    return
+  }
   bus = ctx.createGain()
   bus.gain.value = muted ? 0 : 1
   bus.connect(ctx.destination)
   load('motor').then((b) => {
+    if (!b) return
     motor = play(b, true)
     motor.s.loopStart = 1.25
     motor.s.loopEnd = 3.55
   })
   load('slide').then((b) => {
+    if (!b) return
     slide = play(b, true)
     slide.s.loopStart = 0.18
     slide.s.loopEnd = 2.32

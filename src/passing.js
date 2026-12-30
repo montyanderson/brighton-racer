@@ -1,3 +1,4 @@
+import { dimensions } from './contacts.js'
 // Drivers may pull around a parked vehicle. Commit to the side with space,
 // and join the lane again only once the rear bumper has cleared the car.
 const clamp = (x, a, b) => Math.max(a, Math.min(x, b))
@@ -40,9 +41,9 @@ export function tryPassing(t, other, active, walker, bus, view) {
   const angle = Math.abs(other.angle - Math.atan2(dx, -dz))
   const side = Math.abs(Math.sin(angle)),
     forward = Math.abs(Math.cos(angle))
-  const half = bus(other) ? 4.66 : 2.31
-  const wide = bus(other) ? 1.23 : 1.04
-  const gap = side * half + forward * wide + (bus(t) ? 1.24 : 1.04) + 0.54
+  const half = bus(other) ? 4.66 : (dimensions(other)?.halfLength ?? 2.31)
+  const wide = bus(other) ? 1.23 : (dimensions(other)?.halfWidth ?? 1.04)
+  const gap = side * half + forward * wide + (bus(t) ? 1.24 : (dimensions(t)?.halfWidth ?? 1.04)) + 0.54
   if (Math.abs(diff) > gap - 0.47) return
   const sign = diff > 0 ? -1 : 1
   for (const direction of [sign, -sign]) {
@@ -58,7 +59,7 @@ export function tryPassing(t, other, active, walker, bus, view) {
       dx,
       dz,
       shift,
-      margin: forward * half + side * wide + (bus(t) ? 4.68 : 2.31),
+      margin: forward * half + side * wide + (bus(t) ? 4.68 : (dimensions(t)?.halfLength ?? 2.31)),
     }
     break
   }

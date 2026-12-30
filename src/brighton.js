@@ -629,7 +629,7 @@ function resting(put, b, x, z, a, k) {
   item(cube, 0x795841, -0.548, 0.323, 0.245, 0.286, 0.253, 0.143)
   item(pole, ivory, -0.427, 0.19, 0.745, 0.108, 0.14, 0.108)
 }
-export function brightonLandmarks(scene, surf, put, b, along, tree) {
+export function brightonLandmarks(scene, surf, put, b, along) {
   squareGardens(put, along, surf)
   surf.datum = relief(mallDoor[0], mallDoor[1])
   mallEntrance(along, put, surf)
@@ -661,7 +661,6 @@ export function brightonLandmarks(scene, surf, put, b, along, tree) {
         pts,
         kind === 'grass' ? 0.145 : 0.152,
       )
-  for (const [x, z] of data.trees) tree(x, z, 5.1 + Math.abs(Math.sin(z * 0.79)) * 5, 0.104)
   for (const [name, x, z] of data.sites) {
     if (
       name.startsWith('Court') ||

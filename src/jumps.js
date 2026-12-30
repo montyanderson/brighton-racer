@@ -29,6 +29,16 @@ export const jumps = [
   s: Math.sin(angle),
   c: Math.cos(angle),
 }))
+// Reserve the take-off, landing and braking distance only for an explicit
+// jump start. An oncoming driver can cover 60 m during a five-second run.
+export const runway = 232
+export function inRun(launch, point, extra = 0) {
+  if (!launch) return false
+  const x = point.x - launch.x,
+    z = point.z - launch.z
+  const along = x * launch.s - z * launch.c
+  return along > -12 - extra && along < runway + extra && Math.abs(x * launch.c + z * launch.s) < 5.6 + extra
+}
 export const run = 10
 export const width = 2.5
 export function profile(j, u, v) {

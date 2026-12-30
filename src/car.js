@@ -1,3 +1,6 @@
+import { specials, models, fleet } from '../worker/vehicles.mjs'
+export { trafficInfo, models } from '../worker/vehicles.mjs'
+import { coachbuild, factory } from './coachbuilder.js'
 import { details, busDetails } from './coachwork.js'
 import { damageModel } from './dynamics.js'
 import { mobile } from './device.js'
@@ -54,7 +57,14 @@ function plate(type, front = false) {
   if (!plates.has(key))
     plates.set(
       key,
-      label(registry[type], !front ? '#ffc729' : '#f6f5eb', '#14151b', '900 92px Arial', 510, 117),
+      label(
+        specials[type]?.plate ?? registry[type],
+        !front ? '#ffc729' : '#f6f5eb',
+        '#14151b',
+        '900 92px Arial',
+        510,
+        117,
+      ),
     )
   return plates.get(key)
 }
@@ -139,11 +149,12 @@ function loft(parent, paint, rows, profile = shellProfile) {
           (_, j) => {
             const slope1 = (((c[j] || 0) - (a[j] || 0)) * span) / (c[0] - a[0])
             const slope2 = (((d[j] || 0) - (b[j] || 0)) * span) / (d[0] - b[0])
-            return (
+            const value =
               (b[j] || 0) * (1 - u) ** 2 * (1 + 2 * u) +
               (c[j] || 0) * u * u * (3 - 2 * u) +
               u * (1 - u) * ((1 - u) * slope1 - u * slope2)
-            )
+            // A steep rear screen must not overshoot the roof skin.
+            return profile === roofProfile && j === 3 ? Math.min(value, Math.max(b[j], c[j])) : value
           },
         ),
       )
@@ -438,7 +449,7 @@ function finishCar(root, body, wheels, bags, paint, tail, shadowMesh, spec, priv
         m.geometry.attributes.normal.array.slice(),
       ]
     })
-  const { wear, strike, shape } = damageModel(spec.bus)
+  const { wear, strike, shape } = damageModel(spec.bus, spec)
   function deform(x, z, speed) {
     strike(x, z, speed)
     for (const [geo, base, normals] of panels) {
@@ -483,59 +494,13 @@ function finishCar(root, body, wheels, bags, paint, tail, shadowMesh, spec, priv
     spec,
   }
 }
+// Keep hard creases on broad quarter panels and glazed van sides.
+const folded = new RoundedBoxGeometry(1, 1, 1, 1, 0.037)
 const compact = new RoundedBoxGeometry(1, 1, 1, 1, 0.17)
 const carRim = new T.CylinderGeometry(0.5, 0.5, 1, 18)
 const paints = [0xe4e0db, 0xffae05, 0x79c5be, 0x17508a, 0x272630, 0xf2eada, 0xcc4329, 0x8f95a3].map((c) =>
   steel(c, 0.31),
 )
-export const models = {
-  gt: {
-    name: 'Kestrel S6',
-    power: 1.08,
-    steer: 1.04,
-    grip: 1.08,
-    height: 1.32,
-  },
-  muscle: { mass: 1.24, name: 'Bison 440', power: 1.07, steer: 0.87, grip: 0.7, height: 1.35 },
-  suv: { mass: 1.38, name: 'Terra XL', power: 0.74, steer: 0.84, grip: 1.14, height: 1.82 },
-  taxi: { mass: 1.25, name: 'Brighton Cab', power: 0.81, steer: 1.08, grip: 0.89, height: 1.86 },
-  rally: { mass: 0.91, name: 'Fenwick RS', power: 1.02, steer: 1.14, grip: 1.05, height: 1.417 },
-  estate: {
-    name: 'Turismo Estate',
-    power: 0.94,
-    steer: 0.92,
-    grip: 1.09,
-    height: 1.484,
-  },
-  sedan: {
-    name: 'Corsa S',
-    power: 0.91,
-    steer: 1.03,
-    grip: 0.98,
-    height: 1.45,
-  },
-  sport: { mass: 0.946, name: 'Solar R', power: 1.13, steer: 1.05, grip: 1.04, height: 1.26 },
-  bus: {
-    name: 'Regent 25',
-    power: 0.46,
-    steer: 0.559,
-    grip: 1.08,
-    height: 4.31,
-    bus: true,
-  },
-  van: { mass: 1.48, name: 'Courier 280', power: 0.69, steer: 0.89, grip: 1.07, height: 2.19 },
-  camper: { mass: 1.55, name: 'Shoreline Camper', power: 0.65, steer: 0.93, grip: 1.03, height: 2.02 },
-  truck: { mass: 1.53, name: 'Ridge 4×4', power: 0.87, steer: 0.79, grip: 1.19, height: 1.89 },
-  track: { mass: 0.9, name: 'Falcon GT3', power: 1.17, steer: 1.09, grip: 1.17, height: 1.237 },
-  retro: { name: 'Vane Classic', power: 0.97, steer: 0.91, grip: 0.79, height: 1.39 },
-  electric: { mass: 1.23, name: 'Ion E', power: 1.115, steer: 1.14, grip: 1.06, height: 1.58 },
-  roadster: { name: 'Lark Spider', power: 1.04, steer: 1.18, grip: 0.88, height: 1.331, mass: 0.79 },
-  trail: { name: 'Beach Patrol', power: 0.78, steer: 0.86, grip: 1.21, height: 1.897, mass: 1.55 },
-  rescue: { name: 'City Medic', power: 0.83, steer: 0.89, grip: 1.01, height: 2.251, mass: 1.83 },
-  woodie: { name: 'West Pier Wagon', power: 0.817, steer: 0.967, grip: 0.87, height: 1.47, mass: 1.08 },
-  hatch: { name: 'Pipit Club', power: 0.91, steer: 1.18, grip: 1.1, height: 1.551, mass: 0.84 },
-  patrol: { mass: 1.15, name: 'Patrol', height: 1.5 },
-}
 const taxiSign = label('TAXI', '#ffcd32', '#211c12', '900 116px Arial', 380, 138)
 const sideGlass = steel(0x182632, 0.11, 0.32)
 sideGlass.userData.coat = 'glass'
@@ -673,72 +638,36 @@ function doubleDecker(scene, playable) {
   }
   return finishCar(root, body, wheels, [], c, tail, shadowMesh, spec)
 }
-// Forty stable wire IDs, shared by parked cars, traffic, the garage and
-// multiplayer. The second half varies the paint and the vehicle mix.
-const fleet = [
-  'suv',
-  'taxi',
-  'sedan',
-  'muscle',
-  'sport',
-  'van',
-  'rally',
-  'estate',
-  'truck',
-  'hatch',
-  'electric',
-  'camper',
-  'suv',
-  'taxi',
-  'retro',
-  'estate',
-  'van',
-  'track',
-  'sport',
-  'rally',
-  'roadster',
-  'sedan',
-  'electric',
-  'taxi',
-  'camper',
-  'trail',
-  'woodie',
-  'muscle',
-  'sedan',
-  'rescue',
-  'rally',
-  'truck',
-  'suv',
-  'sport',
-  'track',
-  'van',
-  'electric',
-  'estate',
-  'taxi',
-  'sedan',
-]
-export function trafficInfo(i) {
-  const type = i === -1 ? 'bus' : fleet[i % 40]
-  return { i, type, spec: models[type] }
-}
 export const catalogue = [
   'gt',
   'track',
+  'comet',
+  'meteor',
+  'horizon',
   'sport',
   'roadster',
   'rally',
   'hatch',
   'retro',
+  'pearl',
+  'heron',
+  'halcyon',
+  'crown',
   'muscle',
   'electric',
+  'bubble',
   'sedan',
   'estate',
   'woodie',
   'suv',
+  'rover',
+  'buggy',
   'trail',
   'truck',
   'camper',
   'van',
+  'split',
+  'gelato',
   'rescue',
   'taxi',
   'bus',
@@ -811,7 +740,8 @@ export function trafficCar(scene, i, police = false, playable = false) {
     type,
   }
   const coat =
-    type === 'rescue'
+    factory[type] ??
+    (type === 'rescue'
       ? lemon
       : type === 'trail'
         ? safety
@@ -821,7 +751,7 @@ export function trafficCar(scene, i, police = false, playable = false) {
             ? surf
             : cab
               ? cabCoat
-              : paints[i % 8]
+              : paints[i % 8])
   const c = playable
     ? new T.MeshPhysicalMaterial({
         color: coat.color,
@@ -836,13 +766,51 @@ export function trafficCar(scene, i, police = false, playable = false) {
         color: 0xff1637,
       })
     : red
-  const shadowMesh = shadow(playable ? scene : root, 3.57, 6.25)
+  const shadowMesh = shadow(
+    playable ? scene : root,
+    (spec.halfWidth ?? 1.037) * 3.44,
+    (spec.halfLength ?? 2.31) * 2.705,
+  )
   const key = type
   if (!playable && !police && fleetCache.has(key)) {
     for (const [geo, m, painted] of fleetCache.get(key)) bakedPart(body, geo, painted ? c : m, painted)
     return root
   }
-  const part = (m, ...a) => mesh(body, compact, m, ...a)
+  const part = (m, ...a) =>
+    mesh(body, specials[type] && Math.max(a[3], a[4], a[5]) > 0.78 ? folded : compact, m, ...a)
+  if (specials[type]) {
+    coachbuild({
+      body,
+      root,
+      spec,
+      c,
+      glass,
+      black,
+      chrome,
+      tail,
+      light,
+      loft,
+      part,
+      rod,
+      plate,
+      playable,
+      type,
+      carRim,
+      rubber,
+      rimChrome,
+      wheel,
+      wheels,
+      roofProfile,
+    })
+    if (!playable) {
+      bake(body, key, c)
+      return root
+    }
+    const bags = (type === 'comet' ? [0] : [-0.33, 0.33]).map((x) =>
+      mesh(body, orb, 0xfff4e0, x, Math.min(spec.height * 0.77, 1.207), -0.31, 0.001, 0.001, 0.001),
+    )
+    return finishCar(root, body, wheels, bags, c, tail, shadowMesh, spec)
+  }
   const nose = roadster ? 0.071 : muscle || suv ? 0.052 : sport ? 0.258 : 0.162
   loft(body, c, [
     [-2.265, 0.813, 0.214, belt - nose - 0.073],

@@ -3,7 +3,7 @@ import { mobile, safe } from './device.js'
 import { data, polyline, localWalls, starts, nearest } from './streets.js'
 import { inMarket } from './marketPlan.js'
 import { terrain } from './hills.js'
-import { jumps } from './jumps.js'
+import { jumps, inRun } from './jumps.js'
 
 // Keep a reference to a road and the starting distance. Only active
 // drivers need the more expensive indexed segments and steering helpers.
@@ -88,13 +88,7 @@ export function neighbourhoodCars(spawn) {
     Math.abs(p.x - x) > far || Math.abs(p.z - z) > far || distance(p, x, z) > far
   function fits(spot, state) {
     const { x, z, dx, dz, lane } = spot
-    if (state.launch) {
-      const l = state.launch,
-        dx = x - l.x,
-        dz = z - l.z,
-        t = dx * l.s - dz * l.c
-      if (Math.abs(dx * l.c + dz * l.s) < (lane ? 18 : 3.8) && t > -16 && t < 155) return false
-    }
+    if (inRun(state.launch, spot, lane ? 13 : 0)) return false
     if (inMarket(x, z) || terrain(x, z) < -4.45) return false
     if (
       starts.some(([u, v]) => Math.hypot(x - u, z - v) < (lane ? 32 : 12)) ||

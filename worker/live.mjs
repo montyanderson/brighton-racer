@@ -1,3 +1,4 @@
+import { networkBody } from './vehicles.mjs'
 import { DurableObject } from 'cloudflare:workers'
 
 // All players on this version of the Brighton map share one freeplay room.
@@ -41,13 +42,13 @@ function body(pos) {
   const [x, , z, angle, , , kind] = pos
   const s = Math.sin(angle),
     c = Math.cos(angle)
-  const [width, length, mass] =
-    kind === -2 ? [0.33, 0.33, 0.15] : kind === -1 ? [1.2, 4.61, 3.6] : [0.98, 2.24, 1]
+  const { w: width, l: length, h: height, mass } = networkBody(kind)
   return {
     x,
     z,
     mass,
     length,
+    height,
     axes: [
       [c, s],
       [s, -c],
@@ -94,7 +95,8 @@ function contact(prev, a, b, now) {
   if (leave < 0 || depth > 0.85) return
   if (enter < 0) [nx, nz] = overlap
   const t = Math.max(0, enter)
-  if (Math.abs(prev[1] + (a.pos[1] - prev[1]) * t - b.pos[1]) > 1.63) return
+  const y = prev[1] + (a.pos[1] - prev[1]) * t
+  if (y + A.height < b.pos[1] || b.pos[1] + B.height < y) return
   const closing = (now - b.updated < 240 ? b.vx * nx + b.vz * nz : 0) - a.vx * nx - a.vz * nz
   if (closing < 0.55) return
   const push = (Math.min(76, closing) * 1.38) / (1 / A.mass + 1 / B.mass)
@@ -107,7 +109,7 @@ function contact(prev, a, b, now) {
     v = B.extent(nz, -nx)
   const arm = (Math.max(-w, offset - v) + Math.min(w, offset + v)) / 2
   function event(p, shape, sign, lever) {
-    const kick = Math.min(shape.mass < 1 ? 16 : 58, push / shape.mass)
+    const kick = Math.min(p.pos[6] === -2 ? 16 : 58, push / shape.mass)
     const spin = Math.max(-3.6, Math.min(3.6, (kick * lever * 0.26) / shape.length))
     return [
       p.epoch,
