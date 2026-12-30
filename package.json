@@ -18,6 +18,7 @@
     "deploy": "npm test && python3 ops/cloudflare.py --publish",
     "verify:live": "python3 ops/release.py --live",
     "textures": "node ops/phone-textures.mjs",
+    "showroom": "node ops/showroom.mjs",
     "test:finishes": "node tests/finishes.mjs"
   },
   "dependencies": {

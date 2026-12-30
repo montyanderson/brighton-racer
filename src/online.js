@@ -1,3 +1,4 @@
+import { roadSlot } from '../worker/vehicles.mjs'
 import { liveRaces } from './liveRaces.js'
 import { showRider } from './motorbikes.js'
 import { watercraft } from './powerboats.js'
@@ -80,7 +81,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
               ? 40
               : id < 0
                 ? -1
-                : id % 40
+                : roadSlot(id)
     return [
       round(f.x),
       round(f.y + (!P.walk && P.spec.bike ? P.nose || 0 : 0)),

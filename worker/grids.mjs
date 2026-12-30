@@ -1,6 +1,7 @@
 // One public world. Invitations are short-lived and attached to the live
 // sockets only. A room waking from hibernation takes the newest snapshot
 // among the drivers on each grid, including results of drivers who left.
+import { roadVehicle } from './vehicles.mjs'
 import { races, passedGate, startBox, seats } from './courses.mjs'
 
 const away = 45000
@@ -180,7 +181,7 @@ export class Grids {
     if (!racing(r)) return
     const [x, , z, , , , car] = p.pos
     const course = races[g.course]
-    const valid = course.boat ? car === course.boat : car >= -1 && car <= 40
+    const valid = course.boat ? car === course.boat : roadVehicle(car)
     if (!g.go || now < g.go) {
       const [X, Z] = startBox(course, r.slot)
       const ok = valid && Math.hypot(x - X, z - Z) < 1.6

@@ -1,4 +1,4 @@
-import { specials, models, fleet } from '../worker/vehicles.mjs'
+import { specials, models, fleet, collection, roadSlot } from '../worker/vehicles.mjs'
 export { trafficInfo, models } from '../worker/vehicles.mjs'
 import { coachbuild, factory } from './coachbuilder.js'
 import { details, busDetails } from './coachwork.js'
@@ -197,8 +197,21 @@ function wheel(p, s, z, type = 'gt') {
     rim = group(hub)
   const disc = (c, x, r, h) => (mesh(rim, rotor, c, s * x, 0, 0, r, h, r).rotation.z = Math.PI / 2)
   const hoop = (c, x, r) => (mesh(rim, ring, c, s * x, 0, 0, r, r, r).rotation.y = Math.PI / 2)
-  const count = type === 'gt' ? 5 : type === 'muscle' ? 6 : type === 'taxi' ? 16 : 8
-  const alloy = ['gt', 'rally', 'muscle'].includes(type) ? rimChrome : rimGunmetal
+  const commercial = type === 'truck'
+  const count = commercial
+    ? 10
+    : type === 'mesh'
+      ? 14
+      : type === 'turbine'
+        ? 9
+        : type === 'gt'
+          ? 5
+          : type === 'muscle'
+            ? 6
+            : type === 'taxi'
+              ? 16
+              : 8
+  const alloy = ['gt', 'rally', 'muscle', 'mesh', 'truck'].includes(type) ? rimChrome : rimGunmetal
   disc(rubber, 0, 0.712, 0.266)
   for (let x of [0.036, 0.083, 0.124]) hoop(rubberTrim, x, 0.348)
   hoop(rubberTrim, 0.134, 0.309)
@@ -206,9 +219,22 @@ function wheel(p, s, z, type = 'gt') {
   disc(gunmetal, 0.148, 0.424, 0.021)
   hoop(rimChrome, 0.178, 0.259)
   hoop(black, 0.155, 0.231)
-  mesh(hub, round, brake, 0.164 * s, 0, 0.174, 0.026, 0.198, 0.081)
+  if (commercial) {
+    disc(alloy, 0.177, 0.513, 0.038)
+    disc(gunmetal, 0.199, 0.336, 0.024)
+    disc(alloy, 0.216, 0.247, 0.042)
+  } else mesh(hub, round, brake, 0.164 * s, 0, 0.174, 0.026, 0.198, 0.081)
   for (let j = 0; j < count; j++) {
     const a = (j * tau) / count
+    if (commercial) {
+      for (const [mat, r, d, x] of [
+        [black, 0.208, 0.055, 0.198],
+        [chrome, 0.143, 0.018, 0.214],
+      ]) {
+        mesh(rim, rotor, mat, s * x, r * Math.cos(a), r * Math.sin(a), d, 0.011, d).rotation.z = Math.PI / 2
+      }
+      continue
+    }
     for (let side of count === 5 ? [-1, 1] : [1]) {
       const angle = a + side * 0.124
       box(
@@ -219,8 +245,8 @@ function wheel(p, s, z, type = 'gt') {
         0.143 * Math.sin(angle),
         0.022,
         0.227,
-        count === 6 ? 0.071 : 0.031,
-      ).rotation.x = a + side * 0.246
+        count === 6 || type === 'turbine' ? 0.071 : type === 'mesh' ? 0.019 : 0.031,
+      ).rotation.x = a + side * (type === 'turbine' ? 0.425 : 0.246)
       box(
         rim,
         chrome,
@@ -230,7 +256,7 @@ function wheel(p, s, z, type = 'gt') {
         0.004,
         0.211,
         0.007,
-      ).rotation.x = a + side * 0.246
+      ).rotation.x = a + side * (type === 'turbine' ? 0.425 : 0.246)
     }
   }
   disc(black, 0.187, 0.121, 0.028)
@@ -680,6 +706,7 @@ export const catalogue = [
   'rescue',
   'hauler',
   'taxi',
+  ...Object.keys(collection),
   'bus',
 ].map((type) => ({
   type,
@@ -703,7 +730,7 @@ export function trafficCar(scene, i, police = false, playable = false) {
     return remote
   }
   if (i === -1) return doubleDecker(scene, playable)
-  const type = police ? 'patrol' : fleet[i % 40]
+  const type = police ? 'patrol' : fleet[roadSlot(i)]
   const spec = models[type],
     van = type === 'van' || type === 'rescue',
     camper = type === 'camper',

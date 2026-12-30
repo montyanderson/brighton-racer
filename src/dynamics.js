@@ -1,3 +1,4 @@
+import { driveProfile } from './drives.js'
 // Speeds in metres per second. All state belongs to an individual vehicle.
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi))
 export function damageModel(bus = false, spec = {}) {
@@ -79,7 +80,8 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining) {
   const speed = Math.abs(fwd),
     gas = +!!keys.w - !!keys.s,
     hand = !!keys.brake
-  const loose = (Number(sand) || 0) * (spec.bike === 'cross' ? 0.29 : 1)
+  const { spacing, loose: ground, fade, electric } = driveProfile(spec)
+  const loose = (Number(sand) || 0) * ground
   const pavement = wet ? 0.48 : (raining ? 0.82 : 1) * (1 - 0.29 * loose)
   const grip = spec.grip * pavement * (1 - 0.23 * Math.max(wear.left, wear.right))
   const steer = +!!keys.d - !!keys.a
@@ -100,7 +102,8 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining) {
   const hold = braking || P.brakeDelay > 0 || (hand && !powerSlide)
   const engine = (1 - 0.42 * wear.front - 0.0015 * wear.total) * spec.power
   const power = gas < 0 ? 8.6 : powerSlide ? (keys.boost ? 15.64 : 11.42) : keys.boost ? 20.2 : 12.1
-  const throttle = hold || P.bag > 1.45 ? 0 : gas * power * engine * (0.78 + 0.22 * pavement)
+  const torque = gas > 0 ? clamp((fade * (keys.boost ? 1.28 : 1) - speed) / 4.8, 0, 1) : 1
+  const throttle = hold || P.bag > 1.45 ? 0 : gas * power * engine * (0.78 + 0.22 * pavement) * torque
   P.stopping = hold
   const last = fwd
   if (hold) {
@@ -136,11 +139,13 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining) {
   P.skid = Math.max(0, P.wheelspin * 0.39, Math.abs(side) - 3.25, hand ? speed * 0.48 : 0)
   P.dive = ease(P.dive, clamp(((fwd - last) / dt) * 0.0021, -0.04, 0.031), 9)
   P.lean = ease(P.lean, clamp(P.yaw * fwd * 0.002, -0.062, 0.062), 7)
-  const tier = clamp(Math.floor(speed / 10), 0, 5)
-  P.gear = fwd < -0.15 ? 'R' : tier + 1
+  const tier = electric || spacing > 30 ? 0 : clamp(Math.floor(speed / spacing), 0, 5)
+  P.gear = fwd < -0.15 ? 'R' : electric ? 'D' : tier + 1
   P.rpm = ease(
     P.rpm,
-    clamp(0.115 + (speed - tier * 10) * 0.066 + P.wheelspin * 0.029 + (throttle ? 0.18 : 0), 0.1, 1),
+    electric
+      ? clamp((speed + P.wheelspin * 0.46) / spacing, 0, 1)
+      : clamp(0.115 + (speed / spacing - tier) * 0.66 + P.wheelspin * 0.029 + (throttle ? 0.18 : 0), 0.1, 1),
     10,
   )
 }

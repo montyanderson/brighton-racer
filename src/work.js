@@ -129,14 +129,15 @@ function destination(scene) {
     parcel.visible = tube.visible = false
     if (!person.visible) return
     const door = route.bus ? 1.45 : 1.284
+    const forward = route.bus ? 3.862 : 0
     const u = clamp(run.progress * 1.24, 0, 1)
     const boarding = l.pick || route.bus
     const ease = boarding ? u : 1 - u
     const collect = boarding ? u < 1 : u > 0.021
     person.visible = collect
-    const dx = p.x - customerX,
-      dz = p.z - customerZ
-    const side = Math.sign(-dx * Math.cos(p.angle) - dz * Math.sin(p.angle)) || -1
+    const dx = p.x + Math.sin(p.angle) * forward - customerX,
+      dz = p.z - Math.cos(p.angle) * forward - customerZ
+    const side = route.bus ? -1 : Math.sign(-dx * Math.cos(p.angle) - dz * Math.sin(p.angle)) || -1
     const x = customerX + (dx + side * door * Math.cos(p.angle)) * ease
     const z = customerZ + (dz + side * door * Math.sin(p.angle)) * ease
     const a = Math.atan2(dx, -dz) + (boarding ? 0 : Math.PI)
@@ -164,7 +165,7 @@ export function drivingJobs(scene, state, announce, vehicle) {
   const [amount, counter, clock, fill] = board.children
   document.querySelector('#hud').appendChild(board)
   function clear() {
-    if (state.work?.route.bus) vehicle('bus', false)
+    if (state.work?.route.bus) vehicle(state.work.route.vehicle, false)
     marker?.hide()
     board.hidden = true
     if (state.wp?.task) state.wp = null
@@ -185,7 +186,12 @@ export function drivingJobs(scene, state, announce, vehicle) {
     state.work = newWork(route)
     next()
     board.hidden = false
-    announce(route.name, 'Stop in each circle  ·  E to quit')
+    announce(
+      route.name,
+      route.vehicle === 'voyager'
+        ? 'C twice for the top deck  ·  Stop in the circles'
+        : 'Stop in each circle  ·  E to quit',
+    )
   }
   function step(dt) {
     const run = state.work

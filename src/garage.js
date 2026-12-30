@@ -4,6 +4,7 @@ import { restoreLook } from './finish.js'
 import { palette, alloys, tints, finishes, stripes, encode, decode, hex, saveLook } from './finish.js'
 import { studio } from './studio.js'
 import './garage.css'
+import { motorShow } from './motorShow.js'
 
 const svg = (path) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg>'
 const cross = svg('M6 6l12 12M6 18L18 6')
@@ -52,7 +53,7 @@ export function garage(renderer, state, getCar, announce) {
       </div>
       <div id="options">
         <div class="setting fleet">
-          <div class="rowtitle"><h3>Vehicle</h3><span id="modelNumber"></span></div>
+          <div class="rowtitle"><h3>Vehicle</h3><button type="button" id="browseModels" aria-expanded="false" aria-controls="motorShow">${svg('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z')} Browse <span id="modelNumber"></span></button></div>
           <div class="chooser">
             <button id="previousCar" aria-label="Previous vehicle">${svg('m14 6-6 6 6 6')}</button>
             <select id="modelList" aria-label="Select vehicle"></select>
@@ -101,6 +102,7 @@ export function garage(renderer, state, getCar, announce) {
   const list = find('#modelList')
   const drafts = new Map()
   for (const { type, spec } of catalogue) list.add(new Option(spec.name, type))
+  const collection = motorShow(dialog, catalogue, chooseCar, () => list.selectedIndex)
   function modelName() {
     const { spec } = car
     find('.modelname h2').textContent = spec.name
@@ -114,7 +116,11 @@ export function garage(renderer, state, getCar, announce) {
     ]
       .map(
         ([label, n]) =>
-          '<div>' + label + '<i style="--rating:' + Math.round((n / 1.2) * 100) + '%"></i></div>',
+          '<div>' +
+          label +
+          '<i style="--rating:' +
+          Math.min(100, Math.round((n / 1.48) * 100)) +
+          '%"></i></div>',
       )
       .join('')
     find('#applyLook').innerHTML = check + (car === getCar() ? 'Save look' : 'Drive')
@@ -178,6 +184,7 @@ export function garage(renderer, state, getCar, announce) {
   }
   function close(save) {
     if (!state.garage) return
+    if (collection.shown()) collection.hide()
     preview.unload()
     if (save) {
       const stored = saveLook(car, encode(draft))
@@ -229,6 +236,7 @@ export function garage(renderer, state, getCar, announce) {
   find('#dismiss').onclick = () => close(false)
   dialog.oncancel = (e) => {
     e.preventDefault()
+    if (collection.shown()) return collection.hide()
     close(false)
   }
   return {
@@ -236,6 +244,7 @@ export function garage(renderer, state, getCar, announce) {
     draw: (now) => preview.draw(now),
     invalidate: () => preview?.invalidate(),
     key: (e) => {
+      if (collection.shown()) return collection.key(e)
       if (e.code === 'Escape' || e.code === 'KeyG') {
         e.preventDefault()
         if (!e.repeat) close(false)

@@ -1,4 +1,26 @@
-let ctx, bus, motor, slide, hit
+import { driveProfile } from './drives.js'
+let ctx, bus, motor, slide, hit, inverter
+// A continuous motor whine for single-speed vehicles. Both components
+// follow wheel speed, including wheelspin when the car is almost stationary.
+function electricDrive() {
+  const volume = ctx.createGain()
+  volume.gain.value = 0
+  volume.connect(bus)
+  const partials = [1, 2.026].map((multiple, index) => {
+    const node = ctx.createOscillator(),
+      level = ctx.createGain()
+    node.type = index ? 'sine' : 'triangle'
+    level.gain.value = index ? 0.16 : 1
+    node.connect(level).connect(volume)
+    node.start()
+    return { node, multiple }
+  })
+  return (t, rpm, pitch, gas, silent) => {
+    for (const { node, multiple } of partials)
+      node.frequency.setTargetAtTime(multiple * pitch * (87 + 639 * rpm), t, 0.08)
+    volume.gain.setTargetAtTime(silent ? 0 : Math.min(0.054, rpm * 0.295) * (gas ? 1 : 0.38), t, 0.056)
+  }
+}
 let muted = false
 async function load(name) {
   // iOS may cancel in-flight sounds when leaving a page. A missing
@@ -63,12 +85,14 @@ export function update(rpm, gas, skid, quiet, state, shoreDistance) {
   if (!ctx) return
   let t = ctx.currentTime
   ambience(state, shoreDistance, t)
+  const spec = state?.P?.spec
+  const { electric, pitch: ratio } = driveProfile(spec)
+  if (electric) inverter ??= electricDrive()
+  inverter?.(t, rpm, ratio, gas, !electric || quiet)
   if (motor) {
-    const bike = state?.P?.spec?.bike
-    const ratio =
-      bike === 'step' ? 1.6 : bike === 'race' ? 1.43 : bike === 'cross' ? 1.25 : bike === 'cruise' ? 0.754 : 1
+    const bike = spec?.bike || spec?.quad
     motor.s.playbackRate.setTargetAtTime((0.8 + rpm * 3.2) * ratio, t, bike ? 0.047 : 0.075)
-    motor.g.setTargetAtTime(quiet ? 0 : gas ? 0.67 : 0.19, t, 0.06)
+    motor.g.setTargetAtTime(quiet || electric ? 0 : gas ? 0.67 : 0.19, t, 0.06)
   }
   if (slide) slide.g.setTargetAtTime(quiet ? 0 : Math.min(0.32, skid * 0.036), t, 0.06)
 }

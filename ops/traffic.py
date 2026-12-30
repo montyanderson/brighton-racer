@@ -655,7 +655,8 @@ def lane(path, closed=True):
 
 
 # Longitude and latitude projected to the game grid for each stop.
-# The stops are fictional services on real roads, not public timetables.
+# These are game services. The sightseeing loop uses the CSS timing points
+# from https://www.buses.co.uk/services/BH/CSS in season order.
 stops = {
     "cab": [
         (-411, -235),
@@ -692,6 +693,21 @@ stops = {
         (-1990, -75),
         (-1778, 317),
     ],
+    "sightseeing": [
+        (-199.5, 764.2),   # Palace Pier
+        (-1030, 523.6),    # West Pier / i360
+        (-2379, 165),      # Grand Avenue
+        (-1925.1, -67.2),  # Palmeira Square
+        (-768.5, -520.5),  # Seven Dials
+        (-424.3, -250.7),  # Brighton Station
+        (-545.8, 258.3),   # Clock Tower
+        (-83, 509),        # Royal Pavilion
+        (724.4, -144.6),   # Pepper Pot
+        (1588.8, -565.8),  # Race Hill on Freshfield Road
+        (2388.9, 1527.6),  # Marina / The Waterfront
+        (1091, 1021.9),    # Paston Place
+        (-199.5, 764.2),
+    ],
     "market-run": [(-300, 49), (-24, 10), (-15, -381), (-62, -566), (-176, -764)],
 }
 
@@ -700,12 +716,20 @@ def jobs():
     result = {}
     for key, targets in stops.items():
         buses = key != "delivery"
+        if buses not in routable:
+            routable[buses] = component(buses)
         nodes = routable[buses]
         pins = [min(nodes, key=lambda n: distance(n, pin)) for pin in targets]
         # Roads can be one-way and the opposing lane may be busy. Keep
         # navigation, the initial heading and stop targets on the left.
         path = [pins[0]]
-        for a, b in zip(pins, pins[1:]):
+        for i, (a, b) in enumerate(zip(pins, pins[1:])):
+            if key == "sightseeing" and i == 10:
+                # Round The Strand's one-way turning circle to return to town.
+                # A U-turn at the stop would need more than both lanes.
+                turn = min(nodes, key=lambda n: distance(n, (2437.7, 1533.8)))
+                path.extend(connect(a, turn, buses, ())[1:])
+                a = turn
             path.extend(connect(a, b, buses, ())[1:])
         line = lane(path, False)
         result[key] = []

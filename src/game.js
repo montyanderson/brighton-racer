@@ -198,7 +198,10 @@ let selectedVehicle
 try {
   selectedVehicle = localStorage.getItem(vehicleKey)
 } catch {}
-const chosen = catalogue.find((c) => c.type === selectedVehicle) ?? catalogue[0]
+// Shared launch links can lend a vehicle without overwriting the saved garage choice.
+const loan = new URLSearchParams(location.search).get('car')
+const chosen =
+  catalogue.find((c) => c.type === loan) ?? catalogue.find((c) => c.type === selectedVehicle) ?? catalogue[0]
 let car = restoreLook(trafficCar(scene, chosen.id, false, true))
 const crowd = createCrowd(scene, people),
   driver = crowd.driver,
@@ -921,9 +924,9 @@ function action(code, down) {
     return
   }
   if (code === 'KeyC' && !P.walk) {
-    P.mode = (P.mode + 1) % 3
+    P.mode = (P.mode + 1) % (car.spec.openDeck ? 4 : 3)
     P.look = P.tilt = 0
-    announce(['Chase', 'Wide', 'Cockpit'][P.mode], 'Camera')
+    announce(['Chase', 'Wide', car.spec.openDeck ? 'Top deck' : 'Cockpit', 'Driver’s cab'][P.mode], 'Camera')
   }
 }
 function travel(index) {
@@ -1845,6 +1848,8 @@ function cameraUpdate(dt) {
   const s = Math.sin(P.angle),
     c = Math.cos(P.angle)
   const bike = car.spec.bike
+  const quad = car.spec.quad
+  if (P.mode === 3 && !car.spec.openDeck) P.mode = 0
   const tip = bike ? P.tip || 0 : 0
   const roll = bike ? P.balance || 0 : 0
   car.root.position.set(P.x, P.y + (bike ? P.nose || 0 : 0), P.z)
@@ -1905,16 +1910,29 @@ function cameraUpdate(dt) {
   const shoulder = P.walk && market
   const closeView = shoulder ? P.marketEye || y > 0.2 || traderAt(x, z) : P.walk && P.eye
   if (P.walk) driver.g.visible = !closeView
-  const cockpit = !P.walk && P.mode === 2 && !keys.rear
+  const cockpit = !P.walk && P.mode >= 2 && !keys.rear
+  const deck = cockpit && car.spec.openDeck && P.mode === 2
   clocks(car, P, cockpit && bike)
-  cabin(cockpit && !car.spec.boat && !bike, P)
-  car.body.visible = !cockpit || !!car.spec.boat || !!bike
+  cabin(cockpit && !car.spec.boat && !bike && !quad && !deck, P)
+  car.body.visible = !cockpit || !!car.spec.boat || !!bike || !!quad || deck
   car.root.visible = car.body.visible
   if (closeView) {
     camera.position.set(x, y + 1.64, z)
     const angle = market ? (y > 0.2 ? -0.117 : 0.084) : 0
     camera.lookAt(x + sn, y + 1.64 + angle - viewTilt, z - cs)
-  } else if (cockpit && bike) {
+  } else if (deck) {
+    // At eye level above the open centre aisle. Follow the body springs but
+    // damp roll so a kerb strike won't push the camera through a passenger.
+    camera.position.set(-0.048, 3.918, 1.838)
+    car.body.localToWorld(camera.position)
+    const sight = P.angle + P.look
+    camera.lookAt(
+      camera.position.x + Math.sin(sight) * 30,
+      camera.position.y - 5.096 + P.pitch * 24 - viewTilt * 19,
+      camera.position.z - Math.cos(sight) * 30,
+    )
+    camera.rotateZ((P.bank + P.lean) * 0.416)
+  } else if (cockpit && (bike || quad)) {
     const [, v, z] = car.spec.seat
     const tuck = bike === 'race'
     camera.position.set(0, v + (tuck ? 0.605 : bike === 'cruise' ? 0.733 : 0.691), z + (tuck ? 0.133 : 0.102))
@@ -1959,6 +1977,18 @@ function cameraUpdate(dt) {
       length = (P.mode ? 8.31 : 4.91) + portrait * 0.42
       height = P.mode ? 3.8 : 2.17 + tip * 0.34
       targetY = 1.023 + tip * 0.41 - portrait * 0.247
+    }
+    if (!P.walk && !car.spec.bus && !bike && !car.spec.boat) {
+      if (quad || car.root.userData.type === 'rocket') {
+        length = (P.mode ? 8.19 : 4.47) + portrait * 0.51
+        height = (P.mode ? 3.448 : 1.89) + (quad ? 0.328 : 0)
+        targetY = (quad ? 0.983 : 0.658) - portrait * 0.197
+      } else if (car.spec.height > 2.03 || car.spec.halfWidth > 1.29) {
+        const extra = Math.max(0, car.spec.height - 1.825)
+        length += Math.max(0, car.spec.halfLength - 2.34) * 1.18 + extra * 1.273 + portrait * 0.522
+        height += extra * (P.mode ? 1.409 : 0.521)
+        targetY += extra * 0.709
+      }
     }
     if (car.spec.bus && !P.walk) {
       length += 4.81
@@ -2017,8 +2047,8 @@ function cameraUpdate(dt) {
   )
   if (!P.walk && car.spec.boat && !cockpit)
     sit(car.body, ...car.spec.seat, car.spec.jet ? 'jet' : 'car', P.steer)
-  else if (!P.walk && bike) sit(car.body, ...car.spec.seat, car.spec, P.steer, cockpit)
-  else if (!P.walk && car.spec.seat && !car.spec.boat) sit(car.root, ...car.spec.seat, 'car', P.steer)
+  else if (!P.walk && (bike || quad)) sit(car.body, ...car.spec.seat, car.spec, P.steer, cockpit)
+  else if (!P.walk && car.spec.seat && !car.spec.boat) sit(car.body, ...car.spec.seat, 'car', P.steer)
   else if (!state.ride?.passenger) sit(null)
   const openness = nearSea(f) ? 1 : 0
   expanse = cut ? openness : approach(expanse, openness, 5.4, dt)
@@ -2253,7 +2283,7 @@ function loop(now) {
   }
   state.entrance = car.spec.bus ? null : forecourt(P)
   cameraUpdate(dt)
-  treeSight(focus(), !state.ride && !P.eye && P.mode !== 2)
+  treeSight(focus(), !state.ride && !P.eye && P.mode < 2)
   eveningLights(state, camera, car, renderer.domElement.height)
   for (const o of detailGroups) {
     const { x, z, r } = o.userData.viewRange
@@ -2272,7 +2302,8 @@ function loop(now) {
   )
     probe()
   rain.layer.hidden = !raining || indoors || !!state.ride || state.inMarket || atStation(focus().x, focus().z)
-  if (!rain.layer.hidden) rain.draw(state.time, P.mode === 2 && !keys.rear, P.speed)
+  if (!rain.layer.hidden)
+    rain.draw(state.time, P.mode >= 2 && !keys.rear && !(P.mode === 2 && car.spec.openDeck), P.speed)
   drifting.draw()
   trials.draw(raining)
   jobs.draw(dt, raining)

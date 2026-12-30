@@ -140,6 +140,22 @@ try {
     await b.locator('#applyLook').tap()
     await wait(() => !a.moves.get(b.id)?.[7])
     console.log('Private preview, shared finish and reset passed')
+    for (const [type, id] of [
+      ['osprey', 43],
+      ['rocket', 59],
+      ['breaker', 58],
+      ['voyager', 63],
+      ['shingle', 64],
+      ['gt', 40],
+    ]) {
+      await b.locator('#openGarage').tap()
+      await b.locator('#modelList').selectOption(type)
+      await b.locator('#applyLook').tap()
+      await wait(() => a.moves.get(b.id)?.[6] === id)
+      await a.waitForTimeout(230)
+      assert.deepEqual(errors, [])
+    }
+    console.log('Remote hypercar, kart, monster truck, open deck, quad and original car passed')
   }
   if (marine) {
     const kind = () => a.moves.get(b.id)?.[6]

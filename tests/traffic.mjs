@@ -31,6 +31,10 @@ circulate(
   map.parking,
 )
 const lanes = new Set(fleet.map((t) => t.lane))
+const onRoad = new Set(fleet.map((t) => t.g.userData.i))
+for (const slot of [43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 60, 61, 62])
+  assert.ok(onRoad.has(slot))
+for (const slot of [58, 59, 63, 64]) assert.ok(!onRoad.has(slot))
 assert.ok(fleet.length >= 3400)
 assert.equal(lanes.size, 52)
 let distance = 0
@@ -140,7 +144,13 @@ for (const route of shifts) {
   }
   assert.ok(run.total > late.total)
 }
-assert.equal(total, 37)
+assert.equal(total, 49)
+const tour = shifts.find((r) => r.id === 'sightseeing')
+assert.ok(tour.bus && tour.vehicle === 'voyager')
+assert.ok(tour.legs[9].path.some((p) => p.x > 1440 && p.x < 1560 && p.z < -215 && p.z > -471))
+assert.ok(tour.legs[10].path.some((p) => p.x > 2436 && p.z < 1540 && p.z > 1522))
+assert.ok(tour.length > 14800 && tour.length < 15000)
+assert.ok(Math.hypot(tour.start[0] - tour.legs.at(-1).x, tour.start[1] - tour.legs.at(-1).z) < 0.5)
 console.log(
   shifts.length,
   'shifts,',

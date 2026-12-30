@@ -1,5 +1,5 @@
 import { Grids } from './grids.mjs'
-import { networkBody } from './vehicles.mjs'
+import { networkBody, lastVehicle } from './vehicles.mjs'
 import { DurableObject } from 'cloudflare:workers'
 
 // All players on this version of the Brighton map share one freeplay room.
@@ -33,7 +33,7 @@ function valid(p) {
     Math.abs(bank) <= 2 &&
     Number.isInteger(model) &&
     model >= -3 &&
-    model <= 42
+    model <= lastVehicle
   )
 }
 

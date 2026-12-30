@@ -1,0 +1,319 @@
+#garage #browseModels {
+  font-size: 13px;
+  color: var(--sun);
+  display: flex;
+  height: 32px;
+  background: #273746;
+  border: 1px solid #445a6c;
+  padding: 0 10px;
+  margin-left: auto;
+}
+#garage #browseModels:hover {
+  background: var(--sun);
+  color: var(--ink);
+}
+#garage #browseModels svg {
+  width: 14px;
+  stroke-width: 1.8;
+}
+#garage #browseModels #modelNumber {
+  color: inherit;
+  letter-spacing: normal;
+  font-size: 12px;
+}
+#garage #motorShow[hidden],
+#showCards article[hidden],
+#showCards p[hidden] {
+  display: none;
+}
+#motorShow {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: linear-gradient(155deg, #172d40, #0a1826 44%, #0a1823);
+  color: #fcf6e3;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  --mx: max(4vw, env(safe-area-inset-left));
+  --inset: max(12px, env(safe-area-inset-top));
+  padding: var(--inset) 0 0;
+  user-select: none;
+}
+#motorShow .showHeader {
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 3vw, 56px);
+  padding: 12px var(--mx);
+}
+#garage #bench,
+#showClasses button {
+  height: 39px;
+  font-size: 15px;
+  padding: 0 16px;
+  border-radius: 20px;
+  border: 1px solid #546d7e;
+  background: #1d3447;
+  color: #f7f5e9;
+}
+#garage #bench:hover,
+#showClasses button:hover {
+  background: #384f63;
+}
+#garage #motorShow h2 {
+  color: inherit;
+  font:
+    900 italic clamp(31px, 4.4vw, 64px)/1 'Barlow Condensed',
+    sans-serif;
+  text-transform: uppercase;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  letter-spacing: -0.017em;
+}
+#motorShow h2 small {
+  font: 800 clamp(14px, 1.3vw, 18px)/1 Barlow;
+  font-variant-numeric: tabular-nums;
+  color: var(--sun);
+}
+#motorShow label {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  margin-left: auto;
+  color: #a1b8c9;
+  padding: 8px 16px;
+  border-radius: 22px;
+  background: #0b1621;
+  border: 1px solid #41576a;
+  min-width: 0;
+  height: 42px;
+  width: clamp(201px, 24vw, 370px);
+}
+#motorShow label:focus-within {
+  border-color: var(--mint);
+}
+#motorShow input {
+  padding: 0;
+  flex: 1;
+  min-width: 0;
+  font:
+    600 16px Barlow,
+    sans-serif;
+  color: #fff;
+  outline: none;
+  border: none;
+  background: none;
+  user-select: text;
+  color-scheme: dark;
+}
+#motorShow input::placeholder {
+  color: #a1b8c9;
+}
+#showClasses {
+  display: flex;
+  gap: 8px;
+  padding: 8px var(--mx) 18px;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--mx),
+    #000 calc(100% - var(--mx)),
+    transparent
+  );
+  scroll-padding: 0 var(--mx);
+}
+#showClasses button {
+  flex-shrink: 0;
+  font-size: 14px;
+  height: 35px;
+  color: #c7d4db;
+}
+#showClasses button[aria-pressed='true'] {
+  background: var(--sun);
+  color: var(--ink);
+  border-color: transparent;
+}
+#showClasses svg {
+  width: 16px;
+}
+#showClasses button[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+#showCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(190px, 14.4vw, 270px), 1fr));
+  gap: clamp(9px, 1.2vw, 22px);
+  align-content: start;
+  overflow-y: auto;
+  padding: 9px var(--mx) max(28px, env(safe-area-inset-bottom));
+  scroll-padding: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: #7d8d97 #152636;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+#showCards article {
+  position: relative;
+  min-width: 0;
+}
+#garage #showCards [data-model] {
+  position: relative;
+  padding: 0;
+  background: #1b3041;
+  color: #faf8f0;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  align-items: stretch;
+  justify-content: flex-start;
+  border-radius: 12px;
+  box-shadow:
+    0 1px 0 #8facba41,
+    0 5px 15px #030a131c;
+}
+#showCards [data-model] i {
+  background-image: url(./showroom.jpg);
+  background-size: 800% var(--sheet-height);
+  background-repeat: no-repeat;
+  background-color: #d8dfe3;
+  aspect-ratio: 304/176;
+  display: block;
+  width: 100%;
+}
+#showCards [data-model] b {
+  padding: 0 38px 0 12px;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  flex: 1;
+  text-align: left;
+  font: 800 clamp(14px, 1.11vw, 19px)/1.09 Barlow;
+}
+#garage #showCards [data-model]:hover {
+  background: #304c64;
+}
+#garage #showCards [data-model][aria-current='true'] {
+  background: var(--sun);
+  color: var(--ink);
+  box-shadow: 0 0 0 3px var(--sun);
+}
+#garage #showCards [data-save] {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  padding: 0;
+  width: 40px;
+  height: 44px;
+  color: #aebdcb;
+}
+#garage #showCards [data-save] svg {
+  width: 19px;
+  stroke-width: 1.8;
+}
+#garage #showCards [data-save]:hover {
+  color: #fff;
+}
+#garage #showCards [data-save][aria-pressed='true'] svg {
+  fill: var(--sun);
+  color: var(--sun);
+}
+#garage #showCards [aria-current='true'] + [data-save] {
+  color: var(--ink);
+}
+#garage #showCards [aria-current='true'] + [data-save][aria-pressed='true'] svg {
+  fill: var(--ink);
+  color: var(--ink);
+}
+#showCards p {
+  grid-column: 1/-1;
+  font: 600 19px/1.4 Barlow;
+  color: #c7d4db;
+  margin: 5vh auto;
+  text-align: center;
+}
+@media (max-width: 1040px) {
+  #motorShow {
+    --mx: max(3vw, env(safe-area-inset-left));
+  }
+  #showCards {
+    grid-template-columns: repeat(auto-fill, minmax(169px, 1fr));
+  }
+  #showCards [data-model] i {
+    background-image: url(./showroom-small.jpg);
+  }
+}
+@media (max-width: 700px) {
+  #motorShow .showHeader {
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    padding-top: 2px;
+    padding-bottom: 5px;
+  }
+  #garage #bench {
+    padding: 0 11px;
+    height: 36px;
+    font-size: 14px;
+  }
+  #garage #motorShow h2 {
+    flex: 1;
+    justify-content: space-between;
+    font-size: 29px;
+    gap: 5px;
+  }
+  #motorShow label {
+    width: 100%;
+    height: 37px;
+  }
+  #showClasses {
+    padding-bottom: 9px;
+  }
+  #showCards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 9px;
+  }
+  #showCards [data-model] b {
+    font-size: 14px;
+    padding-left: 9px;
+  }
+}
+@media (max-height: 510px) {
+  #motorShow {
+    --inset: max(7px, env(safe-area-inset-top));
+  }
+  #motorShow .showHeader {
+    padding-block: 0;
+    gap: 12px;
+    flex-wrap: nowrap;
+  }
+  #garage #bench {
+    height: 32px;
+  }
+  #garage #motorShow h2 {
+    font-size: 26px;
+  }
+  #motorShow label {
+    height: 36px;
+    width: 29vw;
+  }
+  #showClasses {
+    padding-bottom: 6px;
+  }
+  #showClasses button {
+    font-size: 13px;
+    height: 31px;
+  }
+  #showCards {
+    grid-template-columns: repeat(auto-fill, minmax(143px, 1fr));
+  }
+  #garage #browseModels {
+    height: 27px;
+  }
+}

@@ -45,6 +45,26 @@ const specs = [
     ],
   ],
   [
+    'sightseeing',
+    'Brighton open-top tour',
+    'voyager',
+    'Follow the CSS loop from Palace Pier. C twice for the top deck.',
+    [
+      'West Pier',
+      'Grand Avenue',
+      'Palmeira Square',
+      'Seven Dials',
+      'Brighton Station',
+      'Clock Tower',
+      'Royal Pavilion',
+      'Pepper Pot',
+      'Race Hill',
+      'The Waterfront',
+      'Paston Place',
+      'Palace Pier',
+    ],
+  ],
+  [
     'beach-patrol',
     'Beach Patrol',
     'trail',
@@ -77,7 +97,7 @@ const point = ([x, z]) => ({ x, z })
 const angle = (a, b) => Math.atan2(b.x - a.x, a.z - b.z)
 export const shifts = specs.map(([id, name, vehicle, info, titles]) => {
   const supper = id === 'supper-run'
-  const bus = vehicle === 'bus',
+  const bus = vehicle === 'bus' || vehicle === 'voyager',
     sea = vehicle === 'trail'
   const legs = paths[id].map((p, i) => {
     const path = p.map(point)

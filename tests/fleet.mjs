@@ -48,7 +48,7 @@ try {
   assert.equal(await selected(), 'gt')
   await open()
   const types = await p.locator('#modelList option').evaluateAll((o) => o.map((e) => e.value))
-  assert.equal(types.length, 42)
+  assert.equal(types.length, 64)
   await p.click('#nextCar')
   await p.click('[data-field="paint"] [aria-label="Cobalt"]')
   await p.click('#nextCar')
@@ -80,6 +80,16 @@ try {
   assert.equal(await selected(), 'camper')
   for (const type of [
     'bus',
+    'rocket',
+    'shingle',
+    'skiff',
+    'pilot',
+    'nightjar',
+    'tender',
+    'breaker',
+    'minibus',
+    'float',
+    'voyager',
     'retro',
     'truck',
     'electric',
@@ -94,7 +104,28 @@ try {
     await p.selectOption('#modelList', type)
     await p.click('#applyLook')
     assert.equal(await selected(), type)
-    if (['roadster', 'comet', 'heron', 'halcyon', 'buggy'].includes(type)) {
+    if (['tender', 'breaker', 'minibus', 'float', 'voyager'].includes(type)) await shot('chase-' + type)
+    if (type === 'voyager') {
+      for (const mode of [1, 2, 3, 0]) {
+        await p.keyboard.press('c')
+        await shot('voyager-' + mode)
+        assert.equal(await p.evaluate(() => playa.state.P.mode), mode)
+      }
+    }
+    if (
+      [
+        'roadster',
+        'comet',
+        'heron',
+        'halcyon',
+        'buggy',
+        'rocket',
+        'shingle',
+        'skiff',
+        'pilot',
+        'nightjar',
+      ].includes(type)
+    ) {
       await shot(type + '-seated')
       assert.ok(await p.evaluate(() => playa.car.root.getObjectByName('Seated driver')?.visible))
       await p.keyboard.press('c')

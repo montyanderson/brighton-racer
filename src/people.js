@@ -608,6 +608,7 @@ export function createCrowd(scene, people) {
     // vehicle before it enters the bend. Give them time to wait at the
     // kerb, without relocating them or disabling collisions on a shift.
     const lane = []
+    let bend = 0
     if (guide && !walker && speed > 1.3) {
       for (let i = 1; i < guide.length; i++) {
         const a = guide[i - 1],
@@ -616,10 +617,15 @@ export function createCrowd(scene, people) {
           dz = b.z - a.z,
           inv = 1 / (dx * dx + dz * dz)
         const t = clamp(((car.x - a.x) * dx + (car.z - a.z) * dz) * inv, 0, 1)
-        if ((car.x - a.x - dx * t) ** 2 + (car.z - a.z - dz * t) ** 2 < 28 * 28)
+        if ((car.x - a.x - dx * t) ** 2 + (car.z - a.z - dz * t) ** 2 < 28 * 28) {
           lane.push({ x: a.x, z: a.z, dx, dz, inv })
+          // The overhang sweeps beyond the kerb as a long vehicle pivots.
+          // Allow for the next turn before the driver starts steering.
+          if (bus || dl > 0.2) bend = Math.max(bend, 1 - (dx * fx + dz * fz) * Math.sqrt(inv))
+        }
       }
     }
+    const swing = clamp(1.84 * bend - 0.063, 0, 1) * (bus ? 2.72 : Math.max(0, dl))
     const pedestrians = new Map()
     const bucket = (x, z) => Math.floor(x / 2) * 10000 + Math.floor(z / 2)
     for (const p of people) {
@@ -708,11 +714,11 @@ export function createCrowd(scene, people) {
         awayZ
       if (
         lane.length &&
-        along > nose - 2 &&
+        along > nose - 2 - swing * 1.7 &&
         dx * dx + dz * dz < 625 &&
         Math.abs(p.g.position.y - car.y) < 3.2
       ) {
-        const margin = bus ? 2.89 : 2.57 + dw
+        const margin = (bus ? 2.89 : 2.57 + dw) + swing
         let best = margin * margin
         for (const l of lane) {
           const t = clamp(((p.x - l.x) * l.dx + (p.z - l.z) * l.dz) * l.inv, 0, 1)
@@ -744,7 +750,7 @@ export function createCrowd(scene, people) {
         vz += (sign * fx * 5.5 - vz) * urgency
       }
       if (wait) {
-        const pace = 2.29 + urgency * 2.08
+        const pace = 2.29 + Math.max(urgency * 2.08, Math.min(1.3, swing * 0.64))
         vx += (awayX * pace - vx) * wait
         vz += (awayZ * pace - vz) * wait
       }
@@ -757,9 +763,9 @@ export function createCrowd(scene, people) {
             s = Math.sin(o.angle)
           const side = x * c + z * s,
             forward = x * s - z * c
-          const bus = o.g.userData.type === 'bus'
-          const extent = bus ? 5.1 : 2.75 + dl,
-            margin = bus ? 2.12 : 1.8 + dw
+          const other = o.spec || o.g.userData.spec
+          const extent = other?.bus ? 5.1 : (other?.halfLength ?? 2.31) + 0.44,
+            margin = other?.bus ? 2.12 : (other?.halfWidth ?? 1.037) + 0.763
           if (forward < -extent || forward > extent + 0.6 + o.speed * 0.32 || Math.abs(side) > margin)
             continue
           const push = (side < 0 ? -1 : 1) * (margin - Math.abs(side)) * 6

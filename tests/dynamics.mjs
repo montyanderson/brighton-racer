@@ -82,3 +82,44 @@ console.log(
   rain.toFixed(2),
   'm wet. Repeated collisions, grip, engine and repair passed.',
 )
+
+import { models, networkBody, trafficInfo, roadVehicle, roadSlot } from '../worker/vehicles.mjs'
+import { driveProfile } from '../src/drives.js'
+const vehicles = Object.entries(models).filter(([id]) => id !== 'patrol')
+assert.equal(vehicles.length, 64)
+for (const [name, spec] of vehicles) {
+  const { electric, fade, pitch } = driveProfile(spec)
+  assert.ok(pitch > 0.5 && pitch < 2)
+  if (spec.slot != null) {
+    assert.ok(roadVehicle(spec.slot))
+    assert.equal(trafficInfo(spec.slot).spec, spec)
+    assert.equal(roadSlot(spec.slot), spec.slot)
+    const { l, w, mass } = networkBody(spec.slot)
+    assert.equal(l, spec.halfLength)
+    assert.equal(w, spec.halfWidth)
+    assert.equal(mass, spec.mass)
+  }
+  for (const hz of [30, 60, 120]) {
+    const p = spawn()
+    const run = (keys, amount, sand = false) => {
+      for (let n = 0; n < amount * hz; n++) drivetrain(p, keys, spec, intact, 1 / hz, 0, false, sand, false)
+    }
+    run({ w: true }, 8)
+    assert.ok(-p.vz > 9 && -p.vz <= fade && p.rpm >= 0 && p.rpm <= 1, name)
+    assert.equal(p.gear === 'D', electric)
+    run({ w: true, d: true }, 0.5, true)
+    assert.ok(p.angle > 0 && Number.isFinite(p.vx + p.vz + p.skid), name)
+    run({ brake: true }, 13)
+    assert.ok(Math.hypot(p.vx, p.vz) < 0.01, name)
+    run({ s: true }, 1)
+    assert.equal(p.gear, 'R')
+  }
+}
+assert.equal(roadSlot(40), 0)
+assert.equal(roadSlot(80), 0)
+assert.equal(networkBody(41).w, 0.625)
+assert.equal(networkBody(42).l, 3.626)
+console.log(
+  vehicles.length,
+  'vehicles checked at 30, 60 and 120 Hz for acceleration, cornering, braking and reverse',
+)

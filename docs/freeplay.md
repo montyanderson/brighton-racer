@@ -57,6 +57,7 @@ In **Play**, pick a shift. The satnav follows the left-hand lane to the next sto
 | --- | --- |
 | [Brighton Cabs](https://brightonracer.com/?start=cab&light=night) | Pick up three fares between the station, North Street, Kemp Town and West Pier. |
 | [Hove Cabs](https://brightonracer.com/?start=hove-cab) | Carry two passengers from Goldstone Villas to the seafront. |
+| [Brighton open-top tour](https://brightonracer.com/?start=sightseeing) | Drive a 14.88 km loop from Palace Pier. Press **C** twice for the top deck or three times for the cab. Order follows the [CSS seasonal timetable](https://www.buses.co.uk/services/BH/CSS). The driving line and fares are for the game. |
 | [Seafront shuttle](https://brightonracer.com/?start=bus) | Drive a double-decker through Churchill Square and Old Steine to Palace Pier. |
 | [Kemp Town deliveries](https://brightonracer.com/?start=delivery) | Collect a takeaway at Souvlaki Greekery and make four drops. |
 | [Market deliveries](https://brightonracer.com/?start=market-run) | Run supplies up London Road via Open Market. |
@@ -106,7 +107,11 @@ Press **N** or use **Map → Controls → Time of day**. Rain toggles independen
 
 ## Personal records and multiplayer
 
-The garage opens with **G** and has 42 road vehicles. Try the Nightingale X for a slide, the exposed V8 in the Demon or the single-seat Falmer 24H for time trials. The Oceanic Estate has a fluted tailgate and chrome luggage rack. The Seven Dials roadster is short enough for the Lanes. Take the Comet S1 to Falmer for a tight circuit, the Meteor V12 or Horizon 88 to Kingsway, or the Dune 66 onto the shingle. The Pebble EV fits the alleys and the longer Crown Twelve needs room to turn. For a slow drive along the front, try the split-screen Coastliner 67 or the Gelato Van. The Heron 55 and Halcyon 30 have open cabins with a visible driver.
+Open **G → Browse** to see all 64 road vehicles. Use the category buttons or type a name to narrow the grid. Star a vehicle to pin it under **Saved** on this device. Each preview keeps its own paint and trim while you browse.
+
+Select **New** to try the 22 additions. Take the [Breaker XL](https://brightonracer.com/?start=jump&car=breaker) over a ramp, ride the [Shingle Quad](https://brightonracer.com/?start=sea&car=shingle) on the beach or take the [Pier Rocket kart](https://brightonracer.com/?start=pitch&car=rocket) to Falmer. Add `&car=osprey` or another model key from `src/car.js` to a freeplay start link to borrow that vehicle. Jobs and rides that need a specific vehicle take priority. Loading the link preserves your regular car.
+
+Try the Nightingale X for a slide, the exposed V8 in the Demon or the single-seat Falmer 24H for time trials. The Oceanic Estate has a fluted tailgate and chrome luggage rack. The Seven Dials roadster is short enough for the Lanes. Take the Comet S1 to Falmer for a tight circuit, the Meteor V12 or Horizon 88 to Kingsway, or the Dune 66 onto the shingle. The Pebble EV fits the alleys and the longer Crown Twelve needs room to turn. For a slow drive along the front, try the split-screen Coastliner 67 or the Gelato Van. The Heron 55 and Halcyon 30 have open cabins with a visible driver.
 
 Four motorbikes have their own starting points in **Play → Drives**. Take the Dart RR to [Madeira Drive](https://brightonracer.com/?start=bike), the Piccolo 150 to [Kemp Town](https://brightonracer.com/?start=scooter), the Kestrel MX to [Race Hill](https://brightonracer.com/?start=scrambler) or the Rocker 1200 to [Kingsway](https://brightonracer.com/?start=cruiser). These starts leave your saved garage choice intact. Hold **W + Shift** or **↑ + Boost** in a straight line for a wheelie. Release boost to settle the front wheel. Turn gently to stay up. **C** twice switches to the handlebars and **F** gets off after you stop.
 
@@ -131,6 +136,8 @@ Patrols respond to taking someone else’s vehicle, striking a pedestrian or dri
 - `src/workPlan.js` owns the service stops, clean driving bonus and scoring. `src/work.js` places the passengers and markers on the actual surfaces. These are fictional services and the earnings are local scores.
 - `worker/courses.mjs` shares geometry and gate tests between the Worker, computer drivers and local controls. The room derives progress from movement packets. Vehicle physics runs on each player's device. The game is intended for casual racing. `npm test` simulates driving all routes and restoring from hibernation. With `npm run multiplayer` running, use `node tests/live-race.mjs` for the two-client race and rematch. Pass `http://127.0.0.1:8787/ webkit` for mobile WebKit or `http://127.0.0.1:8787/ safe grid four` for every four-player start.
 - Keep `src/car.js` model numbers consistent between the garage, traffic and multiplayer. The Worker validates every incoming pose. Changes to the wire format also need local two-player checks.
+
+To refresh the gallery after changing a car or reordering the catalogue, run `npm run showroom` with Playwright Chromium installed. It renders the existing Three.js models in the same studio used by the garage. Both image sizes are checked into `src` so builds work without a browser.
 
 ## Browser tests
 
@@ -162,6 +169,9 @@ node tests/excursions.mjs
 node tests/marina.mjs
 node tests/motorbikes.mjs
 node tests/motorbikes.mjs http://127.0.0.1:4179/ safe
+node tests/drive-shift.mjs
+node tests/showroom.mjs
+node tests/showroom.mjs http://127.0.0.1:4179/ safe
 node tests/fleet.mjs
 node tests/fleet.mjs http://127.0.0.1:4179/ wide
 node tests/fleet.mjs http://127.0.0.1:4179/ safe
@@ -173,4 +183,4 @@ The drifting test visits all nine sites and plays a full round at The Bridge. Th
 
 The bridges test checks every span and tunnel in both directions, including the actual streamed collision walls and terrain. The decks test steers through each entrance and walks the footbridge. It removes moving traffic for a repeatable clearance test and keeps parked cars in place. Both accept `desktop` and `safe` profiles.
 
-The work test moves the vehicle to each of the 37 stops and checks the stop sequence, score and saved record. The supper test drives through the two windows and on to each delivery using steering and pedals. The alley and putting tests play a full game, check saved records and return to driving. The daylight, excursion and marina tests exercise the cameras, sky, boat geometry, boarding points and sea wall. Pass `http://127.0.0.1:4179/ safe` to those tests to repeat them in the mobile WebKit profile.
+The drive-shift test steers the entire CSS route using throttle, steering and brakes, including the Clock Tower bend, Freshfield Road and the turning circle at the Marina. It clears ambient traffic for this check. The work test moves the vehicle to each of the 49 stops and checks the stop sequence, score and saved record. The supper test drives through the two windows and on to each delivery using steering and pedals. The alley and putting tests play a full game, check saved records and return to driving. The daylight, excursion and marina tests exercise the cameras, sky, boat geometry, boarding points and sea wall. Pass `http://127.0.0.1:4179/ safe` to those tests to repeat them in the mobile WebKit profile.

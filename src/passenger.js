@@ -59,7 +59,15 @@ function ride(legs, actor, torso, head, spec, sway, cockpit) {
     grips: [x, h, z],
   } = spec
   const [, seat, back] = spec.seat
-  const lean = bike === 'race' ? -0.744 : bike === 'cross' ? -0.3 : bike === 'step' ? -0.14 : -0.164
+  const lean = spec.quad
+    ? -0.223
+    : bike === 'race'
+      ? -0.744
+      : bike === 'cross'
+        ? -0.3
+        : bike === 'step'
+          ? -0.14
+          : -0.164
   actor.scale.setScalar(0.97)
   torso.rotation.set(lean, 0, sway * 0.08)
   head.visible = !cockpit
@@ -68,9 +76,13 @@ function ride(legs, actor, torso, head, spec, sway, cockpit) {
     sport = bike === 'race'
   for (const { hip, knee, foot, shoulder, elbow, s } of legs) {
     for (const n of shoulder.children) if (n !== elbow) n.visible = !cockpit
-    const d = step ? -0.098 : sport ? 0.249 : bike === 'cross' ? 0.054 : -0.207
+    const d = spec.quad ? -0.028 : step ? -0.098 : sport ? 0.249 : bike === 'cross' ? 0.054 : -0.207
     target
-      .set((step ? 0.145 : 0.245) * s, (step ? 0.434 : spec.radius + 0.039) - seat, d - back)
+      .set(
+        (spec.quad ? 0.351 : step ? 0.145 : 0.245) * s,
+        (step ? 0.434 : spec.radius + 0.039) - seat,
+        d - back,
+      )
       .divideScalar(0.97)
     reach(hip, knee, forward.copy(foot.position), target, bend.set(0.38 * s, 0, -1))
     foot.quaternion.copy(hip.quaternion).multiply(knee.quaternion).invert()
@@ -120,12 +132,13 @@ export function seatedDriver(driver) {
     actor.rotation.set(0, 0, 0)
     if (garment) garment.visible = !cockpit
     const zip = pose === 'zip'
-    if ((pose?.bike || zip) && !lid) {
+    const mounted = pose?.bike || pose?.quad
+    if ((mounted || zip) && !lid) {
       lid = helmet()
       head.add(lid)
     }
-    if (lid) for (const c of head.children) c.visible = c === lid ? !!pose?.bike || zip : !pose?.bike && !zip
-    if (pose?.bike) return ride(legs, actor, torso, head, pose, sway, cockpit)
+    if (lid) for (const c of head.children) c.visible = c === lid ? !!mounted || zip : !mounted && !zip
+    if (mounted) return ride(legs, actor, torso, head, pose, sway, cockpit)
     head.visible = true
     if (zip) {
       torso.rotation.set(0.106 + 0.16 * sway, 0, 0)

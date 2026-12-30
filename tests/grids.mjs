@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { serialize } from 'node:v8'
 import { Grids } from '../worker/grids.mjs'
 import { races, seats, startBox } from '../worker/courses.mjs'
-import { networkBody } from '../worker/vehicles.mjs'
+import { collection, networkBody } from '../worker/vehicles.mjs'
 
 let max = 0
 function test(c = 0, n = seats(races[c])) {
@@ -52,6 +52,18 @@ function test(c = 0, n = seats(races[c])) {
   }
   assert.ok(g().rows.every((r) => r.ready))
   return { cmd, move, wake, g, code, course, wait, ws, grids }
+}
+// The monster truck is wider than a double-decker. Verify both dimensions
+// at every grid and keep the original watercraft slots reserved.
+for (const { slot } of Object.values(collection)) {
+  const { move, g, course } = test(0)
+  const [x, z] = startBox(course, 0)
+  move(0, x, z, slot)
+  assert.equal(g().rows[0].car, slot)
+  assert.ok(g().rows[0].ready)
+  for (const stage of races) if (!stage.boat) assert.ok(stage.grid > networkBody(slot).w)
+  move(0, x, z, 41)
+  assert.ok(!g().rows[0].ready)
 }
 let steps = 0
 for (const [i, course] of races.entries()) {

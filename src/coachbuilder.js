@@ -1,5 +1,8 @@
 import * as T from 'three'
 import { box, mesh, orb, v, label } from './art.js'
+import { sportsCollection } from './sportCollection.js'
+import { classicCollection } from './classicCollection.js'
+import { specialCollection } from './specialCollection.js'
 import { specials } from '../worker/vehicles.mjs'
 import { motorbike } from './motorbikes.js'
 import { customs } from './customs.js'
@@ -206,17 +209,43 @@ export function coachbuild(opts) {
     sides,
   }
   if (spec.bike) return motorbike(kit)
-  if (['single', 'coach', 'fin', 'sprint', 'tuner', 'hauler'].includes(type)) customs(kit)
+  if (spec.slot >= 56) specialCollection(kit)
+  else if (spec.slot >= 50) classicCollection(kit)
+  else if (spec.slot >= 43) sportsCollection(kit)
+  else if (['single', 'coach', 'fin', 'sprint', 'tuner', 'hauler'].includes(type)) customs(kit)
   else if (['meteor', 'horizon', 'comet'].includes(type)) trackCars(kit)
   else if (['pearl', 'heron', 'halcyon', 'crown'].includes(type)) heritageCars(kit)
   else beachCars(kit)
-  const classic = ['fin', 'pearl', 'heron', 'halcyon', 'split'].includes(type)
-  const bare = ['sprint', 'coach', 'buggy', 'comet', 'halcyon'].includes(type)
-  const wide = ['comet', 'rover', 'buggy'].includes(type)
+  const classic = [
+    'fin',
+    'pearl',
+    'heron',
+    'halcyon',
+    'split',
+    'pilot',
+    'sovereign',
+    'kingfisher',
+    'pebble',
+    'trident',
+    'float',
+  ].includes(type)
+  const bare = [
+    'sprint',
+    'coach',
+    'buggy',
+    'comet',
+    'halcyon',
+    'pilot',
+    'breaker',
+    'shingle',
+    'rocket',
+    'skiff',
+  ].includes(type)
+  const wide = ['comet', 'rover', 'buggy', 'windsor', 'badger', 'breaker', 'shingle', 'tender'].includes(type)
   for (const s of sides)
     for (const z of [-axle, axle]) {
       const r = radius / 0.354
-      const tireW = Math.min(1.28, (w - track) / 0.131)
+      const tireW = Math.min(type === 'breaker' ? 2.18 : 1.28, (w - track) / 0.131)
       if (!bare) {
         const lip = mesh(
           body,
@@ -234,7 +263,22 @@ export function coachbuild(opts) {
         liner.rotation.y = Math.PI / 2
       }
       if (playable) {
-        const a = wheel(root, s, z, classic ? 'taxi' : wide ? 'muscle' : 'gt')
+        const a = wheel(
+          root,
+          s,
+          z,
+          ['tender', 'voyager', 'minibus', 'float'].includes(type)
+            ? 'truck'
+            : ['trident', 'pilot', 'auk', 'hammer'].includes(type)
+              ? 'mesh'
+              : ['vector', 'osprey', 'wasp', 'rocket', 'hollingbury'].includes(type)
+                ? 'turbine'
+                : classic
+                  ? 'taxi'
+                  : wide
+                    ? 'muscle'
+                    : 'gt',
+        )
         a.hub.position.set(track * s, radius, z)
         a.hub.scale.set(tireW, r, r)
         if (classic) {
