@@ -6,7 +6,7 @@ The [Gardner Street study](gardner.md) supplied the first shop interiors, painte
 
 The central survey stores a shop’s position, orientation and frontage width together. The outer survey keeps premises and frontage measurements separately. `src/shopPlan.js` joins them and indexes the positions in 16 m cells. The six bespoke shop IDs stay stable. Public facilities are excluded from the display system. Motorcycle parking and cycle hire use their original point coordinates to find the kerb.
 
-The renderer checks the distance, alignment and fit of each storefront against a surveyed building edge. Each match opens an interval below its own lintel, leaving the collision edge, roof and adjoining masonry in place. Identical overlapping survey edges both need the same cut. The current survey gives 3,781 fitted displays and 49 independent shells. Those counts exclude the hand-built fronts. The test in `tests/shop-plan.mjs` scans both datasets and checks the bay dimensions and overlapping cuts.
+The renderer checks the distance, alignment and fit of each storefront against a surveyed building edge. Each match opens an interval below its own lintel, leaving the collision edge, roof and adjoining masonry in place. Identical overlapping survey edges both need the same cut. The current survey gives 3,770 fitted displays and 49 independent shells. Those counts exclude the hand-built fronts. The test in `tests/shop-plan.mjs` scans both datasets and checks the bay dimensions and overlapping cuts.
 
 Use `src/shopfront.js` for display boxes and glazing, `src/frontage.js` for the streamed sign textures, and `src/streetDetail.js` for window contents. The [shopfront survey](frontages.md) documents branch-specific paint, lettering and entrances. Name and business type come from the map. Fittings, planting and unclassified ground are interpretations. Use a dedicated model for a specific, documented interior.
 
@@ -54,6 +54,22 @@ The original footprint order is important. `src/roofSurvey.js` accounts for poly
 The Undercliff Walk uses 1,011 sections at four-metre intervals. The game smooths the path, shapes the cliff face and adjusts the terrain where playable surfaces meet. The ramps, ride paths, access tunnels and skatepark contours are designed for driving. The real locations informed the buildings and rides. They are artistic reconstructions.
 
 Reference material includes Historic England’s records for [the Grand](https://historicengland.org.uk/listing/the-list/list-entry/1381654), [Madeira Terrace](https://historicengland.org.uk/listing/the-list/list-entry/1381696) and [London Road railway viaduct](https://historicengland.org.uk/education/schools-resources/educational-images/london-road-railway-viaduct-brighton-brighton-and-hove-ioe01-02382-04), [Saltdean Lido’s history](https://www.saltdeanlido.co.uk/thehistory) and [Brighton Palace Pier’s ride listings](https://www.brightonpier.co.uk/explore/rides-and-attractions/).
+
+### Jubilee Square, North Street and Market Street
+
+[Start outside Jubilee Library](https://brightonracer.com/?start=library). The public entrance is under the smaller window on the left. Walk through it into the reading room, or cross the square to the pizzeria. The upper gallery is visible from the ground floor.
+
+![Jubilee Square from the street in Brighton Racer](jubilee-square.jpg)
+
+- At Jubilee Library, the [south front](https://commons.wikimedia.org/wiki/File:Jubilee_Library,_Brighton,_July_2025.jpg), [reading room](https://commons.wikimedia.org/wiki/File:Jubilee_Library,_Brighton,_interior_view.jpg) and [structural description](https://concretecentre.com/Case-Studies/Jubilee-Library%2C-Brighton.aspx) guided the nine glass bays, tiled wing and eight branching columns. The [architectural review](https://www.theguardian.com/artanddesign/2005/feb/28/architecture.regeneration) describes the ash and exposed concrete.
+- The [PizzaExpress frontage](https://www.visitbrighton.com/blog/read/2023/03/pizza-express-b193) faces the square. The white line drawings are original. The other side draws on the [hotel elevations](https://www.bdonline.co.uk/rhwls-brighton-myhotel-is-the-hippy-on-the-square/3118823.article), [current hotel listing](https://numastays.com/locations/united-kingdom/brighton/north-laine/pavilon), [North Laine Café](https://www.northlainecafe.co.uk/) and [Rudy’s](https://www.rudyspizza.co.uk/location/brighton/).
+- [Waterstones](https://brightonracer.com/?start=books) has entrances on both streets. The [planning application](https://docs.planning.org.uk/20250325/59/SSPPB5DMJ4100/v5i6ryrc1xll6m6i.pdf) and [corner photograph](https://www.geograph.org.uk/photo/4678601) show the former Burton building's black steel windows. The adjoining unit has a blank fascia following [LEON’s closure](https://leon.co/restaurants/brighton/).
+- The [former Vokins frontage](https://www.geograph.org.uk/photo/4678562) includes [Moss](https://brilliantbrighton.com/brands/moss-bros/), [size?](https://brilliantbrighton.com/brands/size-2/) and [TK Maxx](https://brightonracer.com/?start=maxx). Each doorway follows the slope independently.
+- [The Market Inn](https://brightonracer.com/?start=market-inn), [Inscriptions](https://brilliantbrighton.com/brands/inscriptions-2/) and [Knoops](https://brightonracer.com/?start=knoops) have their own entrances. See the [shop reference index](shop-sources.json) for the frontages.
+
+These are small playable interpretations. Dimensions, furniture, interior layouts and secondary entrances are approximate. Only the ground-floor public areas are accessible. Artwork, lighting and lettering are generated locally, with no live image requests.
+
+Use `src/centre/plan.js` for the facade anchors, local axes, doors and arrival points. Keep the original street survey intact. Each shop should match a single street and name. Test the geometry with `node tests/centre.mjs`. With the development server running, try `node tests/centre-walk.mjs http://127.0.0.1:5173/ desktop` and repeat with `safe`. The browser test walks both ways through ten doors, checks vehicle barriers and records the views under `checks/centre/`.
 
 ### St Peter’s Church and Valley Gardens
 

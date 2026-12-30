@@ -1,3 +1,5 @@
+import { mainShop } from './centre/plan.js'
+import { centreBuilding, chocolateEdge } from './centre/streetscape.js'
 import { valleyGround } from './valley/square.js'
 import { churchPlot, churchWalls, squareWalls } from './valley/plan.js'
 import { raceFootprint } from './turfPlan.js'
@@ -79,6 +81,11 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
   const { brick, plaster, roof, atlas, glass } = library
   const tint = new T.Color()
   for (const [index, [n, style, pts, venue, spec]] of entries) {
+    const hall = mainShop(pts[0])
+    if (hall) {
+      centreBuilding(hall, pts, surf, along, put, roof, register)
+      continue
+    }
     if (churchPlot(pts[0])) {
       valleyGround(surf)
       if (register) {
@@ -226,6 +233,7 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
         dz = B[1] - A[1]
       const L = Math.hypot(dx, dz)
       if (L < 0.02) continue
+      if (chocolateEdge(A, B, H, surf, along, put, register)) continue
       if (arts && (i < 3 || i === pts.length - 1)) {
         const low = 4.67
         if (register) fixedWall(A, B, surf.datum + low, surf.datum + H)

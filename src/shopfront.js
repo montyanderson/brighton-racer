@@ -50,11 +50,16 @@ export const windows = new T.ShaderMaterial({
         sky=mix(sky,textureCube(skyMap,r,1.).rgb,ready*.9);
       #endif
       float rim=pow(1.-clamp(dot(n,eye),0.,1.),3.);
-      float edge=min(min(pane.x,1.-pane.x),min(pane.y,1.-pane.y));
+      // V 2..3 identifies a coated curtain wall in the same glass draw.
+      // Keep the existing cube map and exclude all glass during its capture.
+      float coated=step(1.5,pane.y);
+      float v=pane.y-coated*2.;
+      sky=mix(sky,sky*vec3(.58,.779,.913)+vec3(.016,.03,.05)*(1.-night),coated);
+      float edge=min(min(pane.x,1.-pane.x),min(v,1.-v));
       float glint=1.-smoothstep(.0,.009,edge);
       float fade=1.-smoothstep(62.,135.,length(cameraPosition-world));
       gl_FragColor=vec4(sky*vec3(.86,.97,1.07)+vec3(.012,.024,.034)+glint*.16,
-        (.225+.52*rim+.12*rain)*fade);
+        (.225+.52*rim+.12*rain+coated*(.316-.195*rim)*(1.-.74*night))*fade);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`,

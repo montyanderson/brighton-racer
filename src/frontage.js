@@ -80,6 +80,21 @@ function stamp(ctx, mark, base, cx, cy, w, h) {
   )
 }
 
+// For persistent landmark signs that share the packed regional artwork.
+export function paintMark(name, ctx, map, base, cx, cy, width, height) {
+  const mark = marks.get(name)
+  if (!mark) return
+  const draw = () => {
+    const k = Math.min(width / mark.w, height / mark.h)
+    ctx.fillStyle = base
+    ctx.fillRect(cx - width / 2, cy - height / 2, width, height)
+    stamp(ctx, mark, base, cx, cy, mark.w * k, mark.h * k)
+    map.needsUpdate = true
+  }
+  if (mark.source.image.naturalWidth) draw()
+  else if (!mark.source.image.complete) mark.source.pending.add(draw)
+}
+
 export function logoCard(name) {
   const mark = marks.get(name)
   if (!mark) return

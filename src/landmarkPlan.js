@@ -1,3 +1,4 @@
+import { centreStops } from './centre/plan.js'
 import { peters } from './valley/plan.js'
 import { hospitalStops } from './hospitalPlan.js'
 import { workshops } from './workshopPlan.js'
@@ -23,6 +24,7 @@ export function footprintSite([x, z], next) {
 }
 export const sights = [
   ...visits,
+  ...centreStops,
   ...hospitalStops,
   ['grand', 'The Grand Brighton', -859, 579, 0.56, 'King’s Road · Grand Hotel'],
   ['metropole', 'Metropole', -947, 552, 0.29, 'King’s Road · Seafront hotel'],
