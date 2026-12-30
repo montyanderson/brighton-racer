@@ -53,10 +53,17 @@ During timed events, local traffic clears the route. Freeplay traffic resumes wh
 
 In **Play**, pick a shift. The satnav follows the left-hand lane to the next stop. Brake inside the yellow circle and hold still until the progress bar fills. Finish quickly and avoid damage to earn more. A late arrival still counts. Use **R** to restart and **E** to end a shift. The vehicle supplied for a shift leaves your saved garage choice intact.
 
+On a **recovery shift**, pull ahead of the broken-down car in the direction of the painted arrow. Stop in the circle until the winch lifts the front wheels. Take wide turns and keep the rear wheels clear of kerbs and traffic. Damage to the load costs some of your clean driving bonus. At the workshop stop in the second circle to lower the car. Other online players can see and hit your load.
+
+In freeplay you can drive into [Marine Garage](https://brightonracer.com/?start=marine-garage), [Madeira Garage](https://brightonracer.com/?start=madeira-garage) or [Kwik Fit](https://brightonracer.com/?start=tyre-centre). Stop between the posts inside the open bay to repair your car. Reverse out when the work is done. Use **G** to change its finish.
+
 On a **fire watch**, drive out of the open bay and stop in the marked circle to use the roof cannon. Hold the mouse button or your finger on a fire and drag between targets. You can also aim with WASD or the arrows and hold Space to spray. Release to build up pressure. Put out all three fires at each call to drive on. Accurate spraying adds to your score.
 
 | Shift | Route |
 | --- | --- |
+| [City recovery](https://brightonracer.com/?start=recovery) | Collect a Pebble 500 by Victoria Gardens and tow it up Ditchling Road. 2.25 km. |
+| [Kemp Town recovery](https://brightonracer.com/?start=tow) | Take an Osprey X1 from Madeira Drive to May Road. 3.76 km. |
+| [Hove recovery](https://brightonracer.com/?start=hove-tow) | Bring a Downs Explorer in from Hove Lagoon to Portslade. 1.87 km. |
 | [Preston Circus Watch](https://brightonracer.com/?start=fire) | Head to The Level, Victoria Gardens and King’s Road. 2.44 km. |
 | [Hove Watch](https://brightonracer.com/?start=hove-watch&light=sunset) | Drive from English Close to Aldrington Recreation Ground, Hove Lagoon and Hove Lawns. 4.64 km. |
 | [Roedean Watch](https://brightonracer.com/?start=coast-watch) | Take the coastal engine to Arundel Street and Queen’s Park, then down to Madeira Drive. 4.51 km. |
@@ -175,6 +182,8 @@ node tests/marina.mjs
 node tests/motorbikes.mjs
 node tests/motorbikes.mjs http://127.0.0.1:4179/ safe
 node tests/drive-shift.mjs
+node tests/repairs.mjs
+node tests/drive-shift.mjs http://127.0.0.1:4179/ recovery
 node tests/drive-shift.mjs http://127.0.0.1:4179/ fire
 node tests/watch.mjs
 node tests/watch.mjs http://127.0.0.1:4179/ portrait
@@ -191,4 +200,6 @@ The drifting test visits all nine sites and plays a full round at The Bridge. Th
 
 The bridges test checks every span and tunnel in both directions, including the actual streamed collision walls and terrain. The decks test steers through each entrance and walks the footbridge. It removes moving traffic for a repeatable clearance test and keeps parked cars in place. Both accept `desktop` and `safe` profiles.
 
-The drive-shift test steers the entire CSS route using throttle, steering and brakes, including the Clock Tower bend, Freshfield Road and the turning circle at the Marina. It clears ambient traffic for this check. Pass `fire`, `hove-watch` or `coast-watch` as the second argument to test leaving each station, driving to the fires and aiming the hose with steering keys. The watch test projects targets through the game camera and aims via pointer events. The work test moves the vehicle to each of the 58 stops and checks the stop sequence, score and saved record. The supper test drives through the two windows and on to each delivery using steering and pedals. The alley and putting tests play a full game, check saved records and return to driving. The daylight, excursion and marina tests exercise the cameras, sky, boat geometry, boarding points and sea wall. Pass `http://127.0.0.1:4179/ safe` to those tests to repeat them in the mobile WebKit profile.
+To test the recovery rig in multiplayer, run `node tests/runtime.mjs --dev` in place of the usual local multiplayer server. In a second terminal run `node tests/tow-live.mjs`. The isolated test bundle in `checks/gameplay/devdist` exposes driver controls for the setup. The release directory stays separate. The test uses two browser clients to hook up, strike and release the car. The server derives the load position from the truck pose and a bounded hitch angle.
+
+The drive-shift test steers the entire CSS route using throttle, steering and brakes, including the Clock Tower bend, Freshfield Road and the turning circle at the Marina. It clears ambient traffic for this check. Pass `fire`, `hove-watch` or `coast-watch` as the second argument to test leaving each station, driving to the fires and aiming the hose with steering keys. The watch test projects targets through the game camera and aims via pointer events. The work test moves the vehicle to each of the 64 stops and checks the stop sequence, score and saved record. The supper test drives through the two windows and on to each delivery using steering and pedals. The alley and putting tests play a full game, check saved records and return to driving. The daylight, excursion and marina tests exercise the cameras, sky, boat geometry, boarding points and sea wall. Pass `http://127.0.0.1:4179/ safe` to those tests to repeat them in the mobile WebKit profile.

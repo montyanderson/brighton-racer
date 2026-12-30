@@ -1,5 +1,5 @@
 import { Grids } from './grids.mjs'
-import { networkBody, lastVehicle } from './vehicles.mjs'
+import { networkBody, lastVehicle, recoveryTruck, loadSlots, hingeStop, loadPosition } from './vehicles.mjs'
 import { DurableObject } from 'cloudflare:workers'
 
 // All players on this version of the Brighton map share one freeplay room.
@@ -15,10 +15,21 @@ export default {
   },
 }
 function valid(p) {
-  if (!Array.isArray(p) || p.length < 7 || p.length > 9 || !p.every(Number.isFinite)) return false
+  if (!Array.isArray(p) || p.length < 7 || (p.length > 9 && p.length !== 14) || !p.every(Number.isFinite))
+    return false
   if (p.length >= 8 && (!Number.isSafeInteger(p[7]) || p[7] < -1)) return false
   // Optional packed colour and four finish indices. See src/finish.js.
-  if (p.length === 9 && (!Number.isSafeInteger(p[8]) || p[8] < 0 || p[8] >= 16777217 * 240 || p[6] < -1))
+  if (
+    p.length === 14 &&
+    (p[6] !== recoveryTruck ||
+      !loadSlots.includes(p[9]) ||
+      Math.abs(p[10]) > hingeStop ||
+      Math.abs(p[11]) > 6 ||
+      Math.abs(p[12]) > 0.83 ||
+      Math.abs(p[13]) > 0.5)
+  )
+    return false
+  if (p.length >= 9 && (!Number.isSafeInteger(p[8]) || p[8] < 0 || p[8] >= 16777217 * 240 || p[6] < -1))
     return false
   const [x, y, z, a, pitch, bank, model] = p
   return (
@@ -126,6 +137,50 @@ function contact(prev, a, b, now) {
   }
   return { t, first: event(a, A, 1, arm), second: event(b, B, -1, offset - arm) }
 }
+// Load geometry is implicit. Only a known short-wheelbase car and a
+// bounded hitch angle, elevation, pitch and bank can extend a truck.
+function attached(pos) {
+  const [x, y, z, a, rake, , , , slot, hinge, lift, pitch, bank] = pos
+  const at = loadPosition(x, z, a, rake, slot, hinge, pitch)
+  return [at.x, y + lift, at.z, a + hinge, pitch, bank, slot]
+}
+function rigContact(prev, a, b, now) {
+  let best = contact(prev, a, b, now)
+  // Never sweep between an empty cradle and a newly attached body.
+  const carries = a.pos.length === 13 && prev[8] === a.pos[8]
+  if (!carries && b.pos.length !== 13) return best
+  const from = carries ? attached(prev) : null
+  const A = carries ? { ...a, pos: attached(a.pos) } : null
+  const B = b.pos.length === 13 ? { ...b, pos: attached(b.pos) } : null
+  function transfer(hit, x, z) {
+    const m = networkBody(hit[1]).mass
+    const share = m / (m + networkBody(recoveryTruck).mass)
+    hit[1] = recoveryTruck
+    const lever = (hit[2] - x) * hit[5] - (hit[3] - z) * hit[4]
+    hit[2] = x
+    hit[3] = z
+    hit[6] *= share
+    hit[8] = Math.max(-3.6, Math.min(3.6, hit[8] * share + lever * hit[6] * 0.064))
+  }
+  function tryPair(first, second) {
+    const step = first === A ? from : prev
+    const hit = contact(step, first, second, now)
+    if (!hit || (best && hit.t >= best.t)) return
+    if (first === A) {
+      // Convert the correction to the same point in the truck's sweep.
+      const at = (i) => prev[i] + hit.t * (a.pos[i] - prev[i])
+      const carAt = (i) => from[i] + hit.t * (A.pos[i] - from[i])
+      transfer(hit.first, at(0) + (hit.first[2] - carAt(0)), at(2) + (hit.first[3] - carAt(2)))
+    }
+    if (second === B)
+      transfer(hit.second, b.pos[0] + (hit.second[2] - B.pos[0]), b.pos[2] + (hit.second[3] - B.pos[2]))
+    best = hit
+  }
+  if (A) tryPair(A, b)
+  if (B) tryPair(a, B)
+  if (A && B) tryPair(A, B)
+  return best
+}
 export class Freeplay extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env)
@@ -183,14 +238,15 @@ export class Freeplay extends DurableObject {
     let nearest
     for (const [peer, p] of this.players) {
       if (peer === ws || !p.pos || !(p.epoch >= 0) || p.pos[6] === -3 || now - p.updated >= 14000) continue
-      if (Math.abs(pos[0] - p.pos[0]) > distance + 10 || Math.abs(pos[2] - p.pos[2]) > distance + 10) continue
+      const range = distance + 10 + (pos.length === 13 ? 7 : 0) + (p.pos.length === 13 ? 7 : 0)
+      if (Math.abs(pos[0] - p.pos[0]) > range || Math.abs(pos[2] - p.pos[2]) > range) continue
       // Give each race its own start boxes and collisions. Ordinary
       // drivers can watch without being knocked off the street.
       if ((p.grid || info.grid) && (p.grid !== info.grid || !info.grid.go || now < info.grid.go)) continue
       if (info.grid?.rows.some((r) => (r.id === p.id || r.id === info.id) && r.finish)) continue
       const key = info.id < p.id ? info.id + p.id : p.id + info.id
       if (this.contacts.get(key) > now) continue
-      const hit = contact(prev, info, p, now)
+      const hit = rigContact(prev, info, p, now)
       if (hit && (!nearest || hit.t < nearest.t)) nearest = { ...hit, peer, id: p.id, key }
     }
     if (!nearest) return

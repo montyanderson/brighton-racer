@@ -23,6 +23,7 @@ import { stadium, stadiumWalls } from './falmer.js'
 import * as T from 'three'
 import { mobile, safe } from './device.js'
 import { sites } from './landmarkPlan.js'
+import { marineGarage, madeiraGarage, tyreCentre, garageWalls } from './workshops.js'
 import { firePreston, fireHove, fireRoedean } from './fireStations.js'
 import { kit } from './siteKit.js'
 import { relief } from './grade.js'
@@ -30,6 +31,9 @@ import { grand, metropole, centre, waterfrontHotel } from './kingsRoad.js'
 import { pavilion, concertHall, church } from './heritage.js'
 
 const builders = {
+  marineGarage,
+  madeiraGarage,
+  tyreCentre,
   firePreston,
   fireHove,
   fireRoedean,
@@ -71,6 +75,7 @@ const builders = {
   peters: church,
 }
 export function landmarkStream(scene) {
+  garageWalls()
   terraceWalls()
   villageWalls()
   poolWalls()

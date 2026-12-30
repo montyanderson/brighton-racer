@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { character } from './people.js'
+import { towRig } from './towRig.js'
 import { fireRig } from './fireRig.js'
 import { fireField } from './fireControl.js'
 import { nearest } from './streets.js'
@@ -45,6 +46,7 @@ function customer(parent) {
 function destination(scene) {
   const root = group(scene),
     flag = group(root),
+    align = group(root),
     person = group(root),
     tube = group(root),
     parcel = group(root)
@@ -63,6 +65,13 @@ function destination(scene) {
   const band = new T.Mesh(ring, paint)
   band.frustumCulled = false
   root.add(band)
+  for (const [x, z, length, width, a] of [
+    [0, 0, 2.42, 0.26, 0],
+    [-0.36, -0.86, 1.26, 0.26, -0.74],
+    [0.36, -0.86, 1.26, 0.26, 0.74],
+  ]) {
+    mesh(align, cube, paint, x, 0, z, width, 0.037, length, false).rotation.y = a
+  }
   const waiting = customer(person)
   const buoy = new T.TorusGeometry(0.434, 0.097, 9, 32)
   mesh(tube, buoy, 0xf45320, 0, 0, 0, 1, 1, 1, false).rotation.x = Math.PI / 2
@@ -101,6 +110,14 @@ function destination(scene) {
       customerX = x - side * Math.cos(angle) * 2.96
       customerZ = z - side * Math.sin(angle) * 2.96
     }
+    align.visible = !!(route.tow && leg.pick)
+    if (align.visible) {
+      const h = (k) => drivingSurface(x + k * Math.sin(angle), z - k * Math.cos(angle), 0, false)
+      align.position.set(x, h(2.6) + 0.223, z)
+      align.rotation.set(Math.atan2(h(4) - h(1), 3), -angle, 0, 'YXZ')
+      align.translateZ(-2.6)
+      align.position.y = h(2.6) + 0.223
+    }
     customerY = drivingSurface(customerX, customerZ, 0, false)
     const v = ring.attributes.position
     for (let j = 0; j <= n; j++) {
@@ -128,7 +145,8 @@ function destination(scene) {
     flag.scale.setScalar(1 + Math.min(1.3, gap / 61))
     paint.color.set(run.progress > 0 ? 0x55ffc8 : 0xffd345)
     flag.visible = band.visible = !run.spray
-    person.visible = !route.fire && gap < 66 && !(route.supper && run.index < 2)
+    align.visible = !!(route.tow && l.pick && !run.progress)
+    person.visible = !route.tow && !route.fire && gap < 66 && !(route.supper && run.index < 2)
     parcel.visible = tube.visible = false
     if (!person.visible) return
     const door = route.bus ? 1.45 : 1.284
@@ -170,6 +188,8 @@ export function drivingJobs(scene, state, announce, vehicle, camera) {
   function clear() {
     if (state.work?.route.bus) vehicle(state.work.route.vehicle, false)
     document.body.classList.remove('pumping')
+    state.tow?.dispose()
+    state.tow = null
     marker?.hide()
     rig?.hide()
     board.hidden = true
@@ -180,6 +200,7 @@ export function drivingJobs(scene, state, announce, vehicle, camera) {
     const { route, index } = state.work
     const leg = route.legs[index]
     state.wp = { x: leg.x, z: leg.z, task: true, water: route.sea, label: leg.title, guide: leg.path }
+    if (route.tow && leg.pick) state.tow = towRig(scene, leg, (x, z) => drivingSurface(x, z, 0, false))
     if (route.fire) state.work.field = fireField(leg.fire, (x, z) => drivingSurface(x, z, 0, false))
     marker.move(leg, route)
     counter.textContent = index + 1 + ' / ' + route.legs.length
@@ -195,11 +216,13 @@ export function drivingJobs(scene, state, announce, vehicle, camera) {
     board.hidden = false
     announce(
       route.name,
-      route.fire
-        ? 'Follow the route  ·  Stop to fight each fire'
-        : route.vehicle === 'voyager'
-          ? 'C twice for the top deck  ·  Stop in the circles'
-          : 'Stop in each circle  ·  E to quit',
+      route.tow
+        ? 'Stop facing the road arrow  ·  Hold still to hook up'
+        : route.fire
+          ? 'Follow the route  ·  Stop to fight each fire'
+          : route.vehicle === 'voyager'
+            ? 'C twice for the top deck  ·  Stop in the circles'
+            : 'Stop in each circle  ·  E to quit',
     )
   }
   function step(dt) {
@@ -209,6 +232,16 @@ export function drivingJobs(scene, state, announce, vehicle, camera) {
     if (state.P.walk || state.shop || state.ride || !state.wp?.task) return clear()
     const spraying = !!run.spray
     const result = advanceWork(run, state.P, dt, state.keys)
+    if (route.tow) {
+      const t = state.tow
+      if (!t.hooked) {
+        t.winch = run.progress
+        if (result) {
+          t.hooked = t.snap = true
+          t.winch = 1
+        }
+      } else t.release = run.progress
+    }
     if (spraying !== !!run.spray) {
       for (const code of ['w', 's', 'a', 'd', 'brake', 'boost', 'rear']) state.keys[code] = false
       document.body.classList.toggle('pumping', !!run.spray)
@@ -235,6 +268,7 @@ export function drivingJobs(scene, state, announce, vehicle, camera) {
     const run = state.work
     if (!run) return
     marker.draw(run, state.P, state.time, dt, wet)
+    state.tow?.draw(state.P, state.time)
     if (run.route.fire) rig.draw(run, state.P, state.time)
     const seconds = Math.floor(run.elapsed)
     amount.textContent = pounds(run.total)
@@ -242,17 +276,21 @@ export function drivingJobs(scene, state, announce, vehicle, camera) {
     fill.style.transform = 'scaleX(' + run.progress + ')'
     const l = run.route.legs[run.index]
     const metres = state.wp.remaining ?? Math.round(Math.hypot(state.P.x - l.x, state.P.z - l.z))
-    run.hint = run.spray
-      ? run.spray.finished
-        ? 'Fire out'
-        : matchMedia('(pointer:coarse)').matches
-          ? 'Hold and drag to spray'
-          : 'Hold mouse to spray  ·  WASD + Space'
-      : run.near
-        ? run.progress > 0
-          ? 'Hold still  ·  ' + Math.floor(run.progress * 100) + '%'
-          : 'Brake to a stop'
-        : l.action + '  ·  ' + l.title + '  ·  ' + metres + ' m'
+    run.hint = run.misaligned
+      ? 'Turn around  ·  Follow the arrow'
+      : run.route.tow && run.progress
+        ? (l.pick ? 'Winching' : 'Lowering') + '  ·  ' + Math.floor(run.progress * 100) + '%'
+        : run.spray
+          ? run.spray.finished
+            ? 'Fire out'
+            : matchMedia('(pointer:coarse)').matches
+              ? 'Hold and drag to spray'
+              : 'Hold mouse to spray  ·  WASD + Space'
+          : run.near
+            ? run.progress > 0
+              ? 'Hold still  ·  ' + Math.floor(run.progress * 100) + '%'
+              : 'Brake to a stop'
+            : l.action + '  ·  ' + l.title + '  ·  ' + metres + ' m'
   }
   return { start, step, draw, clear, view: () => rig?.view(), point: (x, y, down) => rig?.point(x, y, down) }
 }

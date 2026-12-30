@@ -6,6 +6,7 @@ import { boatStops } from './oceanPlan.js'
 import { marinaStops } from './harbourPlan.js'
 import { aquariumGate, zipGate } from './esplanadePlan.js'
 import { excursions } from './excursionPlan.js'
+import { garageStops } from './workshopPlan.js'
 import { sights } from './landmarkPlan.js'
 import { fairStops } from './pierPlan.js'
 import { jumps, runUp } from './jumps.js'
@@ -109,6 +110,7 @@ export const stops = [
   ...excursions,
   ...fairStops,
   ...sights,
+  ...garageStops,
 ]
 export const labels = [
   ['PORTSLADE', -5310, -1100],

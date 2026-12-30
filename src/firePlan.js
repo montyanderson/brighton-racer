@@ -1,7 +1,7 @@
 // Project each station from its OSM appliance-room wall. The open door,
 // start of the route and the collision gap all share one centreline.
 // In these local axes positive z leads out into the road.
-function station([id, ax, az, h, w, tint, edge, A, B, at, width, depth, lintel, apron]) {
+export function driveBay([id, ax, az, h, w, tint, edge, A, B, at, width, depth, lintel, apron]) {
   const a = Math.atan2(B[1] - A[1], B[0] - A[0])
   const c = Math.cos(a),
     s = Math.sin(a)
@@ -64,7 +64,7 @@ export const [preston, hove, roedean] = [
     4.87,
     [-7.21, 0, 7.23, 12.43],
   ],
-].map(station)
+].map(driveBay)
 
 export const halls = [preston, hove, roedean]
 export const visits = [

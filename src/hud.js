@@ -634,6 +634,8 @@ export function hud(state) {
   } else if (state.work) {
     const msg = state.work.hint || state.work.route.name
     if (el('help').textContent !== msg) el('help').textContent = msg
+  } else if (state.serviceHelp) {
+    if (el('help').textContent !== state.serviceHelp) el('help').textContent = state.serviceHelp
   } else if (state.railHelp) {
     if (el('help').textContent !== state.railHelp) el('help').textContent = state.railHelp
   } else if (!P.walk && P.air > 0.14) {

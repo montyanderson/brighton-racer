@@ -33,6 +33,8 @@ import { balance, resetBalance, bikeStarts } from './balance.js'
 import { handlebars } from './instruments.js'
 import { seatedDriver } from './passenger.js'
 import { landmarkStream } from './landmarks.js'
+import { relief } from './grade.js'
+import { atBay, serviceStop, garageStops } from './workshopPlan.js'
 import { sights } from './landmarkPlan.js'
 import { courses, launchPads, timeTrials } from './trials.js'
 import { neighbourhoodCars } from './neighbourhoodCars.js'
@@ -45,6 +47,7 @@ import { bridges, tunnels, ceiling } from './viaductPlan.js'
 import { looseGround } from './tyres.js'
 import { grade, drivingSurface, swell, shingleAt } from './surface.js'
 import { buildJumps } from './rampArt.js'
+import { haul } from './towing.js'
 import { motorPool, prepareRun } from './motoring.js'
 import { police } from './pursuit.js'
 import { windows } from './shopfront.js'
@@ -1087,6 +1090,7 @@ state.coast = ([id, name, x, z, a]) => {
       'skate',
       'lagoon-park',
     ].includes(id) ||
+    garageStops.some(([key]) => key === id) ||
     id.startsWith('jump-')
   ) {
     if (state.shop) shopToggle()
@@ -1104,21 +1108,23 @@ state.coast = ([id, name, x, z, a]) => {
     }
     announce(
       name,
-      id === 'drive-thru'
-        ? 'Press E at the menu'
-        : id === 'boulevard'
-          ? 'Cineworld and Hollywood Bowl'
-          : id.endsWith('-arm')
-            ? 'Drive the sea wall'
-            : id === 'amex' || id === 'pitch'
-              ? 'Drive through the players’ tunnel'
-              : id === 'undercliff-drive'
-                ? 'Follow the promenade'
-                : id === 'sea'
-                  ? 'Drive into the waves'
-                  : id === 'pier-drive'
-                    ? 'Drive to the fairground'
-                    : 'Boost for a longer jump',
+      garageStops.some(([key]) => key === id)
+        ? 'Stop inside the open bay for repairs'
+        : id === 'drive-thru'
+          ? 'Press E at the menu'
+          : id === 'boulevard'
+            ? 'Cineworld and Hollywood Bowl'
+            : id.endsWith('-arm')
+              ? 'Drive the sea wall'
+              : id === 'amex' || id === 'pitch'
+                ? 'Drive through the players’ tunnel'
+                : id === 'undercliff-drive'
+                  ? 'Follow the promenade'
+                  : id === 'sea'
+                    ? 'Drive into the waves'
+                    : id === 'pier-drive'
+                      ? 'Drive to the fairground'
+                      : 'Boost for a longer jump',
     )
     return
   }
@@ -1625,6 +1631,7 @@ function drive(dt) {
     P.dive *= Math.exp(-dt * 4)
     P.skid = 0
   }
+  if (state.tow?.hooked && !P.air) haul(P, state.tow, dt)
   const fwd = P.vx * s - P.vz * c,
     speed = Math.abs(fwd)
   P.x += P.vx * dt
@@ -1704,6 +1711,20 @@ const law = police(state, nearest, blocked, announce, () => {
   announce('Busted', 'Returned to Old Steine')
 })
 function collision(a, b, impulse, x, z, intoA, intoB) {
+  if (state.tow?.hooked && (a === state.tow || b === state.tow)) {
+    if (impulse > 3) {
+      const t = state.tow,
+        dx = x - t.x,
+        dz = z - t.z
+      t.rig.deform(
+        dx * Math.cos(t.angle) + dz * Math.sin(t.angle),
+        dz * Math.cos(t.angle) - dx * Math.sin(t.angle),
+        impulse,
+      )
+      state.work.cargoDamage = t.rig.wear.total
+      P.shake = Math.max(P.shake, Math.min(0.25, impulse * 0.008))
+    }
+  }
   if (a !== P && b !== P) {
     if (impulse > 5 && Math.hypot(focus().x - x, focus().z - z) < 30) {
       burst(x, a.y + 0.55, z, 8, 4, bits, 0.055)
@@ -1792,6 +1813,7 @@ function frame(dt) {
   if (car.spec.bike && !state.live?.hold) balance(P, keys, dt, setWheelie)
   trials.step(dt)
   jobs.step(dt)
+  serviceStop(state, car, dt, announce)
   P.speed = Math.hypot(P.vx, P.vz)
   skidTrails(P, car.spec.bus, state.time, state.epoch, raining)
   const hits = crowd.step(
@@ -2009,6 +2031,14 @@ function cameraUpdate(dt) {
         targetY += extra * 0.709
       }
     }
+    let ahead = 3.64
+    if (state.tow && !P.walk) {
+      const reach = state.tow.hooked ? 1 : clamp((61 - near(P, state.tow)) / 43, 0, 1)
+      length += (8.63 - portrait * 0.66) * reach
+      height += (1.83 + portrait * 0.81) * reach
+      targetY -= 0.769 * reach
+      ahead -= 5.13 * reach
+    }
     if (car.spec.bus && !P.walk) {
       length += 4.81
       height = P.mode ? 7.18 : 5.52
@@ -2041,6 +2071,14 @@ function cameraUpdate(dt) {
       camera.position.y,
       playerSurface(camera.position.x, camera.position.z) + 0.73,
     )
+    const service = atBay(x, z) || atBay(camera.position.x, camera.position.z)
+    if (service && service.v < 0) {
+      const { site } = service
+      camera.position.y = Math.min(
+        camera.position.y,
+        Math.max(y + 1.19, relief(site.x, site.z) + site.bay.lintel - 0.39),
+      )
+    }
     const roof = parkingCeiling(camera.position.x, camera.position.z, y)
     const cover = roof ?? ceiling(camera.position.x, camera.position.z, y)
     if (cover != null)
@@ -2049,9 +2087,9 @@ function cameraUpdate(dt) {
         Math.min(camera.position.y, cover - (roof != null ? 1.04 : 0.94)),
       )
     camera.lookAt(
-      x + sn * (P.walk ? 1.63 * t : 3.64 * t * t),
+      x + sn * (P.walk ? 1.63 * t : ahead * t * t),
       y + targetY + P.pitch * 2.6,
-      z - cs * (P.walk ? 1.63 * t : 3.64 * t * t),
+      z - cs * (P.walk ? 1.63 * t : ahead * t * t),
     )
   }
   camera.position.y += (rand() - 0.5) * P.shake

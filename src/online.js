@@ -1,4 +1,5 @@
-import { roadSlot } from '../worker/vehicles.mjs'
+import { spectacle } from './towRig.js'
+import { roadSlot, recoveryTruck, loadPosition } from '../worker/vehicles.mjs'
 import { liveRaces } from './liveRaces.js'
 import { showRider } from './motorbikes.js'
 import { watercraft } from './powerboats.js'
@@ -43,7 +44,34 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
     button.textContent = connected ? peers.size + 1 + ' online' : offline ? 'Solo' : 'Connecting…'
     button.title = offline ? 'Join live Brighton' : 'Play solo'
   }
+  function detach(p) {
+    if (!p.load) return
+    p.load.lift.root.removeFromParent()
+    p.load.g.removeFromParent()
+    p.load = null
+  }
+  function drawLoad(p, t) {
+    const cargo = p.target.cargo
+    if (p.load && p.load.slot !== cargo?.slot) detach(p)
+    if (!cargo) return
+    if (!p.load) {
+      const g = trafficCar(scene, cargo.slot)
+      p.load = { ...cargo, g, lift: spectacle(scene, g.userData.spec, true) }
+    }
+    const q = p.load
+    for (const k of ['hinge', 'height', 'pitch', 'bank']) q[k] += (cargo[k] - q[k]) * t
+    const at = loadPosition(p.x, p.z, p.a, p.pitch, q.slot, q.hinge, q.pitch)
+    q.x = at.x
+    q.y = p.y + q.height
+    q.z = at.z
+    q.angle = p.a + q.hinge
+    q.g.visible = p.root.visible
+    q.g.position.set(q.x, q.y, q.z)
+    q.g.rotation.set(q.pitch, -q.angle, q.bank, 'YXZ')
+    q.lift.draw({ x: p.x, y: p.y, z: p.z, angle: p.a, pitch: p.pitch }, q, p.root.visible ? 1 : 0)
+  }
   function remove(p) {
+    detach(p)
     p.look?.dispose()
     p.look = null
     p.applied = 0
@@ -82,6 +110,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
               : id < 0
                 ? -1
                 : roadSlot(id)
+    const t = model === recoveryTruck && state.tow?.hooked ? state.tow : null
     return [
       round(f.x),
       round(f.y + (!P.walk && P.spec.bike ? P.nose || 0 : 0)),
@@ -91,7 +120,10 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
       P.walk ? 0 : round((P.bank || 0) + (P.spec.bike ? P.balance || 0 : 0)),
       model,
       state.paused || state.live?.browsing || state.job || shop ? -1 : state.epoch,
-      ...(model >= -1 && getCar().styleCode ? [getCar().styleCode] : []),
+      ...(model >= -1 && (getCar().styleCode || t) ? [getCar().styleCode || 0] : []),
+      ...(t
+        ? [t.slot, round(t.hinge), round(Math.max(-6, Math.min(6, t.y - P.y))), round(t.pitch), round(t.bank)]
+        : []),
     ]
   }
   function send(force = false) {
@@ -123,6 +155,10 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
     }
     p.styleCode = pos[7] || 0
     p.target = { x, y, z, a, pitch, bank }
+    if (kind === recoveryTruck && pos.length === 13) {
+      const [slot, hinge, height, pitch, bank] = pos.slice(8)
+      p.target.cargo = { slot, hinge, height, pitch, bank }
+    }
   }
   // Spread new arrivals along the same street. Never move a returning driver.
   function spaceStart() {
@@ -288,6 +324,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
       p.root.visible = !close && !obstructs
       p.root.position.set(p.x, p.y, p.z)
       p.root.rotation.set(p.pitch, -p.a, p.bank, 'YXZ')
+      if (p.load || p.target.cargo) drawLoad(p, t)
       if (p.kind === -2) {
         const d = Math.hypot(p.x - oldX, p.z - oldZ)
         p.phase += d * 3.3

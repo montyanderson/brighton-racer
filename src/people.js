@@ -3,6 +3,7 @@ import { terraceFloor } from './terracePlan.js'
 import { parkingArea } from './lotPlan.js'
 import { atBowl, atCafe, plaza, leisureY } from './leisurePlan.js'
 import { parkingFloor, parkPoint } from './deckPlan.js'
+import { serviceYard } from './workshopPlan.js'
 import { inHall } from './firePlan.js'
 import { bridgeHeight } from './viaductPlan.js'
 import { deckHeight } from './harbourPlan.js'
@@ -50,7 +51,7 @@ export function floorAt(x, z, prior) {
   if (hove != null) return hove + 0.01
   if (deck(x, z) != null) return deck(x, z) + 0.01
   if (onPier(x, z)) return terrain(x, z) + 0.01
-  if (inHall(x, z) || parkingArea(x, z)) return terrain(x, z) + 0.191
+  if (inHall(x, z) || serviceYard(x, z) || parkingArea(x, z)) return terrain(x, z) + 0.191
   const h = marketFloor(x, z) || gardenHeight(x, z)
   if (h) return h + terrain(x, z)
   if (x > -310 && x < -250 && z > 57 && z < 200) {

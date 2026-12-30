@@ -89,7 +89,7 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
       continue
     const centre = (k) => pts.reduce((n, p) => n + p[k], 0) / pts.length
     surf.datum = relief(centre(0), centre(1))
-    const site = footprintSite(pts[0])
+    const site = footprintSite(pts[0], pts[1])
     if (site) surf.datum = relief(site.x, site.z)
     const school = pts[0][0] === -1133.7 && pts[0][1] === -111.3
     const street = nearest(centre(0), centre(1))
@@ -173,7 +173,8 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
       : !period && !school && (material ? material === 'brick' : style === 0 || style === 3)
     tint.set(color).multiplyScalar(masonry ? 1.8 : 1.28)
     if (site?.bay) {
-      stationShell(site, pts, surf, brick, roof, tint, register)
+      surf.datum = relief(site.x, site.z)
+      stationShell(site, site.outline ?? pts, surf, brick, roof, tint, register)
       continue
     }
     if (profile) pitch(surf, pts, profile, H, roof, masonry ? brick : plaster, tint, roofColor)

@@ -1,3 +1,4 @@
+import { loadSlots } from '../worker/vehicles.mjs'
 import { watches, incident, exitPath } from './watchPlan.js'
 import { cool, fireField, startPump } from './fireControl.js'
 import { supperRun } from './leisurePlan.js'
@@ -23,6 +24,27 @@ const specs = [
     watch.info,
     watch.calls.map((c) => c[0]),
   ]),
+  [
+    'recovery',
+    'City recovery',
+    'hauler',
+    'Winch up a Pebble 500 and tow it up Ditchling Road',
+    ['Victoria Gardens', 'Marine Garage'],
+  ],
+  [
+    'tow',
+    'Kemp Town recovery',
+    'hauler',
+    'Recover an Osprey X1 on Madeira Drive and climb to May Road',
+    ['Madeira Drive', 'Madeira Garage'],
+  ],
+  [
+    'hove-tow',
+    'Hove recovery',
+    'hauler',
+    'Lift a stranded Downs Explorer by Hove Lagoon and tow to Portslade',
+    ['Hove Lagoon', 'Kwik Fit · Station Road'],
+  ],
   [
     'cab',
     'Brighton Cabs',
@@ -107,6 +129,8 @@ const angle = (a, b) => Math.atan2(b.x - a.x, a.z - b.z)
 export const shifts = specs.map(([id, name, vehicle, info, titles]) => {
   const watch = watches[id]
   const fire = !!watch
+  const tow = vehicle === 'hauler'
+  const load = tow ? loadSlots[['recovery', 'tow', 'hove-tow'].indexOf(id)] : undefined
   const supper = id === 'supper-run'
   const bus = vehicle === 'bus' || vehicle === 'voyager',
     sea = vehicle === 'trail'
@@ -119,36 +143,42 @@ export const shifts = specs.map(([id, name, vehicle, info, titles]) => {
     )
     const pick = supper
       ? i <= 1
-      : vehicle === 'taxi'
+      : vehicle === 'taxi' || tow
         ? i % 2 === 0
         : bus
           ? i < titles.length - 1
           : sea
             ? i < titles.length - 1
             : i === 0
-    const action = fire
-      ? 'Respond'
-      : supper
-        ? i === 0
-          ? 'Order'
-          : i === 1
-            ? 'Collect'
-            : 'Deliver'
-        : sea
-          ? pick
-            ? 'Rescue'
-            : 'Land'
-          : bus
-            ? 'Bus stop'
-            : vehicle === 'van'
-              ? pick
-                ? 'Collect'
-                : 'Deliver'
-              : pick
-                ? 'Pick up'
-                : 'Drop off'
+    const action = tow
+      ? pick
+        ? 'Hook up'
+        : 'Tow to'
+      : fire
+        ? 'Respond'
+        : supper
+          ? i === 0
+            ? 'Order'
+            : i === 1
+              ? 'Collect'
+              : 'Deliver'
+          : sea
+            ? pick
+              ? 'Rescue'
+              : 'Land'
+            : bus
+              ? 'Bus stop'
+              : vehicle === 'van'
+                ? pick
+                  ? 'Collect'
+                  : 'Deliver'
+                : pick
+                  ? 'Pick up'
+                  : 'Drop off'
     return {
       ...end,
+      load,
+      offset: tow ? 3.53 : 0,
       fire: fire ? incident(watch, i, end) : null,
       path,
       angle: angle(path.at(-2), end),
@@ -156,7 +186,7 @@ export const shifts = specs.map(([id, name, vehicle, info, titles]) => {
       pick,
       action,
       title: titles[i],
-      target: metres / (supper ? 6.1 : sea ? 7.8 : bus ? 8.3 : 11.5) + 9 + path.length * 0.24,
+      target: metres / (tow ? 9 : supper ? 6.1 : sea ? 7.8 : bus ? 8.3 : 11.5) + 9 + path.length * 0.24,
     }
   })
   const initial = legs[0].path
@@ -174,8 +204,9 @@ export const shifts = specs.map(([id, name, vehicle, info, titles]) => {
     length,
     supper,
     fire,
-    radius: fire ? 6.8 : supper ? 3.27 : sea ? 10 : bus ? 9 : 7.3,
-    dwell: fire ? 0.48 : bus ? 1.46 : 1.08,
+    tow,
+    radius: tow ? 4.5 : fire ? 6.8 : supper ? 3.27 : sea ? 10 : bus ? 9 : 7.3,
+    dwell: tow ? 2.25 : fire ? 0.48 : bus ? 1.46 : 1.08,
   }
 })
 export function advanceWork(run, p, dt, keys = {}) {
@@ -183,7 +214,8 @@ export function advanceWork(run, p, dt, keys = {}) {
   const leg = route.legs[index]
   const gap = Math.hypot(p.x - leg.x, p.z - leg.z)
   run.near = gap <= route.radius
-  const stopped = run.near && !p.air && p.speed < (route.sea ? 2.2 : 1.23)
+  run.misaligned = route.tow && leg.pick && run.near && Math.cos(p.angle - leg.angle) < 0.78
+  const stopped = !run.misaligned && run.near && !p.air && p.speed < (route.sea ? 2.2 : 1.23)
   if (!run.spray) run.progress = stopped ? Math.min(1, run.progress + dt / route.dwell) : 0
   if (run.rolling || p.speed > 0.76 || run.near) {
     run.rolling = true
@@ -203,14 +235,18 @@ export function advanceWork(run, p, dt, keys = {}) {
   // A late or dented arrival still advances the run. A clean, prompt
   // arrival pays more. Earnings are a local score, never real currency.
   const tip = Math.max(0, Math.min(1, (leg.target * 1.46 - run.seconds) / (0.6 * leg.target)))
-  const clean = 1 - Math.max(0, Math.min(1, (p.damage - run.damage) / 12))
-  const base = route.fire
-    ? 820 + 336 * Math.min(1, run.spray.hit / Math.max(0.01, run.spray.spent))
-    : route.sea
-      ? 640
-      : route.bus
-        ? 290
-        : 235
+  const clean = 1 - Math.max(0, Math.min(1, (p.damage - run.damage + (run.cargoDamage || 0)) / 12))
+  const base = route.tow
+    ? leg.pick
+      ? 930
+      : 1720
+    : route.fire
+      ? 820 + 336 * Math.min(1, run.spray.hit / Math.max(0.01, run.spray.spent))
+      : route.sea
+        ? 640
+        : route.bus
+          ? 290
+          : 235
   const pay = Math.round((base + leg.metres * 0.507) * (0.72 + 0.39 * tip + 0.37 * clean))
   run.field = null
   run.spray = null

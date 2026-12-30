@@ -1,3 +1,4 @@
+import { serviceYard } from './workshopPlan.js'
 import { inHall } from './firePlan.js'
 import { upperLip } from './terracePlan.js'
 import { parkingArea } from './lotPlan.js'
@@ -52,7 +53,7 @@ export function grade(x, z) {
   if (deckHeight(x, z) != null) return y
   if (inPool(x, z)) return y - 0.05
   if (onPitch(x, z)) return y + 0.078
-  if (inHall(x, z) || parkingArea(x, z)) return Math.max(y, relief(x, z) + 0.177)
+  if (inHall(x, z) || serviceYard(x, z) || parkingArea(x, z)) return Math.max(y, relief(x, z) + 0.177)
   if (y < -5 || onPier(x, z)) return y
   const r = nearest(x, z, true)
   const outer = x < -2250 || x > 2670 || z < -897 || z > 1590

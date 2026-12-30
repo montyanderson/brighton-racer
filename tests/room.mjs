@@ -27,6 +27,22 @@ try {
   await p.goto(base + '/asphalt.jpg')
   for (const bad of ['[0]', '{}', '[-9000,0,0,0,0,0,1]', '[1,2,3,0,0,0,99]', 'x'.repeat(150)])
     assert.equal(await trySocket(bad), 1008)
+  const load = [1, 2, 3, 0, 0, 0, 16, 1, 0, 54, 0.84, 0.34, 0.21, 0.04]
+  assert.equal(await trySocket(JSON.stringify(load)), 1000)
+  for (const [i, val] of [
+    [6, 54],
+    [8, -1],
+    [9, 16],
+    [9, 41],
+    [10, 1.38],
+    [11, -7.2],
+    [12, -0.91],
+    [13, 0.9],
+  ]) {
+    const bad = [...load]
+    bad[i] = val
+    assert.equal(await trySocket(JSON.stringify(bad)), 1008)
+  }
   for (const id of [40, 41, 42, 43, 58, 63, 64])
     assert.equal(await trySocket(JSON.stringify([2, 4, 6, 0, 0, 0, id])), 1000)
   assert.equal(await trySocket('[2,4,6,0,0,0,65]'), 1008)
@@ -71,7 +87,14 @@ try {
         b.ws.close()
       }
     }
+    const truck = (z, a = 0) => [...car(z, 0, 16, a), 0, 54, 0, 0.22, 0.26, 0]
     return {
+      loaded: await pair(car(14), car(9), truck(0)),
+      backing: await pair(truck(14, Math.PI), truck(9, Math.PI), car(0)),
+      both: await pair(truck(18, Math.PI), truck(13, Math.PI), truck(0)),
+      dropping: await pair(truck(14, Math.PI), car(9, 0, 16, Math.PI), car(0)),
+      empty: await pair(car(14), car(9), car(0, 0, 16)),
+      hitching: await pair(car(14, 0, 16, Math.PI), truck(9, Math.PI), car(0)),
       monster: await pair(car(6.8, 0, 58), car(3.53, 0, 58), car(0, 0, 59)),
       missedKart: await pair(car(4, 1.563, 59), car(2, 1.563, 59), car(0, 0, 59)),
       openTop: await pair(car(8, 0, 64), car(5.644, 0, 64), car(0, 0, 63)),
@@ -111,6 +134,9 @@ try {
   })
   for (const [name, [a, b]] of Object.entries(results)) {
     const expected = [
+      'loaded',
+      'backing',
+      'both',
       'monster',
       'openTop',
       'scooter',
@@ -139,6 +165,10 @@ try {
       assert.ok(a[0][5] > 0.99 && b[0][5] < -0.99, name)
     }
   }
+  assert.equal(results.loaded[1][0][1], 16)
+  assert.equal(results.backing[0][0][1], 16)
+  assert.ok(Math.abs(results.loaded[1][0][3]) < 0.15)
+  assert.ok(results.backing[0][0][3] > 9)
   const kick = (name) => results[name][1][0][6]
   assert.ok(kick('head') > kick('rear') * 1.4)
   assert.ok(Math.abs(results.side[1][0][8]) > 0.2)

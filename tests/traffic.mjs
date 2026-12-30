@@ -158,7 +158,7 @@ for (const route of shifts) {
     if (route.supper) for (const q of leg.path) assert.ok(plaza(q.x, q.z))
     else if (!route.sea) for (const q of leg.path) assert.ok(throughLane(q.x, q.z, 0.8))
     if (idx) assert.deepEqual(leg.path[0], route.legs[idx - 1].path.at(-1))
-    Object.assign(p, { x: leg.x, z: leg.z, speed: k + 0.1 })
+    Object.assign(p, { x: leg.x, z: leg.z, angle: leg.angle, speed: k + 0.1 })
     advanceWork(run, p, 0.18)
     assert.equal(run.progress, 0)
     p.speed = 0
@@ -180,7 +180,7 @@ for (const route of shifts) {
   }
   assert.ok(run.total > late.total)
 }
-assert.equal(total, 58)
+assert.equal(total, 64)
 const tour = shifts.find((r) => r.id === 'sightseeing')
 assert.ok(tour.bus && tour.vehicle === 'voyager')
 assert.ok(tour.legs[9].path.some((p) => p.x > 1440 && p.x < 1560 && p.z < -215 && p.z > -471))

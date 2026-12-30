@@ -1,3 +1,4 @@
+import { workshops } from './workshopPlan.js'
 import { halls, visits } from './firePlan.js'
 import { lidoCentre } from './lidoPlan.js'
 import { stadiumPoint, falmer } from './falmerPlan.js'
@@ -13,9 +14,12 @@ export const sites = [
   ['peters', 18.1, -267.3, 37.45, -205.8, 0.038, 15.4, 21, 0xc5bcb0],
   ['lido', 6551.3, 2744.3, ...lidoCentre, 6.3, 59, 0xf6f3e8],
 ].map(([id, ax, az, x, z, a, h, w, tint]) => ({ id, ax, az, x, z, a, h, w, tint }))
-sites.push(...halls)
-const anchors = new Map(sites.map((def) => [def.ax * 1000000 + def.az, def]))
-export const footprintSite = ([x, z]) => anchors.get(x * 1000000 + z)
+sites.push(...halls, ...workshops)
+const anchors = new Map(sites.filter((s) => s.ax != null).map((def) => [def.ax * 1000000 + def.az, def]))
+export function footprintSite([x, z], next) {
+  const site = anchors.get(x * 1000000 + z)
+  return site?.nextX == null || site.nextX === next?.[0] ? site : undefined
+}
 export const sights = [
   ...visits,
   ['grand', 'The Grand Brighton', -859, 579, 0.56, 'King’s Road · Grand Hotel'],

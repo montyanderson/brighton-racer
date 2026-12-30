@@ -977,3 +977,19 @@ export const boats = {
     segments: [-2.376, -1.187, 0, 1.187, 2.376],
   },
 }
+
+// An attached car is defined relative to the recovery truck. The client,
+// its peers and the room all reconstruct the same raised front axle. A
+// client cannot send independent coordinates for a second collider.
+export const recoveryTruck = models.hauler.slot
+export const loadSlots = [models.pebble.slot, models.osprey.slot, models.rover.slot]
+export const towReach = 4.86
+export const hingeStop = 1.16
+export function loadPosition(x, z, a, pitch, slot, hinge, rake) {
+  const reach = towReach * Math.cos(pitch)
+  const axle = trafficInfo(slot).spec.axle * Math.cos(rake)
+  return {
+    x: x - reach * Math.sin(a) - axle * Math.sin(a + hinge),
+    z: z + reach * Math.cos(a) + axle * Math.cos(a + hinge),
+  }
+}

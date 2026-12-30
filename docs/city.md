@@ -6,7 +6,7 @@ The [Gardner Street study](gardner.md) supplied the first shop interiors, painte
 
 The central survey stores a shop’s position, orientation and frontage width together. The outer survey keeps premises and frontage measurements separately. `src/shopPlan.js` joins them and indexes the positions in 16 m cells. The six bespoke shop IDs stay stable. Public facilities are excluded from the display system. Motorcycle parking and cycle hire use their original point coordinates to find the kerb.
 
-The renderer checks the distance, alignment and fit of each storefront against a surveyed building edge. Each match opens an interval below its own lintel, leaving the collision edge, roof and adjoining masonry in place. Identical overlapping survey edges both need the same cut. The current survey gives 3,791 fitted displays and 48 independent shells. Those counts exclude the hand-built fronts. The test in `tests/shop-plan.mjs` scans both datasets and checks the bay dimensions and overlapping cuts.
+The renderer checks the distance, alignment and fit of each storefront against a surveyed building edge. Each match opens an interval below its own lintel, leaving the collision edge, roof and adjoining masonry in place. Identical overlapping survey edges both need the same cut. The current survey gives 3,784 fitted displays and 47 independent shells. Those counts exclude the hand-built fronts. The test in `tests/shop-plan.mjs` scans both datasets and checks the bay dimensions and overlapping cuts.
 
 Use `src/shopfront.js` for the display box and glazing, `src/frontage.js` for both sheets of sign artwork, and `src/streetDetail.js` for the contents of the windows. Name and business type come from the existing survey. Where the local artwork has no matching logo the game typesets a sign. Shop fittings, planting and unclassified ground are interpretations. Use a dedicated model for a specific, documented interior.
 
@@ -52,13 +52,17 @@ The three halls follow mapped building outlines. The nine doors at [Preston Circ
 
 The interiors, equipment, calls, routes and scoring are fictional. Each open door uses one coordinate frame for the model, collision opening, paved apron and vehicle start. Change it in `src/firePlan.js`. The route to each incident starts in `src/watchPlan.js` and joins the directed traffic data in `src/workRoutes.json`.
 
+### Vehicle workshops
+
+The original workshop models draw on views of [Marine Garage](https://marinegaragebrighton.com/), [Madeira Garage](https://www.fixter.co.uk/garage/madeira-garage-ltd) and [Kwik Fit in Portslade](https://www.kwik-fit.com/locate-a-centre/portslade-station-road). The Station Road and May Road units use the mapped rear and side boundaries. The May Road opening is widened on the eastern side to let the recovery truck through. The Ditchling Road unit is an approximation fitted to the gap behind the terrace. The equipment, service lanes and recovery calls are fictional.
+
 ### Road markings and parked cars
 
 The game matches the [council’s parking restrictions](https://gis.brighton-hove.gov.uk/server/rest/services/Parking/MBTRO/FeatureServer) to the two sides of each rendered street. The two sides count separately in the 585 km of markings. There are 41,934 drawn sections, including taxi ranks, disabled bays, clearways, loading bays and single and double yellow lines. Some sections overlap. The markings are a visual approximation for the game and cannot be relied on for parking.
 
 The public build uses the processed files in `src/`. To update the geometry, run `python3 ops/links.py` with the two Sussex extracts. The 14 extra links include the split slip roads at Marine Drive and Woollards Way at Falmer. Then run `python3 ops/kerb_inventory.py` to cache the council geometry and `python3 ops/kerbs.py` to rebuild `src/kerbs.json`. Regenerate the traffic routes before running `node tests/kerbs.mjs`. The compressed markings depend on road order across `brighton.json`, `districts.json` and `links.json`.
 
-There are 12,200 possible parking positions off the through lanes and job routes on 940 streets. The game fills a subset near the player after local clearance checks. `src/distantCars.js` simplifies each vehicle mesh once and shares the lower detail version among distant vehicles. The near and far models use the same collision shape.
+There are 12,138 possible parking positions off the through lanes and job routes on 940 streets. The game fills a subset near the player after local clearance checks. `src/distantCars.js` simplifies each vehicle mesh once and shares the lower detail version among distant vehicles. The near and far models use the same collision shape.
 
 An additional 578 open parking surfaces contain 12,835 potential bays. The outlines and aisle geometry come from the Sussex OpenStreetMap extracts. Individual bays are used where mapped. The remaining rows are estimates based on aisle direction, building footprints, entry clearance and available space. Run `python3 ops/carparks.py` with osmium and Shapely 2.1 or later to rebuild `src/carparks.json`, then `node tests/carparks.mjs` to check the decoded corners. The optional intermediate cache lives in `data/brighton/parking/`. The car park and roadside candidates share a pool, with a separate limit on the number of cars parked off the street. The cones, flags and challenges belong to the game.
 

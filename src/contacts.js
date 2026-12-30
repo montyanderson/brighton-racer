@@ -14,7 +14,9 @@ function vehicle(t, isBus) {
     const { w, l, h, mass } = spec
     bodiesBySpec.set(spec, { w, l, h, im: 1 / mass, ii: 3 / (mass * (w * w + l * l)) })
   }
-  return bodiesBySpec.get(spec)
+  const shape = bodiesBySpec.get(spec)
+  if (t.anchored) return (shape.fixed ??= { ...shape, im: 0, ii: 0 })
+  return shape
 }
 const spin = (t) => t.yaw ?? t.spin ?? 0
 function rotate(t, d) {
@@ -26,6 +28,7 @@ function extent(t, x, z) {
   return Math.abs(t.cos * x + t.sin * z) * t.shape.w + Math.abs(t.sin * x - t.cos * z) * t.shape.l
 }
 function pair(a, b, onImpact) {
+  if (a.tractor === b || b.tractor === a) return false
   const A = a.shape,
     B = b.shape,
     dx = b.x - a.x,
@@ -104,7 +107,7 @@ function pair(a, b, onImpact) {
   return true
 }
 
-export function solveTraffic(bodies, isBus, onImpact, walls) {
+export function solveTraffic(bodies, isBus, onImpact, walls, couple) {
   for (const t of bodies) {
     t.shape = vehicle(t, isBus)
     t.cos = Math.cos(t.angle)
@@ -129,5 +132,6 @@ export function solveTraffic(bodies, isBus, onImpact, walls) {
         walls?.(t)
         t.corrected = false
       }
+    couple?.()
   }
 }

@@ -1,3 +1,4 @@
+import { workshops } from './workshopPlan.js'
 import { halls } from './firePlan.js'
 import { aprons, layout } from './lotPlan.js'
 import { pole } from './art.js'
@@ -5,7 +6,7 @@ import { lantern } from './illumination.js'
 import { relief } from './grade.js'
 
 export function addLots(at) {
-  for (const { x, z, bay } of halls) at(x, z).engineHall = bay
+  for (const { x, z, bay } of [...halls, ...workshops]) at(x, z).serviceBay = bay
   for (const q of aprons) {
     const block = at((q.x + q.endX) / 2, (q.z + q.endZ) / 2)
     ;(block.lots ??= []).push(q)
@@ -13,8 +14,8 @@ export function addLots(at) {
 }
 
 export function forecourts(block, surf, put, along, ground, line, parking) {
-  if (block.engineHall) {
-    const { room, front, rect, depth, width, apron } = block.engineHall
+  if (block.serviceBay) {
+    const { room, front, rect, depth, width, apron } = block.serviceBay
     surf.flat(ground[2], room, 0.172, 4.5)
     surf.flat(ground[0], front, 0.172, 2110)
     for (const side of [-1, 1]) {

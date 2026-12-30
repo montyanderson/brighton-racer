@@ -4,6 +4,7 @@ import { crossings } from './junctions.js'
 import { pass, tryPassing } from './passing.js'
 import { onStrip } from './rivals.js'
 import { bikeLean } from './balance.js'
+import { followTruck, constrainTow } from './towing.js'
 import { solveTraffic, dimensions } from './contacts.js'
 import { followSurface, resetChassis } from './chassis.js'
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
@@ -272,6 +273,36 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
     if (epoch !== state.epoch || state.time >= next) collect(focus)
     if (state.launch && (P.walk || distance(state.launch, focus) > runway - 36)) state.launch = null
     const cars = active.slice()
+    const tow = state.tow
+    let couple
+    if (tow) {
+      const visible = tow.hooked || distance(focus, tow) < nearLimit
+      tow.g.visible = tow.rig.shadowMesh.visible = visible
+      if (visible) {
+        tow.anchored = !tow.hooked
+        tow.tractor = tow.hooked || tow.winch ? P : null
+        followTruck(P, tow, road, dt)
+        cars.push(tow)
+        if (tow.hooked) {
+          let x = P.x,
+            z = P.z
+          couple = () => {
+            tow.x += P.x - x
+            tow.z += P.z - z
+            project(tow)
+            constrainTow(P, tow)
+            x = P.x
+            z = P.z
+            project(P)
+            tow.x += P.x - x
+            tow.z += P.z - z
+            x = P.x
+            z = P.z
+          }
+          couple()
+        }
+      }
+    }
     if (state.trial?.cars)
       for (const t of state.trial.cars) {
         t.g.visible = distance(focus, t) < nearLimit
@@ -283,7 +314,7 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
         cars.push(t)
       }
     for (const t of cars) {
-      if (t === P) continue
+      if (t === P || t === tow) continue
       const moving =
         t.hit > 0 || t.speed || t.rival || t.police || t.air || Math.abs(t.vx) + Math.abs(t.vz) > 0.01
       if (t.ground == null) {
@@ -305,12 +336,18 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
     }
     const tram = state.tram
     if (tram && distance(tram, focus) < nearLimit) cars.push(tram)
-    solveTraffic(cars, bus, impact, (t) => {
-      if (t.train) return
-      project(t)
-      t.shifted = true
-    })
-    for (const t of cars) if (t !== P && !t.train && t.g.visible) render(t)
+    solveTraffic(
+      cars,
+      bus,
+      impact,
+      (t) => {
+        if (t.train || t === tow) return
+        project(t)
+        t.shifted = true
+      },
+      couple,
+    )
+    for (const t of cars) if (t !== P && t !== tow && !t.train && t.g.visible) render(t)
   }
 }
 
