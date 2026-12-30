@@ -3,6 +3,7 @@ import { canvas } from '../art.js'
 import { paintMark } from '../frontage.js'
 
 // Small reusable samples. The game scales all of these canvases on phones.
+export const strip = new T.MeshBasicMaterial({ color: 0xffedc0 })
 let finishes
 const fonts = {
   heavy: '900 66px Arial',
@@ -246,7 +247,6 @@ export function fittings() {
     },
     0.12,
   )
-  const strip = new T.MeshBasicMaterial({ color: 0xffedc0 })
   finishes = { ceramic, clay, ash, shelves, soffit, paving, strip, ...print() }
   return finishes
 }

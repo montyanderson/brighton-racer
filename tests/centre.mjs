@@ -11,6 +11,7 @@ import {
   halls,
   libraryRows,
   mainShop,
+  openDoors,
   northTenants,
   portal,
   readingColumns,
@@ -60,6 +61,12 @@ const doors = [
   engraving,
   halls['market-inn'],
 ]
+const interactive = catalog.flatMap(openDoors)
+assert.equal(interactive.length, doors.length)
+for (const door of doors)
+  assert(
+    interactive.some((p) => p.point(p.door).every((n, i) => Math.abs(n - door.point(door.door)[i]) < 0.001)),
+  )
 for (const p of doors) {
   const [l, r] = doorway(p)
   assert(l > 0.1 && r < p.width - 0.1 && r - l >= 1)

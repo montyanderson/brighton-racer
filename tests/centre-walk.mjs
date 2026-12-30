@@ -56,6 +56,8 @@ try {
     const moved = await at(name, x, z, a)
     console.log(id, 'spawn displacement', moved.toFixed(2))
     await p.screenshot({ path: dir + '/' + id + '.jpg', quality: 88 })
+    if (id === 'presuming')
+      assert.equal(await p.evaluate(() => playa.state.door?.[4]), undefined, 'shop behind spawn')
     assert(moved < 0.48, id + ' starts inside a hazard')
   }
   const entrances = [
@@ -116,7 +118,31 @@ try {
     await pass('w', -1)
     await p.screenshot({ path: dir + '/' + id + '-inside.jpg', quality: 86 })
     await pass('s', 1)
-    console.log(id, 'walked in and out, car blocked')
+    const interact = async (sense) => {
+      await at(name, ...point(u, sense * 1.44), a + (sense > 0 ? 0 : Math.PI))
+      await p.evaluate(() => document.body.classList.remove('cinematic'))
+      await frames(10)
+      const message = await p.evaluate(() => [
+        playa.state.door?.[4],
+        document.querySelector('#help').textContent,
+      ])
+      assert.equal(message[0], id === 'west' ? 'Waterstones' : name, id + ' wrong door ' + message)
+      assert.match(message[1], sense > 0 ? /Enter / : /Leave /)
+      if (phone) await p.locator('i[data-key=KeyE]').tap({ timeout: 4500 })
+      else await p.keyboard.press('e')
+      await frames(5)
+      const [x, z, room] = await p.evaluate(() => [
+        playa.driver.g.position.x,
+        playa.driver.g.position.z,
+        !!playa.state.shop,
+      ])
+      assert.equal(room, false, id + ' loaded second interior')
+      const [U, V] = local(x, z)
+      assert(Math.abs(U - u) < 0.2 && -sense * V > 1.08, id + ' landed in a wall ' + [U, V])
+    }
+    await interact(1)
+    await interact(-1)
+    console.log(id, 'walked in and out, used both prompts, car blocked')
   }
   assert(!(await p.evaluate(() => playa.renderer.getContext().isContextLost())))
   assert.deepEqual(errors, [])

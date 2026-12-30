@@ -155,6 +155,16 @@ export function locateShop(shop) {
 }
 
 export const bookDoor = 2.41
+
+// Public rooms that are part of the street scene. The door opening,
+// directory entry and interaction should all lead to that same room.
+export function openDoors(shop) {
+  const site = centreShop(shop)
+  if (!site?.gap || site.id === 'hotel') return []
+  return site === halls.books
+    ? [site, { ...west, door: bookDoor, gap: 2.09, name: site.name, street: 'West Street' }]
+    : [site]
+}
 export const kiosk = { u: mobileTech.door, width: mobileTech.width, depth: mobileTech.offset }
 // Shared portal cuts for the jambs, pedestrian collision and vehicle barrier.
 export function doorway({ door, gap }) {

@@ -249,7 +249,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
     const signs = signPage(block.shops?.length)
     group.userData.disposeSigns = signs?.dispose
     for (const i of block.shops || []) {
-      drawShop(i, surf, along, signs, !block.registered)
+      drawShop(i, surf, along, signs, !block.registered, put)
       if (++n % 6 === 0) yield
     }
     surf.datum = null

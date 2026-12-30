@@ -16,7 +16,7 @@ export function frame(plan, context) {
   const { surf, along, put, block, level } = context
   const { point: p, local, x, z, a } = plan
   const b = along(x, z, a)
-  const art = fittings()
+  const art = context.art ?? fittings()
   const base = (u, v) => relief(...p(u, v)) - level
   function at(geo, color, u, y, v, w, h, d, rz = 0, rx = 0) {
     const [X, Z] = p(u, v)

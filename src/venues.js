@@ -1,3 +1,5 @@
+import { mobile } from './device.js'
+import { canDriveIn, driveOrigin } from './centre/storePlan.js'
 import { premises, depth, floors, dove, poundland, restaurant, takeaways, boutique } from './fixtures.js'
 import * as T from 'three'
 import { canvas, clamp, scenery, cube, pole, orb, tau, label, mesh, blob, tile } from './art.js'
@@ -11,22 +13,10 @@ const black = 0x202222,
   walnut = 0x522b20
 const brands = ['Poundland', "McDonald's"]
 const entries = data.shops.filter((s) => s[6] === 'A23' && brands.includes(s[4]))
+const doors = entries.map(driveOrigin)
 export function forecourt(p, automatic) {
   if (p.walk || p.air > 0) return
-  return entries.find(([x, z, a, w]) => {
-    const dx = p.x - x,
-      dz = p.z - z,
-      c = Math.cos(a),
-      s = Math.sin(a)
-    const depth = dz * c - dx * s,
-      u = dx * c + dz * s
-    return (
-      depth > 0 &&
-      depth < (automatic ? 3.45 : 10.3) &&
-      Math.abs(u) < (automatic ? 2.06 : w / 2 + 0.5) &&
-      (!automatic || Math.cos(a - p.angle) > 0.62)
-    )
-  })
+  return entries.find((_, i) => canDriveIn(p, doors[i], automatic))
 }
 export function customShop(shop) {
   return entries.includes(shop) || (shop[6] === "St James's Street" && Object.hasOwn(premises, shop[4]))
@@ -574,11 +564,13 @@ function interact({
               ? p.y < -2
                 ? 'PEP&CO  ·  Stairs at the front'
                 : 'PEP&CO downstairs  ·  Central stairs'
-              : 'WASD  Explore'
+              : mobile
+                ? 'Use the arrows'
+                : 'WASD  Explore'
     const msg =
       note +
       (car ? (p.walk ? '  ·  F  Drive' : '  ·  F  Get out  ·  C  Camera') : '  ·  Drag to look') +
-      '  ·  Esc  Leave'
+      (mobile ? '  ·  Ⅱ  Leave' : '  ·  Esc  Leave')
     if (help.textContent !== msg) help.textContent = msg
   }
   return {

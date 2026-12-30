@@ -6,7 +6,7 @@ import { activities, dismissPreview, previewRoute, previewPoints, fitPreview } f
 import { jumps } from './jumps.js'
 import { listings, plazaName } from './marketPlan.js'
 import { stops } from './coast.js'
-import { stores } from './interiors.js'
+import { stores, leavingShop } from './interiors.js'
 import { navigation } from './routes.js'
 import { logoCard } from './frontage.js'
 import { data, survey, starts, nearest } from './streets.js'
@@ -834,7 +834,9 @@ export function hud(state) {
     hint = 'Drive toward ' + state.entrance[4] + '  ·  E  Enter by car'
   } else if (state.door && !job) {
     const line =
-      'E  Enter ' + state.door[4] + (target ? '   ·   F  ' + target.label + ' ' + target.spec.name : '')
+      (leavingShop(state.door) ? 'E  Leave ' : 'E  Enter ') +
+      state.door[4] +
+      (target ? '   ·   F  ' + target.label + ' ' + target.spec.name : '')
     hint = line
   } else if (P.walk && state.district === 'Gardner Street' && !target && !job && !d) {
     hint = 'Walk up to a shop  ·  E  Enter'

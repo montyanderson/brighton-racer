@@ -72,7 +72,24 @@ Reference material includes Historic England’s records for [the Grand](https:/
 
 These are small playable interpretations. Dimensions, furniture, interior layouts and secondary entrances are approximate. Only the ground-floor public areas are accessible. Artwork, lighting and lettering are generated locally, with no live image requests.
 
+Press **E** or tap the interaction button when facing one of these entrances to step inside. The same control steps out when facing the street. The openings also work by walking through them.
+
 Use `src/centre/plan.js` for the facade anchors, local axes, doors and arrival points. Keep the original street survey intact. Each shop should match a single street and name. Test the geometry with `node tests/centre.mjs`. With the development server running, try `node tests/centre-walk.mjs http://127.0.0.1:5173/ desktop` and repeat with `safe`. The browser test walks both ways through eleven doors, checks vehicle barriers and records the views under `checks/centre/`.
+
+## Six featured shops
+
+The ground-floor window bays are modelled in 3D. At these six locations the playable room loads separately when you enter. On foot, face the doorway and press **E**. Leave with **Esc** or the pause button. The interior details and window displays are interpretations.
+
+- [Morley’s](https://brightonracer.com/?start=morleys) has a left entrance, red blade sign and green lower tiles. See the [street view](https://www.onthemarket.com/details/17798253/) and [counter](https://www.feedthelion.co.uk/morleys-chicken-kemptown-brighton/).
+- [Prowler](https://brightonracer.com/?start=prowler) has the [blue frontage](https://commons.wikimedia.org/?curid=32176625) with the paw over the entrance.
+- [The Black Dove](https://brightonracer.com/?start=black-dove) has [twin bays and a recessed door on the right](https://camra.org.uk/pubs/black-dove-brighton-127728).
+- [Souvlaki Greekery](https://brightonracer.com/?start=souvlaki) puts the kitchen behind the pavement seating. The [Charles Street view](https://www.onthemarket.com/details/16308121/) shows the side mural and dormers.
+- [McDonald’s](https://brightonracer.com/?start=mcdonalds) has [three upper windows beneath a 1933 date panel](https://commons.wikimedia.org/?curid=171195547).
+- [Poundland](https://brightonracer.com/?start=poundland) recreates the [former frontage](https://www.rightmove.co.uk/properties/168544955) and [surviving Woolworths threshold](https://commons.wikimedia.org/?curid=171195548).
+
+Drive straight towards the last two entrances to take your car inside. **F** lets you get out and back in. The car is returned facing outwards when you leave. The car openings have extra clearance for play.
+
+Run `node tests/store-plan.mjs` for the geometry and `node tests/store-walk.mjs http://127.0.0.1:5173/ desktop` with Vite running. Repeat with `safe` to exercise the touch controls. The test drives into both buildings and visits all six on foot.
 
 ### St Peter’s Church and Valley Gardens
 

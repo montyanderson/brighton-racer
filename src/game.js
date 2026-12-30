@@ -110,7 +110,8 @@ import { venue, customShop, forecourt } from './venues.js'
 import { cockpit } from './tailor.js'
 import { driverView } from './driversView.js'
 import { portrait } from './showroom.js'
-import { visit, atDoor, mallApproach } from './interiors.js'
+import { driveOrigin } from './centre/storePlan.js'
+import { visit, atDoor, mallApproach, crossDoor } from './interiors.js'
 import { shipStreet, tradingPost } from './trading.js'
 import { gardenName } from './park.js'
 import { valleyPlace } from './valley/plan.js'
@@ -780,12 +781,14 @@ function shopToggle(entrance, footDoor) {
     document.body.classList.remove('shopping')
     announce(state.district, 'Back outside')
   } else {
-    const item = footDoor || entrance || atDoor(driver.g.position)
+    const item = footDoor || entrance || atDoor(driver.g.position, viewYaw)
     if (!item || state.job) return
+    const crossing = crossDoor(item)
+    if (crossing) return placeOnFoot(...crossing)
     if (entrance && car.spec.bus) return announce('Low clearance', 'Switch to a car to enter')
     resetContact()
     if (entrance) {
-      const [x, z, a] = item
+      const { x, z, angle: a } = driveOrigin(item)
       Object.assign(P, {
         x: x - Math.sin(a) * 6.5,
         z: z + Math.cos(a) * 6.5,
@@ -817,7 +820,7 @@ function shopToggle(entrance, footDoor) {
     audio.update(0, 0, 0, true)
   }
 }
-function stationStep(x, z, a, prior) {
+function placeOnFoot(x, z, a, prior) {
   resetContact()
   P.eye = P.walk = true
   P.look = a - P.cam
@@ -926,7 +929,7 @@ function leaveTrain() {
     announce('Roedean', 'Free roam')
     return
   }
-  stationStep(...state.ride.leave())
+  placeOnFoot(...state.ride.leave())
   if (state.ride.flight) P.tilt = state.ride.flight.plan.plane ? 0.05 : -0.24
   state.ride = null
 }
@@ -1094,8 +1097,8 @@ function action(code, down) {
         enter()
         if (!P.walk) return
       }
-      if (rail[0] === 'enter') stationStep(-399.85, -291.7, 0.09)
-      else if (rail[0] === 'platform') stationStep(-419.1, -332.42, 1.32)
+      if (rail[0] === 'enter') placeOnFoot(-399.85, -291.7, 0.09)
+      else if (rail[0] === 'platform') placeOnFoot(-419.1, -332.42, 1.32)
       else {
         resetContact()
         P.eye = true
@@ -1204,7 +1207,7 @@ state.coast = ([id, name, x, z, a]) => {
   const landing = terraceStops.findIndex((s) => s[0] === id)
   if (landing >= 0) {
     state.visitGarden([name, x, z, a, 893.4, 999.2])
-    stationStep(x, z, a, liftFloors[landing])
+    placeOnFoot(x, z, a, liftFloors[landing])
     P.eye = landing === 2
     P.tilt = landing === 1 ? -0.368 : landing === 0 ? -0.425 : -0.28
     return
@@ -2523,7 +2526,7 @@ function cameraUpdate(dt) {
     !P.walk && mallApproach(P)
       ? mallDoor
       : P.walk && !state.job && !state.trader
-        ? atDoor(driver.g.position)
+        ? atDoor(driver.g.position, viewYaw)
         : null
   state.target = P.walk ? nearbyVehicle() : null
   state.vehicle = car.spec.name

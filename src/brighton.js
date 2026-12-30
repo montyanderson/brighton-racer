@@ -26,12 +26,8 @@ import { squares, squareGardens, terrace, temple } from './regency.js'
 import { mallEntrance } from './churchill.js'
 import { mallDoor } from './coast.js'
 import { relief } from './grade.js'
-import marketView from './textures/entrance6.jpg?no-inline'
-import cafeView from './textures/entrance7.jpg?no-inline'
+import { streetPlan, cutsShop } from './centre/storePlan.js'
 import greekPhoto from './textures/references/im0.jpg?no-inline'
-import prowlerPhoto from './textures/references/prwimg1.jpg?no-inline'
-import dovePhoto from './textures/references/dovimg1.jpg?no-inline'
-import chickenPhoto from './textures/references/im5.jpg?no-inline'
 const references = new Map()
 // Four measured image corners for each face. Textures contain the sampled facade details.
 function projection(surf, src, size, points, A, B, y, h) {
@@ -64,10 +60,10 @@ import { character } from './people.js'
 
 const ivory = 0xe9e0ca,
   iron = 0x25272a,
-  gold = 0xc49853,
   wood = 0x854f32
 const paint = [0x985942, 0xf1dbb6, 0xfdf5df, 0x947467, 0xbfb9ab, 0xeabcb2, 0xc8d7d9, 0xb3c8b9, 0xf5e5c8]
 const detail = new Set(streets)
+const anchors = new Map(data.shops.slice(0, 6).map((shop) => [shop[4], streetPlan(shop)]))
 let library
 export function brightonBuildings(surf, along, put, entries = data.buildings.entries(), register = true) {
   if (!library) {
@@ -162,6 +158,8 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
       }
     }
     if (subway) surf.datum = 5.74
+    const plan = venue && anchors.get(venue)
+    if (plan) surf.datum = relief(plan.x, plan.z)
     const sample = measurement(rooflines[index])
     const profile =
       !site && !school && !venue && !garage && roofProfile(pts, shape, kind, street, period, sample)
@@ -254,6 +252,21 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
       if (register) {
         if (subway) fixedWall(A, B, 5.2, surf.datum + H)
         else wall(A, B, H)
+      }
+      if (cutsShop(plan, A, B)) {
+        surf.quad(
+          masonry ? brick : plaster,
+          ...A,
+          ...B,
+          3.38,
+          H - 3.38,
+          0,
+          3.38 / 3.8,
+          L / 3.8,
+          H / 3.8,
+          tint,
+        )
+        continue
       }
       const sill = insetFront(x, z, dx, dz) ? 3.19 : 0
       const cuts = shops.openings(A, B, L)
@@ -531,150 +544,6 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
     }
   }
   surf.datum = null
-}
-
-export function featureFront(i, add, w, surf, [x, z, a, , name]) {
-  const point = (u, v) => [x + u * Math.cos(a) - v * Math.sin(a), z + u * Math.sin(a) + v * Math.cos(a)]
-  const img = (src, size, pts, u, v, y, width, h) =>
-    projection(surf, src, size, pts, point(u - width / 2, v), point(u + width / 2, v), y, h)
-  const bay = (u, y, width, height, color) => {
-    const glass = 0x364650
-    add(color, u, y, 0.362, width, height, 0.72)
-    add(glass, u, y, 0.739, width * 0.84, height * 0.882, 0.059)
-    for (const k of [-1, 0, 1]) add(color, u + k * width * 0.411, y, 0.797, 0.052, height, 0.068)
-    for (const k of [-1, 0, 1]) add(color, u, y + k * height * 0.423, 0.804, width, 0.057, 0.065)
-    for (const d of [-1, 1]) {
-      add(color, u, y + height * 0.51 * d, 0.405, width + 0.115, 0.108, 0.916)
-      add(glass, u + d * width * 0.507, y, 0.413, 0.023, height * 0.81, 0.488)
-    }
-  }
-  const text = (value, bg, fg = '#fcf2da', size = 64) => label(value, bg, fg, 'bold ' + size + 'px Arial')
-  if (name === 'Poundland') {
-    // Stepped parapet, vertical piers and paired horizontal bands of steel windows.
-    add(0xc0ab92, 0, 6.24, 0.096, 28.12, 5.811, 0.119)
-    for (const d of [-1, 1]) {
-      for (let j = 0; j < 2; j++) {
-        const y = 4.579 + j * 2.87
-        add(0x3e4a4c, d * 9.021, y, 0.293, 9.62, 1.518, 0.104)
-        for (let k = -8; k <= 8; k++) add(ivory, d * 9.021 + k * 0.583, y, 0.371, 0.053, 1.548, 0.094)
-        for (let k = -2; k <= 2; k++) add(ivory, d * 9.021, y + k * 0.361, 0.391, 9.62, 0.04, 0.069)
-      }
-      add(0x121a1c, d * 9.219, 2.943, 0.345, 4.111, 0.711, 0.141)
-      add(text('PEP&CO', '#161715'), d * 9.219, 2.952, 0.432, 3.326, 0.659, 0.051)
-    }
-    for (let j = -2; j <= 2; j++) {
-      const h = 10.45 - Math.abs(j) * 0.48
-      add(0xaf9c85, j * 2.7, (h + 3.4) / 2, 0.175, 2.73, h - 3.4, 0.51)
-      for (let k = 0; k < 2; k++) {
-        const y = 4.55 + k * 2.91
-        add(0x394550, j * 2.7, y, 0.452, 2.61, 1.34, 0.07)
-        for (let t = -2; t <= 2; t++) add(0xd6d2bf, j * 2.7 + t * 0.503, y, 0.511, 0.055, 1.45, 0.071)
-        for (let t = -1; t <= 1; t++) add(0xe6e2d1, j * 2.7, y + t * 0.64, 0.512, 2.7, 0.059, 0.082)
-      }
-      add(0x877465, j * 2.7, h + 0.024, 0.176, 2.72, 0.18, 0.7)
-    }
-    for (let d of [-1, 1]) add(0xc7b79e, d * 1.4, 6.8, 0.516, 0.37, 6.89, 0.234)
-  }
-  if (name === 'The Black Dove') {
-    const frame = 0x242326
-    add(frame, 0, 6.41, 0.161, w, 6.46, 0.315)
-    for (const d of [-1, 1]) {
-      for (const y of [4.864, 7.86]) bay(d * 3.086, y, 2.41, 2.573, frame)
-      add(frame, d * 3.086, 6.345, 0.362, 2.41, 0.402, 0.743)
-    }
-    for (const y of [3.389, 6.351, 9.461, 9.676]) add(0x18181a, 0, y, 0.347, w + 0.153, 0.136, 0.394)
-    add(0x111214, 0, 6.777, 0.379, 1.87, 2.868, 0.149)
-    add(0x2c2a28, 0, 6.777, 0.451, 1.591, 2.615, 0.083)
-    add(frame, 0, 1.31, 0.396, w, 2.45, 0.126)
-    img(dovePhoto, [800, 600], [331, 493, 494, 493, 494, 413, 331, 411], -0.89, 0.491, 0.749, 6.286, 1.721)
-    for (let k = -3; k <= 3; k++) add(frame, -0.89 + 1.021 * k, 1.58, 0.524, 0.045, 1.83, 0.092)
-    add(0x151414, 4.108, 1.321, 0.485, 2.312, 2.461, 0.074)
-    add(0x45231c, 4.046, 1.267, 0.562, 1.213, 2.292, 0.089)
-    add(text('74', '#221b15'), 4.05, 1.871, 0.637, 0.356, 0.145, 0.051)
-    add(gold, 3.594, 1.171, 0.631, 0.047, 0.391, 0.047)
-    for (let j = -12; j <= 12; j++) add(0xffdb87, j * 0.42, 2.488, 0.556, 0.059, 0.054, 0.059)
-  }
-  if (name === 'Souvlaki Greekery') {
-    for (const d of [-1, 1]) {
-      bay(d * 0.952, 4.853, 1.321, 2.298, 0xf2e8d7)
-      add(0x754634, d * 0.895, 6.999, -0.239, 1.859, 1.27, 1.61, 0, 0, 0.37)
-      add(ivory, d * 0.895, 6.956, 0.137, 0.895, 1.241, 0.985)
-      add(0x485665, d * 0.895, 7.013, 0.656, 0.733, 0.92, 0.042)
-      add(ivory, d * 0.895, 7.013, 0.681, 0.044, 0.94, 0.037)
-      add(0x313637, d * 0.895, 7.625, 0.216, 1.06, 0.109, 1.157)
-    }
-    img(greekPhoto, [1024, 768], [520, 480, 842, 493, 842, 456, 520, 425], 0, 0.403, 2.56, w, 0.728)
-    img(greekPhoto, [1024, 768], [374, 655, 610, 661, 610, 496, 374, 488], -1.037, 0.423, 0.6, 1.484, 1.916)
-    img(greekPhoto, [1024, 768], [711, 628, 825, 620, 825, 503, 711, 498], 1.06, 0.422, 0.604, 1.437, 1.916)
-    add(0x161614, 0, 1.301, 0.395, 0.649, 2.422, 0.088)
-    for (const d of [-1, 1]) {
-      add(ivory, d * 1.058, 0.401, 0.441, 1.444, 0.525, 0.116)
-      add(0xcfb994, d * 1.122, 0.836, 1.19, 0.586, 0.066, 0.554)
-      add(iron, d * 1.122, 0.485, 1.19, 0.049, 0.718, 0.049)
-      for (const t of [-1, 1]) {
-        const u = d * 1.122 + t * 0.47
-        add(0xd4b684, u, 0.567, 1.19, 0.346, 0.052, 0.431)
-        for (const k of [-1, 1]) add(0xc5c3bb, u + k * 0.137, 0.347, 1.19, 0.031, 0.507, 0.034)
-        add(0xd4b684, u + t * 0.17, 0.817, 1.19, 0.053, 0.246, 0.443)
-      }
-    }
-  }
-  if (name === "Morley's") {
-    for (let j = 0; j < 2; j++) bay(0.63, 4.71 + 3.031 * j, 2.354, 2.521, ivory)
-    img(chickenPhoto, [644, 430], [397, 304, 531, 304, 531, 284, 397, 284], 0, 0.406, 2.56, w, 0.757)
-    img(chickenPhoto, [644, 430], [423, 345, 486, 345, 486, 309, 423, 309], 0, 0.431, 0.81, w * 0.658, 1.671)
-    for (let k of [-1, 1]) add(0xd92c13, k * w * 0.35, 1.553, 0.47, 0.083, 1.993, 0.082)
-    for (let j = 0; j < 16; j++)
-      add(0x12483d, ((j - 7.5) * w) / 16, 0.462, 0.435, w / 16 - 0.012, 0.612, 0.158)
-  }
-  if (name === 'Prowler') {
-    for (let j = 0; j < 2; j++)
-      for (let k = -2; k <= 2; k++) bay(k * 2.862, 4.831 + 3 * j, 1.71, 2.173, ivory)
-    img(prowlerPhoto, [644, 483], [80, 196, 452, 196, 452, 166, 80, 166], 0, 0.446, 2.531, w, 0.774)
-    for (const d of [-1, 1]) {
-      for (const t of [-1, 1]) {
-        const x = d * 3.9 + t * 1.606
-        img(prowlerPhoto, [644, 483], [202, 325, 305, 325, 305, 205, 202, 205], x, 0.363, 0.623, 3.164, 1.84)
-      }
-    }
-    add(0x100f22, 0, 1.325, 0.425, 1.71, 2.367, 0.084)
-    add(0x272228, 0, 1.583, 0.487, 1.398, 1.526, 0.091)
-    add(0xf0d59a, 0.519, 1.183, 0.543, 0.039, 0.391, 0.053)
-  }
-  if (name === "McDonald's" || name === 'Poundland') {
-    const mac = name === "McDonald's"
-    const W = mac ? 4.85 : 6.46
-    const view = mac ? cafeView : marketView
-    const size = [1450, 490]
-    img(view, size, [165, 458, 1285, 458, 1285, 34, 165, 34], 0, 0.432, 0.109, W, 2.39)
-    for (const d of [-1, 1]) {
-      const w2 = (w - W) * 0.5 - 0.122
-      const u2 = d * (W + w) * 0.25
-      const U = d < 0 ? 0 : 1102
-      img(view, size, [U, 391, U + 348, 391, U + 348, 110, U, 110], u2, 0.352, 0.381, w2, 2.053)
-      add(0x35332c, u2, 1.326, 0.384, 0.063, 2.208, 0.083)
-      add(0x2e3229, u2, 2.44, 0.393, w2, 0.081, 0.092)
-      if (!mac) {
-        add(0x006c76, d * 9.322, 1.36, 0.209, 3.924, 2.377, 0.157)
-        img(view, size, [U, 415, U + 348, 415, U + 348, 65, U, 65], d * 9.322, 0.331, 0.42, 3.733, 2.019)
-        add(text('£1', '#c03320'), d * 9.311, 1.566, 0.46, 0.812, 0.719, 0.063)
-      }
-    }
-    for (let d of [-1, 1]) {
-      add(0x747979, d * W * 0.485, 1.294, 0.46, 0.092, 2.39, 0.111)
-      add(0x494a48, d * W * 0.397, 1.282, 0.474, 0.053, 2.353, 0.073)
-      add(0xe3dfcf, d * W * 0.442, 1.18, 0.495, W * 0.084, 0.081, 0.029)
-    }
-    add(
-      text(mac ? 'Order & Collect' : 'Welcome', mac ? '#26352a' : '#006974'),
-      0,
-      2.298,
-      0.526,
-      W * 0.47,
-      0.336,
-      0.051,
-    )
-  }
 }
 
 function resting(put, b, x, z, a, k) {

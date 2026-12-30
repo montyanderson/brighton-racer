@@ -17,7 +17,8 @@ import { relief, drape } from './grade.js'
 import { streetSigns, signPage } from './frontage.js'
 import { shipStreet, roasteryFront } from './trading.js'
 import * as T from 'three'
-import { brightonBuildings, brightonLandmarks, featureFront } from './brighton.js'
+import { featureFront } from './centre/stJames.js'
+import { brightonBuildings, brightonLandmarks } from './brighton.js'
 import { data, wall, streets, polyline, shops } from './streets.js'
 import { canvas, scenery, cube, pole, pick } from './art.js'
 import { roadSurface } from './render.js'
@@ -141,43 +142,9 @@ function panels(scene) {
 }
 export function makeCity(scene, preview = null, renderer) {
   const loader = new T.TextureLoader()
-  const loaded = (tex) => {
-    tex.userData.after?.()
-    for (let m of tex.userData.slices || []) m.needsUpdate = true
-  }
-  const shopImage = loader.load(mobile ? smallFronts : './fronts.jpg', loaded)
-  for (const map of [shopImage]) {
-    map.colorSpace = T.SRGBColorSpace
-    map.anisotropy = 12
-  }
-  const atlas = (tex, cols, rows, index) => {
-    const map = new T.Texture()
-    map.source = tex.source
-    map.colorSpace = T.SRGBColorSpace
-    map.anisotropy = 12
-    map.repeat.set(0.983 / cols, 0.98 / rows)
-    map.offset.set(((index % cols) + 0.0085) / cols, 1 - (Math.floor(index / cols) + 0.99) / rows)
-    if (tex.image) map.needsUpdate = true
-    tex.userData.slices ??= []
-    tex.userData.slices.push(map)
-    return map
-  }
-  const displays = Array.from(
-    {
-      length: 6,
-    },
-    (_, i) => {
-      const map = atlas(shopImage, 2, 3, i)
-      return new T.MeshStandardMaterial({
-        map,
-        emissiveMap: map,
-        emissive: 0xffe0bc,
-        emissiveIntensity: 0.76,
-        roughness: 0.31,
-        metalness: 0.08,
-      })
-    },
-  )
+  const shopImage = loader.load(mobile ? smallFronts : './fronts.jpg')
+  shopImage.colorSpace = T.SRGBColorSpace
+  shopImage.anisotropy = 12
   const backdrop = new T.MeshLambertMaterial({
     map: shopImage,
     emissiveMap: shopImage,
@@ -212,14 +179,7 @@ export function makeCity(scene, preview = null, renderer) {
     if (!mobile) for (let t of data.paving) surf.flat(pavingMat, t, 0.095, 3.41)
   }
   const signs = streetSigns()
-  const iron = 0x212530,
-    cream = 0xe3d8c0,
-    red = 0xb02521
-  const windowMat = new T.MeshStandardMaterial({
-    color: 0x34404a,
-    roughness: 0.19,
-    metalness: 0.59,
-  })
+  const iron = 0x212530
   function along(x, z, a) {
     const c = Math.cos(a),
       s = Math.sin(a)
@@ -236,9 +196,9 @@ export function makeCity(scene, preview = null, renderer) {
     : [0, 1, 2, 3, 4, 5]
   const hero = signPage(selected.length, true)
   for (const i of selected) drawShop(i, surf, along, hero)
-  function drawShop(id, surf, along, page, register = true) {
+  function drawShop(id, surf, along, page, register = true, place = put) {
     const unit = shops.units[id]
-    const [x, z, a, w, name, type, street] = unit.shop
+    const [x, z, a, w, name, type] = unit.shop
     const core = id < data.shops.length
     const i = core ? id : id - data.shops.length
     if (unit.skip || unit.fixture) return
@@ -258,8 +218,7 @@ export function makeCity(scene, preview = null, renderer) {
     }
     const add = along(x, z, a),
       paint = trim,
-      isPub = type === 'pub',
-      accent = isPub ? 0xf0b964 : paint
+      isPub = type === 'pub'
     if (register)
       for (let k = 0, n = Math.min(8, Math.ceil(w / 5.5)); k < n; k++) {
         const u = w * ((k + 0.5) / n - 0.5)
@@ -272,68 +231,8 @@ export function makeCity(scene, preview = null, renderer) {
         )
       }
     if (shipStreet(unit.shop)) return roasteryFront(add)
-    if (id >= 6) shell(unit, paint, add, surf, backdrop, rooms ?? backdrop)
-    else {
-      featureFront(i, add, w, surf, data.shops[i])
-      add(paint, 0, -0.26, 0.074, w, 0.75, 0.194)
-      add(paint, 0, 1.74, 0.075, w, 3.31, 0.195)
-      add(windowMat, 0, 1.485, 0.188, w - 0.28, 2.31, 0.048)
-      const left = x + (-w * 0.5 + 0.16) * Math.cos(a) - 0.219 * Math.sin(a),
-        right = x + (w * 0.5 - 0.16) * Math.cos(a) - 0.219 * Math.sin(a)
-      const zl = z + (-w * 0.5 + 0.16) * Math.sin(a) + 0.219 * Math.cos(a),
-        zr = z + (w * 0.5 - 0.16) * Math.sin(a) + 0.219 * Math.cos(a)
-      surf.quad(
-        displays[
-          type === 'clothes' || type === 'shoes'
-            ? 0
-            : type === 'bakery'
-              ? 1
-              : ['cafe', 'restaurant', 'fast_food', 'bar', 'pub'].includes(type)
-                ? 3
-                : ['garden_centre', 'florist'].includes(type) || name.includes('Bloom')
-                  ? 4
-                  : ['convenience', 'supermarket', 'newsagent', 'deli'].includes(type)
-                    ? 5
-                    : 2
-        ],
-        left,
-        zl,
-        right,
-        zr,
-        0.46,
-        2.026,
-      )
-
-      add(iron, -w * 0.5 + 0.734, 1.206, 0.236, 0.974, 2.09, 0.046)
-      add(windowMat, -w * 0.5 + 0.734, 1.337, 0.271, 0.829, 1.446, 0.036)
-      add(paint, -w * 0.5 + 0.734, 0.385, 0.282, 0.814, 0.343, 0.041)
-      add(0xb3a885, -w * 0.5 + 0.734, 0.148, 0.385, 1.15, 0.061, 0.467)
-      add(paint, 0, 2.903, 0.227, w, 0.718, 0.245)
-      add(iron, 0, 3.31, 0.216, w + 0.04, 0.104, 0.469)
-      add(accent, 0, 2.521, 0.218, w, 0.089, 0.217)
-      add(accent, 0, 0.383, 0.25, w, 0.172, 0.16)
-      for (let k of [-1, 1]) add(paint, k * (w / 2 - 0.156), 1.39, 0.195, 0.229, 2.75, 0.234)
-      const door = -w / 2 + 1.29
-      for (const u of [door, door + (w - 1.46) * 0.53]) add(paint, u, 1.418, 0.234, 0.083, 2.23, 0.156)
-      add(cream, door - 0.134, 1.164, 0.264, 0.022, 0.396, 0.044)
-      add(iron, 0, 2.138, 0.248, w, 0.064, 0.07)
-      add(0xe0bb82, w * 0.21, 2.318, 0.222, w * 0.3, 0.031, 0.034)
-      if (streets.includes(street)) {
-        for (let s of [-1, 1]) {
-          add(paint, s * (w * 0.5 - 0.12), 0.313, 0.305, 0.267, 0.42, 0.195)
-          add(paint, s * (w * 0.5 - 0.12), 2.405, 0.324, 0.274, 0.194, 0.205)
-          add(iron, s * (w * 0.5 - 0.12), 2.515, 0.385, 0.315, 0.078, 0.205)
-          add(0xad9d83, s * (w * 0.5 - 0.12), 0.554, 0.361, 0.264, 0.043, 0.137)
-        }
-        if (i % 3 === 1) {
-          for (let s of [-1, 1]) {
-            add(iron, s * w * 0.32, 3.45, 0.54, 0.032, 0.036, 0.429)
-            add(iron, s * w * 0.32, 3.406, 0.78, 0.421, 0.128, 0.126)
-            add(0xffe7bc, s * w * 0.32, 3.336, 0.78, 0.388, 0.02, 0.102)
-          }
-        }
-      }
-    }
+    if (id < 6) return featureFront(unit.shop, surf, along, place, register ? wall : null)
+    shell(unit, paint, add, surf, backdrop, rooms ?? backdrop)
     const c = Math.cos(a),
       s = Math.sin(a)
     const point = (u, v) => [x + u * c - v * s, z + u * s + v * c]

@@ -1,3 +1,4 @@
+import { openDoors } from './centre/plan.js'
 import { outfitCafe } from './seaVillage.js'
 import { lanesBusinesses } from './lanesPlan.js'
 import { customBay } from './leisurePlan.js'
@@ -49,6 +50,7 @@ export const stores = data.shops
           'Gelato Gusto',
         ].includes(s[4])) ||
         kinds.has(s[5]) ||
+        openDoors(s).length ||
         ['erotic', 'variety_store'].includes(s[5])),
   )
 stores.unshift(mallDoor)
@@ -56,9 +58,27 @@ stores.unshift(mallDoor)
 // survey order for adjacent units with overlapping entrance radii.
 const doors = new Map()
 const cell = (x) => Math.floor(x / 24)
+const through = new Map()
 for (const s of stores) {
+  const rooms = openDoors(s)
+  if (!rooms.length) register(s)
+  for (const { point, door, a, gap } of rooms) {
+    for (const exit of [false, true]) {
+      const entry = [...point(door), a + (exit ? Math.PI : 0), gap, ...s.slice(4)]
+      through.set(entry, exit)
+      register(entry)
+    }
+  }
+}
+export const leavingShop = (s) => through.get(s) === true
+export function crossDoor(s) {
+  if (!through.has(s)) return
+  const [x, z, a] = s
+  return [x + Math.sin(a) * 1.33, z - Math.cos(a) * 1.33, a]
+}
+function register(s) {
   const [x, z, , , name] = s
-  if (!name) continue
+  if (!name) return
   for (let i = cell(x - 11); i <= cell(x + 11); i++)
     for (let j = cell(z - 11); j <= cell(z + 11); j++) {
       const key = i * 2000 + j
@@ -73,7 +93,7 @@ export function mallApproach(p) {
   const depth = dz * Math.cos(a) - dx * Math.sin(a)
   return depth >= -0.65 && depth <= 10 && Math.abs(dx * Math.cos(a) + dz * Math.sin(a)) <= 7.1
 }
-export function atDoor(p) {
+export function atDoor(p, facing) {
   if (atAquarium(p)) return aquariumDoor
   if (mallApproach(p)) return mallDoor
   let best = 3.22,
@@ -84,6 +104,14 @@ export function atDoor(p) {
       sn = Math.sin(a)
     const u = (p.x - x) * c + (p.z - z) * sn,
       depth = (p.z - z) * c - (p.x - x) * sn
+    // The opposite pavement is often within reach on a narrow lane.
+    // Select the side of the street the player is actually looking at.
+    const look = facing == null ? 1 : Math.cos(a - facing)
+    if (through.has(s)) {
+      if (look > 0.33 && Math.abs(u) < w / 2 + 0.27 && depth >= 0 && depth < 2.27) return s
+      continue
+    }
+    if (look < -0.27) continue
     if (lanesBusinesses.has(s[4]) && Math.abs(u) < w * 0.5 && depth >= 0 && depth < 5.954) return s
     if (shipStreet(s) && Math.abs(u) < 3.6 && depth >= 0 && depth < 5.65) return s
     if (depth < 0.02 || Math.abs(u) > w * 0.5 + 0.14) continue

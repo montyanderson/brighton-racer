@@ -3,6 +3,7 @@ import { placeEntrances } from './entrances.js'
 import { circulate, throughLane } from './trafficPlan.js'
 import rawSurvey from './rooflines.json?raw'
 import { indexSurvey } from './roofSurvey.js'
+import { driveStart } from './centre/storePlan.js'
 import { planShops } from './shopPlan.js'
 import { mobile } from './device.js'
 import { fitMarket } from './marketPlan.js'
@@ -221,7 +222,9 @@ export function polyline(points, offset = 0) {
     at,
   }
 }
-export const starts = data.starts
+export const starts = data.starts.map((start, i) =>
+  i === 5 ? driveStart(data.shops[5], 7.52) : i === 6 ? driveStart(data.shops[4], 7.52) : start,
+)
 export function cityTraffic(spawn) {
   let i = circulate(spawn, starts, data.parking)
   for (let [x, z, a] of data.parking) {
