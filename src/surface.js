@@ -1,3 +1,4 @@
+import { plaza } from './leisurePlan.js'
 import { parkingFloor } from './deckPlan.js'
 import { bridgeHeight, inTunnel } from './viaductPlan.js'
 import { shelter, deckHeight } from './harbourPlan.js'
@@ -56,6 +57,7 @@ export function drivingSurface(x, z, t, rain, below = false, prior, heading) {
   let y = below && onPier(x, z) ? relief(x, z) : grade(x, z)
   const bridge = bridgeHeight(x, z, prior, heading)
   if (bridge != null) y = Math.max(y, bridge)
+  if (plaza(x, z)) y = Math.max(y, relief(x, z) + 0.193)
   if (inTunnel(x, z)) y = Math.max(y, relief(x, z) + 0.186)
   return y < -8.8 ? Math.max(y, swell(x, z, t, rain) - 0.43) : y + jumpHeight(x, z)
 }

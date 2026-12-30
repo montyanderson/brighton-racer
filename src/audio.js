@@ -176,3 +176,61 @@ function ambience(state, distance, t) {
     siren.gain.setTargetAtTime(0.075 * (1 - range / 100) ** 2, t, 0.14)
   }
 }
+
+// A short pin rattle and the ball rolling over boards, routed through
+// the same mute control. Generate the small impact buffers on first use.
+let clatter, rumble
+export function laneSound(velocity, contact = 0) {
+  if (!ctx || muted) {
+    if (rumble) rumble.g.value = 0
+    return
+  }
+  const t = ctx.currentTime
+  if (velocity > 0 && !rumble) {
+    const track = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.72), ctx.sampleRate)
+    const data = track.getChannelData(0)
+    let v = 0
+    for (let i = 0; i < data.length; i++) {
+      v = v * 0.981 + 0.019 * (Math.random() * 2 - 1)
+      data[i] = v * (1.63 + Math.exp(-((i / ctx.sampleRate) % 0.12) * 116))
+    }
+    rumble = play(track, true)
+  }
+  if (rumble) {
+    rumble.g.setTargetAtTime(0.017 * velocity, t, 0.063)
+    rumble.s.playbackRate.setTargetAtTime(0.33 + velocity * 0.125, t, 0.06)
+  }
+  if (contact < 0.42) return
+  if (!clatter) {
+    clatter = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.21), ctx.sampleRate)
+    const data = clatter.getChannelData(0)
+    for (let i = 0; i < data.length; i++) {
+      const u = i / ctx.sampleRate
+      data[i] =
+        (0.34 * Math.sin(3100 * u) + 0.21 * Math.sin(5589 * u) + 0.094 * Math.sin(9032 * u)) *
+          Math.exp(-u * 42) +
+        (Math.random() - 0.5) * 1.14 * Math.exp(-u * 131)
+    }
+  }
+  const sound = play(clatter)
+  sound.s.playbackRate.value = 0.57 + Math.random() * 0.71
+  sound.g.value = Math.min(0.48, contact * 0.12)
+}
+
+// Short, damped impacts for club, rail and cup.
+export function puttSound(kind) {
+  if (!ctx || muted) return
+  const t = ctx.currentTime,
+    cup = kind === 'cup'
+  const duration = cup ? 0.205 : 0.087
+  const wave = ctx.createBuffer(1, Math.round(ctx.sampleRate * duration), ctx.sampleRate)
+  const d = wave.getChannelData(0)
+  const frequency = cup ? 919 : kind === 'putt' ? 1247 : 566
+  for (let i = 0; i < d.length; i++) {
+    const u = i / ctx.sampleRate
+    const env = Math.exp(-u * 89) + (cup && u > 0.062 ? 0.716 * Math.exp(-(u - 0.062) * 46) : 0)
+    d[i] = env * (Math.sin(u * frequency * 6.28318) * 0.537 + 0.51 * (Math.random() * 2 - 1))
+  }
+  const sound = play(wave)
+  sound.g.setValueAtTime(cup ? 0.37 : 0.298, t)
+}

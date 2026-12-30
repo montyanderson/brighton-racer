@@ -1,3 +1,4 @@
+import { customBay } from './leisurePlan.js'
 import { mallDoor } from './coast.js'
 import { shipStreet } from './trading.js'
 import { glazing } from './shopwindow.js'
@@ -34,6 +35,7 @@ export const stores = data.shops
   .filter(
     (s) =>
       s[3] &&
+      !customBay(s) &&
       ((s[6] === 'Gardner Street' &&
         [
           'Pearls',

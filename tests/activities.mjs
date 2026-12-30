@@ -43,7 +43,7 @@ try {
   await page.keyboard.press('m')
   await tab('Play')
   const counts = {}
-  for (const group of ['Races', 'Shifts', 'Timed', 'Rides', 'Jumps', 'Drives', 'All']) {
+  for (const group of ['Races', 'Shifts', 'Timed', 'Rides', 'Jumps', 'Drives', 'Games', 'All']) {
     await filter(group)
     counts[group] = await page.locator('.eventRow:visible').count()
     assert.equal(await page.locator('.eventRow.peek:visible').count(), 1)
@@ -121,7 +121,16 @@ try {
   await filter('Rides')
   await choose('Brighton i360')
   assert(await page.evaluate(() => !playa.state.paused && Math.abs(playa.state.focus.x + 1081) < 10))
-  assert.deepEqual(counts, { Races: 11, Shifts: 6, Timed: 13, Rides: 17, Jumps: 19, Drives: 19, All: 85 })
+  assert.deepEqual(counts, {
+    Races: 11,
+    Shifts: 7,
+    Timed: 13,
+    Rides: 17,
+    Jumps: 20,
+    Drives: 21,
+    Games: 2,
+    All: 91,
+  })
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

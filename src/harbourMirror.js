@@ -1,3 +1,4 @@
+import { behindQuay } from './leisurePlan.js'
 import * as T from 'three'
 import { mobile } from './device.js'
 import { evening } from './daylight.js'
@@ -55,6 +56,10 @@ export function harbourMirror(renderer, scene, camera) {
       basin.reflectDocks.value = 0
       return
     }
+    if (behindQuay(camera.position)) {
+      basin.reflectDocks.value = 0
+      return
+    }
     target ??= new T.WebGLRenderTarget(672, 384, { stencilBuffer: false })
     camera.getWorldDirection(aim)
     aim.y *= -1
@@ -63,8 +68,14 @@ export function harbourMirror(renderer, scene, camera) {
     mirror.up.copy(camera.up)
     mirror.up.y *= -1
     mirror.lookAt(aim.add(mirror.position))
-    mirror.projectionMatrix.copy(camera.projectionMatrix)
-    mirror.projectionMatrixInverse.copy(camera.projectionMatrixInverse)
+    // The shader fades its last reflected pixels at 184 m. Leave room
+    // for the hull and rigging beyond the water sample.
+    mirror.fov = camera.fov
+    mirror.zoom = camera.zoom
+    mirror.near = camera.near
+    mirror.aspect = camera.aspect
+    mirror.far = Math.min(camera.far, 231)
+    mirror.updateProjectionMatrix()
     mirror.updateMatrixWorld()
     basin.dockView.value.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse)
     const override = scene.overrideMaterial,

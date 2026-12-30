@@ -1,3 +1,6 @@
+import { gradeQuay } from './quayPlan.js'
+import { gradeBank } from './bankPlan.js'
+import { leisureGrade } from './leisurePlan.js'
 import { parkingGrade } from './deckPlan.js'
 import { prepareCrossings } from './viaductPlan.js'
 import { dredge } from './harbourPlan.js'
@@ -20,6 +23,9 @@ levelLido(xs, zs, h)
 trimCoast(xs, zs, h)
 dredge(xs, zs, h)
 parkingGrade(xs, zs, h)
+leisureGrade(xs, zs, h)
+gradeBank(xs, zs, h)
+gradeQuay(xs, zs, h)
 prepareCrossings(xs, zs, h, relief)
 
 // The centre uses 16m cells. Wider cells near the Downs keep the mesh compact.

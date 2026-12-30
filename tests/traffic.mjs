@@ -101,6 +101,7 @@ for (const blocked of [false, true]) {
 console.log('Stationary car, legal clearance and blocked verge checks passed')
 
 import { advanceWork, shifts, newWork } from '../src/workPlan.js'
+import { plaza } from '../src/leisurePlan.js'
 import { throughLane } from '../src/trafficPlan.js'
 let total = 0
 for (const route of shifts) {
@@ -114,7 +115,8 @@ for (const route of shifts) {
     total++
     assert.ok(leg.metres > 30)
     assert.ok(leg.path.length >= 2)
-    if (!route.sea) for (const q of leg.path) assert.ok(throughLane(q.x, q.z, 0.8))
+    if (route.supper) for (const q of leg.path) assert.ok(plaza(q.x, q.z))
+    else if (!route.sea) for (const q of leg.path) assert.ok(throughLane(q.x, q.z, 0.8))
     if (idx) assert.deepEqual(leg.path[0], route.legs[idx - 1].path.at(-1))
     Object.assign(p, { x: leg.x, z: leg.z, speed: k + 0.1 })
     advanceWork(run, p, 0.18)
@@ -138,7 +140,7 @@ for (const route of shifts) {
   }
   assert.ok(run.total > late.total)
 }
-assert.equal(total, 32)
+assert.equal(total, 37)
 console.log(
   shifts.length,
   'shifts,',

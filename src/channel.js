@@ -1,3 +1,4 @@
+import { atBowl, atCafe, behindQuay } from './leisurePlan.js'
 import { wash } from './wash.js'
 import { basin } from './harbourMirror.js'
 import { evening } from './daylight.js'
@@ -294,10 +295,15 @@ export function channel(scene) {
   })
   // Concentrate the wave mesh under the viewer. Only the distant horizon
   // needs wide spacing, where the ripples are subpixel.
-  const grid = new T.PlaneGeometry(2, 2, mobile ? 96 : 272, mobile ? 96 : 272).rotateX(-Math.PI / 2)
-  const pos = grid.attributes.position
-  const spread = (t) => t * (91 + 712 * t * t)
-  for (let i = 0; i < pos.count; i++) pos.setXYZ(i, spread(pos.getX(i)), 0, spread(pos.getZ(i)))
+  function waveGrid(divisions) {
+    const grid = new T.PlaneGeometry(2, 2, divisions, divisions).rotateX(-Math.PI / 2)
+    const pos = grid.attributes.position
+    const spread = (t) => t * (91 + 712 * t * t)
+    for (let i = 0; i < pos.count; i++) pos.setXYZ(i, spread(pos.getX(i)), 0, spread(pos.getZ(i)))
+    return grid
+  }
+  const grid = waveGrid(mobile ? 96 : 272)
+  const horizon = waveGrid(mobile ? 48 : 96)
   const water = new T.Mesh(grid, shader)
   water.frustumCulled = false
   scene.add(water)
@@ -310,7 +316,11 @@ export function channel(scene) {
     uniforms.rain.value = wet ? 1 : 0
     water.position.set(Math.round(p.x / 4) * 4, -9.16, Math.round(p.z / 4) * 4)
     const line = profile[Math.max(0, Math.min(profile.length - 1, Math.round((p.x + 8192) / spacing)))]
-    water.visible = p.z > line - 1080
+    // When inland, spend the triangles on the visible street. Keep the
+    // same wave function and extent to avoid a moving seam offshore.
+    water.geometry =
+      !panoramic && !p.afloat && ((p.z < line - 146 && p.y > -3.96) || behindQuay(p)) ? horizon : grid
+    water.visible = p.z > line - 1080 && !atBowl(p) && !atCafe(p)
     return p.z - line
   }
 }

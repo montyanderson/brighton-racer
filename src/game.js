@@ -1,3 +1,6 @@
+import { plazaFleet } from './boulevard.js'
+import { leisure } from './leisure.js'
+import { atBowl, atCafe, atGolf, golfStart, bowlStart, foodStop, laneAt } from './leisurePlan.js'
 import { nearSea, cityReach, seaReach } from './visibility.js'
 import { watercraft } from './powerboats.js'
 import { pilot, floatHull } from './planing.js'
@@ -165,6 +168,7 @@ buildJumps(scene, grade)
 const updateRoad = makeCity(scene, null, renderer)
 waterfront(scene)
 const harbour = marina(scene)
+const boulevard = leisure(scene)
 const harbourImage = harbourMirror(renderer, scene, camera)
 const updateStation = station(scene)
 const trains = railway(scene)
@@ -251,6 +255,7 @@ function spawn(i, x, z, angle, speed, police = false) {
 }
 cityTraffic(spawn)
 parkingFleet(spawn)
+plazaFleet(spawn)
 for (let i = 0; i < 3; i++) spawn(0, -900, 0, 0, 0, true)
 const keys = {},
   state = {
@@ -315,6 +320,7 @@ function togglePause(map = false) {
   state.epoch++
   if (state.paused) {
     if (state.ride) audio.railSound(0)
+    if (state.ride?.bowling) audio.laneSound(0)
     document.body.classList.remove('cinematic')
     for (let k in keys) keys[k] = false
     menu(state, map)
@@ -357,7 +363,29 @@ function launchBoat(kind) {
   }
 }
 state.launchBoat = launchBoat
+let orderTime = null
+const menuPrompts = {
+  order: 'E  Order meal',
+  collect: 'E  Collect meal',
+  bucket: 'E  Order chicken',
+  meal: 'E  Order meal',
+}
+function takeAway(food) {
+  if (!P.walk && P.speed > 1.8) return announce('Slow down', 'Stop by the window')
+  if (food === 'order') {
+    if (orderTime == null) orderTime = state.time
+    return announce('Meal ordered', 'Follow the arrows to collection')
+  }
+  if (food === 'collect' && orderTime == null)
+    return announce('Order first', 'Use the menu on the other side')
+  const time = orderTime == null ? null : state.time - orderTime
+  orderTime = null
+  const result =
+    food === 'collect' ? 'Collection  ·  ' + time.toFixed(1) + ' s' : food === 'bucket' ? 'KFC' : 'McDonald’s'
+  announce(food === 'bucket' ? 'Chicken bucket' : 'Burger and fries', result)
+}
 function reset() {
+  orderTime = null
   if (state.job) return
   launchBoat(null)
   if (state.ride) leaveTrain()
@@ -735,6 +763,23 @@ function action(code, down) {
   if (code === 'KeyF' && car.spec.boat) return
   if (code === 'KeyF') enter()
   if (code === 'KeyE') {
+    if (P.walk && !state.job && atGolf(focus())) {
+      resetContact()
+      P.eye = true
+      state.ride = boulevard.golf()
+      document.querySelector('#announce').style.opacity = 0
+      return
+    }
+    const food = !state.job && foodStop(focus(), P.walk)
+    if (food) return takeAway(food)
+    const lane = P.walk && !state.job ? laneAt(focus()) : null
+    if (lane != null) {
+      resetContact()
+      P.eye = true
+      state.ride = boulevard.play(lane, driver)
+      document.querySelector('#announce').style.opacity = 0
+      return
+    }
     const ticket = !state.job && (gate(focus()) || excursionAt(focus()))
     if (ticket) {
       if (!P.walk) {
@@ -850,6 +895,13 @@ state.coast = ([id, name, x, z, a]) => {
     document.querySelector('#announce').style.opacity = 0
     return
   }
+  if (id === bowlStart[0] || id === golfStart[0]) {
+    state.visitGarden([name, x, z, a])
+    P.eye = true
+    P.tilt = id === golfStart[0] ? -0.175 : 0.097
+    document.querySelector('#announce').style.opacity = 0
+    return
+  }
   if (id === 'sunset') {
     state.visitGarden([name, x, z, a])
     if (!new URLSearchParams(location.search).has('light') && cycle.mode !== 'sunset') chooseLight('sunset')
@@ -887,6 +939,9 @@ state.coast = ([id, name, x, z, a]) => {
       'flyover',
       'rooftop',
       'multistorey',
+      'boulevard',
+      'drive-thru',
+      'marina-jump',
       'cliff-jump',
       'west-arm',
       'east-arm',
@@ -910,17 +965,21 @@ state.coast = ([id, name, x, z, a]) => {
     }
     announce(
       name,
-      id.endsWith('-arm')
-        ? 'Drive the sea wall'
-        : id === 'amex' || id === 'pitch'
-          ? 'Drive through the players’ tunnel'
-          : id === 'undercliff-drive'
-            ? 'Follow the promenade'
-            : id === 'sea'
-              ? 'Drive into the waves'
-              : id === 'pier-drive'
-                ? 'Drive to the fairground'
-                : 'Boost for a longer jump',
+      id === 'drive-thru'
+        ? 'Press E at the menu'
+        : id === 'boulevard'
+          ? 'Cineworld and Hollywood Bowl'
+          : id.endsWith('-arm')
+            ? 'Drive the sea wall'
+            : id === 'amex' || id === 'pitch'
+              ? 'Drive through the players’ tunnel'
+              : id === 'undercliff-drive'
+                ? 'Follow the promenade'
+                : id === 'sea'
+                  ? 'Drive into the waves'
+                  : id === 'pier-drive'
+                    ? 'Drive to the fairground'
+                    : 'Boost for a longer jump',
     )
     return
   }
@@ -1146,7 +1205,13 @@ selector.onchange = () => {
 state.action = action
 addEventListener('keydown', (e) => {
   if (state.garage) return workshop.key(e)
-  if (e.target.tagName === 'INPUT' && e.target.getClientRects().length && e.code !== 'Escape') return
+  if (
+    e.target.tagName === 'INPUT' &&
+    !e.target.closest('#bowl') &&
+    e.target.getClientRects().length &&
+    e.code !== 'Escape'
+  )
+    return
   if (state.paused && /^Digit[1-7]$/.test(e.code)) {
     travel(Number(e.code.slice(-1)) - 1)
     return
@@ -1770,6 +1835,8 @@ function cameraUpdate(dt) {
   const openness = nearSea(f) ? 1 : 0
   expanse = cut ? openness : approach(expanse, openness, 5.4, dt)
   camera.far = cityReach + (seaReach - cityReach) * expanse
+  if (P.walk && atBowl(f)) camera.far = mobile ? 111 : 169
+  camera.layers.set(state.ride?.bowling ? 6 : state.ride?.golf ? 5 : 0)
   state.ride?.camera?.(camera, sit)
   camera.updateProjectionMatrix()
   cycle.update(dt, raining, state.ride?.pod, camera.far, expanse)
@@ -1796,14 +1863,35 @@ function cameraUpdate(dt) {
   state.camAngle = camAngle
   state.moved = moved
   state.focus = f
+  const lane = P.walk && !state.job ? laneAt(f) : null
+  const food = !state.job && foodStop(f, P.walk)
+  if (
+    orderTime != null &&
+    (state.time - orderTime > 210 || f.x < 2140 || f.z < 1540 || f.x > 2240 || f.z > 1620)
+  )
+    orderTime = null
   const ticket = !P.afloat && !state.job && (gate(f) || excursionAt(f))
   state.railHelp = state.trial
     ? null
     : state.ride
       ? state.rideHint
-      : ticket
-        ? 'E  Ride ' + ticket[1]
-        : !state.job && stationAction(f, P.walk)?.[1]
+      : P.walk && !state.job && atGolf(f)
+        ? 'E  Play crazy golf  ·  12 holes'
+        : food === 'collect'
+          ? orderTime == null
+            ? 'Order at the intercom first'
+            : menuPrompts.collect
+          : orderTime != null
+            ? 'Follow the arrows to the collection window'
+            : food
+              ? menuPrompts[food]
+              : lane != null
+                ? 'E  Bowl  ·  Lane ' + (lane + 1)
+                : P.walk && atBowl(f)
+                  ? 'Walk up to a lane to bowl'
+                  : ticket
+                    ? 'E  Ride ' + ticket[1]
+                    : !state.job && stationAction(f, P.walk)?.[1]
   state.district =
     P.afloat && !P.walk
       ? 'English Channel'
@@ -1933,7 +2021,9 @@ function loop(now) {
   observationTower.update(state.time, focus())
   seafrontTrain.update(state.time, focus())
   fair.update(state.time, focus())
-  harbour(focus(), state.time)
+  const indoors = P.walk && (atBowl(focus()) || atCafe(focus()))
+  harbour(focus(), state.time, indoors)
+  boulevard.update(focus())
   updateStation(focus())
   updateRoad(raining, focus())
   updateSights(focus())
@@ -1980,12 +2070,12 @@ function loop(now) {
       near(focus(), probeCamera.position) > 47)
   )
     probe()
-  rain.layer.hidden = !raining || !!state.ride || state.inMarket || atStation(focus().x, focus().z)
+  rain.layer.hidden = !raining || indoors || !!state.ride || state.inMarket || atStation(focus().x, focus().z)
   if (!rain.layer.hidden) rain.draw(state.time, P.mode === 2 && !keys.rear, P.speed)
   trials.draw(raining)
   jobs.draw(dt, raining)
   hud(state)
-  harbourImage(focus())
+  if (!indoors && !state.ride?.golf) harbourImage(focus())
   render(raining)
   if (firstFrame) {
     firstFrame = false

@@ -1,4 +1,5 @@
-import { parkingFloor } from './deckPlan.js'
+import { atBowl, atCafe, plaza, leisureY } from './leisurePlan.js'
+import { parkingFloor, parkPoint } from './deckPlan.js'
 import { bridgeHeight } from './viaductPlan.js'
 import { deckHeight } from './harbourPlan.js'
 import { platformHeight } from './excursionPlan.js'
@@ -24,6 +25,7 @@ import { terrain } from './hills.js'
 export function floorAt(x, z, prior) {
   const floor = prior == null ? null : parkingFloor(x, z, prior)
   if (floor != null) return floor + 0.02
+  if (plaza(x, z)) return atBowl({ x, z }) || atCafe({ x, z }) ? leisureY + 0.02 : terrain(x, z) + 0.215
   const road = prior == null ? null : bridgeHeight(x, z, prior)
   if (road != null) return Math.max(terrain(x, z), road) + 0.014
   if (deckHeight(x, z) != null) return terrain(x, z) + 0.019
@@ -307,6 +309,29 @@ export function createCrowd(scene, people) {
     ...[-1.36, 1.36].map((u) => [194, 171, 148, 123, 96, 69].map((z) => [-302.1 + 0.294 * (200 - z) + u, z])),
     ...[...marketWalks, ...pierWalks, ...footpaths],
     ...survey.walks.filter((p, i) => i % 5 === 0 && p.length > 6 && polyline(p).length > 47),
+    ...[
+      [
+        [297.1, 114],
+        [297.1, 188],
+        [297.13, 209],
+        [296.15, 218],
+        [296.13, 230],
+      ],
+      [
+        [253.2, 203],
+        [266, 202.03],
+        [293.67, 202.04],
+        [293.32, 194.03],
+        [291.48, 172],
+        [293.13, 110],
+      ],
+      [
+        [260.4, 144.24],
+        [260.4, 194],
+        [258.42, 204],
+        [258.27, 246.01],
+      ],
+    ].map((path) => path.map((p) => parkPoint(...p))),
   ]) {
     const route = polyline(pts)
     const path = {

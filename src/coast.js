@@ -1,3 +1,4 @@
+import { plazaStops } from './leisurePlan.js'
 import { parkingStops } from './deckPlan.js'
 import { boatStops } from './oceanPlan.js'
 import { marinaStops } from './harbourPlan.js'
@@ -59,6 +60,7 @@ export const stops = [
   ['marina', 'Brighton Marina', 2424, 1603.2, 4.109, 'Waterfront · Marina berths'],
   ...marinaStops,
   ...parkingStops,
+  ...plazaStops,
   ...boatStops,
   ['undercliff', 'Undercliff Walk', 4512, 2204.67, 2.06, 'Ovingdean · Foreshore'],
   ['rottingdean', 'Rottingdean Beach', 5348, 2581.32, 1.88, 'Undercliff Walk · Rottingdean'],

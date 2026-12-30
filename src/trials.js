@@ -106,10 +106,10 @@ export const courses = [
   ),
 }))
 export const launchPads = jumps.map((j, i) => [
-  i === 0 ? 'jump' : 'jump-' + i,
+  i === 0 ? 'jump' : j.name === 'West Breakwater' ? 'marina-jump' : 'jump-' + i,
   j.name + ' jump',
   ...runUp(j),
-  'Hold boost to launch',
+  j.name === 'West Breakwater' ? 'Launch into the outer harbour' : 'Hold boost to launch',
 ])
 launchPads[launchPads.length - 1] = [
   'pier-jump',

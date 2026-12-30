@@ -1,6 +1,6 @@
 # Freeplay
 
-The game starts on St James’s Street. Press **M** or tap the map and choose **Play**. Choose **Races**, **Shifts**, **Timed**, **Rides**, **Jumps** or **Drives** to narrow the list. Hover over an entry or tap its map pin to preview the route and stops. Select the name to start. Every activity is optional. A link with a `start` parameter opens directly at that activity.
+The game starts on St James’s Street. Press **M** or tap the map and choose **Play**. Choose **Races**, **Shifts**, **Timed**, **Rides**, **Jumps**, **Drives** or **Games** to narrow the list. Hover over an entry or tap its map pin to preview the route and stops. Select the name to start. Every activity is optional. A link with a `start` parameter opens directly at that activity.
 
 | Start | What to try |
 | --- | --- |
@@ -42,6 +42,7 @@ In **Play**, pick a shift. The satnav follows the left-hand lane to the next sto
 | [Seafront shuttle](https://brightonracer.com/?start=bus) | Drive a double-decker through Churchill Square and Old Steine to Palace Pier. |
 | [Kemp Town deliveries](https://brightonracer.com/?start=delivery) | Collect a takeaway at Souvlaki Greekery and make four drops. |
 | [Market deliveries](https://brightonracer.com/?start=market-run) | Run supplies up London Road via Open Market. |
+| [Marina supper run](https://brightonracer.com/?start=supper-run) | Order at the intercom, collect at the next window and serve Cineworld, David Lloyd and The West Quay. |
 | [Beach Patrol](https://brightonracer.com/?start=beach-patrol) | Drive into the Channel, slow down by each swimmer and return to the beach. |
 
 ## Marina Way
@@ -51,6 +52,17 @@ Take [Marina Way](https://brightonracer.com/?start=marina-road) through the tunn
 The ramps alternate between ends. A blue number on each floor marks the level. Follow the arrows down to leave the car park or take a parked car with **F**. On level 6, stop by the waterfront sign, get out with **F** and cross the footbridge on foot. Use the stairs to reach the marina.
 
 The [Lewes Road Flyover](https://brightonracer.com/?start=flyover) is a longer run at speed. Racing lines can cross on the map while passing above or below each other in the game.
+
+Behind the gym, the [West Breakwater jump](https://brightonracer.com/?start=marina-jump) launches you out into the harbour. Drive east behind the bowling alley for a row of double-deckers. Take one with **F** and turn up the slope beside the coach park to drive into the square on the Boardwalk. The other way in runs along the water past The West Quay.
+
+## Games at the Marina
+
+Take [the Boulevard](https://brightonracer.com/?start=boulevard) west from Marina Way. Park and press **F** to get out. The red bowling sign is opposite Cineworld, behind the golf course. The two games save their own best scores locally. Other players can see you enter the area. Each player gets their own game and scorecard.
+
+- At [Hollywood Bowl](https://brightonracer.com/?start=bowling), walk up to any of the 26 lanes and press **E**. Aim with **A** and **D**, tap **C** to change spin, hold **Space** to build power and release to bowl. Play ten frames. Spares and strikes carry their usual bonuses, including extra balls in the last frame.
+- At [Pirates Cave](https://brightonracer.com/?start=crazy-golf), press **E** by the ticket hut. Each putt starts aimed at the cup. **C** centres the guide after you adjust the angle. Hold **Space** to charge and release to putt. Bank around the barrels or tap a short one in. Each of the 12 holes has a seven-shot limit.
+- In either game, hold **Shift** for fine adjustments. Phones have an aim slider and a hold button. Select **Exit** or press **E** to walk back into town.
+- Stop at the [drive-through](https://brightonracer.com/?start=drive-thru). Press **E** by the menu, follow the arrows around the building and press **E** at the collection window. The restaurants also have walk-in counters. Orders are part of the game.
 
 ## Exploring the seafront
 
@@ -76,7 +88,7 @@ Patrols respond to taking someone else’s vehicle, striking a pedestrian or dri
 
 - `src/chassis.js` samples four tyre contacts on the same surface as the road, skateparks and jump meshes. It tracks pitch, bank, twist, vertical speed, suspension and landings. Keep the visual geometry and the driving profiles in agreement.
 - `src/contacts.js` resolves oriented vehicle bodies, including translation, spin, height separation and class-dependent mass. `src/motoring.js` steers traffic and returns displaced vehicles to their lanes. `src/pursuit.js` handles reports, dispatch, pursuit, escape and arrest.
-- `src/jumps.js` describes the 19 two-way ramps. The positions are fixed so online players can line up for the same jump. `src/trials.js` builds 11 time trials. `src/rivals.js` defines 11 optional races and drives the opposition. `src/fairground.js` animates the 13 boardable pier rides and attaches the cameras to their seats.
+- `src/jumps.js` describes the 20 two-way ramps. The positions are fixed so online players can line up for the same jump. `src/trials.js` builds 13 time trials. `src/rivals.js` defines 11 optional races and drives the opposition. `src/fairground.js` animates the 13 boardable pier rides and attaches the cameras to their seats.
 - `src/planing.js` steers the jet ski and launch. Hulls sample the wave at four points and bank into turns. `src/wash.js` tracks foam from local drivers, rivals and online players in one small single-channel texture. The fragment shader reads this field at the actual moving water surface.
 - Traffic follows 52 directional circuits covering 278 km. The fleet includes 3,610 vehicles on those circuits plus parked cars and shorter local journeys. The browser simulates close vehicles individually and advances distant drivers in larger steps. `src/motoring.js` checks for space and adjusts the initial closing speed when a car joins the local simulation.
 - Parking positions come from mapped bays. A second pass checks the nearest roads, buildings, walls, traffic lanes and other cars. A parked car keeps its colour when the player gets in. `node tests/parking.mjs http://127.0.0.1:4179/ desktop` tests this at Brunswick Square. Use `safe` to run the phone profile.
@@ -101,6 +113,10 @@ node tests/water.mjs
 node tests/water.mjs http://127.0.0.1:4179/ safe
 node tests/activities.mjs
 node tests/work.mjs
+node tests/supper.mjs
+node tests/boardwalk.mjs
+node tests/alley.mjs
+node tests/putting.mjs http://127.0.0.1:4179/ portrait
 node tests/daylight.mjs
 node tests/excursions.mjs
 node tests/marina.mjs
@@ -113,4 +129,4 @@ The gameplay test drives on land and water, boards each ride, changes camera and
 
 The bridges test checks every span and tunnel in both directions, including the actual streamed collision walls and terrain. The decks test steers through each entrance and walks the footbridge. It removes moving traffic for a repeatable clearance test and keeps parked cars in place. Both accept `desktop` and `safe` profiles.
 
-The work test moves the vehicle to each of the 32 stops and checks the stop sequence, score and saved record. The daylight, excursion and marina tests exercise the cameras, sky, boat geometry, boarding points and sea wall. Pass `http://127.0.0.1:4179/ safe` to those tests to repeat them in the mobile WebKit profile.
+The work test moves the vehicle to each of the 37 stops and checks the stop sequence, score and saved record. The supper test drives through the two windows and on to each delivery using steering and pedals. The alley and putting tests play a full game, check saved records and return to driving. The daylight, excursion and marina tests exercise the cameras, sky, boat geometry, boarding points and sea wall. Pass `http://127.0.0.1:4179/ safe` to those tests to repeat them in the mobile WebKit profile.

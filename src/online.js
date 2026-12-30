@@ -60,7 +60,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide) {
     const f = P.walk ? driver.g.position : P
     const id = getCar().root.userData.i
     const model =
-      shop || state.ride
+      shop || (state.ride && !state.ride.bowling && !state.ride.golf)
         ? -3
         : P.walk
           ? -2

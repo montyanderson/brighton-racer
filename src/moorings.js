@@ -332,14 +332,21 @@ export function marina(scene) {
   const boardwalk = quays(root)
   const fleet = regatta(root, boats)
   barriers(boats)
-  let u = Infinity,
+  let loaded = false,
+    u = Infinity,
     v = Infinity
-  return (p, time) => {
+  return (p, time, indoors = false) => {
+    if (indoors) {
+      root.visible = false
+      u = Infinity
+      return
+    }
     if (Math.abs(p.x - u) + Math.abs(p.z - v) > 12) {
       u = p.x
       v = p.z
       const enter = u > 1900 - far && u < 3060 + far && v > 1370 - far && v < 2013 + far
-      if (!enter && !root.visible) return
+      if (!enter && !loaded) return
+      loaded = enter
       root.visible = enter
       boardwalk(u, v, enter)
       fleet.collect(u, v, enter)

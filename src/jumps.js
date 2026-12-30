@@ -1,3 +1,4 @@
+import { parkPoint, angle } from './deckPlan.js'
 // Metres in the street grid. Both faces launch, so a missed jump can be
 // retried from the other direction. Use the same locations in every room.
 export const jumps = [
@@ -19,6 +20,7 @@ export const jumps = [
   ['Surrenden Road', -109.15, -3032.5, 1.6859, 2.08],
   ['New Church Road', -4177.9, -556.1, -1.3445, 2.1],
   ['Devil’s Dyke Road', -3200.5, -3920.6, -0.8218, 2.5],
+  ['West Breakwater', ...parkPoint(73.48, 257.5), Math.PI + angle, 2.82],
   ['Palace Pier', -68 - 241 * Math.sin(0.092), 787.5 + 241 * Math.cos(0.092), Math.PI + 0.092, 1.74],
 ].map(([name, x, z, angle, height]) => ({
   name,

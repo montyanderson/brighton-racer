@@ -1,3 +1,4 @@
+import { plaza } from './leisurePlan.js'
 import * as T from 'three'
 import { insideDeck } from './deckPlan.js'
 import { bridgeHeight, inTunnel } from './viaductPlan.js'
@@ -16,7 +17,7 @@ export function plant(block, group, surf) {
     const a = x * 2.21 - z * 3.07,
       variation = Math.sin(x * 4.69 + z * 1.67)
     const y = relief(x, z)
-    if (insideDeck(x, z, 1.55) || inTunnel(x, z, 3.55)) return
+    if (plaza(x, z) || insideDeck(x, z, 1.55) || inTunnel(x, z, 3.55)) return
     const top = bridgeHeight(x, z)
     if (top != null && top > y + 0.31 && y + h > top - 0.63) return
     const shade = new T.Color(palette[type])

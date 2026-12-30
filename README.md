@@ -4,11 +4,13 @@
 
 Explore Brighton and Hove on foot, by train, on a jet ski, by speedboat or in one of 32 road vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or take a convertible into the Channel. Freeplay opens by default.
 
-**Press M and choose Play** for 11 races against computer drivers, 13 time trials, six driving jobs, 19 jump starts and 13 pier rides. **G** opens the garage. **N** switches between day, sunset and night.
+**Press M and choose Play** for 11 races against computer drivers, 13 time trials, seven driving jobs, 20 jump starts, 13 pier rides and two games at the Marina. **G** opens the garage. **N** switches between day, sunset and night.
 
 [Race up nine levels](https://brightonracer.com/?start=deck-dash) · [Drive down Marina Way](https://brightonracer.com/?start=viaduct-run) · [Race coast to coast](https://brightonracer.com/?start=city-enduro&light=sunset) · [Race jet skis](https://brightonracer.com/?start=kite-cup) · [Pilot a speedboat](https://brightonracer.com/?start=speedboat&light=sunset) · [Drive a taxi](https://brightonracer.com/?start=cab&light=night) · [Rescue swimmers](https://brightonracer.com/?start=beach-patrol) · [Play dodgems](https://brightonracer.com/?start=dodgems) · [Jump on Marine Drive](https://brightonracer.com/?start=jump) · [Drop into the Channel](https://brightonracer.com/?start=cliff-jump) · [Ride Crazy Mouse](https://brightonracer.com/?start=coaster) · [Ride Volk’s Railway](https://brightonracer.com/?start=volks) · [Visit the marina](https://brightonracer.com/?start=marina) · [Go up the i360](https://brightonracer.com/?start=i360)
 
 [![St James’s Street at night](docs/brighton-night.jpg)](https://brightonracer.com/?start=james&light=night)
+
+[Go bowling](https://brightonracer.com/?start=bowling) · [Play 12 holes of crazy golf](https://brightonracer.com/?start=crazy-golf) · [Run evening deliveries](https://brightonracer.com/?start=supper-run&light=sunset)
 
 ## Run locally
 
@@ -58,6 +60,7 @@ Touch controls appear on mobile. Select the online count to leave or rejoin mult
 | Kerb markings and parking | `src/kerbPlan.js`, `src/roadPaint.js`, `src/neighbourhoodCars.js` |
 | Traffic, service routes and jobs | `src/trafficPlan.js`, `src/workPlan.js`, `src/work.js` |
 | Time of day, headlights and water | `src/daylight.js`, `src/illumination.js`, `src/channel.js` |
+| Bowling, crazy golf and the Boulevard | `src/leisure.js`, `src/tenpin.js`, `src/putting.js`, `src/boulevard.js` |
 | Marina and seafront rides | `src/moorings.js`, `src/volks.js`, `src/observation.js` |
 | Garage and shared paint codes | `src/garage.js`, `src/finish.js`, `src/coachbuilder.js` |
 | Streets, shops and scenery | `src/streets.js`, `src/brighton.js`, `src/frontage.js` |

@@ -1,3 +1,4 @@
+import { customBay } from './leisurePlan.js'
 // Both survey formats describe a frontage by its centre and outward normal.
 // Keep the source shop IDs stable, including the six bespoke landmark shops.
 export function planShops(shops, districts) {
@@ -12,6 +13,7 @@ export function planShops(shops, districts) {
       )
     const custom = id < 6 || (street === 'Ship Street' && name === 'Trading Post Coffee Roasters')
     const skip =
+      customBay(shop) ||
       (street === 'Gardner Street' && w) ||
       name === 'Brighton Bandstand' ||
       (x > -430 && x < -339 && z < -268 && z > -312) ||

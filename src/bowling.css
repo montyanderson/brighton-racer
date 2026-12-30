@@ -1,0 +1,346 @@
+.bowling :is(#nav, #gauges, #help, #touch, #heat, #announce) {
+  display: none !important;
+}
+#bowl {
+  position: absolute;
+  inset: 0;
+  --laneInk: #0e1624;
+  --laneGold: #ffdc55;
+  font:
+    800 16px Barlow,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-shadow: none;
+  color: white;
+  pointer-events: none;
+}
+#frames,
+#delivery,
+#pinResult {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+#frames {
+  top: max(24px, env(safe-area-inset-top));
+  display: grid;
+  grid-template-columns: 1.25fr repeat(9, 1fr) 1.31fr 1.5fr;
+  width: min(47%, 686px);
+  border-radius: 8px;
+  background: #111825d9;
+  overflow: hidden;
+  box-shadow: 0 3px 11px #0003;
+}
+#frames > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  gap: 1px;
+  line-height: 1;
+  border-left: 1px solid #ffffff21;
+  font-weight: 800;
+  padding: 6px 0;
+}
+#frames > div:first-child,
+#frames > div:last-child {
+  background: #0b121cee;
+}
+#frames > div:first-child b,
+#frames > div:last-child b {
+  height: auto;
+  font-size: 24px;
+  margin-top: 4px;
+}
+#frames small {
+  font:
+    800 11px 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #b2bacb;
+}
+#frames > div.next {
+  color: var(--laneInk);
+  background: var(--laneGold);
+}
+#frames > div.next small {
+  color: inherit;
+}
+#frames > div b {
+  font:
+    900 clamp(13px, 1.2vw, 17px) 'Barlow Condensed',
+    sans-serif;
+  height: 1.2em;
+}
+#frames span {
+  font-size: 0.83em;
+  height: 1em;
+  color: var(--laneGold);
+}
+#pinResult {
+  top: 33%;
+  text-align: center;
+  text-shadow: 0 4px 8px #10101c;
+  white-space: nowrap;
+}
+#pinResult b {
+  font:
+    italic 900 clamp(45px, 5vw, 82px)/1 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  display: block;
+  color: var(--laneGold);
+}
+#pinResult span {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: #101724e6;
+  font-size: clamp(14px, 1vw, 22px);
+}
+#delivery {
+  bottom: calc(env(safe-area-inset-bottom) + clamp(18px, 4vh, 45px));
+  width: min(96%, 590px);
+  padding: 10px 14px 12px;
+  border-radius: 12px;
+  background: #0b1422eb;
+  box-shadow: 0 5px 20px #0002;
+}
+#pinLine {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 1px 8px;
+  align-items: center;
+  font-size: 14px;
+}
+#pinLine span {
+  color: var(--laneGold);
+}
+#bowlControls {
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+  align-items: center;
+  touch-action: none;
+}
+#bowlControls button,
+#aim {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #273243;
+  min-height: 46px;
+  color: white;
+  font:
+    800 16px Barlow,
+    sans-serif;
+  border: 0;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  touch-action: none;
+  border-radius: 6px;
+  padding: 0 0.99em;
+  position: relative;
+}
+#bowlControls button:is(:hover, :focus-visible) {
+  background: #3a495e;
+}
+#bowlControls button[data-action='hook'] {
+  width: 105px;
+}
+#bowlControls button[data-action='throw'] {
+  width: 152px;
+  background: var(--laneGold);
+  color: var(--laneInk);
+  overflow: hidden;
+}
+#bowlControls button[data-action='throw'] i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--power);
+  background: #64ebbd;
+}
+#bowlControls button[data-action='throw'] span {
+  position: relative;
+}
+#aim {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.056em;
+  min-width: 44px;
+  cursor: auto;
+  gap: 3px;
+}
+#aim input {
+  width: 100%;
+  accent-color: var(--laneGold);
+  touch-action: none;
+  cursor: ew-resize;
+  min-width: 0;
+}
+#instructions {
+  text-align: center;
+  color: #bfc6d2;
+  font-weight: 600;
+  font-size: 13px;
+  padding-top: 9px;
+}
+#bowl[data-turn='roll'] :is([data-action='hook'], #aim) {
+  opacity: 0.63;
+}
+@media (max-width: 1050px) {
+  #frames {
+    width: min(56%, 570px);
+    top: 70px;
+  }
+}
+@media (max-width: 670px), (max-height: 500px) {
+  #frames {
+    width: min(93%, 600px);
+    top: calc(62px + env(safe-area-inset-top));
+  }
+  #frames > div {
+    padding: 3px 0;
+  }
+  #frames > div:first-child b,
+  #frames > div:last-child b {
+    font-size: 18px;
+  }
+  #frames span {
+    font-size: 11px;
+  }
+  #frames small {
+    font-size: 10px;
+  }
+  #delivery {
+    padding: 7px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    border-radius: 9px;
+  }
+  #instructions {
+    display: none;
+  }
+  #bowlControls button {
+    font-size: 13px;
+    padding: 0 10px;
+  }
+  #bowlControls button[data-action='hook'] {
+    width: 72px;
+  }
+  #bowlControls button[data-action='throw'] {
+    width: 104px;
+  }
+  #bowlControls {
+    gap: 4px;
+  }
+  #pinLine {
+    font-size: 12px;
+    margin: 0 3px 4px;
+  }
+}
+@media (max-height: 500px) {
+  .bowling #brand {
+    opacity: 0;
+  }
+  #frames {
+    width: min(65%, 448px);
+    top: max(8px, env(safe-area-inset-top));
+    left: 5%;
+    transform: none;
+  }
+  #delivery {
+    width: min(75%, 476px);
+  }
+  #bowlControls button,
+  #aim {
+    min-height: 38px;
+  }
+  #pinResult {
+    top: 25%;
+  }
+}
+@media (pointer: coarse) {
+  #instructions {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  #activityTypes:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #activityTypes button {
+    height: 27px;
+  }
+}
+#golfRound {
+  position: absolute;
+  left: 50%;
+  top: max(24px, env(safe-area-inset-top));
+  transform: translateX(-50%);
+  width: min(47%, 548px);
+  display: grid;
+  grid-template-columns: 1.15fr 3.2fr 1fr 1fr;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 3px 11px #0003;
+  font-size: 18px;
+  line-height: 1.12;
+}
+#golfRound > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  background: #0e1827f2;
+  min-width: 0;
+  padding: 10px 3px;
+}
+#golfRound > div:nth-child(2) {
+  background: #182636f0;
+}
+#golfRound small {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--laneGold);
+  text-transform: uppercase;
+}
+#golfRound strong {
+  font-weight: 800;
+  font-size: 16px;
+}
+@media (max-width: 1000px), (max-height: 500px) {
+  #golfRound {
+    top: calc(62px + env(safe-area-inset-top));
+    width: min(95%, 529px);
+    font-size: 15px;
+  }
+  #golfRound > div {
+    padding: 6px 3px;
+  }
+  #golfRound small {
+    font-size: 10px;
+  }
+  #golfRound strong {
+    font-size: 14px;
+  }
+}
+@media (max-height: 500px) {
+  #golfRound {
+    left: max(14px, env(safe-area-inset-left));
+    width: min(60%, 415px);
+    transform: none;
+    top: max(8px, env(safe-area-inset-top));
+  }
+}

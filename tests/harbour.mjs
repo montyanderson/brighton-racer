@@ -1,3 +1,6 @@
+import { parkPoint } from '../src/deckPlan.js'
+import { quays, pavement } from '../src/quayPlan.js'
+import { bankY, rampStart, rampFloor, rampEnd } from '../src/bankPlan.js'
 import assert from 'node:assert/strict'
 import { vessel } from '../src/shipwright.js'
 import {
@@ -89,3 +92,19 @@ console.log(
   triangles,
   'shared boat triangles',
 )
+
+// Tyres and deck vertices must use the same elevations. Sample the full
+// width of each slope and the joins on both sides of the west basin.
+const atHeight = (u, v, y) =>
+  assert.ok(Math.abs(deckHeight(...parkPoint(u, v)) - y) < 0.00001, [u, v, y].join(','))
+for (const [u, x, v, z, low, high] of quays)
+  for (let i = 1; i < 40; i++) {
+    const k = i / 40
+    for (const a of [u + 0.02, (u + x) / 2, x - 0.02]) atHeight(a, v + (z - v) * k, low + (high - low) * k)
+  }
+for (let j = 1; j < 25; j++)
+  atHeight(73.48, rampStart + ((rampEnd - rampStart) * j) / 25, rampFloor + ((bankY - rampFloor) * j) / 25)
+atHeight(73.48, 246, bankY)
+atHeight(254, 201, pavement)
+atHeight(293, 119, pavement)
+assert.equal(deckHeight(...parkPoint(97, 255)), undefined)

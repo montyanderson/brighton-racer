@@ -64,6 +64,16 @@ The [stair tower](https://commons.wikimedia.org/wiki/File:Stairwell,_Car_Park,_B
 
 To update `src/elevated.json`, run `python3 ops/flyovers.py` after the terrain and roof data steps below. The script uses the same local Sussex extracts and survey rasters. `node tests/levels.mjs` checks floor heights, headroom and the level 6 crossing without a browser.
 
+### The Boulevard
+
+The leisure buildings and service roads share the car park’s local coordinate system in `src/deckPlan.js`. `src/leisurePlan.js` holds the shortened OpenStreetMap outlines and a separate drive-through path. The two tight turns are widened for the playable vehicles. `src/boulevard.js` draws the streets and parking bays on the terrain mesh. Their parked cars can move in a collision.
+
+The [visitor map](https://www.brightonmarina.co.uk/wp-content/uploads/2024/06/Brighton_WebMap_June24_V1-1.pdf) and photographs of [the cinema](https://www.geograph.org.uk/photo/1117177), [the club](https://www.geograph.org.uk/photo/5916244), [the drive-through](https://www.geograph.org.uk/photo/2586401) and [Hollywood Bowl](https://www.hollywoodbowl.co.uk/brighton) informed the architecture. These are original models. The [historic Pirates Cave course](https://hamandeggerfiles.blogspot.com/2011/05/brighton-marina-adventure-golf-minigolf.html) inspired the setting and hole count. The hole layouts and indoor floor plans are interpretations.
+
+`src/putting.js` supplies the same outlines, obstacles and slope functions to both the physics and mesh builder. `src/tenpin.js` simulates one active rack. The remaining lanes share instance buffers. The two fixed game cameras have separate rendering layers so scenery beyond the play area does not consume draw calls. Exit and fast travel restore the main camera.
+
+The west basin uses OpenStreetMap footprints, EA first-return heights in TQ3000 and [views of Sirius and Orion](https://www.tpsb.co.uk/developments/sirius-and-orion/). The upper floors, projecting balconies, cladding and vacant restaurant bays are modelled by hand. The two ramps to the square and the [West Breakwater](https://commons.wikimedia.org/wiki/File:Brighton_Marina_at_120m_from_Black_Rock.jpg) entrance are adapted for driving. The long ramp follows the coach park and the short one follows the seaward side of the pub. The car and walking surface share the same plan as the visible slabs in `src/quayPlan.js` and `src/bankPlan.js`.
+
 ### Seafront, light and traffic
 
 The seafront railway uses an OpenStreetMap track alignment, three [Volk’s stations](https://volksrailway.org.uk/stations/) and a moving train. The [i360](https://www.poma.net/en/work/i360/) shares its skyline with the streets and sea. The [Jubilee Clock Tower](https://historicengland.org.uk/listing/the-list/list-entry/1380624) displays local Brighton time.

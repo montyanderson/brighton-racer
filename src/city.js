@@ -1,3 +1,4 @@
+import { plaza } from './leisurePlan.js'
 import { inTunnel } from './viaductPlan.js'
 import { illuminated, lantern } from './illumination.js'
 import { excavated } from './skatePlan.js'
@@ -14,7 +15,7 @@ import { shipStreet, roasteryFront } from './trading.js'
 import * as T from 'three'
 import { brightonBuildings, brightonLandmarks, featureFront } from './brighton.js'
 import { data, wall, streets, polyline, shops } from './streets.js'
-import { canvas, scenery, cube, pole, tile, pick } from './art.js'
+import { canvas, scenery, cube, pole, pick } from './art.js'
 import { roadSurface } from './render.js'
 const repeat = (map, n = 1) => {
   map.wrapS = map.wrapT = T.RepeatWrapping
@@ -385,18 +386,14 @@ export function makeCity(scene, preview = null, renderer) {
   })
   roadPaint.userData.floor = true
   const stripe = (x, z, a, len, offset, w, m) => {
-    {
-      const c = Math.cos(a),
-        s = Math.sin(a)
-      const point = (u, v) => [x + c * u - s * (offset + v), z + s * u + c * (offset + v)]
-      surf.flat(
-        m,
-        [point(-len / 2, -w / 2), point(len / 2, -w / 2), point(len / 2, w / 2), point(-len / 2, w / 2)],
-        0.014,
-      )
-      return
-    }
-    put(tile, m, x - Math.sin(a) * offset, 0.014, z + Math.cos(a) * offset, len, 1, w, -a, 0, 0, false)
+    const c = Math.cos(a),
+      s = Math.sin(a)
+    const point = (u, v) => [x + c * u - s * (offset + v), z + s * u + c * (offset + v)]
+    surf.flat(
+      m,
+      [point(-len / 2, -w / 2), point(len / 2, -w / 2), point(len / 2, w / 2), point(-len / 2, w / 2)],
+      0.014,
+    )
   }
   const lamp = new T.MeshBasicMaterial({
     color: new T.Color(2.4, 1.77, 0.91),
@@ -430,7 +427,8 @@ export function makeCity(scene, preview = null, renderer) {
         s = d % 2 === 1 ? 1 : -1
       const add = along(p.x, p.z, a),
         edge = s * (width * 0.5 + 0.44)
-      if (inTunnel(p.x - p.dz * edge, p.z + p.dx * edge, 2.39)) continue
+      if (plaza(p.x - p.dz * edge, p.z + p.dx * edge) || inTunnel(p.x - p.dz * edge, p.z + p.dx * edge, 2.39))
+        continue
       put(pole, iron, p.x - p.dz * edge, 3.47, p.z + p.dx * edge, 0.123, 6.94, 0.123)
       add(iron, 0, 6.89, edge - s * 0.642, 0.091, 0.09, 1.39)
       add(iron, 0, 6.88, edge - s * 1.491, 0.373, 0.151, 0.813)

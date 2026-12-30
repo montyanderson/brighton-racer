@@ -1,3 +1,5 @@
+import { boardHeight } from './quayPlan.js'
+import { westBankHeight } from './bankPlan.js'
 import features from './pier.json' with { type: 'json' }
 
 // The outer faces are sampled from the two OSM breakwater outlines in
@@ -146,6 +148,10 @@ export function inHarbour(x, z) {
 }
 export function deckHeight(x, z) {
   if (!inHarbour(x, z)) return
+  const bank = westBankHeight(x, z)
+  if (bank != null) return bank
+  const board = boardHeight(x, z)
+  if (board != null) return board
   const items = lookup.get(key(x, z))
   if (!items) return
   for (const e of items) {

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { character } from './people.js'
 import { nearest } from './streets.js'
-import { drivingSurface, grade, swell } from './surface.js'
+import { drivingSurface, swell } from './surface.js'
 import { advanceWork, bestKey, priorShift, newWork, pounds } from './workPlan.js'
 import { group, mesh, cube, tau, clamp } from './art.js'
 
@@ -94,7 +94,12 @@ function destination(scene) {
     )
     customerX = route.sea ? x : x - Math.cos(angle) * offset
     customerZ = route.sea ? z : z - Math.sin(angle) * offset
-    customerY = grade(customerX, customerZ)
+    if (route.supper) {
+      const side = leg.title === 'Cineworld' ? 1 : -1
+      customerX = x - side * Math.cos(angle) * 2.96
+      customerZ = z - side * Math.sin(angle) * 2.96
+    }
+    customerY = drivingSurface(customerX, customerZ, 0, false)
     const v = ring.attributes.position
     for (let j = 0; j <= n; j++) {
       const a = (tau * j) / n
@@ -115,12 +120,12 @@ function destination(scene) {
     root.visible = gap < 175
     if (!root.visible) return
     const swim = route.sea && l.pick
-    const y = swim ? swell(l.x, l.z, time, wet) : grade(l.x, l.z)
+    const y = swim ? swell(l.x, l.z, time, wet) : drivingSurface(l.x, l.z, time, wet)
     flag.position.set(l.x, y + 3.85 + 0.187 * Math.sin(time * 3.2), l.z)
     flag.rotation.y = time * 1.65
     flag.scale.setScalar(1 + Math.min(1.3, gap / 61))
     paint.color.set(run.progress > 0 ? 0x55ffc8 : 0xffd345)
-    person.visible = gap < 66
+    person.visible = gap < 66 && !(route.supper && run.index < 2)
     parcel.visible = tube.visible = false
     if (!person.visible) return
     const door = route.bus ? 1.45 : 1.284
@@ -139,7 +144,7 @@ function destination(scene) {
     waiting(x, level, z, a, u > 0, swim, time, dt)
     tube.visible = swim && collect
     if (tube.visible) tube.position.set(x, y + 0.047, z)
-    parcel.visible = route.vehicle === 'van'
+    parcel.visible = route.vehicle === 'van' || route.supper
     if (parcel.visible) parcel.position.set(customerX + 0.512, customerY, customerZ)
   }
   return {

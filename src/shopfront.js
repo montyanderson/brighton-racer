@@ -20,9 +20,13 @@ export const windows = new T.ShaderMaterial({
     varying vec3 world, face;
     varying vec2 pane;
     void main(){
-      vec4 p=modelMatrix*vec4(position,1.);
+      mat4 frame=modelMatrix;
+      #ifdef USE_INSTANCING
+        frame*=instanceMatrix;
+      #endif
+      vec4 p=frame*vec4(position,1.);
       world=p.xyz;
-      face=mat3(modelMatrix)*normal;
+      face=mat3(frame)*normal;
       pane=uv;
       gl_Position=projectionMatrix*viewMatrix*p;
     }`,

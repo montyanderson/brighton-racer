@@ -1,3 +1,4 @@
+import { supperRun } from './leisurePlan.js'
 import streets from './workRoutes.json' with { type: 'json' }
 
 // Service stops are game objectives. They use the same directed lane survey
@@ -11,7 +12,7 @@ const channel = [
   [810, 1061],
 ]
 const water = channel.slice(1).map((p, i) => [channel[i], p])
-const paths = { ...streets, 'beach-patrol': water }
+const paths = { ...streets, 'supper-run': supperRun, 'beach-patrol': water }
 const specs = [
   [
     'cab',
@@ -64,10 +65,18 @@ const specs = [
     'Collect supplies for London Road',
     ['Gloucester Place', 'London Road', 'Open Market', 'Rose Hill Terrace'],
   ],
+  [
+    'supper-run',
+    'Marina supper run',
+    'hatch',
+    'Order, collect and deliver around the Marina',
+    ['Drive-through', 'Collection window', 'Cineworld', 'David Lloyd', 'The West Quay'],
+  ],
 ]
 const point = ([x, z]) => ({ x, z })
 const angle = (a, b) => Math.atan2(b.x - a.x, a.z - b.z)
 export const shifts = specs.map(([id, name, vehicle, info, titles]) => {
+  const supper = id === 'supper-run'
   const bus = vehicle === 'bus',
     sea = vehicle === 'trail'
   const legs = paths[id].map((p, i) => {
@@ -77,21 +86,34 @@ export const shifts = specs.map(([id, name, vehicle, info, titles]) => {
       (sum, q, k) => (k ? sum + Math.hypot(q.x - path[k - 1].x, q.z - path[k - 1].z) : 0),
       0,
     )
-    const pick =
-      vehicle === 'taxi' ? i % 2 === 0 : bus ? i < titles.length - 1 : sea ? i < titles.length - 1 : i === 0
-    const action = sea
-      ? pick
-        ? 'Rescue'
-        : 'Land'
-      : bus
-        ? 'Bus stop'
-        : vehicle === 'van'
-          ? pick
-            ? 'Collect'
-            : 'Deliver'
-          : pick
-            ? 'Pick up'
-            : 'Drop off'
+    const pick = supper
+      ? i <= 1
+      : vehicle === 'taxi'
+        ? i % 2 === 0
+        : bus
+          ? i < titles.length - 1
+          : sea
+            ? i < titles.length - 1
+            : i === 0
+    const action = supper
+      ? i === 0
+        ? 'Order'
+        : i === 1
+          ? 'Collect'
+          : 'Deliver'
+      : sea
+        ? pick
+          ? 'Rescue'
+          : 'Land'
+        : bus
+          ? 'Bus stop'
+          : vehicle === 'van'
+            ? pick
+              ? 'Collect'
+              : 'Deliver'
+            : pick
+              ? 'Pick up'
+              : 'Drop off'
     return {
       ...end,
       path,
@@ -100,7 +122,7 @@ export const shifts = specs.map(([id, name, vehicle, info, titles]) => {
       pick,
       action,
       title: titles[i],
-      target: metres / (sea ? 7.8 : bus ? 8.3 : 11.5) + 9 + path.length * 0.24,
+      target: metres / (supper ? 6.1 : sea ? 7.8 : bus ? 8.3 : 11.5) + 9 + path.length * 0.24,
     }
   })
   const initial = legs[0].path
@@ -116,7 +138,8 @@ export const shifts = specs.map(([id, name, vehicle, info, titles]) => {
     legs,
     start,
     length,
-    radius: sea ? 10 : bus ? 9 : 7.3,
+    supper,
+    radius: supper ? 3.27 : sea ? 10 : bus ? 9 : 7.3,
     dwell: bus ? 1.46 : 1.08,
   }
 })

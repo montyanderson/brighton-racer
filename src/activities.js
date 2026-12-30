@@ -1,3 +1,4 @@
+import { bowlStart, golfStart } from './leisurePlan.js'
 import { shifts, priorShift, pounds } from './workPlan.js'
 import { excursions } from './excursionPlan.js'
 import { races } from './rivals.js'
@@ -6,8 +7,8 @@ import { fairStops } from './fairground.js'
 import { stops } from './coast.js'
 import { chart, locate, resizeMap } from './atlas.js'
 
-const types = ['All', 'Races', 'Shifts', 'Timed', 'Rides', 'Jumps', 'Drives']
-const marks = ['', '#ffd148', '#6af3d3', '#ff9a65', '#ffadb1', '#acceff', '#fff8de']
+const types = ['All', 'Races', 'Shifts', 'Timed', 'Rides', 'Jumps', 'Drives', 'Games']
+const marks = ['', '#ffd148', '#6af3d3', '#ff9a65', '#ffadb1', '#acceff', '#fff8de', '#a3ccff']
 const drives = new Set([
   'sea',
   'jet-ski',
@@ -26,6 +27,8 @@ const drives = new Set([
   'multistorey',
   'rooftop',
   'flyover',
+  'boulevard',
+  'drive-thru',
   'yacht-club',
   'sunset',
 ])
@@ -197,6 +200,8 @@ export function activities(state, item, draw) {
   for (const s of launchPads) make(5, s[1], s[5], () => state.coast(s), 'Jump', [s.slice(2, 4)])
   for (const s of stops)
     if (drives.has(s[0])) make(6, s[1], s[5], () => state.coast(s), 'Visit', [s.slice(2, 4)])
+  make(7, bowlStart[1], bowlStart[5], () => state.coast(bowlStart), 'Bowl', [bowlStart.slice(2, 4)])
+  make(7, golfStart[1], golfStart[5], () => state.coast(golfStart), 'Putt', [golfStart.slice(2, 4)])
   function filter(k) {
     for (let i = 0; i < bar.children.length; i++)
       bar.children[i].setAttribute('aria-pressed', String(i === k))

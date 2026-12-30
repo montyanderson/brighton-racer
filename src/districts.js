@@ -1,3 +1,5 @@
+import { boulevardPaving } from './boulevard.js'
+import { plaza } from './leisurePlan.js'
 import { tunnelPaving } from './marinaTunnels.js'
 import { inTunnel } from './viaductPlan.js'
 import { parkingHouse } from './parkingHouse.js'
@@ -83,11 +85,13 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
   })
   for (const [i, j, text] of packedBlocks) block(i, j).packed = text
   tunnelPaving(at)
+  boulevardPaving(at)
   for (const row of streetObjects)
-    if (!inTunnel(row[1], row[2], 2.3) && !atStation(row[1], row[2]))
+    if (!plaza(row[1], row[2]) && !inTunnel(row[1], row[2], 2.3) && !atStation(row[1], row[2]))
       (at(row[1], row[2]).street ??= []).push(row)
   for (const row of features)
     if (
+      !plaza(row[1], row[2]) &&
       !inTunnel(row[1], row[2], 2.3) &&
       !atStation(row[1], row[2]) &&
       !(row[0] === 'bench' && Math.hypot(row[1] + 406, row[2] + 254) < 12)
@@ -106,7 +110,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
     for (let j = 0; j < n; j++) {
       const t = (j + 0.5) / n
       const row = { kind: 'kerb', x: x + (X - x) * t, z: z + (Z - z) * t, len: len / n, w, a }
-      add(row)
+      if (!plaza(row.x, row.z)) add(row)
     }
   }
   const paint = kerbIndex(data.roads)
@@ -224,6 +228,13 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
     surf.datum = null
     for (const [polygon, paint] of block.bores || [])
       surf.flat(paint ? line : tarmac, polygon, paint ? 0.197 : 0.186, 2110)
+    for (const [polygon, kind] of block.boulevard || [])
+      surf.flat(
+        kind === 0 ? paving : kind === 1 ? tarmac : line,
+        polygon,
+        kind === 0 ? 0.164 : kind === 1 ? 0.19 : 0.211,
+        kind === 0 ? 3.41 : 2110,
+      )
     for (const polygon of block.shore || []) surf.flat(colors.beach, polygon, 0.026, 3)
     for (const [kind, pts] of block.land)
       surf.flat(colors[kind], pts, kind === 'water' ? 0.061 : kind === 'beach' ? 0.054 : 0.042, 3)
@@ -249,7 +260,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
             v = (w / 2 + 0.77) * side
           const X = x + c * u - s * v,
             Z = z + s * u + c * v
-          if (inTunnel(X, Z, 1.8) || nearest(X, Z, true).distance < w / 2 + 0.39) continue
+          if (plaza(X, Z) || inTunnel(X, Z, 1.8) || nearest(X, Z, true).distance < w / 2 + 0.39) continue
           const h = w > 8 ? 7.52 : 5.95
           put(pole, 0x3a4548, X, h / 2, Z, 0.119, h, 0.119)
           put(pole, 0x333d42, X, 0.86, Z, 0.215, 1.72, 0.215)
