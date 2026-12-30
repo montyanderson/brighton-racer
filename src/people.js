@@ -103,8 +103,8 @@ export function character(hero = false, kit = null) {
   const beanie = !kit && !cap && rand() < 0.32,
     braids = !kit && !cap && !beanie && rand() < 0.27
   const accent = kit ? kit.trim : hero ? 0xe36430 : pick([0xd9a64b, 0xb45432, 0xf4efe0, 0x203024, 0x242533])
-  const shorts = !!kit || (!hero && fit === 3 && rand() < 0.13),
-    shoes = kit?.skin ?? pick([0x192735, 0xfff6ea, 0x423c43])
+  const shorts = !kit?.medic && (!!kit || (!hero && fit === 3 && rand() < 0.13)),
+    shoes = kit?.medic ? 0x19242b : (kit?.skin ?? pick([0x192735, 0xfff6ea, 0x423c43]))
   const scale = kit ? kit.scale : hero ? 1.04 : 0.91 + rand() * 0.175
   g.scale.setScalar(scale)
   const parts = []
@@ -133,6 +133,14 @@ export function character(hero = false, kit = null) {
     for (let j = 0; j < 5; j++) round(chest, 0x422f23, -0.044, 0.375 - j * 0.12, -0.163, 0.022, 0.022, 0.012)
     for (const side of [-1, 1])
       limb(chest, accent, side * 0.068, 0.413, -0.151, 0.091, 0.283, 0.053).rotation.z = -side * 0.472
+  } else if (kit?.medic) {
+    add(chest, jacket, 0xb3d92b, 0, 0.241, 0, 0.466, 0.583, 0.328)
+    for (const s of [-1, 1]) {
+      for (const y of [0.11, 0.201]) add(chest, jacket, 0xe8eed7, 0, y, s * 0.163, 0.439, 0.046, 0.032)
+      add(chest, jacket, 0xe8eed7, s * 0.112, 0.35, 0, 0.037, 0.331, 0.347)
+      add(chest, jacket, top, 0, 0.392, s * 0.177, 0.295, 0.092, 0.033)
+      add(chest, jacket, 0xf9faf1, 0, 0.392, s * 0.197, 0.126, 0.034, 0.009)
+    }
   } else if (kit) {
     for (const s of [-1, 1]) {
       add(chest, jacket, kit.trim, s * 0.188, 0.26, 0, 0.035, 0.49, 0.277)
@@ -240,7 +248,7 @@ export function character(hero = false, kit = null) {
       elbow,
     })
   }
-  let phase = kit ? kit.number : hero ? 0 : rand() * tau,
+  let phase = kit ? (kit.number ?? 0) : hero ? 0 : rand() * tau,
     weight = 0,
     sprint = 0
   function animate(distance, dt) {

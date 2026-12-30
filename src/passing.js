@@ -79,3 +79,39 @@ export function pass(t, aim) {
   aim.z += p.dx * p.shift * fade
   return p.other
 }
+
+// Make space between the opposing lanes as a response vehicle approaches.
+// Test the proposed position for walls and parked cars, and ease out once
+// the back of the emergency vehicle is clear. Never override a collision.
+export function giveWay(t, p, point, dt, active, bus, view) {
+  let shift = 0,
+    limit = Infinity
+  if (p && p.speed > 2.18 && Math.abs(p.y - t.y) < 3.68) {
+    const right = Math.cos(p.angle),
+      down = Math.sin(p.angle)
+    const x = t.x - p.x,
+      z = t.z - p.z
+    const ahead = x * down - z * right,
+      side = x * right + z * down
+    const range = Math.max(30, Math.min(72, p.speed * 3.23))
+    if (ahead > -7 && ahead < range && Math.abs(side) < 6.43) {
+      const dot = point.dx * down - point.dz * right
+      if (Math.abs(dot) > 0.804) {
+        // In left-hand traffic, the near kerb is at (dz, -dx).
+        const want = bus(t) ? 0.548 : 1.197
+        const X = point.x + point.dz * want,
+          Z = point.z - point.dx * want
+        if (clearLine(X, Z, point.dx, point.dz, view, active, t, p, null, bus)) shift = want
+        if (ahead > 2) limit = Math.max(2.95, Math.min(11.6, Math.max(0, ahead - 11) * 0.272))
+      } else if (ahead > 4 && side * (point.dx * right + point.dz * down) < 0 && Math.abs(side) > 4.61) {
+        limit = 0.14
+      }
+    }
+  }
+  const old = t.pullIn || 0
+  const move = old + clamp(shift - old, -dt * 0.91, dt * 1.57)
+  t.pullIn = move
+  point.x += point.dz * move
+  point.z -= point.dx * move
+  return limit
+}

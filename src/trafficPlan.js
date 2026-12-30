@@ -1,3 +1,4 @@
+import { arrival } from './hospitalPlan.js'
 import { streetCar, roadTint, cabId } from './vehicleMix.js'
 import { watches, exitPath } from './watchPlan.js'
 import shifts from './workRoutes.json' with { type: 'json' }
@@ -124,7 +125,12 @@ const busy = new Map()
 const cell = (x) => Math.floor(x / 35)
 const through = Object.values(routes)
 const exits = Object.entries(watches).map(([id, watch]) => [...exitPath(watch), shifts[id][0][0]])
-for (const line of [...through, ...Object.values(shifts).flat(), ...exits]) {
+for (const line of [
+  ...through,
+  ...Object.values(shifts).flat(),
+  ...exits,
+  [shifts.ambulance.at(-1).at(-2), ...arrival],
+]) {
   const count = through.includes(line) ? line.length : line.length - 1
   for (let i = 0; i < count; i++) {
     const [x, z] = line[i],

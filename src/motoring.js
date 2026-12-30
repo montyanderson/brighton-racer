@@ -1,7 +1,7 @@
 import { floatHull } from './planing.js'
 import { inRun, runway } from './jumps.js'
 import { crossings } from './junctions.js'
-import { pass, tryPassing } from './passing.js'
+import { pass, tryPassing, giveWay } from './passing.js'
 import { onStrip } from './rivals.js'
 import { bikeLean } from './balance.js'
 import { followTruck, constrainTow } from './towing.js'
@@ -12,7 +12,7 @@ const angleGap = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b))
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const damp = (v, goal, k, dt) => goal + (v - goal) * Math.exp(-k * dt)
 
-function advance(t, dt, active, walker, bus, launch, view) {
+function advance(t, dt, active, walker, bus, launch, view, priority) {
   let desired = 0,
     turn = 0
   const s = Math.sin(t.angle),
@@ -43,9 +43,12 @@ function advance(t, dt, active, walker, bus, launch, view) {
       const point = lane.at(t.progress + Math.max(3.17, v * 0.783), (t.ahead ??= {}))
       if (t.checkGap > 0) t.checkGap -= dt
       const passing = pass(t, point)
+      const yielding =
+        !passing && (priority || t.pullIn) ? giveWay(t, priority, point, dt, active, bus, view) : Infinity
       turn = angleGap(Math.atan2(point.x - t.x, t.z - point.z), t.angle)
       desired = Math.min(
         t.speed / (1 + 0.94 * Math.abs(turn)),
+        yielding,
         lane.loop ? here.limit : Math.max(0, lane.length - t.progress - 0.35),
       )
       if (passing) desired = Math.min(desired, 5.09)
@@ -188,6 +191,7 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
       if (!close && t.lane && t.speed && !t.hit) {
         t.progress += dt * t.speed
         t.passing = null
+        t.pullIn = 0
         if (t.lane.loop) t.progress %= t.lane.length
         else if (t.progress >= t.lane.length || t.finished) {
           if (distance(focus, t.lane.at(0, {})) < nearLimit + 18) {
@@ -273,6 +277,14 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
     if (epoch !== state.epoch || state.time >= next) collect(focus)
     if (state.launch && (P.walk || distance(state.launch, focus) > runway - 36)) state.launch = null
     const cars = active.slice()
+    const priority =
+      !P.walk &&
+      !state.ride &&
+      ((state.beacons && P.spec?.blues) || state.work?.route.fire) &&
+      !state.work?.progress &&
+      !state.work?.spray
+        ? P
+        : null
     const tow = state.tow
     let couple
     if (tow) {
@@ -324,7 +336,7 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
         project(t)
       } else if (!moving && !t.shifted) continue
       t.shifted = false
-      advance(t, dt, cars, P.walk ? focus : null, bus, state.launch, view)
+      advance(t, dt, cars, P.walk ? focus : null, bus, state.launch, view, priority)
       project(t)
       if (t.boat) {
         floatHull(t, t.g.userData.spec, seaLevel, dt)

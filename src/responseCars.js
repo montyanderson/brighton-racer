@@ -55,7 +55,13 @@ export function lightBar(root, spec, type) {
 }
 const strips = new Map()
 const film = new T.PlaneGeometry()
-function chevrons({ body }, w, y, z, h) {
+const halfFilm = [0, 1].map((i) => {
+  const g = film.clone(),
+    uv = g.attributes.uv
+  for (let j = 0; j < uv.count; j++) uv.setX(j, (i + uv.getX(j)) * 0.5)
+  return g
+})
+function chevrons({ body }, w, y, z, h, doors) {
   // Continuous reflective vinyl, clipped at the bumper and behind the plate.
   const H = Math.round((768 * h) / w)
   if (!strips.has(H)) {
@@ -75,7 +81,10 @@ function chevrons({ body }, w, y, z, h) {
     })
     strips.set(H, new T.MeshStandardMaterial({ map, roughness: 0.28, metalness: 0.08 }))
   }
-  mesh(body, film, strips.get(H), 0, y, z, w, h)
+  if (!doors) mesh(body, film, strips.get(H), 0, y, z, w, h)
+  else
+    for (let i = 0; i < 2; i++)
+      mesh(doors[i], halfFilm[i], strips.get(H), i ? -0.459 : 0.459, y, 0.068, w * 0.5, h)
 }
 function medical(k) {
   const {
@@ -120,7 +129,33 @@ function medical(k) {
   part(black, 0, 0.36, -3.231, 1.781, 0.243, 0.127)
   part(graphite, 0, 0.754, -3.244, 1.283, 0.412, 0.104)
   for (let j = 0; j < 4; j++) panel(chrome, 0, 0.636 + 0.078 * j, -3.305, 1.138, 0.023, 0.021)
-  part(c, 0, 1.513, 1.04, w * 2, 2.679, 4.416)
+  // Only the driven ambulance has a hollow body. Traffic keeps a
+  // single shell and can share baked geometry across the city.
+  if (!playable) part(c, 0, 1.513, 1.04, w * 2, 2.679, 4.416)
+  else {
+    panel(c, 0, 0.335, 1.04, w * 2, 0.319, 4.416)
+    panel(c, 0, 2.628, 1.04, w * 2, 0.449, 4.416)
+    panel(c, 0, 1.513, -0.943, w * 2, 2.679, 0.446)
+    panel(graphite, 0, 0.518, 1.043, 2.172, 0.084, 4.438)
+    panel(reflective, 0, 2.43, 1.328, 1.865, 0.092, 3.873)
+    panel(chrome, 0, 1.336, -0.613, 1.882, 1.728, 0.241)
+    panel(graphite, 0, 1.556, -0.421, 0.954, 0.486, 0.16)
+    for (const s of sides) {
+      panel(c, (w - 0.101) * s, 1.513, 1.04, 0.202, 2.679, 4.416)
+      panel(reflective, 0.801 * s, 1.041, 1.527, 0.281, 1.025, 3.296)
+      panel(emerald, 0.761 * s, 1.582, 1.518, 0.37, 0.067, 3.33)
+      for (let j = 0; j < 4; j++) panel(slate, 0.661 * s, 1.318, 0.392 + j * 0.741, 0.034, 0.21, 0.523)
+    }
+    k.root.doors = sides.map((s) => {
+      const door = group(k.root, 0.919 * s, 0, 3.238)
+      box(door, c, -s * 0.459, 1.454, 0, 0.902, 1.902, 0.113)
+      box(door, glass, -s * 0.459, 1.831, 0.066, 0.701, 0.796, 0.049)
+      box(door, graphite, -s * 0.459, 1.812, -0.072, 0.682, 0.718, 0.046)
+      box(door, chrome, -s * 0.819, 1.336, 0.077, 0.046, 0.261, 0.062)
+      box(door, reflective, -s * 0.459, 0.992, -0.064, 0.677, 0.751, 0.047)
+      return door
+    })
+  }
   part(reflective, 0, 2.866, 1.02, w * 2 - 0.14, 0.099, 4.21)
   part(black, 0, 0.215, 3.279, 2.073, 0.163, 0.267)
   part(black, 0, 2.526, -1.173, 1.711, 0.378, 0.174)
@@ -128,7 +163,14 @@ function medical(k) {
   part(slate, 0, 2.59, -1.886, 1.466, 0.123, 0.264)
   sign('AMBULANCE', '#21583e', '#f4fcda', 0, 2.431, -1.269, 1.579, 0.171, Math.PI)
   sign('AMBULANCE', '#254f3e', '#f6fbd9', 0, 2.501, 3.269, 1.474, 0.206)
-  chevrons(k, 2.01, 0.825, 3.279, 0.854)
+  chevrons(
+    k,
+    playable ? 1.808 : 2.01,
+    playable ? 0.905 : 0.825,
+    3.279,
+    playable ? 0.776 : 0.854,
+    k.root.doors,
+  )
   for (const s of sides) {
     const a = (s * Math.PI) / 2
     stick(c, [s * 0.918, 1.151, -2.749], [s * 0.798, 2.295, -2.156], 0.113)
@@ -158,13 +200,13 @@ function medical(k) {
       [0.126, 0.39],
     ])
       panel(emerald, 1.167 * s, 1.514, -0.554, 0.04, h, d)
-    part(glass, s * 0.527, 1.797, 3.266, 0.744, 0.78, 0.06)
+    if (!playable) part(glass, s * 0.527, 1.797, 3.266, 0.744, 0.78, 0.06)
     part(tail, s * 0.984, 1.673, 3.278, 0.138, 0.703, 0.081)
     part(slate, s * 0.951, 2.651, 3.255, 0.275, 0.185, 0.045)
     part(chrome, s * 0.828, 0.606, 3.306, 0.041, 0.37, 0.058)
     part(black, s * 1.095, 0.161, -0.234, 0.157, 0.112, 1.528)
   }
-  panel(black, 0, 1.488, 3.304, 0.029, 2.297, 0.021)
+  if (!playable) panel(black, 0, 1.488, 3.304, 0.029, 2.297, 0.021)
   if (playable) {
     for (let i = 0; i < 5; i++) part(emerald, 0, 2.959, -0.198 + i * 0.543, 1.096, 0.056, 0.038)
     part(black, 0, 2.957, 0.828, 0.659, 0.063, 0.602)

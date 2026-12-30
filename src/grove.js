@@ -1,3 +1,4 @@
+import { inBay } from './hospitalPlan.js'
 import { parkingArea } from './lotPlan.js'
 import { plaza } from './leisurePlan.js'
 import * as T from 'three'
@@ -19,6 +20,7 @@ export function plant(block, group, surf) {
       variation = Math.sin(x * 4.69 + z * 1.67)
     if (x > 5098 && x < 5117 && Math.hypot(x - 5107.8, z - 2259.7) < 7.6) return
     const y = relief(x, z)
+    if (inBay(x, z)) return
     if (source === 2 && parkingArea(x, z)) return
     if (plaza(x, z) || insideDeck(x, z, 1.55) || inTunnel(x, z, 3.55)) return
     const top = bridgeHeight(x, z)

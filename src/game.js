@@ -1,3 +1,4 @@
+import { bayCeiling } from './hospitalPlan.js'
 import { signal } from './beacons.js'
 import { sprint } from './freestyle.js'
 import { swim, atSwim, fika, bison } from './lanesPlan.js'
@@ -1110,23 +1111,29 @@ state.coast = ([id, name, x, z, a]) => {
     state.visitGarden([name, x, z, a])
     P.eye = true
     P.tilt =
-      id === 'dunstans'
-        ? -0.171
-        : id === 'coffee'
-          ? 0.069
-          : id === 'gap'
-            ? -0.39
-            : id === 'roedean'
-              ? -0.281
-              : id === 'lido'
-                ? -0.08
-                : id === 'peters'
-                  ? -0.35
-                  : id === 'pavilion'
-                    ? -0.144
-                    : id === 'pitch'
-                      ? -0.05
-                      : -0.248
+      id === 'hospital'
+        ? -0.429
+        : id === 'emergency'
+          ? -0.185
+          : id === 'sussex-eye'
+            ? -0.258
+            : id === 'dunstans'
+              ? -0.171
+              : id === 'coffee'
+                ? 0.069
+                : id === 'gap'
+                  ? -0.39
+                  : id === 'roedean'
+                    ? -0.281
+                    : id === 'lido'
+                      ? -0.08
+                      : id === 'peters'
+                        ? -0.35
+                        : id === 'pavilion'
+                          ? -0.144
+                          : id === 'pitch'
+                            ? -0.05
+                            : -0.248
     document.querySelector('#announce').style.opacity = 0
     return
   }
@@ -2005,7 +2012,9 @@ let boom = 1,
   viewZ = Infinity
 let viewYaw = 0,
   viewTilt = 0,
-  viewHeight = 0
+  viewHeight = 0,
+  crewView = 0,
+  crewDistance = 0
 function cameraUpdate(dt) {
   const s = Math.sin(P.angle),
     c = Math.cos(P.angle)
@@ -2162,6 +2171,19 @@ function cameraUpdate(dt) {
       targetY += displayTrick * 0.348
       ahead -= displayTrick * 2.712
     }
+    const transfer = state.work?.route.medic && !P.walk && state.work.progress > 0
+    crewView = approach(crewView, transfer ? 1 : 0, 4.27, dt)
+    {
+      // Leave room behind the rear step to see the attendant and cot.
+      const leg = state.work?.route.medic && !P.walk ? state.work.route.legs[state.work.index] : null
+      const desired = leg ? clamp((26 - near(P, leg)) / 19, 0, 1) : 0
+      crewDistance = cut ? desired : approach(crewDistance, desired, 5.84, dt)
+      const reach = crewDistance
+      length += (3.913 + portrait * 1.19) * reach
+      height += 1.411 * reach
+      targetY -= 0.139 * reach
+      ahead -= 6.537 * reach
+    }
     if (state.tow && !P.walk) {
       const reach = state.tow.hooked ? 1 : clamp((61 - near(P, state.tow)) / 43, 0, 1)
       length += (8.63 - portrait * 0.66) * reach
@@ -2174,8 +2196,10 @@ function cameraUpdate(dt) {
       height = P.mode ? 7.18 : 5.52
       targetY = 2.39
     }
-    const ax = -sn * length * Math.cos(viewTilt),
-      az = cs * length * Math.cos(viewTilt)
+    const offset = crewView * (state.work?.index === 0 ? 3.38 : 1.848) * (1 - portrait * 0.47)
+    const aim = state.work?.index === 0 ? crewView * portrait * 1.223 : 0
+    const ax = -sn * length * Math.cos(viewTilt) + offset * cs,
+      az = cs * length * Math.cos(viewTilt) + offset * sn
     let t = 1
     for (const l of localWalls(f)) {
       const cross = ax * l.s - az * l.c
@@ -2210,16 +2234,20 @@ function cameraUpdate(dt) {
       )
     }
     const roof = parkingCeiling(camera.position.x, camera.position.z, y)
-    const cover = roof ?? ceiling(camera.position.x, camera.position.z, y)
+    const cover =
+      roof ??
+      bayCeiling(x, z, y) ??
+      bayCeiling(camera.position.x, camera.position.z, y) ??
+      ceiling(camera.position.x, camera.position.z, y)
     if (cover != null)
       camera.position.y = Math.max(
         y + 1.15,
         Math.min(camera.position.y, cover - (roof != null ? 1.04 : 0.94)),
       )
     camera.lookAt(
-      x + sn * (P.walk ? 1.63 * t : ahead * t * t),
+      x + sn * (P.walk ? 1.63 * t : ahead * t * t) - cs * aim,
       y + targetY + P.pitch * 2.6,
-      z - cs * (P.walk ? 1.63 * t : ahead * t * t),
+      z - cs * (P.walk ? 1.63 * t : ahead * t * t) - sn * aim,
     )
   }
   camera.position.y += (rand() - 0.5) * P.shake
@@ -2509,7 +2537,7 @@ function loop(now) {
     rain.draw(state.time, P.mode >= 2 && !keys.rear && !(P.mode === 2 && car.spec.openDeck), P.speed)
   drifting.draw()
   trials.draw(raining)
-  jobs.draw(dt, raining)
+  jobs.draw(dt, raining, car.root)
   hud(state)
   tricks.draw()
   if (!indoors && !state.ride?.golf) harbourImage(focus())

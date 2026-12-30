@@ -1,3 +1,4 @@
+import { arrival, hospitalCalls } from './hospitalPlan.js'
 import { loadSlots } from '../worker/vehicles.mjs'
 import { watches, incident, exitPath } from './watchPlan.js'
 import { cool, fireField, startPump } from './fireControl.js'
@@ -17,6 +18,13 @@ const channel = [
 const water = channel.slice(1).map((p, i) => [channel[i], p])
 const paths = { ...streets, 'supper-run': supperRun, 'beach-patrol': water }
 const specs = [
+  ...hospitalCalls.map(([id, name, from, call]) => [
+    id,
+    name,
+    'medic',
+    from + ' · Collect at ' + call,
+    [call, 'Royal Sussex A&E'],
+  ]),
   ...Object.entries(watches).map(([id, watch]) => [
     id,
     watch.name,
@@ -129,13 +137,16 @@ const angle = (a, b) => Math.atan2(b.x - a.x, a.z - b.z)
 export const shifts = specs.map(([id, name, vehicle, info, titles]) => {
   const watch = watches[id]
   const fire = !!watch
+  const medic = vehicle === 'medic'
   const tow = vehicle === 'hauler'
   const load = tow ? loadSlots[['recovery', 'tow', 'hove-tow'].indexOf(id)] : undefined
   const supper = id === 'supper-run'
   const bus = vehicle === 'bus' || vehicle === 'voyager',
     sea = vehicle === 'trail'
   const legs = paths[id].map((p, i) => {
-    const path = (fire && !i ? [...exitPath(watch), ...p] : p).map(point)
+    const path = (
+      medic && i ? [...p.slice(0, -1), ...arrival] : fire && !i ? [...exitPath(watch), ...p] : p
+    ).map(point)
     const end = path.at(-1)
     const metres = path.reduce(
       (sum, q, k) => (k ? sum + Math.hypot(q.x - path[k - 1].x, q.z - path[k - 1].z) : 0),
@@ -150,31 +161,35 @@ export const shifts = specs.map(([id, name, vehicle, info, titles]) => {
           : sea
             ? i < titles.length - 1
             : i === 0
-    const action = tow
+    const action = medic
       ? pick
-        ? 'Hook up'
-        : 'Tow to'
-      : fire
         ? 'Respond'
-        : supper
-          ? i === 0
-            ? 'Order'
-            : i === 1
-              ? 'Collect'
-              : 'Deliver'
-          : sea
-            ? pick
-              ? 'Rescue'
-              : 'Land'
-            : bus
-              ? 'Bus stop'
-              : vehicle === 'van'
-                ? pick
-                  ? 'Collect'
-                  : 'Deliver'
-                : pick
-                  ? 'Pick up'
-                  : 'Drop off'
+        : 'Handover'
+      : tow
+        ? pick
+          ? 'Hook up'
+          : 'Tow to'
+        : fire
+          ? 'Respond'
+          : supper
+            ? i === 0
+              ? 'Order'
+              : i === 1
+                ? 'Collect'
+                : 'Deliver'
+            : sea
+              ? pick
+                ? 'Rescue'
+                : 'Land'
+              : bus
+                ? 'Bus stop'
+                : vehicle === 'van'
+                  ? pick
+                    ? 'Collect'
+                    : 'Deliver'
+                  : pick
+                    ? 'Pick up'
+                    : 'Drop off'
     return {
       ...end,
       load,
@@ -205,17 +220,32 @@ export const shifts = specs.map(([id, name, vehicle, info, titles]) => {
     supper,
     fire,
     tow,
-    radius: tow ? 4.5 : fire ? 6.8 : supper ? 3.27 : sea ? 10 : bus ? 9 : 7.3,
-    dwell: tow ? 2.25 : fire ? 0.48 : bus ? 1.46 : 1.08,
+    medic,
+    radius: medic ? 4.84 : tow ? 4.5 : fire ? 6.8 : supper ? 3.27 : sea ? 10 : bus ? 9 : 7.3,
+    dwell: medic ? 3.64 : tow ? 2.25 : fire ? 0.48 : bus ? 1.46 : 1.08,
   }
 })
+// Keep a steady ride after pickup. Normal turns and routine braking are
+// free. Sustained cornering, hard stops and impacts cost the comfort bonus.
+export function patientRide(run, p, dt) {
+  const speed = Math.abs(p.speed)
+  const longitudinal = Math.max(0, ((run.previous ?? speed) - speed) / Math.max(0.001, dt) - 11)
+  const cornering = Math.max(0, Math.abs(p.yaw || 0) * speed - 7.95)
+  const impact = Math.max(0, (p.damage || 0) - run.damage)
+  const force = Math.min(0.076, longitudinal * 0.0074 + cornering * 0.0067)
+  run.previous = speed
+  run.rough += dt * (force + (p.air > 0.11 ? 0.22 : 0))
+  run.comfort = Math.max(0, 1 - run.rough - impact * 0.026)
+  run.warning = Math.max(0, force > 0.028 || p.air > 0.11 ? 0.72 : run.warning - dt)
+}
 export function advanceWork(run, p, dt, keys = {}) {
   const { route, index } = run
   const leg = route.legs[index]
+  if (route.medic && index > 0) patientRide(run, p, dt)
   const gap = Math.hypot(p.x - leg.x, p.z - leg.z)
   run.near = gap <= route.radius
   run.misaligned = route.tow && leg.pick && run.near && Math.cos(p.angle - leg.angle) < 0.78
-  const stopped = !run.misaligned && run.near && !p.air && p.speed < (route.sea ? 2.2 : 1.23)
+  const stopped = !run.misaligned && run.near && !p.air && Math.abs(p.speed) < (route.sea ? 2.2 : 1.23)
   if (!run.spray) run.progress = stopped ? Math.min(1, run.progress + dt / route.dwell) : 0
   if (run.rolling || p.speed > 0.76 || run.near) {
     run.rolling = true
@@ -235,30 +265,35 @@ export function advanceWork(run, p, dt, keys = {}) {
   // A late or dented arrival still advances the run. A clean, prompt
   // arrival pays more. Earnings are a local score, never real currency.
   const tip = Math.max(0, Math.min(1, (leg.target * 1.46 - run.seconds) / (0.6 * leg.target)))
-  const clean = 1 - Math.max(0, Math.min(1, (p.damage - run.damage + (run.cargoDamage || 0)) / 12))
-  const base = route.tow
+  const clean = 1 - Math.max(0, Math.min(1, ((p.damage || 0) - run.damage + (run.cargoDamage || 0)) / 12))
+  const base = route.medic
     ? leg.pick
-      ? 930
-      : 1720
-    : route.fire
-      ? 820 + 336 * Math.min(1, run.spray.hit / Math.max(0.01, run.spray.spent))
-      : route.sea
-        ? 640
-        : route.bus
-          ? 290
-          : 235
+      ? 750
+      : 1300 + 1700 * run.comfort
+    : route.tow
+      ? leg.pick
+        ? 930
+        : 1720
+      : route.fire
+        ? 820 + 336 * Math.min(1, run.spray.hit / Math.max(0.01, run.spray.spent))
+        : route.sea
+          ? 640
+          : route.bus
+            ? 290
+            : 235
   const pay = Math.round((base + leg.metres * 0.507) * (0.72 + 0.39 * tip + 0.37 * clean))
   run.field = null
   run.spray = null
   run.total += pay
   run.index++
   run.seconds = run.progress = 0
-  run.damage = p.damage
+  run.damage = p.damage || 0
   run.near = false
   return { pay, done: run.index === route.legs.length }
 }
 export function newWork(route) {
   return {
+    ...(route.medic ? { comfort: 1, rough: 0, warning: 0 } : {}),
     route,
     index: 0,
     progress: 0,

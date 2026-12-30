@@ -6,7 +6,9 @@ Explore Brighton and Hove on foot, by train, on a jet ski, by speedboat or in on
 
 **[Race other players](https://brightonracer.com/?start=live)** with the chequered flag or **L**. Start a public grid and copy the invite link, or join one that’s filling up. The Madeira quarter mile takes two players. The other ten courses take up to four, including the jet ski and speedboat races.
 
-**Press M and choose Play** for 130 activities including 11 races against computer drivers, 14 time trials, 20 driving jobs, 20 jump starts, 13 pier rides, Brighton Zip, SEA LIFE, Sea Lanes, Madeira Lift, Concorde 2, Car Football, beach volleyball in Brighton and Hove, nine drift challenges and two games at the Marina. **G → Browse** opens the collection. Search by vehicle, filter the 30 new models, or star your favourites. **N** switches between day, sunset and night.
+**Press M and choose Play** for 140 activities including 11 races against computer drivers, 14 time trials, 27 driving jobs, 20 jump starts, 13 pier rides, Brighton Zip, SEA LIFE, Sea Lanes, Madeira Lift, Concorde 2, Car Football, beach volleyball in Brighton and Hove, nine drift challenges and two games at the Marina. **G → Browse** opens the collection. Search by vehicle, filter the 30 new models, or star your favourites. **N** switches between day, sunset and night.
+
+**[Drive an ambulance](https://brightonracer.com/?start=ambulance)** from Kemp Town to the Royal Sussex. Brake at the call, wait for the stretcher to load, then drive to the covered bay on Bristol Gate. Your patient’s comfort affects your score. There are [seven shifts](docs/freeplay.md#driving-jobs) across the map.
 
 **[Try a police pursuit](https://brightonracer.com/?start=intercept)** on Kingsway. Follow the orange marker and stay within 10 metres until the target pulls over. Try [chasing the Osprey X1 at night](https://brightonracer.com/?start=cross-city&light=night) for a faster run. Press **J** or tap the beacon to toggle lights and siren.
 

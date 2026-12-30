@@ -1,3 +1,7 @@
+import { campus } from './hospitalPlan.js'
+import { hospitalWalls, horizon, eye } from './hospitalStreet.js'
+import { county } from './county.js'
+import { martindale } from './martindale.js'
 import { gapSteps, stepWalls } from './gapSteps.js'
 import { veterans, chapel, veteranWalls } from './veterans.js'
 import { veterans as centreEast, chapel as easternChapel } from './gapPlan.js'
@@ -44,6 +48,10 @@ import { grand, metropole, centre, waterfrontHotel } from './kingsRoad.js'
 import { pavilion, concertHall, church } from './heritage.js'
 
 const builders = {
+  county,
+  martindale,
+  horizon,
+  eye,
   undercliffCafe,
   gapHuts,
   veterans,
@@ -125,6 +133,7 @@ export function landmarkStream(scene) {
   cafeWalls()
   millWalls()
   veteranWalls()
+  hospitalWalls()
   supports()
   const plans = [
     pool,
@@ -154,6 +163,7 @@ export function landmarkStream(scene) {
     mill,
     hub,
     beacon,
+    ...campus,
     centreEast,
     easternChapel,
     ...skateParks,

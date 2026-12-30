@@ -476,6 +476,7 @@ function finishCar(root, body, wheels, bags, paint, tail, shadowMesh, spec, priv
         m.geometry.attributes.normal.array.slice(),
       ]
     })
+  if (root.doors) body.add(...root.doors)
   const { wear, strike, shape } = damageModel(spec.bus, spec)
   function deform(x, z, speed) {
     strike(x, z, speed)

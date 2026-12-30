@@ -19,6 +19,9 @@ import { chart, locate, resizeMap } from './atlas.js'
 const types = ['All', 'Races', 'Shifts', 'Timed', 'Rides', 'Jumps', 'Drives', 'Games']
 const marks = ['', '#ffd148', '#6af3d3', '#ff9a65', '#ffadb1', '#acceff', '#fff8de', '#a3ccff']
 const drives = new Set([
+  'hospital',
+  'emergency',
+  'sussex-eye',
   'walk',
   'sea',
   'jet-ski',

@@ -7,6 +7,7 @@ import { inTunnel } from './viaductPlan.js'
 import { parkingHouse } from './parkingHouse.js'
 import { flyovers } from './flyovers.js'
 import { kerbIndex } from './kerbPlan.js'
+import { ambulancePaving } from './hospitalPlan.js'
 import { markStreet } from './roadPaint.js'
 import { horizon } from './skyline.js'
 import { illuminated, lantern } from './illumination.js'
@@ -95,6 +96,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
   for (const [i, j, text] of packedBlocks) block(i, j).packed = text
   tunnelPaving(at)
   boulevardPaving(at)
+  ambulancePaving(at)
   for (const row of streetObjects)
     if (!plaza(row[1], row[2]) && !inTunnel(row[1], row[2], 2.3) && !atStation(row[1], row[2]))
       (at(row[1], row[2]).street ??= []).push(row)

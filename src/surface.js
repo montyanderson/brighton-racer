@@ -1,4 +1,5 @@
 import { campusFloor } from './marinePlan.js'
+import { inBay } from './hospitalPlan.js'
 import { serviceYard } from './workshopPlan.js'
 import { sportsFloor } from './volleyPlan.js'
 import { inHall } from './firePlan.js'
@@ -59,6 +60,7 @@ export function grade(x, z) {
   if (deckHeight(x, z) != null) return y
   if (inPool(x, z)) return y - 0.05
   if (onPitch(x, z)) return y + 0.078
+  if (inBay(x, z)) return relief(x, z) + 0.19
   if (inHall(x, z) || serviceYard(x, z) || parkingArea(x, z)) return Math.max(y, relief(x, z) + 0.177)
   if (y < -5 || onPier(x, z)) return y
   const r = nearest(x, z, true)

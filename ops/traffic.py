@@ -658,6 +658,13 @@ def lane(path, closed=True):
 # These are game services. The sightseeing loop uses the CSS timing points
 # from https://www.buses.co.uk/services/BH/CSS in season order.
 stops = {
+    "ambulance": [(387.8, 481.1), (805.6, 598.2), (1415.2, 780.3)],
+    "park-medic": [(74.5, -255.9), (465.9, 236.1), (1415.2, 780.3)],
+    "pier-medic": [(-918.5, 547.0), (215.6, 754.5), (1415.2, 780.3)],
+    "downs-medic": [(5134.1, 2442.2), (3556.3, 1744.8), (1415.2, 780.3)],
+    "hove-medic": [(-4405.8, -465.4), (-1942.1, 282.3), (1415.2, 780.3)],
+    "east-medic": [(6495.2, 2708.9), (4798.8, 2304.0), (1415.2, 780.3)],
+    "station-medic": [(-1423.2, -485.7), (-408.7, -273.4), (1415.2, 780.3)],
     "cab": [
         (-411, -235),
         (-434, -161),

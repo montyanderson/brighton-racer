@@ -914,3 +914,20 @@ kbd {
     width: 31px;
   }
 }
+#shift[data-medic] {
+  white-space: nowrap;
+}
+#shift[data-medic] span {
+  color: #7ef9ca;
+}
+#shift[data-medic='rough'] span {
+  color: #ffb682;
+}
+@media (max-width: 500px) {
+  #shift[data-medic]:not([hidden]) {
+    top: 11.6%;
+  }
+  #shift[data-medic] span {
+    font-size: 12px;
+  }
+}

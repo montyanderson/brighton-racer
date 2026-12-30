@@ -1,5 +1,6 @@
 // Refine individual terrain cells around the East Cliff and Marine Drive. The tyre contacts,
 // the visible mesh and draped OSM polygons all use the same diagonals.
+import { bayGrade } from './hospitalPlan.js'
 import inserts from './downland.json' with { type: 'json' }
 import { BufferAttribute } from 'three'
 import { eastAxis, marineProfile, campusProfile } from './marinePlan.js'
@@ -28,7 +29,7 @@ export function terrainDetail(xs, zs, h) {
     const x = xs[i],
       X = xs[i + 1]
     const coastal = X >= 3060 && x <= 6996
-    if (!coastal && (X < 171 || x > 1382)) continue
+    if (!coastal && (X < 171 || x > 1424)) continue
     const courts = X >= 3690 && x <= 3930,
       campus = (X >= 3435 && x <= 3680) || courts
     const north = coastal ? eastAxis(x) - 45 : lowerRoad(x) - 53
@@ -36,9 +37,12 @@ export function terrainDetail(xs, zs, h) {
     for (let j = 0; j < zs.length - 1; j++) {
       const z = zs[j],
         Z = zs[j + 1]
+      const hospital = X >= 1349 && x <= 1424 && Z >= 738 && z <= 799
+      if (!coastal && !hospital && x > 1382) continue
       const downland =
         coastal && inserts.find((q) => x >= q.left && X <= q.right && z >= q.top && Z <= q.bottom)
       if (
+        !hospital &&
         !downland &&
         (Z < north || z > south) &&
         !(campus && Z >= (courts ? 1590 : 1440) && z < (courts ? 1810 : 1660))
@@ -53,6 +57,7 @@ export function terrainDetail(xs, zs, h) {
       for (let row = 0; row <= d; row++)
         for (let col = 0; col <= w; col++) {
           let ground = triHeight(h, xs.length, k, col / w, row / d)
+          if (hospital) ground = bayGrade(u[col], v[row], ground)
           if (downland) ground = downlandHeight(downland, u[col], v[row], ground)
           data[col + row * (w + 1)] = coastal
             ? marineProfile(u[col], v[row], campus ? campusProfile(u[col], v[row], ground) : ground)

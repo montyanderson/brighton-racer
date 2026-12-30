@@ -182,7 +182,7 @@ for (const route of shifts) {
   }
   assert.ok(run.total > late.total)
 }
-assert.equal(total, 64)
+assert.equal(total, 78)
 const tour = shifts.find((r) => r.id === 'sightseeing')
 assert.ok(tour.bus && tour.vehicle === 'voyager')
 assert.ok(tour.legs[9].path.some((p) => p.x > 1440 && p.x < 1560 && p.z < -215 && p.z > -471))

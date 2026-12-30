@@ -72,6 +72,8 @@ Other players can see the rotation in multiplayer. Scores and stars stay in your
 
 In **Play**, pick a shift. The satnav follows the left-hand lane to the next stop. Brake inside the yellow circle and hold still until the progress bar fills. Finish quickly and avoid damage to earn more. A late arrival still counts. Use **R** to restart and **E** to end a shift. The vehicle supplied for a shift leaves your saved garage choice intact.
 
+On an **ambulance shift**, stop for the crew, wait for the stretcher to load and use the marked route to the ambulance bay on Bristol Gate. Keep the patient comfortable by easing off the throttle before corners and allowing space to brake. Sudden stops, hard cornering, jumps and crashes reduce your bonus. Blue lights start on. Use **J** or the light button to toggle them. Traffic can slow and pull left for emergency vehicles. Check both ways at junctions.
+
 On a **police pursuit**, accelerate to start and follow the marker over the other vehicle. The marker turns green when you have a clear view within 17 metres. Stay within 10 metres for the fastest progress. Lose sight for too long and the meter falls. Contact adds progress, but damage and hitting other cars cost you money. A clean pursuit can earn the full bonus. If the other vehicle finishes the route or gets too far away it escapes. The pursuits are solo activities.
 
 The estate, response SUV, pursuit GT and [ambulance](https://brightonracer.com/?start=jump&car=medic) have a button for lights and siren. Tap the beacon or press **J**. Blue lights are visible to other players. Reduced motion keeps them steady. **V** mutes audio.
@@ -84,6 +86,13 @@ On a **fire watch**, drive out of the open bay and stop in the marked circle to 
 
 | Shift | Route |
 | --- | --- |
+| [Blue light run](https://brightonracer.com/?start=ambulance) | Pick up on Eastern Road, then turn into Bristol Gate for the Royal Sussex. |
+| [Park response](https://brightonracer.com/?start=park-medic) | From St Peter’s to Queen’s Park Road and A&E. |
+| [Promenade response](https://brightonracer.com/?start=pier-medic) | West Pier to Marine Parade and the hospital. |
+| [Station response](https://brightonracer.com/?start=station-medic) | From St Ann’s Well Gardens via Brighton Station. |
+| [Downland response](https://brightonracer.com/?start=downs-medic) | Rottingdean to Roedean and the hospital. |
+| [Hove response](https://brightonracer.com/?start=hove-medic) | From Aldrington across the Hove seafront. |
+| [Coastal response](https://brightonracer.com/?start=east-medic) | Saltdean to Ovingdean and A&E. |
 | [Kingsway interceptor](https://brightonracer.com/?start=intercept) | Follow the Rocker 1200 motorbike along the seafront in a police estate. |
 | [Station pursuit](https://brightonracer.com/?start=station-chase) | Keep the Nightingale X in sight on Queens Road. |
 | [Kemp Town pursuit](https://brightonracer.com/?start=kemp-chase) | Drive a response SUV after the Solar R from Old Steine. |
@@ -177,6 +186,7 @@ Patrols respond to taking someone else’s vehicle, striking a pedestrian or dri
 - Run `node tests/terrace.mjs`, `node tests/sprint-ride.mjs` and `node tests/live-room.mjs` with the dev server running to check stairs, lift stops, the swim controls, venue playback and shop doors. Pass `http://127.0.0.1:4179/ safe` for the WebKit phone profile.
 - `src/esplanadePlan.js` uses the OpenStreetMap shore footprints and cable centreline. The [twin zip](https://brightonzip.com/) has a 290 m map span. The game models the cable sag, air drag and magnetic runout. [SEA LIFE’s galleries](https://www.visitsealife.com/brighton/explore/aquarium-zones/) informed the arcade and tunnel. Their dimensions and the exhibit arrangement are artistic reconstructions. The other zip rider is simulated locally. Personal times and sightings stay in the browser.
 - Run `node tests/zip-ride.mjs` and `node tests/aquarium.mjs` with the dev server up to play through both locations. Pass `http://127.0.0.1:4179/ safe` for the WebKit phone profile.
+- The [Royal Sussex](https://brightonracer.com/?start=hospital) complex uses OpenStreetMap and Environment Agency elevation data. References include the [hospital maps](https://www.uhsussex.nhs.uk/hospitals/royal-sussex-county-hospital/maps/), [Louisa Martindale gallery](https://www.uhsussex.nhs.uk/about/trust/improvement-projects/lmb/image-gallery/), [McBains](https://mcbains.co.uk/projects/louisa-martindale-building-3ts), [Royal Alexandra](https://www.studiomarc.uk/royal-alexandra-childrens-hospital), [helipad](https://www.uhsussex.nhs.uk/news/landmark-moment-for-sussex-emergency-care-hospital-helipad-ready-to-receive-patients/) and [Macmillan Horizon Centre](https://davidmorleyarchitects.co.uk/projects/macmillan-horizon-centre/). Entrances, façades and the Thomas Kemp Tower landing deck are original models. Calls, scoring and access in the game are fictional.
 - `src/interceptPlan.js` borrows race routes and their steering and braking profiles from `src/rivals.js`. `node tests/intercept.mjs` drives all six pursuits and checks retry, escape and the beacon switch. The WebKit profiles take `http://127.0.0.1:4179/ safe` or `http://127.0.0.1:4179/ portrait`.
 - `src/contacts.js` resolves oriented vehicle bodies, including translation, spin, height separation and class-dependent mass. `src/motoring.js` steers traffic and returns displaced vehicles to their lanes. `src/pursuit.js` handles reports, dispatch, pursuit, escape and arrest.
 - `src/jumps.js` describes the 20 two-way ramps. The positions are fixed so online players can line up for the same jump. `src/trials.js` builds 13 time trials. `src/rivals.js` defines 11 optional races and drives the opposition. `src/fairground.js` animates the 13 boardable pier rides and attaches the cameras to their seats.
@@ -242,6 +252,8 @@ The gameplay test drives on land and water, boards each ride, changes camera and
 The drifting test visits all nine sites and plays a full round at The Bridge. The touch test presses the throttle and drift button at once, then steers and checks that lifting off the throttle releases the handbrake.
 
 The bridges test checks every span and tunnel in both directions, including the actual streamed collision walls and terrain. The decks test steers through each entrance and walks the footbridge. It removes moving traffic for a repeatable clearance test and keeps parked cars in place. Both accept `desktop` and `safe` profiles.
+
+Use `node tests/medical.mjs` on the dev server to check the transfers, camera clearance and dashboard. Add the server URL and `safe` or `portrait` for mobile WebKit. Run `node tests/drive-shift.mjs http://127.0.0.1:4179/ ambulance` to check the whole route under engine power.
 
 To check airborne rotations from a second driver's camera, run `node tests/air-live.mjs` against `node tests/runtime.mjs --dev`.
 
