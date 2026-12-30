@@ -65,9 +65,34 @@ export function shingle() {
   }
   return material
 }
+const coast = outer.shore.slice().sort((a, b) => a[0] - b[0])
+// Some of the narrow beaches below the cliffs have a mapped waterline
+// but no land polygon. Trace the low ground landward from that line.
+// Keep the infill beneath mapped paths, roads and detailed beach polygons.
+export function* foreshore() {
+  let last,
+    index = 1
+  for (let x = -7740; x <= 8832; x += 12) {
+    if (x > -2250 && x < 3072) {
+      last = null
+      continue
+    }
+    while (index < coast.length - 1 && coast[index][0] < x) index++
+    const [a, u] = coast[index - 1],
+      [b, v] = coast[index]
+    const z = u + (v - u) * T.MathUtils.clamp((x - a) / Math.max(0.01, b - a), 0, 1)
+    const bottom = z + 12
+    let top = bottom
+    while (top > z - 79 && relief(x, top - 2) < -3.35) top -= 2
+    if (last && top < bottom && last[0][1] < last[1][1]) yield [last[0], [x, top], [x, bottom], last[1]]
+    last = [
+      [x, top],
+      [x, bottom],
+    ]
+  }
+}
 export function channel(scene) {
   // Encode the surveyed shore as a local distance reference for breaking waves.
-  const coast = outer.shore.slice().sort((a, b) => a[0] - b[0])
   const samples = mobile ? 2048 : 8192,
     spacing = 18432 / samples
   const profile = new Float32Array(samples)
@@ -94,6 +119,7 @@ export function channel(scene) {
   bed.needsUpdate = true
   const uniforms = {
     bed: { value: bed },
+    wake: { value: new T.Vector4() },
     time: { value: 0 },
     rain: { value: 0 },
     shore: { value: tex },
@@ -124,6 +150,7 @@ export function channel(scene) {
  uniform sampler2D shore,bed;
  uniform float time,rain;
  uniform vec3 mist;
+ uniform vec4 wake;
  varying vec3 world;
  varying vec2 slope;
  float hash(vec2 p){
@@ -160,9 +187,14 @@ export function channel(scene) {
   vec3 water=mix(vec3(.039,.229,.197),vec3(.009,.079,.122),smoothstep(1.,135.,depth));
   water*=.74+.51*n;
   vec3 col=mix(water,sky,fresnel*.56);
-  vec3 sun=normalize(vec3(-.58,.31,.76));
+  vec3 sun=normalize(vec3(-.69,.53,.39));
   float shine=max(0.,dot(ref,sun));
   col+=vec3(1.,.91,.64)*(pow(shine,520.)*5.+pow(shine,48.)*.26);
+  // Tight, moving highlights on the crests and a long band of reflected
+  // light that remains visible looking across the water towards the west.
+  float glitter=pow(max(dot(normalize(ref.xz),normalize(sun.xz)),0.),21.);
+  glitter*=smoothstep(.55,.87,n2)*smoothstep(.01,.33,ref.y);
+  col+=vec3(1.,.80,.53)*glitter*1.45*(1.-rain);
   float wash=depth+1.44*sin(p.x*.24)+n*2.42;
   float crest=sin(wash*.69+clock*1.82+noise(p*.17)*1.65);
   float foam=(smoothstep(.58,.99,crest)*smoothstep(.27,.72,n2)+.57*(1.-smoothstep(-3.,4.,wash)))*(1.-smoothstep(3.,32.,depth));
@@ -173,7 +205,24 @@ export function channel(scene) {
   float edge=(1.-smoothstep(.04,.52,shallow))*(1.-smoothstep(8.,23.,abs(depth)));
   foam+=edge*(.45+.6*lace);
   col=mix(col,vec3(.119,.335,.265),edge*.41);
-  col=mix(col,vec3(.86,.96,.96),min(1.,foam)*(1.-harbour*.94));
+  // Foam breaks into disconnected flecks over the wet pebbles.
+  float nearFoam=(1.-smoothstep(8.,34.,d))*edge;
+  float bubbles=noise(p*vec2(29.,39.)+n*3.+clock*.6);
+  foam*=1.-nearFoam*.53*smoothstep(.48,.78,bubbles);
+  float knots=length(wake.zw);
+  if(knots>.5){
+    vec2 dir=wake.zw/knots;
+    vec2 toCar=wake.xy-world.xz;
+    float behind=dot(dir,toCar);
+    float side=abs(dot(vec2(-dir.y,dir.x),toCar));
+    float wakeLength=min(34.,4.+2.1*knots);
+    float fade=(1.-smoothstep(0.,wakeLength,behind))*smoothstep(-2.5,-1.3,behind);
+    float line=abs(side-(1.03+.31*behind+.41*(lace-.5)));
+    float spray=1.-smoothstep(.09,.44+max(0.,behind)*.091,line);
+    float wash=1.-smoothstep(0.,1.3+.24*max(0.,behind),side);
+    foam+=fade*(.32+.8*bubbles)*(.51*wash+1.4*spray)*smoothstep(.5,4.,knots);
+  }
+  col=mix(col,vec3(.84,.92,.91),clamp(foam,0.,1.)*(1.-harbour*.94));
   // Distort the pier's silhouette in the reflected view and attenuate
   // diffuse light directly below the timber deck.
   vec2 pier=p-vec2(-68.,787.5);
@@ -189,7 +238,7 @@ export function channel(scene) {
   col*=1.-.38*shade-.29*image;
   col+=.018*vec3(.55,.76,.87)*smoothstep(.45,.7,n2);
   col=mix(col,vec3(.106,.165,.20)+col*.31,rain*.75);
-  col=mix(col,mist,smoothstep(${mobile ? '70.,' + (far - 12) + '.' : '145.,640.-rain*260.'},d));
+  col=mix(col,mix(mist,vec3(.46,.64,.78),.56-rain*.44),smoothstep(${mobile ? '70.,' + (far - 12) + '.' : '145.,640.-rain*260.'},d));
   gl_FragColor=vec4(col,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -206,9 +255,11 @@ export function channel(scene) {
   scene.add(water)
   return (wet, p, t) => {
     uniforms.time.value = t
+    uniforms.wake.value.set(p.x, p.z, p.afloat ? p.vx : 0, p.afloat ? p.vz : 0)
     uniforms.rain.value = wet ? 1 : 0
     water.position.set(Math.round(p.x / 4) * 4, -9.16, Math.round(p.z / 4) * 4)
-    water.visible =
-      p.z > profile[Math.max(0, Math.min(profile.length - 1, Math.round((p.x + 8192) / spacing)))] - 820
+    const line = profile[Math.max(0, Math.min(profile.length - 1, Math.round((p.x + 8192) / spacing)))]
+    water.visible = p.z > line - 820
+    return p.z - line
   }
 }

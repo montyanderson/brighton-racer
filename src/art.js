@@ -77,7 +77,7 @@ export function shadow(g, w, d) {
   return mesh(g, tile, blob, 0, 0.025, 0, w, 1, d, false)
 }
 // Batch scenery by material and district, with colors per instance.
-export function scenery(scene) {
+export function scenery(scene, singleCell = false) {
   const batches = new Map(),
     obj = new T.Object3D(),
     col = new T.Color(),
@@ -85,7 +85,9 @@ export function scenery(scene) {
   function put(geo, c, x, y, z, w, h, d, ry = 0, rz = 0, rx = 0, cast = true) {
     const m = c?.isMaterial ? c : white,
       span = geo.userData.range || (geo === cube && m === white) ? 72 : 200,
-      k = [geo.id, m.id, cast, Math.round(x / span), Math.round(z / span)].join()
+      k = singleCell
+        ? [geo.id, m.id, cast].join()
+        : [geo.id, m.id, cast, Math.round(x / span), Math.round(z / span)].join()
     if (!batches.has(k)) batches.set(k, { geo, m, cast, data: [] })
     obj.position.set(x, y, z)
     obj.scale.set(w, h, d)

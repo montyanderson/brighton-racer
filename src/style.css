@@ -195,6 +195,19 @@ kbd {
   color: #ffce48;
   letter-spacing: 4px;
 }
+#heat {
+  text-align: right;
+}
+#heat:not(:empty)::after {
+  content: attr(data-status);
+  display: block;
+  color: #fff;
+  background: #101d29db;
+  border-radius: 6px;
+  padding: 5px 9px;
+  font: 700 14px Barlow;
+  letter-spacing: 0.3px;
+}
 #announce {
   top: 20%;
   transition: opacity 0.3s;
@@ -803,5 +816,45 @@ h2 {
 @media (max-width: 900px) {
   #modes button {
     font-size: 11px;
+  }
+}
+
+#race:not([hidden]) {
+  background: #0d1929e3;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font: 800 19px Barlow;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#race b {
+  color: #ffce43;
+  margin-right: 8px;
+}
+i[data-key='ShiftLeft'] {
+  font-size: 10px;
+  color: #ffcf45;
+}
+@media (pointer: coarse) and (max-width: 550px) {
+  #touch div {
+    gap: 4px;
+    flex-wrap: wrap;
+    max-width: 45%;
+  }
+  #touch div:last-child {
+    justify-content: flex-end;
+  }
+  #touch i[data-key] {
+    width: 34px;
+    height: 34px;
+    font-size: 14px;
+  }
+  #touch i[data-key='ShiftLeft'],
+  #touch i[data-key='Space'] {
+    font-size: 9px;
+  }
+  #race:not([hidden]) {
+    top: 12%;
+    font-size: 15px;
   }
 }

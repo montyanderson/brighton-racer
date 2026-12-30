@@ -2,7 +2,9 @@ import * as T from 'three'
 import { canvas, tau, mesh } from './art.js'
 
 // Local UV units are metres. Courses wrap at the same pitch across corners.
+const surfaceCache = new Map()
 export function surface(type) {
+  if (surfaceCache.has(type)) return surfaceCache.get(type)
   const map = canvas(1536, 1536, (g) => {
     g.scale(1.5, 1.5)
     let seed = 19
@@ -42,7 +44,7 @@ export function surface(type) {
   })
   map.wrapS = map.wrapT = T.RepeatWrapping
   map.anisotropy = 16
-  return new T.MeshStandardMaterial({
+  const material = new T.MeshStandardMaterial({
     map,
     bumpMap: map,
     bumpScale: type === 'brick' ? 0.017 : 0.006,
@@ -50,6 +52,24 @@ export function surface(type) {
     side: T.DoubleSide,
     vertexColors: true,
   })
+  // Keep the weathering in facade space and the courses in metre UVs.
+  // This adds ground stains without darkening soffits on the upper floors.
+  if (type !== 'roof') {
+    material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `
+        #include <map_fragment>
+        float height=vMapUv.y*3.8;
+        float drip=texture2D(map,vMapUv*vec2(2.1,.23)).g;
+        float damp=1.-smoothstep(-.18,.74+drip*.46,height);
+        diffuseColor.rgb*=mix(vec3(1.),vec3(.43,.41,.39),damp);
+      `,
+      )
+    }
+  }
+  surfaceCache.set(type, material)
+  return material
 }
 const glassTypes = [
   'sash',
@@ -205,5 +225,28 @@ export function apertures() {
         g.restore()
       }
   })
-  return new T.MeshLambertMaterial({ map, side: T.DoubleSide, alphaTest: 0.46 })
+  const mat = new T.MeshLambertMaterial({ map, side: T.DoubleSide, alphaTest: 0.46 })
+  // Mask the frame and door columns before adding reflected light. A grazing
+  // view picks up more of the sky, even in shadow and on the mobile renderer.
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+      float col=floor(vMapUv.x*12.);
+      vec2 pane=fract(vMapUv*vec2(12.,8.));
+      float glazing=(1.-step(6.5,col)+step(8.5,col))*(1.-smoothstep(.095,.285,diffuseColor.g));
+      glazing*=smoothstep(.065,.14,min(pane.x,1.-pane.x))*smoothstep(.044,.113,min(pane.y,1.-pane.y));
+      vec3 eye=normalize(vViewPosition);
+      vec3 ray=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
+      float fresnel=pow(1.-max(dot(eye,normal),0.),3.);
+      float roof=.23+.061*floor(1.7*sin(16.*ray.x+21.*ray.z));
+      vec3 sky=mix(vec3(.044,.060,.081),vec3(.49,.69,.89),smoothstep(roof-.03,roof+.03,ray.y));
+      outgoingLight+=sky*glazing*(.154+.46*fresnel);
+      float lit=step(.965,fract(sin(dot(floor(vMapUv*vec2(12.,8.)),vec2(2.43,7.94)))*17.36));
+      outgoingLight+=vec3(.19,.084,.019)*glazing*lit;
+      #include <opaque_fragment>
+    `,
+    )
+  }
+  return mat
 }

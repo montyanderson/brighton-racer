@@ -1,3 +1,6 @@
+import { sights } from './landmarkPlan.js'
+import { fairStops } from './pierPlan.js'
+import { jumps, runUp } from './jumps.js'
 // Positions in the same metre grid as all streets. Headings are clockwise from north.
 export const mallDoor = [
   -709.6,
@@ -23,7 +26,7 @@ export const stops = [
   ],
   ['trading-post', 'Trading Post Coffee Roasters', -437.31, 370.88, -1.0894, '36 Ship Street · Near TK Maxx'],
   ['brunswick', 'Brunswick Square', -1698.8, 236.9, 0.226, 'Hove · Regency terraces'],
-  ['gardner', 'Gardner Street', -301.45, 197.6, 0.286, 'North Laine · Shops and cafés'],
+  ['gardner', 'Gardner Street', -296.48, 189.29, 5.59, 'North Laine · Shops and cafés'],
   ['pearls', 'Pearls Bubble Tea', -302.45, 182.02, 4.9845, '5 Gardner Street · Walk in'],
   ['komedia', 'Komedia', -278.58, 141.19, 1.8513, 'Gardner Street · Cinema and comedy'],
   ['station', 'Brighton Station', -409.35, -234.4, 0.14, 'Queen’s Road · Walk to platforms 1–8'],
@@ -48,8 +51,8 @@ export const stops = [
   ['lagoon', 'Hove Lagoon', -4465, -173, 2.98, 'Kingsway · Lagoon and foreshore'],
   ['madeira', 'Madeira Drive', 836, 1033, -1.66, 'Kemp Town waterfront'],
   ['marina', 'Brighton Marina', 2420, 1588, 3.52, 'Waterfront · Marina berths'],
-  ['undercliff', 'Undercliff Walk', 4510, 2216, 1.98, 'Ovingdean · Foreshore'],
-  ['rottingdean', 'Rottingdean Beach', 5356, 2608, 2.24, 'Undercliff Walk · Rottingdean'],
+  ['undercliff', 'Undercliff Walk', 4512, 2204.67, 2.06, 'Ovingdean · Foreshore'],
+  ['rottingdean', 'Rottingdean Beach', 5348, 2581.32, 1.88, 'Undercliff Walk · Rottingdean'],
   ['saltdean', 'Saltdean Beach', 6637, 2908, 2.17, 'East of the lido'],
   ['portslade', 'Portslade', -5123.05, -534.75, 0.142, 'Station Road / Boundary Road'],
   ['hove', 'Hove', -3760.75, -459.7, -1.341, 'New Church Road'],
@@ -61,6 +64,29 @@ export const stops = [
   ['falmer', 'Falmer', 3807.75, -3835.8, -1.791, 'Village Way'],
   ['moulsecoomb', 'Moulsecoomb', 2602.55, -3165.75, 0.077, 'Moulsecoomb Way'],
   ['woodingdean', 'Woodingdean', 5212.55, -1074.35, 1.443, 'Heronsdale Road'],
+  ['skate', 'The Level skatepark', 137.56, -517.88, 1.569, 'Launch across the bowls'],
+  ['lagoon-park', 'Hove Lagoon skatepark', -4266.46, -29.42, 1.615, 'Ride the concrete banks'],
+  ['undercliff-drive', 'Drive Undercliff Walk', 3840, 1919, 1.982, 'Follow the sea wall to Ovingdean'],
+  ['cliff-jump', 'Saltdean cliff dive', 6012, 2701.4, Math.PI, 'Free fall into the Channel'],
+  ['jump', 'Marine Drive jump', ...runUp(jumps[0]), 'Stunt ramp · Hold boost to fly'],
+  [
+    'pier-jump',
+    'Palace Pier jump',
+    ...runUp(jumps.at(-1), -23).slice(0, 2),
+    0.092,
+    'Deck ramp · Race towards the shore',
+  ],
+  [
+    'pier-drive',
+    'Drive the pier',
+    -68 - Math.sin(0.092) * 320,
+    787.5 + Math.cos(0.092) * 320,
+    Math.PI + 0.092,
+    'Head out to the fairground',
+  ],
+  ['sea', 'Drive into the sea', -200, 795, Math.PI + 0.13, 'Brighton Beach · Surf the waves'],
+  ...fairStops,
+  ...sights,
 ]
 export const labels = [
   ['PORTSLADE', -5310, -1100],

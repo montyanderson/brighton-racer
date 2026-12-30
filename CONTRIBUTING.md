@@ -16,7 +16,7 @@ You don't need production access. The PR workflow uses read-only repository perm
 
 Install the test browsers once with `npx playwright install chromium webkit`. You can also set `CHROMIUM_PATH` to a local Chromium executable. Tests save screenshots in the ignored `checks/` directory.
 
-- Run `npm run test:finishes` for isolated checks on all nine vehicle types. It starts its own server.
+- Run `npm run test:finishes` for isolated checks on all 20 playable vehicle types. It starts its own server.
 - With `npm run dev` running, try `node tests/impact.mjs http://127.0.0.1:5173/ desktop`. Use the port Vite prints. This test needs the development build to inspect damage and recovery.
 - With `npm run multiplayer` running and other game tabs closed, run the following checks one at a time in another terminal.
 
@@ -26,6 +26,8 @@ npm run test:garage
 node tests/garage.mjs http://127.0.0.1:8787/ portrait
 node tests/online.mjs http://127.0.0.1:8787/ local garage
 ```
+
+See [Freeplay](docs/freeplay.md) for the driving and garage tests and [Rendering Brighton and Hove](docs/city.md) for city captures and rebuilding the survey layers.
 
 For rendering changes, try a desktop view and a narrow phone view. Check `?safe=1` too. For networking changes, check both tabs can reconnect, exchange car finishes and collide. Keep packet validation in the Worker in sync with the client.
 

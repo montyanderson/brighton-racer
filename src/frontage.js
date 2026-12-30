@@ -6,7 +6,7 @@ function sourceRect(x, y, w, h) {
   return [x * sx, y * sy, w * sx, h * sy]
 }
 import * as T from 'three'
-import { data } from './streets.js'
+import { data, shops } from './streets.js'
 import beachMarks from './brightonMarks.json'
 const marks = beachMarks
 import { canvas } from './art.js'
@@ -65,15 +65,16 @@ export function logoCard(name, c = document.createElement('canvas')) {
     })
   return c
 }
-export function streetSigns() {
+function signSheet(entries, scale) {
   const cols = 16,
-    rows = Math.ceil(data.shops.length / cols),
+    rows = Math.ceil(entries.length / cols),
     colors = [],
     tasks = []
-  const map = canvas(cols * 512, rows * 64, (g) => {
+  const map = canvas(cols * 512 * scale, rows * 64 * scale, (g) => {
+    g.scale(scale, scale)
     g.textAlign = 'center'
     g.textBaseline = 'middle'
-    data.shops.forEach(([, , a, width, name, kind, street, num], i) => {
+    entries.forEach(([, , a, width, name, kind, street, num], i) => {
       const logo = marks[name]
       const tile = finishes[name]
       let base =
@@ -134,6 +135,12 @@ export function streetSigns() {
       g.restore()
     })
   })
+  map.anisotropy = mobile ? 2 : 12
+  return { material: new T.MeshBasicMaterial({ map }), cols, rows, colors, tasks }
+}
+export function streetSigns() {
+  const core = signSheet(data.shops, 1),
+    outer = signSheet(shops.outer, 0.5)
   const blades = {}
   const decals = canvas(2048, 2048, () => {})
   const badges = new T.MeshBasicMaterial({
@@ -148,32 +155,28 @@ export function streetSigns() {
     for (const [name, [i, j]] of Object.entries(blades))
       ctx.drawImage(logoCard(name, scratch), 128 * i, 128 * j, 128, 128)
     decals.needsUpdate = true
-    const g = map.image.getContext('2d')
-    g.imageSmoothingQuality = 'high'
     for (const {
-      x,
-      y,
-      logo: [X, Y, w, h],
-      small,
-      width,
-    } of tasks) {
-      const ratio = ((((w / h) * 512 * 0.659) / Math.max(3.5, width)) * 0.98) / 64
-      let W = Math.min(small ? 96 : 460, ratio * 52),
-        H = W / ratio
-      g.drawImage(image, ...sourceRect(X, Y, w, h), x + (small ? 67 : 256) - W / 2, y + 32 - H / 2, W, H)
+      material: { map },
+      tasks,
+    } of [core, outer]) {
+      const g = map.image.getContext('2d')
+      g.imageSmoothingQuality = 'high'
+      for (const {
+        x,
+        y,
+        logo: [X, Y, w, h],
+        small,
+        width,
+      } of tasks) {
+        const ratio = ((((w / h) * 512 * 0.659) / Math.max(3.5, width)) * 0.98) / 64
+        let W = Math.min(small ? 96 : 460, ratio * 52),
+          H = W / ratio
+        g.drawImage(image, ...sourceRect(X, Y, w, h), x + (small ? 67 : 256) - W / 2, y + 32 - H / 2, W, H)
+      }
+      map.needsUpdate = true
+      tasks.length = 0
     }
-    map.needsUpdate = true
   }
   image.src = mobile ? smallLogos : './brighton.png'
-  map.anisotropy = mobile ? 2 : 12
-  return {
-    material: new T.MeshBasicMaterial({
-      map,
-    }),
-    colors,
-    cols,
-    rows,
-    badges,
-    blades,
-  }
+  return { ...core, outer: { ...outer, badges, blades }, badges, blades }
 }

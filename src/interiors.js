@@ -2,7 +2,7 @@ import { mallDoor } from './coast.js'
 import { shipStreet } from './trading.js'
 import { glazing } from './shopwindow.js'
 import * as T from 'three'
-import { data } from './streets.js'
+import { data, shops } from './streets.js'
 import { canvas, clamp, mesh, scenery, pole, tau, orb, cube } from './art.js'
 import { logoCard } from './frontage.js'
 import { character } from './people.js'
@@ -29,22 +29,38 @@ const kinds = new Set([
   'art',
   'antiques',
 ])
-export const stores = data.shops.filter(
-  (s) =>
-    s[3] &&
-    ((s[6] === 'Gardner Street' &&
-      [
-        'Pearls',
-        'Daisy Daisy',
-        'Whirligig',
-        'The Spice Shop',
-        'Bird & Blend Tea Co.',
-        'Gelato Gusto',
-      ].includes(s[4])) ||
-      kinds.has(s[5]) ||
-      ['erotic', 'variety_store'].includes(s[5])),
-)
+export const stores = data.shops
+  .concat(shops.outer)
+  .filter(
+    (s) =>
+      s[3] &&
+      ((s[6] === 'Gardner Street' &&
+        [
+          'Pearls',
+          'Daisy Daisy',
+          'Whirligig',
+          'The Spice Shop',
+          'Bird & Blend Tea Co.',
+          'Gelato Gusto',
+        ].includes(s[4])) ||
+        kinds.has(s[5]) ||
+        ['erotic', 'variety_store'].includes(s[5])),
+  )
 stores.unshift(mallDoor)
+// Include every doorway in each nearby cell, retaining the original
+// survey order for adjacent units with overlapping entrance radii.
+const doors = new Map()
+const cell = (x) => Math.floor(x / 24)
+for (const s of stores) {
+  const [x, z, , , name] = s
+  if (!name) continue
+  for (let i = cell(x - 11); i <= cell(x + 11); i++)
+    for (let j = cell(z - 11); j <= cell(z + 11); j++) {
+      const key = i * 2000 + j
+      if (!doors.has(key)) doors.set(key, [])
+      doors.get(key).push(s)
+    }
+}
 export function mallApproach(p) {
   const [x, z, a] = mallDoor,
     dx = p.x - x,
@@ -56,9 +72,8 @@ export function atDoor(p) {
   if (mallApproach(p)) return mallDoor
   let best = 3.22,
     found
-  for (const s of stores) {
+  for (const s of doors.get(cell(p.x) * 2000 + cell(p.z)) || []) {
     const [x, z, a, w] = s
-    if (Math.abs(p.x - x) > 7 || Math.abs(p.z - z) > 7) continue
     const c = Math.cos(a),
       sn = Math.sin(a)
     const u = (p.x - x) * c + (p.z - z) * sn,
@@ -176,14 +191,14 @@ export function visit(shop, sky, scene, renderer) {
   const room = new T.Scene()
   room.environment = sky
   room.environmentIntensity = 0.31
-  const bake = name.includes('Beigel') || kind === 'bakery',
+  const bake = kind === 'bakery',
     dining = ['cafe', 'pub', 'bar', 'restaurant', 'fast_food'].includes(kind) && !bake
   const books = ['books', 'music', 'art'].includes(kind),
     clothes = ['shoes', 'erotic', 'clothes'].includes(kind),
     plant = ['garden_centre', 'florist'].includes(kind)
   const seed = [...name].reduce((v, c) => v + c.charCodeAt(0), 0),
     pick = (i) => colors[(seed + i) % colors.length]
-  const color = name === 'E. Pellicci' ? 0x93582d : bake ? 0xe1d5bd : pick(5)
+  const color = kind === 'pub' ? 0x53382a : bake ? 0xe1d5bd : pick(5)
   const batch = scenery(room)
   const { finish } = batch
   let side = 0
@@ -205,7 +220,7 @@ export function visit(shop, sky, scene, renderer) {
     b(color, 0, 0.431, 4.758, 7.73 * span, 0.862, 0.178)
     b(color, 0, 2.656, 4.758, 7.73 * span, 0.117, 0.178)
   }
-  if (name === 'E. Pellicci') {
+  if (kind === 'pub' && width >= 7.8) {
     for (let side of [-1, 1]) {
       b(wood, side * 3.693, 2.37, 0, 0.074, 1.866, 9.986)
       for (let j = -4; j <= 4; j++) {
@@ -217,7 +232,7 @@ export function visit(shop, sky, scene, renderer) {
       for (let h of [1.452, 1.572, 3.209, 3.262]) b(brass, side * 3.569, h, 0, 0.106, 0.034, 9.98)
     }
   }
-  if (name === 'Labour and Wait') {
+  if (kind === 'garden_centre' && width >= 7.8) {
     for (let j = -16; j <= 16; j++) b(forest, j * 0.229, 1.86, -4.851, 0.22, 3.696, 0.037)
   }
   for (let s of [-1, 1])
@@ -415,7 +430,7 @@ export function visit(shop, sky, scene, renderer) {
           for (let k = 0; k < 9; k++) planter(s * 3.287, y, -1.296 + k * 0.556, j + k)
         } else
           for (let k = 0; k < 50; k++) {
-            if (name === 'Labour and Wait') {
+            if (kind === 'garden_centre' && width >= 7.8) {
               if (k % 3) continue
               const radius = j % 2 ? 0.26 : 0.176
               bar(k % 4 ? cream : forest, s * 3.159, y + 0.133, -1.47 + k * 0.101, radius, 0.18)

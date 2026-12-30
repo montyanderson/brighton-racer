@@ -38,9 +38,17 @@ function cut(poly, f) {
   }
   return out
 }
-export function roofProfile(pts, shape, kind, road, period) {
+export function roofProfile(pts, shape, kind, road, period, sample) {
   const domestic = /^(house|residential|detached|semidetached_house|terrace|bungalow)$/.test(kind)
-  if (period || (!shape && !domestic) || shape === 'flat' || pts.length < 3) return
+  const fitted = sample?.rise > 0
+  if (
+    period ||
+    (!shape && !domestic && !fitted) ||
+    shape === 'flat' ||
+    (!shape && sample?.flat) ||
+    pts.length < 3
+  )
+    return
   let best = Infinity,
     c = 1,
     s = 0
@@ -59,6 +67,10 @@ export function roofProfile(pts, shape, kind, road, period) {
       s = b
     }
   }
+  if (fitted) {
+    c = Math.cos(sample.angle)
+    s = Math.sin(sample.angle)
+  }
   const u = ([x, z]) => x * c + z * s,
     v = ([x, z]) => z * c - x * s
   const U = pts.map(u),
@@ -67,10 +79,12 @@ export function roofProfile(pts, shape, kind, road, period) {
     X = Math.max(...U),
     z = Math.min(...V),
     Z = Math.max(...V)
-  if (X - x < 2 || Z - z < 2 || X - x > 74 || Z - z > 32) return
-  const hip = /hip|pyramid|dome/.test(shape) || (!shape && kind === 'detached')
-  const rise = Math.min((Z - z) * 0.265, hip ? (X - x) * 0.32 : 4.2, domestic ? 3.15 : 5)
-  const slopes = [(p) => (2 * (v(p) - z)) / (Z - z), (p) => (2 * (Z - v(p))) / (Z - z)]
+  if (X - x < 2 || Z - z < 2 || X - x > 76 || Z - z > 36) return
+  const hip = /hip|pyramid|dome/.test(shape) || (!shape && (fitted ? sample.hip : kind === 'detached'))
+  const model = Math.min((Z - z) * 0.265, hip ? (X - x) * 0.32 : 4.2, domestic ? 3.15 : 5)
+  const rise = fitted ? sample.rise : sample ? Math.min(model, Math.max(0.15, sample.height * 0.254)) : model
+  const offset = fitted ? sample.fraction : 0.5
+  const slopes = [(p) => (v(p) - z) / ((Z - z) * offset), (p) => (Z - v(p)) / ((Z - z) * (1 - offset))]
   if (hip) {
     const span = Math.min((X - x) * 0.5, (Z - z) * 0.5)
     slopes.push(

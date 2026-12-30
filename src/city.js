@@ -1,3 +1,6 @@
+import { excavated } from './skatePlan.js'
+import { pavement } from './paving.js'
+import { shell, windows } from './shopfront.js'
 import { gardner } from './gardner.js'
 import { mobile } from './device.js'
 import smallFronts from './phone/fronts.jpg?no-inline'
@@ -8,7 +11,7 @@ import { streetSigns } from './frontage.js'
 import { shipStreet, roasteryFront } from './trading.js'
 import * as T from 'three'
 import { brightonBuildings, brightonLandmarks, featureFront } from './brighton.js'
-import { data, wall, streets, polyline } from './streets.js'
+import { data, wall, streets, polyline, shops } from './streets.js'
 import { canvas, scenery, cube, pole, tile, pick, rand, tau } from './art.js'
 import { roadSurface } from './render.js'
 const repeat = (map, n = 1) => {
@@ -49,7 +52,7 @@ function panels(scene) {
       } else a.tint.push(s, s, s)
     }
   }
-  function flat(m, outer, y, scale = 3, holes = [], cut = true) {
+  function flat(m, outer, y, scale = 3, holes = [], cut = true, project = null) {
     const pts = holes.length ? outer.concat(...holes) : outer
     const ground = y < 0.3
     if (ground && cut) {
@@ -61,14 +64,17 @@ function panels(scene) {
               holes.map((r) => r.map((p) => new T.Vector2(...p))),
             )
       for (const tri of triangles)
-        for (const part of drape(tri.map((i) => pts[i]))) flat(m, part, y, scale, [], false)
+        for (const part of drape(tri.map((i) => pts[i]))) flat(m, part, y, scale, [], false, project)
       return
     }
+    if (ground && excavated(...pts[0]) && pts.every(([x, z]) => excavated(x, z))) return
     const a = batch(m, ...pts[0]),
       start = a.pos.length / 3
     for (let [x, z] of pts) {
       a.pos.push(x, y + (ground ? relief(x, z) : (api.datum ?? 0)), z)
-      a.uv.push(x / scale, z / scale)
+      if (project) a.uv.push(...project(x, z))
+      else if (m.userData.groundUV) a.uv.push(...m.userData.groundUV(x, z))
+      else a.uv.push(x / scale, z / scale)
       a.tint.push(1, 1, 1)
     }
     const tris = !cut
@@ -116,7 +122,7 @@ function panels(scene) {
   }
   return api
 }
-export function makeCity(scene, preview = null) {
+export function makeCity(scene, preview = null, renderer) {
   const loader = new T.TextureLoader()
   const loaded = (tex) => {
     tex.userData.after?.()
@@ -155,6 +161,12 @@ export function makeCity(scene, preview = null) {
       })
     },
   )
+  const backdrop = new T.MeshLambertMaterial({
+    map: shopImage,
+    emissiveMap: shopImage,
+    emissive: 0xffdbaf,
+    emissiveIntensity: 0.61,
+  })
   const batcher = scenery(scene)
   const { finish } = batcher
   const put = (geo, c, x, y, z, ...rest) =>
@@ -170,34 +182,12 @@ export function makeCity(scene, preview = null) {
     asphalt.colorSpace = T.SRGBColorSpace
     asphalt.anisotropy = 12
     updateRoad = roadSurface(scene, asphalt, true, true)
-    const paving = repeat(
-      canvas(512, 512, (g) => {
-        for (let j = 0; j < 6; j++)
-          for (let i = -1; i <= 4; i++) {
-            const x = (i + (j % 2) * 0.5) * 128,
-              y = (j * 512) / 6
-            g.fillStyle = pick(['#acaaa6', '#a4a4a2', '#a69f96', '#b3aba0', '#b7b4ae'])
-            g.fillRect(x, y, 128, 86)
-            g.fillStyle = '#504e50'
-            g.fillRect(x, y, 128, 1.3)
-            g.fillRect(x, y, 1.3, 86)
-          }
-        for (let i = 0; i < 52000; i++) {
-          g.fillStyle = rand() > 0.5 ? '#18182722' : '#ebe5d922'
-          g.fillRect(rand() * 512, rand() * 512, rand() * 4, rand() * 5)
-        }
-      }),
-    )
-    const pavingMat = new T.MeshLambertMaterial({
-      map: paving,
-      side: T.DoubleSide,
-    })
+    const pavingMat = pavement()
     surf.paving = pavingMat
-    pavingMat.userData.floor = true
-    blocks = cityBlocks(scene, panels, asphalt, pavingMat, displays, drawShop)
+    blocks = cityBlocks(scene, panels, asphalt, pavingMat, drawShop)
     if (!mobile) for (let t of data.paving) surf.flat(pavingMat, t, 0.095, 3.41)
   }
-  const front = streetSigns()
+  const signs = streetSigns()
   const iron = 0x212530,
     cream = 0xe3d8c0,
     red = 0xb02521
@@ -213,18 +203,20 @@ export function makeCity(scene, preview = null) {
       b(col, x + u * c - v * s, y, z + u * s + v * c, w, h, d, -a, az, rx)
   }
   if (preview) brightonBuildings(surf, along, put)
-  for (let i = 0; i < (mobile && !preview ? 6 : data.shops.length); i++) drawShop(i, surf, along)
-  function drawShop(i, surf, along) {
-    const [x, z, a, w, name, type] = data.shops[i]
-    if (w && data.shops[i][6] === 'Gardner Street') return
-    if (x > -430 && x < -339 && z < -268 && z > -312) return
+  for (let i = 0; i < (preview ? data.shops.length : 6); i++) drawShop(i, surf, along)
+  function drawShop(id, surf, along, register = true) {
+    const unit = shops.units[id]
+    const [x, z, a, w, name, type, street] = unit.shop
+    const core = id < data.shops.length
+    const i = core ? id : id - data.shops.length
+    const front = core ? signs : signs.outer
+    if (unit.skip || unit.fixture) return
     surf.datum = relief(x, z)
     if (
       preview &&
       (!preview.shops.includes(name) || Math.hypot(preview.x - x, preview.z - z) > preview.radius + 5)
     )
       return
-    if (name === 'Brighton Bandstand' || (x > -95 && x < -45 && z > 760 && z < 790)) return
     if (!w) {
       // Shared shop units get an individual projecting directory sign.
       const c = Math.cos(a),
@@ -252,72 +244,74 @@ export function makeCity(scene, preview = null) {
       paint = front.colors[i],
       isPub = type === 'pub',
       accent = isPub ? 0xf0b964 : paint
-    if (shipStreet(data.shops[i])) return roasteryFront(add)
-    if (i < 6) featureFront(i, add, w, front, surf, data.shops[i])
-    add(paint, 0, -0.26, 0.074, w, 0.75, 0.194)
-    add(paint, 0, 1.74, 0.075, w, 3.31, 0.195)
-    add(windowMat, 0, 1.485, 0.188, w - 0.28, 2.31, 0.048)
-    const left = x + (-w * 0.5 + 0.16) * Math.cos(a) - 0.219 * Math.sin(a),
-      right = x + (w * 0.5 - 0.16) * Math.cos(a) - 0.219 * Math.sin(a)
-    const zl = z + (-w * 0.5 + 0.16) * Math.sin(a) + 0.219 * Math.cos(a),
-      zr = z + (w * 0.5 - 0.16) * Math.sin(a) + 0.219 * Math.cos(a)
-    surf.quad(
-      displays[
-        type === 'clothes' || type === 'shoes'
-          ? 0
-          : type === 'bakery'
-            ? 1
-            : ['cafe', 'restaurant', 'fast_food', 'bar', 'pub'].includes(type)
-              ? 3
-              : ['garden_centre', 'florist'].includes(type) || name.includes('Bloom')
-                ? 4
-                : ['convenience', 'supermarket', 'newsagent', 'deli'].includes(type)
-                  ? 5
-                  : 2
-      ],
-      left,
-      zl,
-      right,
-      zr,
-      0.46,
-      2.026,
-    )
-    if (name !== 'E. Pellicci') {
+    if (shipStreet(unit.shop)) return roasteryFront(add)
+    if (id >= 6) shell(unit, paint, add, surf, backdrop)
+    else {
+      featureFront(i, add, w, front, surf, data.shops[i])
+      add(paint, 0, -0.26, 0.074, w, 0.75, 0.194)
+      add(paint, 0, 1.74, 0.075, w, 3.31, 0.195)
+      add(windowMat, 0, 1.485, 0.188, w - 0.28, 2.31, 0.048)
+      const left = x + (-w * 0.5 + 0.16) * Math.cos(a) - 0.219 * Math.sin(a),
+        right = x + (w * 0.5 - 0.16) * Math.cos(a) - 0.219 * Math.sin(a)
+      const zl = z + (-w * 0.5 + 0.16) * Math.sin(a) + 0.219 * Math.cos(a),
+        zr = z + (w * 0.5 - 0.16) * Math.sin(a) + 0.219 * Math.cos(a)
+      surf.quad(
+        displays[
+          type === 'clothes' || type === 'shoes'
+            ? 0
+            : type === 'bakery'
+              ? 1
+              : ['cafe', 'restaurant', 'fast_food', 'bar', 'pub'].includes(type)
+                ? 3
+                : ['garden_centre', 'florist'].includes(type) || name.includes('Bloom')
+                  ? 4
+                  : ['convenience', 'supermarket', 'newsagent', 'deli'].includes(type)
+                    ? 5
+                    : 2
+        ],
+        left,
+        zl,
+        right,
+        zr,
+        0.46,
+        2.026,
+      )
+
       add(iron, -w * 0.5 + 0.734, 1.206, 0.236, 0.974, 2.09, 0.046)
       add(windowMat, -w * 0.5 + 0.734, 1.337, 0.271, 0.829, 1.446, 0.036)
       add(paint, -w * 0.5 + 0.734, 0.385, 0.282, 0.814, 0.343, 0.041)
       add(0xb3a885, -w * 0.5 + 0.734, 0.148, 0.385, 1.15, 0.061, 0.467)
-    }
-    add(paint, 0, 2.903, 0.227, w, 0.718, 0.245)
-    add(iron, 0, 3.31, 0.216, w + 0.04, 0.104, 0.469)
-    add(accent, 0, 2.521, 0.218, w, 0.089, 0.217)
-    add(accent, 0, 0.383, 0.25, w, 0.172, 0.16)
-    for (let k of [-1, 1]) add(paint, k * (w / 2 - 0.156), 1.39, 0.195, 0.229, 2.75, 0.234)
-    const door = -w / 2 + 1.29
-    for (const u of [door, door + (w - 1.46) * 0.53]) add(paint, u, 1.418, 0.234, 0.083, 2.23, 0.156)
-    add(cream, door - 0.134, 1.164, 0.264, 0.022, 0.396, 0.044)
-    add(iron, 0, 2.138, 0.248, w, 0.064, 0.07)
-    add(0xe0bb82, w * 0.21, 2.318, 0.222, w * 0.3, 0.031, 0.034)
-    if (streets.includes(data.shops[i][6])) {
-      for (let s of [-1, 1]) {
-        add(paint, s * (w * 0.5 - 0.12), 0.313, 0.305, 0.267, 0.42, 0.195)
-        add(paint, s * (w * 0.5 - 0.12), 2.405, 0.324, 0.274, 0.194, 0.205)
-        add(iron, s * (w * 0.5 - 0.12), 2.515, 0.385, 0.315, 0.078, 0.205)
-        add(0xad9d83, s * (w * 0.5 - 0.12), 0.554, 0.361, 0.264, 0.043, 0.137)
-      }
-      if (i % 3 === 1) {
+      add(paint, 0, 2.903, 0.227, w, 0.718, 0.245)
+      add(iron, 0, 3.31, 0.216, w + 0.04, 0.104, 0.469)
+      add(accent, 0, 2.521, 0.218, w, 0.089, 0.217)
+      add(accent, 0, 0.383, 0.25, w, 0.172, 0.16)
+      for (let k of [-1, 1]) add(paint, k * (w / 2 - 0.156), 1.39, 0.195, 0.229, 2.75, 0.234)
+      const door = -w / 2 + 1.29
+      for (const u of [door, door + (w - 1.46) * 0.53]) add(paint, u, 1.418, 0.234, 0.083, 2.23, 0.156)
+      add(cream, door - 0.134, 1.164, 0.264, 0.022, 0.396, 0.044)
+      add(iron, 0, 2.138, 0.248, w, 0.064, 0.07)
+      add(0xe0bb82, w * 0.21, 2.318, 0.222, w * 0.3, 0.031, 0.034)
+      if (streets.includes(street)) {
         for (let s of [-1, 1]) {
-          add(iron, s * w * 0.32, 3.45, 0.54, 0.032, 0.036, 0.429)
-          add(iron, s * w * 0.32, 3.406, 0.78, 0.421, 0.128, 0.126)
-          add(0xffe7bc, s * w * 0.32, 3.336, 0.78, 0.388, 0.02, 0.102)
+          add(paint, s * (w * 0.5 - 0.12), 0.313, 0.305, 0.267, 0.42, 0.195)
+          add(paint, s * (w * 0.5 - 0.12), 2.405, 0.324, 0.274, 0.194, 0.205)
+          add(iron, s * (w * 0.5 - 0.12), 2.515, 0.385, 0.315, 0.078, 0.205)
+          add(0xad9d83, s * (w * 0.5 - 0.12), 0.554, 0.361, 0.264, 0.043, 0.137)
+        }
+        if (i % 3 === 1) {
+          for (let s of [-1, 1]) {
+            add(iron, s * w * 0.32, 3.45, 0.54, 0.032, 0.036, 0.429)
+            add(iron, s * w * 0.32, 3.406, 0.78, 0.421, 0.128, 0.126)
+            add(0xffe7bc, s * w * 0.32, 3.336, 0.78, 0.388, 0.02, 0.102)
+          }
         }
       }
     }
     const c = Math.cos(a),
       s = Math.sin(a)
     const point = (u, v) => [x + u * c - v * s, z + u * s + v * c]
-    wall(point(-w * 0.5, 0.33), point(w * 0.5, 0.33), 3.48)
-    wall(point(-w * 0.5, 1.3), point(w * 0.5, 1.3), 4.08, true)
+    if (register) wall(point(-w * 0.5, 0.33), point(w * 0.5, 0.33), 3.48)
+    if (register) wall(point(-w * 0.5, 1.3), point(w * 0.5, 1.3), 4.08, true)
     const col = i % front.cols,
       row = Math.floor(i / front.cols)
     function sign(a, b, y, h) {
@@ -333,8 +327,7 @@ export function makeCity(scene, preview = null) {
         1 - (row + 0.014) / front.rows,
       )
     }
-    const bakery = false
-    sign(point(-w * 0.49, 0.36), point(w * 0.49, 0.36), bakery ? 2.34 : 2.572, bakery ? 1.19 : 0.659)
+    sign(point(-w * 0.49, 0.36), point(w * 0.49, 0.36), 2.572, 0.659)
     if (isPub || front.blades[name] || i % 4 === 0) {
       add(iron, w * 0.396, 3.914, 0.636, 0.069, 0.079, 1.44)
       for (let side of [-1, 1]) {
@@ -354,16 +347,6 @@ export function makeCity(scene, preview = null) {
           )
         } else sign(point(u, 0.868 + 0.588 * side), point(u, 0.868 - 0.588 * side), 3.478, 0.381)
       }
-    }
-    if (
-      !(i < 6) &&
-      !bakery &&
-      (type === 'cafe' || type === 'bakery' || type === 'restaurant' || i % 8 === 1)
-    ) {
-      add(paint, 0, 2.442, 0.66, w, 0.079, 0.953, 0, 0.196)
-      add(paint, 0, 2.234, 1.115, w, 0.224, 0.047)
-      if (i % 3 !== 0)
-        for (let k = -4; k <= 4; k++) add(cream, (w * k) / 9, 2.484, 0.667, w / 21, 0.018, 0.955, 0, 0.196)
     }
   }
   surf.datum = null
@@ -479,10 +462,11 @@ export function makeCity(scene, preview = null) {
   landmarks(put, b, along, lamp, scene, surf)
   finish()
   surf.finish()
-  const updateGardner = gardner(scene, panels)
+  const updateGardner = gardner(scene, panels, renderer)
   return blocks
     ? (wet, p) => {
-        updateGardner(p)
+        updateGardner(p, wet)
+        windows.uniforms.rain.value = wet ? 1 : 0
         blocks(wet, p)
         updateRoad(wet, p)
       }

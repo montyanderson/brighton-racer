@@ -1,0 +1,129 @@
+// XZ rigid bodies. Positive yaw turns local -Z towards +X. Shape dimensions
+// include the bumpers, but mirrors can pass one another in narrow streets.
+const car = { w: 1.037, l: 2.31, h: 1.44, im: 1, ii: 3 / (1.037 ** 2 + 2.31 ** 2) }
+const bus = { w: 1.23, l: 4.66, h: 4, im: 1 / 3.6, ii: 3 / (3.6 * (1.23 ** 2 + 4.66 ** 2)) }
+const bodiesBySpec = new WeakMap()
+function vehicle(t, isBus) {
+  if (isBus(t)) return bus
+  const spec = t.spec || t.rig?.spec || t.g?.userData.spec
+  if (!spec) return car
+  if (!bodiesBySpec.has(spec)) {
+    const mass = spec.mass || 1
+    bodiesBySpec.set(spec, { ...car, h: spec.height ?? car.h, im: 1 / mass, ii: car.ii / mass })
+  }
+  return bodiesBySpec.get(spec)
+}
+const spin = (t) => t.yaw ?? t.spin ?? 0
+function rotate(t, d) {
+  const w = Math.min(4, Math.max(-4, spin(t) + d))
+  if (t.yaw != null) t.yaw = w
+  else t.spin = w
+}
+function extent(t, x, z) {
+  return Math.abs(t.cos * x + t.sin * z) * t.shape.w + Math.abs(t.sin * x - t.cos * z) * t.shape.l
+}
+function pair(a, b, onImpact) {
+  const A = a.shape,
+    B = b.shape,
+    dx = b.x - a.x,
+    dz = b.z - a.z
+  if (Math.abs(dx) > a.ex + b.ex || Math.abs(dz) > a.ez + b.ez || a.y + A.h < b.y || b.y + B.h < a.y)
+    return false
+  let depth = Infinity,
+    nx,
+    nz,
+    ra
+  // Separating axis test on both local frames. A zero-distance pair
+  // still has a deterministic escape axis, including after a respawn.
+  for (let i = 0; i < 4; i++) {
+    const t = i < 2 ? a : b
+    const x = i % 2 ? t.sin : t.cos,
+      z = i % 2 ? -t.cos : t.sin
+    const d = dx * x + dz * z,
+      r = extent(a, x, z)
+    const gap = r + extent(b, x, z) - Math.abs(d)
+    if (gap <= 0) return false
+    if (gap < depth) {
+      depth = gap
+      nx = d < 0 ? -x : x
+      nz = d < 0 ? -z : z
+      ra = r
+    }
+  }
+  // Midpoint of the overlapping face interval. Use the same contact
+  // for the linear impulse, both moments, deformation and sparks.
+  const tx = -nz,
+    tz = nx
+  const ta = extent(a, tx, tz),
+    tb = extent(b, tx, tz),
+    offset = dx * tx + dz * tz
+  const lateral = (Math.max(-ta, offset - tb) + Math.min(ta, offset + tb)) * 0.5
+  const ax = nx * (ra - depth / 2) + tx * lateral,
+    az = nz * (ra - depth / 2) + tz * lateral
+  const bx = ax - dx,
+    bz = az - dz
+  const px = a.x + ax,
+    pz = a.z + az
+  const mass = A.im + B.im
+  const correction = (depth + 0.0005) / mass
+  a.x -= nx * correction * A.im
+  a.z -= nz * correction * A.im
+  b.x += nx * correction * B.im
+  b.z += nz * correction * B.im
+  a.corrected = b.corrected = true
+  const vx = a.vx - spin(a) * az - b.vx + spin(b) * bz
+  const vz = a.vz + spin(a) * ax - b.vz - spin(b) * bx
+  const closing = vx * nx + vz * nz
+  if (closing <= 0) return true
+  const an = ax * nz - az * nx,
+    bn = bx * nz - bz * nx
+  const at = ax * tz - az * tx,
+    bt = bx * tz - bz * tx
+  const impulse = (closing * (closing > 3 ? 1.27 : 1)) / (mass + an * an * A.ii + bn * bn * B.ii)
+  const drag = (vx * tx + vz * tz) / (mass + at * at * A.ii + bt * bt * B.ii)
+  const friction = Math.min(impulse * 0.34, Math.max(-impulse * 0.34, drag))
+  const x = nx * impulse + tx * friction,
+    z = nz * impulse + tz * friction
+  const intoA = a.vx * nx + a.vz * nz,
+    intoB = -b.vx * nx - b.vz * nz
+  a.vx -= x * A.im
+  a.vz -= z * A.im
+  b.vx += x * B.im
+  b.vz += z * B.im
+  rotate(a, -(an * impulse + at * friction) * A.ii)
+  rotate(b, (bn * impulse + bt * friction) * B.ii)
+  if (impulse > 0.75) {
+    for (const t of [a, b])
+      if (t.yaw == null) t.hit = Math.max(t.hit || 0, Math.min(1.65, 0.19 + impulse * 0.076))
+    onImpact?.(a, b, impulse, px, pz, intoA, intoB)
+  }
+  return true
+}
+
+export function solveTraffic(bodies, isBus, onImpact, walls) {
+  for (const t of bodies) {
+    t.shape = vehicle(t, isBus)
+    t.cos = Math.cos(t.angle)
+    t.sin = Math.sin(t.angle)
+    t.ex = extent(t, 1, 0)
+    t.ez = extent(t, 0, 1)
+  }
+  for (let pass = 0; pass < 9; pass++) {
+    bodies.sort((a, b) => a.x - a.ex - (b.x - b.ex))
+    let any = false
+    for (let i = 0; i < bodies.length; i++) {
+      const a = bodies[i]
+      for (let j = i + 1; j < bodies.length; j++) {
+        const b = bodies[j]
+        if (b.x - b.ex > a.x + a.ex) break
+        if (pair(a, b, onImpact)) any = true
+      }
+    }
+    if (!any) break
+    for (const t of bodies)
+      if (t.corrected) {
+        walls?.(t)
+        t.corrected = false
+      }
+  }
+}

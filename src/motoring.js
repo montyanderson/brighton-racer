@@ -1,0 +1,239 @@
+import { onStrip } from './rivals.js'
+import { solveTraffic } from './contacts.js'
+import { followSurface, resetChassis } from './chassis.js'
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
+const angleGap = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b))
+const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
+const damp = (v, goal, k, dt) => goal + (v - goal) * Math.exp(-k * dt)
+
+function advance(t, dt, active, walker, bus, launch) {
+  let desired = 0,
+    turn = 0
+  const s = Math.sin(t.angle),
+    c = Math.cos(t.angle)
+  const v = t.vx * s - t.vz * c
+  if (t.hit > 0) {
+    t.hit = Math.max(0, t.hit - dt)
+    t.angle += t.spin * dt
+    t.spin *= Math.exp(-2.7 * dt)
+    t.vx *= Math.exp(-1.7 * dt)
+    t.vz *= Math.exp(-1.7 * dt)
+  } else if (!t.air) {
+    if (t.police || t.rival) {
+      desired = t.desired
+      turn = t.turn
+    } else if (t.lane && t.speed) {
+      const lane = t.lane
+      const here = lane.at(t.progress, (t.here ??= {}))
+      const along = (t.x - here.x) * here.dx + (t.z - here.z) * here.dz
+      t.progress = clamp(t.progress + clamp(along, -1, 1), 0, lane.length)
+      const point = lane.at(t.progress + Math.max(4, v * 0.81), (t.ahead ??= {}))
+      turn = angleGap(Math.atan2(point.x - t.x, t.z - point.z), t.angle)
+      desired = Math.min(t.speed / (1 + 0.94 * Math.abs(turn)), Math.max(0, lane.length - t.progress - 0.35))
+      if (t.progress > lane.length - 0.6) t.finished = true
+      const nose = bus(t) ? 4.66 : 2.31
+      // Brake for occupied space, including stopped cars and cross traffic.
+      // Never overwrite a shove with the nominal route velocity.
+      for (const o of active) {
+        if (o === t || Math.abs(t.x - o.x) > 21 || Math.abs(t.z - o.z) > 21 || Math.abs(t.y - o.y) > 2.4)
+          continue
+        const dx = o.x - t.x,
+          dz = o.z - t.z
+        const gap = dx * s - dz * c
+        if (gap <= 0 || gap > 21) continue
+        const f = Math.abs(Math.sin(t.angle - o.angle)),
+          l = bus(o) ? 4.66 : 2.31
+        const cross = Math.abs(dx * c + dz * s)
+        if (cross > 1.96 + f * (l - 0.44)) continue
+        const free = gap - nose - l * Math.abs(Math.cos(t.angle - o.angle)) - f - 1.25
+        const leader = o.vx * s - o.vz * c
+        desired = Math.min(desired, Math.max(0, free * 0.83 + Math.max(0, leader) * 0.72))
+      }
+      // An impact can turn a driver sideways across a narrow street.
+      // Back out only when the rear is clear, then steer into the lane.
+      const skew = Math.abs(turn) > 0.81
+      t.stall = skew && Math.abs(v) < 0.86 && !t.back ? (t.stall || 0) + dt : 0
+      if (t.stall > 0.97) {
+        t.stall = 0
+        t.back = 0.78
+      }
+      if (t.back > 0) {
+        const clear = !active.some(
+          (o) => o !== t && Math.hypot(o.x - t.x + s * 4.42, o.z - t.z - c * 4.42) < 3.45,
+        )
+        t.back = Math.max(0, t.back - dt)
+        if (clear && skew) {
+          desired = -2.7
+          turn = Math.sign(turn) * 1.36
+        } else t.back = 0
+      }
+      if (launch) {
+        const dx = t.x - launch.x,
+          dz = t.z - launch.z
+        const along = dx * launch.s - dz * launch.c
+        const lateral = dx * launch.c + dz * launch.s
+        const turnIn = (s * launch.c - c * launch.s) * lateral < 0
+        const facing = s * launch.s + c * launch.c
+        if (
+          (Math.abs(lateral) < 16 && turnIn && along > 0 && along < 131) ||
+          (Math.abs(lateral) < 5.62 &&
+            ((facing < -0.5 && along > 115 && along < 153) || (facing > 0.5 && along < 0 && along > -18)))
+        )
+          desired = 0
+      }
+      if (walker) {
+        const dx = walker.x - t.x,
+          dz = walker.z - t.z,
+          along = dx * s - dz * c
+        if (along > 0 && Math.abs(dx * c + dz * s) < 1.62)
+          desired = Math.min(desired, Math.max(0, along - nose - 2))
+      }
+    }
+    const cap = t.police ? 2.13 : t.rival ? 2.06 : 1.25
+    const limit = Math.min(cap, (Math.abs(v) + 0.48) * (t.police || t.rival ? 0.39 : 0.24))
+    t.spin = damp(t.spin, clamp(turn * 3.6, -limit, limit), 7, dt)
+    t.angle += t.spin * dt
+    const target =
+      v +
+      clamp(desired - v, -dt * (t.police || t.rival ? 14 : 9), dt * (t.rival ? 10.15 : t.police ? 10 : 3.15))
+    const slip = (t.vx * c + t.vz * s) * Math.exp(-dt * 9)
+    const f = Math.sin(t.angle),
+      r = Math.cos(t.angle)
+    t.vx = f * target + r * slip
+    t.vz = -r * target + f * slip
+  }
+  t.x += t.vx * dt
+  t.z += t.vz * dt
+}
+
+export function motorPool(state, nearLimit, bus, road, wall, impact, expose) {
+  const { traffic, patrol, P } = state
+  let active = [],
+    next = 0,
+    epoch = -1
+  // Off-screen vehicles advance in larger steps, without mesh or wheel work.
+  function collect(focus) {
+    active = [P]
+    for (const t of traffic) {
+      const range = distance(t, focus)
+      const closed = !t.rig && (onStrip(state.trial?.course, t) || (t.detour && range < 65))
+      if (closed && !t.detour) {
+        t.hit = t.spin = t.air = 0
+        t.ground = undefined
+      }
+      t.detour = !!closed
+      const close = !closed && range < nearLimit
+      const dt = Math.min(0.5, state.time - (t.seenAt ?? state.time))
+      t.seenAt = state.time
+      if (!close && t.lane && t.speed && !t.hit) {
+        t.progress += dt * t.speed
+        if (t.progress >= t.lane.length || t.finished) {
+          if (distance(focus, t.lane.at(0, {})) < nearLimit + 18) {
+            t.finished = true
+            t.progress = t.lane.length
+          } else {
+            t.finished = false
+            t.progress = 0
+          }
+        }
+        const q = t.lane.at(t.progress, (t.here ??= {}))
+        t.x = q.x
+        t.z = q.z
+        t.angle = Math.atan2(q.dx, -q.dz)
+        t.vx = q.dx * t.speed
+        t.vz = q.dz * t.speed
+        t.spin = 0
+        t.ground = undefined
+      }
+      expose(t, close)
+      if (close || (t.hit > 0 && !closed)) active.push(t)
+    }
+    next = state.time + 0.22
+    epoch = state.epoch
+  }
+  function project(t) {
+    wall(t, 1, t === P && !P.walk)
+  }
+  function render(t) {
+    t.g.position.set(t.x, t.y, t.z)
+    t.g.rotation.set(t.pitch, -t.angle, t.bank + (t.hit > 0 ? Math.sin(t.hit * 17) * 0.05 * t.hit : 0), 'YXZ')
+    if (t.rig) {
+      const shadow = t.rig.shadowMesh
+      shadow.position.set(t.x, t.ground + 0.035, t.z)
+      shadow.rotation.set(t.groundPitch, -t.angle, t.groundBank, 'YXZ')
+      for (const m of t.rig.bags) m.scale.setScalar(0.001)
+    }
+  }
+  return function tick(dt, focus) {
+    if (epoch !== state.epoch || state.time >= next) collect(focus)
+    if (state.launch && distance(state.launch, focus) > 131) state.launch = null
+    const cars = active.slice()
+    if (state.trial?.cars)
+      for (const t of state.trial.cars) {
+        t.g.visible = distance(focus, t) < nearLimit
+        cars.push(t)
+      }
+    for (const t of patrol)
+      if (t.active) {
+        t.g.visible = distance(focus, t) < nearLimit
+        cars.push(t)
+      }
+    for (const t of cars) {
+      if (t === P) continue
+      const moving =
+        t.hit > 0 || t.speed || t.rival || t.police || t.air || Math.abs(t.vx) + Math.abs(t.vz) > 0.01
+      if (t.ground == null) {
+        resetChassis(t)
+        t.y = road(t.x, t.z)
+        project(t)
+      } else if (!moving && !t.shifted) continue
+      t.shifted = false
+      advance(t, dt, cars, P.walk ? focus : null, bus, state.launch)
+      project(t)
+      followSurface(t, bus(t), road, dt)
+    }
+    solveTraffic(cars, bus, impact, (t) => {
+      project(t)
+      t.shifted = true
+    })
+    for (const t of cars) if (t !== P && t.g.visible) render(t)
+  }
+}
+
+// Fast travel is the only time a run-up may be prepared. Move incoming
+// lane traffic further along its actual route before the first frame, with
+// space for the driver to reach the crest. Leave owned cars and peers alone.
+export function prepareRun(state, long) {
+  const { P, traffic } = state
+  const c = Math.cos(P.angle),
+    s = Math.sin(P.angle)
+  const spans = (x, z, pad) => {
+    x -= P.x
+    z -= P.z
+    const d = x * s - z * c
+    return Math.abs(x * c + z * s) < 3.3 + pad && d > -6 - pad && d < (long ? 138 : 13) + pad
+  }
+  state.launch = long ? { x: P.x, z: P.z, s, c } : null
+  for (const t of traffic) {
+    if (t.rig || !t.lane || !spans(t.x, t.z, long ? 18 : 1)) continue
+    for (let d = 9; d < t.lane.length; d += 10.4) {
+      const progress = (t.progress + d) % t.lane.length
+      const q = t.lane.at(progress, {})
+      if (spans(q.x, q.z, long ? 22 : 7) || traffic.some((o) => o !== t && distance(o, q) < 7.9)) continue
+      Object.assign(t, {
+        x: q.x,
+        z: q.z,
+        angle: Math.atan2(q.dx, -q.dz),
+        progress,
+        ground: undefined,
+        vx: t.speed * q.dx,
+        vz: t.speed * q.dz,
+        spin: 0,
+        hit: 0,
+        finished: false,
+        seenAt: state.time,
+      })
+      break
+    }
+  }
+}

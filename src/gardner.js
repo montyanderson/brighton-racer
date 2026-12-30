@@ -1,8 +1,11 @@
+import { angle as axisAngle, row as frontages, planters, point, bicycle } from './gardnerPlan.js'
+import { buildRow, frameAt } from './gardnerRow.js'
+import { paving } from './gardnerArt.js'
 import * as T from 'three'
 import { data, wall } from './streets.js'
-import { canvas, scenery, orb, cube, pole, label } from './art.js'
+import { canvas, scenery, orb, pole, label } from './art.js'
 import { relief } from './grade.js'
-import { mobile } from './device.js'
+import { mobile, safe } from './device.js'
 import logoUrl from './gardner/pearls.png?no-inline'
 
 // North Laine. Shop positions and widths come from the street survey.
@@ -107,19 +110,6 @@ function signs() {
   map.anisotropy = mobile ? 2 : 8
   return new T.MeshBasicMaterial({ map, side: T.DoubleSide })
 }
-function tilePattern() {
-  const map = canvas(512, 512, (g) => {
-    g.fillStyle = '#965847'
-    g.fillRect(0, 0, 512, 512)
-    for (let j = 0; j < 16; j++)
-      for (let i = -1; i < 8; i++) {
-        g.fillStyle = ['#b9705c', '#c2806c', '#a76055', '#b36a55', '#b27262'][Math.abs(j * 3 + i * 7) % 5]
-        g.fillRect(i * 64 + (j % 2) * 32, j * 32, 62, 30)
-      }
-  })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  return new T.MeshLambertMaterial({ map, side: T.DoubleSide })
-}
 function porcelain() {
   const map = canvas(768, 1024, (g) => {
     g.fillStyle = '#f3f2ec'
@@ -154,7 +144,7 @@ function porcelain() {
   })
   return new T.MeshBasicMaterial({ map })
 }
-function build(scene, panels) {
+function build(scene, panels, renderer) {
   const root = new T.Group()
   scene.add(root)
   const surf = panels(root),
@@ -175,32 +165,34 @@ function build(scene, panels) {
     opacity: 0.33,
     depthWrite: false,
   })
-  function frame(x, z, a) {
-    const c = Math.cos(a),
-      s = Math.sin(a),
-      base = relief(x, z)
-    const pt = (u, v) => [x + u * c - v * s, z + u * s + v * c]
-    const shape = (geo, col, u, y, v, w, h, d, spin = 0, roll = 0, tilt = 0) => {
-      const [X, Z] = pt(u, v)
-      put(geo, col, X, base + y, Z, w, h, d, -a + spin, roll, tilt)
-    }
-    const box = (...args) => shape(cube, ...args)
-    return { shape, box, pt, base }
-  }
+  const frame = (x, z, a) => frameAt(put, x, z, a)
+  const distant = new T.Group()
+  root.add(distant)
+  const far = scenery(distant)
   const kinds = ['clothes', 'shoes', 'fabric', 'gift', 'toys', 'books', 'optician']
   shops.forEach(([x, z, a, w, name, kind, street, num], i) => {
     const { box, shape, pt, base } = frame(x, z, a)
     const [paint] = styles[name] || [night]
-    const pearl = name === 'Pearls',
-      bird = num === '41',
+    if (frontages.includes(shops[i])) {
+      const simple = frameAt(far.put, x, z, a)
+      simple.box(paint, 0, 1.33, 0.09, w + 0.32, 4.25, 0.54)
+      simple.box(glass, 0, 1.53, 0.41, w - 0.28, 2.12, 0.09)
+      wall(pt(-w / 2, 0.43), pt(w / 2, 0.43), 3.6)
+      if (['5', '10', '53'].includes(num)) {
+        const u = -w / 2 + 0.275
+        wall(pt(u - 0.33, 1.192), pt(u + 0.33, 1.192), 1.34)
+      }
+      return
+    }
+    const bird = num === '41',
       cinema = ['44-47', '44-46', '45 - 46'].includes(num)
-    const trim = pearl ? 0xf9f6ed : paint
+    const trim = paint
     const half = w * 0.5
     surf.datum = base
     const picture = (mat, u, y, v, width, height) =>
       surf.quad(mat, ...pt(u - width / 2, v), ...pt(u + width / 2, v), y, height)
-    const door = (pearl || i % 3 === 0 ? 1 : -1) * (half - 0.72)
-    const face = pearl ? 0xfff5ed : 0x1e2b37
+    const door = (i % 3 === 0 ? 1 : -1) * (half - 0.72)
+    const face = 0x1e2b37
     box(trim, 0, 1.45, 0.08, w + 0.08, 3.98, 0.27)
     box(face, 0, 1.53, 0.232, w - 0.2, 2.21, 0.11)
     box(night, 0, 3.42, 0.27, w + 0.17, 0.105, 0.57)
@@ -266,8 +258,7 @@ function build(scene, panels) {
       } else
         for (let j = 0; j < 3; j++) {
           const y = 0.7 + j * 0.48
-          if (pearl && j > 0) continue
-          box(pearl ? ivory : 0x8c6043, mid, y, 0.397, windowWidth, 0.056, 0.19)
+          box(0x8c6043, mid, y, 0.397, windowWidth, 0.056, 0.19)
           for (let k = 0; k < Math.floor(windowWidth / 0.255); k++) {
             const U = mid - windowWidth / 2 + 0.148 + k * 0.255
             const tone = color[(k * 5 + j * 3 + i) % 6]
@@ -304,59 +295,7 @@ function build(scene, panels) {
       (col + 0.995) / 4,
       1 - (row + 0.01) / 13,
     )
-    if (pearl) {
-      // The five dots are part of the wordmark on the red fascia.
-      const top = canvas(1024, 192, () => {})
-      const face = new T.MeshBasicMaterial({ map: top })
-      const image = new Image()
-      image.onload = () => {
-        const g = top.image.getContext('2d')
-        g.fillStyle = '#901000'
-        g.fillRect(0, 0, 1024, 192)
-        g.drawImage(image, 108, 267, 786, 346, 302, 3, 420, 186)
-        top.needsUpdate = true
-      }
-      image.src = logoUrl
-      box(face, 0, 2.998, 0.535, w, 0.8, 0.027)
-      box(
-        label('Ice Tea     Bubble Tea', '#c4242f', 'white', '48px Arial'),
-        mid,
-        2.28,
-        0.539,
-        windowWidth,
-        0.31,
-        0.028,
-      )
-      shape(pole, red, door, 2.31, 0.43, 0.35, 0.05, 0.35, 0, 0, Math.PI / 2)
-      box(label('5', '#b62328', 'white', 'bold 90px Arial', 128, 128), door, 2.31, 0.47, 0.22, 0.23, 0.02)
-      for (let k = 0; k < 4; k++) {
-        const u = mid - 0.91 + k * 0.584
-        box(night, u, 1.996, 0.41, 0.013, 0.29, 0.015)
-        shape(orb, [0xe66b25, 0xffcb2d, 0x9d223c, 0x96c624][k], u, 1.84, 0.418, 0.245, 0.235, 0.236)
-      }
-      box(red, mid, 1.348, 0.298, windowWidth - 0.24, 0.573, 0.045)
-      box(
-        label('MILK TEAS     /     FRUIT TEAS', '#fff8ed', '#be1222', 'bold 45px Arial'),
-        mid,
-        1.455,
-        0.336,
-        windowWidth - 0.32,
-        0.188,
-        0.03,
-      )
-      for (let k = 0; k < 6; k++) box(0xfde7c5, mid - 0.97 + k * 0.388, 1.238, 0.338, 0.255, 0.212, 0.023)
-      box(night, -half + 0.11, 3.68, 0.89, 0.049, 0.058, 1.63)
-      for (let d of [-1, 1]) pictureSide(logo, -half + 0.11 + d * 0.024, 2.65, 1.2, -d * 0.956)
-      box(0xc7ad80, -1.73, 0.72, 1.43, 0.73, 1.12, 0.076, 0, 0, -0.1)
-      box(label('BUBBLE TEA', '#c52632', 'white', 'bold 55px Arial'), -1.73, 1.08, 1.47, 0.68, 0.205, 0.04)
-      shape(pole, 0xf2ae43, -1.73, 0.66, 1.51, 0.29, 0.46, 0.093)
-      box(red, -1.73, 0.934, 1.53, 0.034, 0.237, 0.045, 0, 0.17)
-    }
-    function pictureSide(mat, u, y, v, width) {
-      surf.quad(mat, ...pt(u, v - width / 2), ...pt(u, v + width / 2), y, Math.abs(width))
-    }
     if (
-      !pearl &&
       num !== '6' &&
       !cinema &&
       w > 3.65 &&
@@ -421,7 +360,7 @@ function build(scene, panels) {
       box(ivory, 0, 3.48 + floors * 3, 0.146, width, 0.235, 0.41)
       for (let j = 0; j < floors; j++) {
         const center = 4.958 + j * 2.91,
-          project = pearl || bird || i % 4 !== 0
+          project = bird || i % 4 !== 0
         if (project) {
           const bay = Math.min(1.68, w * 0.43)
           box(upper, 0, center, 0.425, bay + 0.49, 2.89, 0.52)
@@ -468,19 +407,38 @@ function build(scene, panels) {
   decorate(frame, put, b, surf, flag, silk)
   finish()
   surf.finish()
-  return root
+  far.finish()
+  let close
+  return (distance, wet, near) => {
+    root.visible = near
+    if (!near) {
+      close?.glass.dispose()
+      return
+    }
+    const radius = safe ? 52 : mobile ? 74 : 126
+    if (!close && distance < radius) {
+      close = buildRow(root, panels, shops, styles, fascia, logo)
+      renderer?.domElement.addEventListener('webglcontextrestored', close.glass.dispose)
+    }
+    if (close) {
+      const { block, props, glass } = close
+      block.visible = distance < radius + 12
+      props.visible = distance < (safe ? 36 : mobile ? 47 : 66)
+      distant.visible = !block.visible
+      glass.material.uniforms.damp.value = wet ? 1 : 0
+      if (distance < 55 && logo.map.image) glass.capture(renderer, block)
+      if (distance > radius + 20) glass.dispose()
+    }
+  }
 }
 function decorate(frame, put, b, surf, flag, silk) {
-  const a = 0.286,
+  for (const [u, v] of planters) wall(point(u, v - 0.28), point(u, v + 0.28), 0.94)
+  const [bx, bz] = bicycle
+  if (!safe) wall(point(bx, bz - 0.8), point(bx, bz + 0.8), 1.11)
+  const a = axisAngle,
     road = frame(-302.1, 200, a),
     pt = road.pt
-  const paving = tilePattern()
-  for (let d of [-1, 1]) {
-    const v = d * 2.67
-    surf.flat(paving, [pt(v, -4), pt(v, -145), pt(5.99 * d, -145), pt(5.99 * d, -4)], 0.126, 1.58)
-  }
-  const streetName = label('GARDNER STREET', '#fffdf1', '#282727', 'bold 67px Arial', 696, 152)
-  frame(-306.5, 196.25, 4.962).box(streetName, -1.32, 3.77, 0.44, 1.86, 0.391, 0.076)
+  paving(surf, pt)
   for (let j = 0; j < 16; j++) {
     const v = -7 - j * 8.52
     for (let k = -9; k <= 9; k++) {
@@ -616,11 +574,11 @@ function decorate(frame, put, b, surf, flag, silk) {
     shape(orb, red, u - 0.145, h, 1.63, 0.73, 0.391, 0.547, 0, j ? 0.21 : -0.55)
   }
 }
-export function gardner(scene, panels) {
+export function gardner(scene, panels, renderer) {
   let district
-  return ({ x, z }) => {
+  return ({ x, z }, wet) => {
     const near = Math.hypot(x + 280, z - 135) < (mobile ? 338 : 750)
-    if (near && !district) district = build(scene, panels)
-    if (district) district.visible = near
+    if (near && !district) district = build(scene, panels, renderer)
+    district?.(Math.hypot(x + 296, z - 179), wet, near)
   }
 }

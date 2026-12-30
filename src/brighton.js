@@ -1,3 +1,7 @@
+import { dimensions, measurement, upstairs } from './roofSurvey.js'
+import { footprintSite } from './landmarkPlan.js'
+import { forecourt } from './paving.js'
+import { insetFront } from './gardnerPlan.js'
 import { meadow } from './outdoors.js'
 import { roofProfile, pitch, pigment } from './roofs.js'
 import finishes from './finishes.json'
@@ -37,7 +41,7 @@ function projection(surf, src, size, points, A, B, y, h) {
   )
 }
 import * as T from 'three'
-import { data, wall, nearest, streets } from './streets.js'
+import { rooflines, data, wall, nearest, streets, shops } from './streets.js'
 import { surface, apertures } from './architecture.js'
 import { canvas, pole, orb, label, tau, cube } from './art.js'
 import { character } from './people.js'
@@ -67,6 +71,8 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
       continue
     const centre = (k) => pts.reduce((n, p) => n + p[k], 0) / pts.length
     surf.datum = relief(centre(0), centre(1))
+    const site = footprintSite(pts[0])
+    if (site) surf.datum = relief(site.x, site.z)
     const school = pts[0][0] === -1133.7 && pts[0][1] === -111.3
     const street = nearest(centre(0), centre(1))
     const period = !venue && squares.has(street.name) && street.distance < 32
@@ -77,49 +83,74 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
     const domestic = /^(house|residential|terrace|semidetached_house|bungalow|detached|apartments)$/.test(
       kind,
     )
-    const profile = !school && !venue && roofProfile(pts, shape, kind, street, period)
-    const measured = parseFloat(metres) - (profile?.rise || 0)
-    const listed = parseInt(floors, 10)
-    const levels = school
-      ? 4
-      : period
-        ? brunswick
-          ? 5
-          : 4
-        : garage
-          ? 1
-          : listed > 0 && listed <= 35
-            ? listed
-            : n
-    const H =
-      !venue && !school && !period && measured > 3 && measured < 120 && Math.abs(measured - levels * 3) < 4
-        ? Math.max(levels * 3.04 + 0.23, measured)
-        : garage
-          ? 2.7
-          : 3.58 + (levels - 1) * 3.04
-    const color = school
-      ? 0xf7eee1
-      : period
-        ? brunswick
-          ? 0xf6dfb4
-          : 0xfdf6e5
-        : venue === 'The Black Dove'
-          ? 0x363536
-          : venue
-            ? 0xf1e7d1
-            : pigment(
-                wallColor,
-                material === 'brick'
-                  ? [0x975846, 0x976254, 0xaf6d53, 0x9f4936][index % 4]
-                  : material === 'stone'
-                    ? 0xc5b8a4
-                    : material === 'plaster'
-                      ? 0xf0eade
-                      : domestic && style === 8
-                        ? 0xeee4d1
-                        : paint[style],
-              )
-    const masonry = !period && !school && (material ? material === 'brick' : style === 0 || style === 3)
+    // Set houses on steep plots from the street-facing side. Sampling
+    // just the centre can bury the front door or expose a whole basement.
+    if (domestic && !period && !venue && street.distance < 32) {
+      const X = centre(0),
+        Z = centre(1)
+      let best = Infinity
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i],
+          b = pts[(i + 1) % pts.length]
+        const dx = b[0] - a[0],
+          dz = b[1] - a[1]
+        const t = Math.min(
+          1,
+          Math.max(0, ((street.x - a[0]) * dx + (street.z - a[1]) * dz) / (dx * dx + dz * dz || 1)),
+        )
+        const x = a[0] + dx * t,
+          z = a[1] + dz * t
+        const d = (street.x - x) ** 2 + (street.z - z) ** 2
+        if (d < best) {
+          best = d
+          surf.datum = relief(0.9 * x + 0.1 * X, 0.9 * z + 0.1 * Z)
+        }
+      }
+    }
+    const sample = measurement(rooflines[index])
+    const profile =
+      !site && !school && !venue && !garage && roofProfile(pts, shape, kind, street, period, sample)
+    const { H, levels } = dimensions({
+      site,
+      school,
+      period,
+      brunswick,
+      garage,
+      venue,
+      n,
+      metres,
+      floors,
+      profile,
+      sample,
+      domestic,
+    })
+    const color = site
+      ? site.tint
+      : school
+        ? 0xf7eee1
+        : period
+          ? brunswick
+            ? 0xf6dfb4
+            : 0xfdf6e5
+          : venue === 'The Black Dove'
+            ? 0x363536
+            : venue
+              ? 0xf1e7d1
+              : pigment(
+                  wallColor,
+                  material === 'brick'
+                    ? [0x975846, 0x976254, 0xaf6d53, 0x9f4936][index % 4]
+                    : material === 'stone'
+                      ? 0xc5b8a4
+                      : material === 'plaster'
+                        ? 0xf0eade
+                        : domestic && style === 8
+                          ? 0xeee4d1
+                          : paint[style],
+                )
+    const masonry = site
+      ? site.id === 'metropole'
+      : !period && !school && (material ? material === 'brick' : style === 0 || style === 3)
     tint.set(color).multiplyScalar(masonry ? 1.8 : 1.28)
     if (profile) pitch(surf, pts, profile, H, roof, masonry ? brick : plaster, tint, roofColor)
     else surf.flat(roof, pts, H, 3.8)
@@ -133,19 +164,69 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
       const L = Math.hypot(dx, dz)
       if (L < 0.02) continue
       if (register) wall(A, B, H)
-      surf.quad(masonry ? brick : plaster, ...A, ...B, 0, H, 0, 0, L / 3.8, H / 3.8, tint)
+      const sill = insetFront(x, z, dx, dz) ? 3.19 : 0
+      const cuts = shops.openings(A, B, L)
+      const finish = masonry ? brick : plaster
+      if (!cuts) surf.quad(finish, ...A, ...B, sill, H - sill, 0, (sill || -4) / 3.8, L / 3.8, H / 3.8, tint)
+      else {
+        // Retain party walls, lintels and the original brick UVs across
+        // adjacent tenancies. Each threshold follows its own street grade.
+        const panel = (lo, hi, y) => {
+          if (hi - lo < 0.001 || y >= H) return
+          surf.quad(
+            finish,
+            A[0] + (lo * dx) / L,
+            A[1] + (lo * dz) / L,
+            A[0] + (hi * dx) / L,
+            A[1] + (hi * dz) / L,
+            y,
+            H - y,
+            lo / 3.8,
+            (y || -4) / 3.8,
+            hi / 3.8,
+            H / 3.8,
+            tint,
+          )
+        }
+        let start = 0
+        for (const { from, to, unit } of cuts) {
+          const [X, Z] = unit.shop
+          panel(start, from, 0)
+          panel(from, to, Math.max(0.01, relief(X, Z) - surf.datum + 2.63))
+          start = to
+        }
+        panel(start, L, 0)
+      }
       if (L < 1.86 || (x < -670 && x > -740 && z > 280 && z < 319 && L > 75)) continue
       const r = nearest(x, z),
         c = dx / L,
         s = dz / L,
         depth = (r.z - z) * c - (r.x - x) * s
+      if (site) {
+        const outward = (z - site.z) * Math.cos(site.a) - (x - site.x) * Math.sin(site.a)
+        if (
+          outward > (site.id === 'pavilion' ? 9 : -6) &&
+          dx * Math.cos(site.a) + dz * Math.sin(site.a) > -0.3 * L
+        )
+          continue
+      }
       if (school) {
         if (i === 0 || i === pts.length - 1)
           temple(along(x, z, Math.atan2(dz, dx)), put, x, z, c, s, L, i === 0)
         continue
       }
-      const front = depth > 1.5 && depth > r.distance * 0.58 && r.distance < 27
+      const front = depth > 1.5 && depth > r.distance * 0.58 && r.distance < (domestic ? 34 : 27)
       if (front && r.name === 'Gardner Street' && r.distance < 8 && z > 76 && z < 201) continue
+      if (
+        front &&
+        !period &&
+        !garage &&
+        !venue &&
+        (cuts || !domestic) &&
+        r.distance < 15 &&
+        r.distance > r.width * 0.5 + 0.21
+      )
+        forecourt(surf, x, z, Math.atan2(dz, dx), L)
       const special = front && !venue && !garage && (detail.has(r.name) || period || domestic || L > 4.5)
       if (venue === 'Souvlaki Greekery' && L > 9 && s < -0.8) {
         const point = (u) => [x + u * c - s * 0.04, z + u * s + c * 0.04]
@@ -176,7 +257,7 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
       if (venue && front && venue !== "McDonald's") continue
       const add = along(x, z, Math.atan2(dz, dx))
       if (garage) {
-        if (front && L > 2.25) {
+        if (!cuts && front && L > 2.25) {
           add(0x414449, 0, 1.16, 0.04, L - 0.34, 2.23, 0.095)
           for (let j = 0; j < 7; j++) add(0x7c8585, 0, 0.35 + j * 0.295, 0.104, L - 0.46, 0.025, 0.046)
           add(iron, 0, 1.03, 0.117, 0.27, 0.061, 0.061)
@@ -202,15 +283,54 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
           V + 0.976 / 8,
         )
       }
+      const vacant = (u) =>
+        !cuts?.some(({ from, to }) => u + L * 0.5 + width * 0.5 > from && u + L * 0.5 - width * 0.5 < to)
+      const chimney =
+        (levels > 2 || profile) && style !== 4 && L > 3.7 && (domestic || period || index % 3 === 0)
+      if (front && special) {
+        const a = Math.atan2(dz, dx)
+        const garden =
+          domestic &&
+          !period &&
+          !cuts &&
+          L >= 3.3 &&
+          L < 23 &&
+          depth > r.distance * 0.91 &&
+          r.distance - r.width * 0.5 > 3.4
+        const gate = (index % 2 === 0 ? -1 : 1) * (L - width) * 0.5
+        if (garden) forecourt(surf, x + c * gate, z + s * gate, a, 1.09)
+        surf.close?.({
+          kind: 'house',
+          chimney,
+          x,
+          z,
+          a,
+          base: surf.datum,
+          L,
+          H,
+          levels,
+          bays,
+          width,
+          style,
+          index,
+          domestic,
+          masonry,
+          period,
+          depth,
+          cuts,
+          garden,
+          gate,
+        })
+      }
       if (front && period) terrace(add, L, H)
       if (front) {
         add(ivory, 0, H - 0.18, 0.057, L, 0.29, 0.21)
         add(0x68635d, 0, H + 0.008, 0.086, L + 0.05, 0.078, 0.29)
-        add(masonry ? 0x733d29 : ivory, 0, 3.47, 0.074, L, 0.21, 0.25)
+        if (H > 4) add(masonry ? 0x733d29 : ivory, 0, 3.47, 0.074, L, 0.21, 0.25)
         if (special) {
           add(iron, L * 0.5 - 0.093, H * 0.5, 0.09, 0.078, H, 0.1)
           add(0xc0b39d, 0, H - 0.5, 0.04, L, 0.082, 0.135)
-          if ((levels > 2 || profile) && style !== 4 && L > 3.7 && (domestic || period || index % 3 === 0)) {
+          if (chimney) {
             add(0x854c35, L * 0.31, H + 0.91, -1.12, 0.95, 1.86, 0.62)
             for (let j = 0; j < 3; j++)
               add(0x995a3c, L * 0.31 - 0.32 + j * 0.32, H + 2.05, -1.12, 0.21, 0.51, 0.21)
@@ -226,7 +346,7 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
             (domestic && special && width > 2.15 && bays >= 2 && index % 3 !== 1)) &&
           k === Math.floor(bays / 2)
         const recess = bay ? 0.45 : 0.023
-        if (front) {
+        if (front && vacant(u)) {
           const door = k === (index % 2 === 0 ? 0 : bays - 1)
           const stoop = door && domestic && !period && depth > 4.4 && width > 1.85
           const height = period && door ? 0.52 : stoop ? 0.43 : 0.14
@@ -269,9 +389,13 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
             for (const sign of [-1, 1]) add(ivory, u + sign * 0.66, 1.53, 0.08, 0.115, 2.71, 0.18)
           }
         }
+        if (!front && !site && !venue && vacant(u) && width > 1.53 && (domestic || levels > 1 || L > 5.2)) {
+          const rearDoor = k === 0 && L > 4.15 && depth < 0 && (domestic || index % 3 === 0)
+          if (rearDoor) opening(u, 0.138, 0.024, 1.121, 2.495, 7, index + k)
+          else opening(u, 0.79, 0.025, Math.min(width * 0.59, 1.47), 1.83, masonry ? 0 : 10, index + k)
+        }
         for (let j = 1; j < levels; j++) {
-          const y = 3.97 + (j - 1) * 3.04 + (j > 1 ? 0.11 : 0),
-            h = j === 1 ? 2.22 : 1.99
+          const { y, h, step } = upstairs(H, levels, j)
           const w = Math.min(width * (style === 4 ? 0.92 : 0.645), style === 4 ? 3.21 : 1.68)
           const type =
             style === 4
@@ -288,7 +412,7 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
           opening(u, y, recess, w, h, type, index + i + j * 5 + k)
           if (!special) continue
           if (bay) {
-            add(ivory, u, y + h * 0.5, -0.02, w + 0.18, 3.06, 0.88)
+            add(ivory, u, y + h * 0.5, -0.02, w + 0.18, step + 0.006, 0.88)
             for (const d of [-1, 1])
               add(glass, u + d * (w * 0.5 + 0.097), y + h * 0.5, 0.204, 0.019, h - 0.06, 0.36)
           }
@@ -531,7 +655,13 @@ export function brightonLandmarks(scene, surf, put, b, along, tree) {
       )
   for (const [x, z] of data.trees) tree(x, z, 5.1 + Math.abs(Math.sin(z * 0.79)) * 5, 0.104)
   for (const [name, x, z] of data.sites) {
-    if (name.startsWith('Court')) continue
+    if (
+      name.startsWith('Court') ||
+      name === 'bowl' ||
+      name === 'The Level Skatepark' ||
+      name === 'Hove Beach Park'
+    )
+      continue
     const add = along(x + 2.9, z - 1.95, 0)
     add(label(name, '#184331', '#fffdeb', 'bold 57px Georgia'), 0, 1.69, 0, 1.91, 0.452, 0.076)
     for (const d of [-1, 1]) add(iron, d * 0.84, 0.964, 0, 0.062, 1.62, 0.078)
@@ -604,41 +734,6 @@ export function brightonLandmarks(scene, surf, put, b, along, tree) {
       const a = (tau * j) / 20,
         r = 2.26 - k * 0.72
       put(pole, 0x96c9cf, fx + r * Math.cos(a), y - 0.67, fz + r * Math.sin(a), 0.031, 1.33, 0.031)
-    }
-  }
-  // Royal Pavilion onion domes and fluted minarets.
-  const dome = new T.LatheGeometry(
-    [
-      [0, 0],
-      [0.68, 0],
-      [0.75, 0.15],
-      [0.96, 0.4],
-      [1, 0.65],
-      [0.92, 0.9],
-      [0.55, 1.27],
-      [0.22, 1.5],
-      [0.08, 1.7],
-      [0, 1.82],
-    ].map((p) => new T.Vector2(...p)),
-    48,
-  )
-  for (const [x, z, r] of [
-    [-153, 420, 10],
-    [-140, 385, 7],
-    [-161, 456, 7],
-    [-133, 410, 4],
-    [-146, 440, 4],
-  ]) {
-    put(pole, ivory, x, 10, z, r * 1.54, 4, r * 1.54)
-    put(dome, 0xaca496, x, 11.5, z, r, r, r)
-    put(pole, gold, x, 12 + r * 1.82, z, 0.234, 2.33, 0.234)
-    for (let i = 0; i < 8; i++) {
-      const a = (i * tau) / 8,
-        X = x + Math.cos(a) * r * 1.29,
-        Z = z + Math.sin(a) * r * 1.29
-      put(pole, ivory, X, 8, Z, 1.23, 16, 1.23)
-      for (let j = 0; j < 4; j++) put(pole, 0xc0ac86, X, 9 + j * 2.22, Z, 1.729, 0.35, 1.729)
-      put(dome, 0xb6ada1, X, 16, Z, 1.1, 1.59, 1.1)
     }
   }
   // Jubilee Clock Tower at the head of North Street.

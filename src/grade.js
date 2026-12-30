@@ -1,9 +1,19 @@
+import { bisect } from './terrainCuts.js'
+import { cutTile } from './skatePlan.js'
+import { trimCoast } from './cliffPlan.js'
+import { levelLido } from './lidoPlan.js'
+import { levelMadeira } from './terracePlan.js'
+import { gradeStadium } from './falmerPlan.js'
 import { gradeStation } from './stationPlan.js'
 import { mobile, far } from './device.js'
 import * as T from 'three'
 import terrain from './terrain.json?raw'
 const { xs, zs, values: h } = JSON.parse(terrain)
 gradeStation(xs, zs, h)
+gradeStadium(xs, zs, h)
+levelMadeira(xs, zs, h)
+levelLido(xs, zs, h)
+trimCoast(xs, zs, h)
 
 // The centre uses 16m cells. Wider cells near the Downs keep the mesh compact.
 function cell(edges, t) {
@@ -104,6 +114,7 @@ export function roadGrid(material) {
           normal.setXYZ(p++, -dx * inv, dz * inv, inv)
         }
       }
+    if (xs[i] <= 176 && xs[i + nx] >= 144 && zs[j] <= -496 && zs[j + nz] >= -528) cutTile(g, nx, nz)
     const tile = new T.Mesh(g, material)
     tile.receiveShadow = true
     return tile
@@ -111,26 +122,6 @@ export function roadGrid(material) {
 }
 // Clip markings and paving at the same edges as the asphalt, so even long,
 // narrow polygons stay exactly on the surface at a change of gradient.
-function bisect(poly, dist) {
-  const neg = [],
-    pos = []
-  let a = poly.at(-1),
-    f = dist(a)
-  for (const b of poly) {
-    const g = dist(b)
-    if (f * g < 0) {
-      const t = f / (f - g),
-        p = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]
-      neg.push(p)
-      pos.push(p)
-    }
-    if (g <= 0) neg.push(b)
-    if (g >= 0) pos.push(b)
-    a = b
-    f = g
-  }
-  return [neg, pos].filter((p) => p.length >= 3)
-}
 function strips(poly, edges, axis, visit) {
   let low = Infinity,
     high = -Infinity

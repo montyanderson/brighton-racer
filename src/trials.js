@@ -1,0 +1,278 @@
+import { trafficCar } from './car.js'
+import { rivalStart, runRivals, passedGate } from './rivals.js'
+import { start as shore, rows as walk, step as spacing } from './cliffPlan.js'
+import * as T from 'three'
+import { canvas, group, mesh, pole, cube } from './art.js'
+import { data, outer, polyline } from './streets.js'
+import { drivingSurface } from './surface.js'
+import { jumps, runUp } from './jumps.js'
+import { pierPoint } from './pierPlan.js'
+
+const road = (name) => data.lanes.find((row) => row[2] === name)[1]
+const clifftop = outer.roads.find(
+  ([name, , p]) => name === 'Marine Drive' && p[0][0] < 3700 && p.at(-1)[0] > 4300,
+)[2]
+const line = (pts, from, interval, trim = 18) => {
+  const l = polyline(pts),
+    q = []
+  for (let i = from; i < l.length - trim - interval * 0.45; i += interval) q.push(l.at(i, {}))
+  q.push(l.at(l.length - trim, {}))
+  return q.map(({ x, z }) => [x, z])
+}
+export const courses = [
+  ['cliff-run', 'Clifftop sprint', 'Marine Drive · Jump the crest', line(clifftop, 38, 115), 8.2],
+  ['james-run', 'Up St James’s', 'Old Steine to Kemp Town', line(road("St James's Street"), 83, 66), 7],
+  ['coast-run', 'Madeira mile', 'Under the arches to the marina', line(road('Madeira Drive'), 32, 118), 9],
+  ['hove-run', 'Kingsway dash', 'Kingsway · Seafront jump', line(road('Kingsway'), 49, 102), 9],
+  [
+    'racehill',
+    'Race Hill descent',
+    'Freshfield Road · Technical bends',
+    line(road('Freshfield Road'), 33, 76),
+    7.5,
+  ],
+  [
+    'pier-run',
+    'Pier slalom',
+    'Thread the gates to the fairground',
+    [
+      [0, 141],
+      [0, 188],
+      [0, 227],
+      [-1.2, 252],
+      [-11.65, 264.7],
+      [-13.17, 286],
+      [-11.76, 307.6],
+      [0, 330],
+      [0, 356],
+      [0, 390],
+      [0, 424],
+      [0, 446],
+    ].map((p) => pierPoint(...p)),
+    4.9,
+  ],
+  [
+    'promenade-run',
+    'Undercliff dash',
+    'White cliffs to Ovingdean',
+    walk.flatMap(([z], i) => (i >= 70 && i <= 366 && i % 15 === 0 ? [[shore + i * spacing, z]] : [])),
+    4.6,
+  ],
+  [
+    'channel-run',
+    'Channel circuit',
+    'Palace Pier to the West Pier and back',
+    [
+      [-205, 799],
+      [-235, 877],
+      [-399, 885],
+      [-691, 823],
+      [-950, 773],
+      [-1138, 813],
+      [-1219, 896],
+      [-1002, 985],
+      [-696, 980],
+      [-492, 926],
+      [-252, 919],
+      [-205, 847],
+    ],
+    32,
+  ],
+].map(([id, name, detail, points, r]) => ({
+  id,
+  name,
+  detail,
+  points,
+  r,
+  start: [points[0][0], points[0][1], Math.atan2(points[1][0] - points[0][0], points[0][1] - points[1][1])],
+  length: Math.round(
+    points.reduce((l, [x, z], i) => (i ? l + Math.hypot(x - points[i - 1][0], z - points[i - 1][1]) : 0), 0),
+  ),
+}))
+export const launchPads = jumps.map((j, i) => [
+  i === 0 ? 'jump' : 'jump-' + i,
+  j.name + ' jump',
+  ...runUp(j),
+  'Hold boost to launch',
+])
+launchPads[launchPads.length - 1] = [
+  'pier-jump',
+  'Palace Pier jump',
+  ...runUp(jumps.at(-1), -23).slice(0, 2),
+  0.092,
+  'Launch towards the shore',
+]
+export function formatTime(t) {
+  const cs = Math.floor(t * 100)
+  return (
+    Math.floor(cs / 6000) +
+    ':' +
+    String(Math.floor(cs / 100) % 60).padStart(2, '0') +
+    '.' +
+    String(cs % 100).padStart(2, '0')
+  )
+}
+function scoreKey(course) {
+  return 'brighton.trial.v1.' + course.id
+}
+export function record(course) {
+  try {
+    const n = Number(localStorage.getItem(scoreKey(course)))
+    return Number.isFinite(n) && n > 0 ? n : 0
+  } catch {
+    return 0
+  }
+}
+
+export function timeTrials(scene, state, announce) {
+  const rivals = []
+  const ring = group(scene)
+  const amber = new T.MeshBasicMaterial({ color: 0xffc12b })
+  const check = new T.MeshBasicMaterial({
+    map: canvas(512, 64, (g) => {
+      g.fillStyle = '#101827'
+      g.fillRect(0, 0, 512, 64)
+      g.fillStyle = 'white'
+      for (let i = 0; i < 32; i++)
+        for (let j = 0; j < 4; j++) if ((i + j) % 2) g.fillRect(i * 16, j * 16, 16, 16)
+    }),
+  })
+  const guide = new T.MeshBasicMaterial({
+    color: 0xffb721,
+    depthWrite: false,
+    transparent: true,
+    opacity: 0.13,
+    side: T.DoubleSide,
+  })
+  const banner = mesh(ring, cube, check, 0, 5.4, 0, 1, 1.1, 0.14, false)
+  const veil = mesh(ring, new T.PlaneGeometry(), guide, 0, 2.28, 0, 1, 4.56, 1, false)
+  const flags = []
+  for (const side of [-1, 1]) {
+    const post = group(ring)
+    const sleeve = mesh(post, pole, amber, 0, 2.27, 0, 0.105, 4.54, 0.105, false)
+    for (let j = 0; j < 3; j++)
+      for (const sign of [-1, 1]) {
+        const bar = mesh(
+          post,
+          cube,
+          amber,
+          -side * 0.39,
+          1.97 + j * 0.92 + sign * 0.246,
+          0,
+          0.735,
+          0.179,
+          0.18,
+          false,
+        )
+        bar.rotation.z = sign * side * 0.735
+      }
+    flags.push({ side, post, sleeve })
+  }
+  const indicator = group(ring)
+  for (const side of [-1, 1]) {
+    const m = mesh(indicator, cube, amber, side * 0.377, 0.265, 0, 1.061, 0.215, 0.21, false)
+    m.rotation.z = side * 0.625
+  }
+  const hud = document.querySelector('#race')
+  const time = hud.querySelector('b'),
+    count = hud.querySelector('span')
+  function clear() {
+    if (state.trial?.cars) {
+      for (const t of state.trial.cars) t.g.visible = false
+      state.epoch++
+    }
+    ring.visible = false
+    hud.hidden = true
+    state.trial = null
+  }
+  function gate() {
+    const { course, index } = state.trial
+    const [x, z] = course.points[index],
+      [a, b] = course.points[index - 1]
+    const y = drivingSurface(x, z, state.time, false)
+    ring.position.set(x, y, z)
+    ring.rotation.y = -Math.atan2(x - a, b - z)
+    const last = index === course.points.length - 1
+    const w = course.r * 0.87
+    banner.visible = last
+    banner.scale.x = w * 2
+    veil.scale.x = w * 2
+    indicator.visible = !last
+    flags.forEach(({ post, side, sleeve }) => {
+      post.position.x = side * w
+      sleeve.scale.y = last ? 6.46 : 4.54
+    })
+    count.textContent = index + ' / ' + (course.points.length - 1)
+  }
+  function start(course) {
+    if (state.job) return
+    state.coast(['trial', course.name, ...course.start])
+    const { P } = state
+    state.trial = { course, index: 1, time: 0, rolling: false, prior: record(course), lastX: P.x, lastZ: P.z }
+    if (course.opponents) {
+      const cars = (state.trial.cars = [])
+      for (let i = 0; i < course.opponents; i++) {
+        const g = (rivals[i] ??= trafficCar(scene, [17, 6, 3][i]))
+        const t = { g, ...rivalStart(course, i) }
+        t.y = drivingSurface(t.x, t.z, state.time, false)
+        cars.push(t)
+      }
+      state.trial.place = 1 + cars.filter((t) => t.index > 1 || Math.hypot(t.x - P.x, t.z - P.z) > 6).length
+    }
+    ring.visible = true
+    hud.hidden = false
+    time.textContent = 'Ready'
+    gate()
+    announce(course.name, 'Accelerate to start  ·  E to quit')
+  }
+  function step(dt) {
+    const run = state.trial
+    if (!run) return
+    const { P, keys } = state
+    if (P.walk || state.shop || state.ride) return clear()
+    if (keys.w || keys.s || P.speed > 1.25) run.rolling = true
+    if (!run.rolling) return
+    run.time += dt
+    if (run.cars) runRivals(run, P)
+    if (run.time >= 3600) return clear()
+    if (!passedGate(run, P, run.course)) return
+    if (run.index < run.course.points.length) return gate()
+    const best = !run.prior || run.time < run.prior
+    if (best)
+      try {
+        localStorage.setItem(scoreKey(run.course), String(run.time))
+      } catch {}
+    if (run.cars) {
+      const place = run.cars.filter((t) => t.finish && t.finish <= run.time).length + 1
+      const title = ['Victory', 'Second place', 'Third place', 'Fourth place'][place - 1]
+      state.result = { id: run.course.id, place, time: run.time }
+      announce(title, run.course.name + '  ·  ' + formatTime(run.time) + (best ? '  ·  Personal best' : ''))
+      if (place === 1)
+        try {
+          localStorage.setItem('brighton.won.v1.' + run.course.id, '1')
+        } catch {}
+    } else
+      announce(
+        formatTime(run.time),
+        best ? 'Personal best  ·  ' + run.course.name : 'Best  ' + formatTime(run.prior),
+      )
+    clear()
+  }
+  function draw() {
+    const run = state.trial
+    if (!run) return
+    if (run.rolling) time.textContent = formatTime(run.time)
+    if (run.cars) {
+      const { course, index, place } = run
+      const progress =
+        course.laps === 1
+          ? index + ' / ' + course.gates
+          : 'Lap ' + Math.ceil(index / course.gates) + ' / ' + course.laps
+      const line = place + ['', 'st', 'nd', 'rd', 'th'][place] + '  ·  ' + progress
+      if (count.textContent !== line) count.textContent = line
+    }
+    indicator.position.y = 4.25 + Math.sin(state.time * 3.72) * 0.211
+  }
+  clear()
+  return { step, start, clear, draw }
+}

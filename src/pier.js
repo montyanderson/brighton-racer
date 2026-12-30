@@ -1,3 +1,4 @@
+import { start, rows, step } from './cliffPlan.js'
 import * as T from 'three'
 import mariners from './pier.json'
 import { scenery, label, orb, pole, canvas, tau } from './art.js'
@@ -18,7 +19,8 @@ export function onPier(x, z) {
 const a = 0.092,
   c = Math.cos(a),
   s = Math.sin(a)
-export const pierPoint = (u, v) => [-68 + c * u - s * v, 787.5 + s * u + c * v]
+import { pierPoint } from './pierPlan.js'
+export { pierPoint }
 export const pierWalks = [
   [
     [-3308, 125],
@@ -44,21 +46,20 @@ export const pierWalks = [
     [844, 1034],
     [861, 1039],
   ],
-  [
-    [4513, 2216],
-    [4535, 2225],
-    [4555, 2234],
-  ],
-  -1,
-  1,
-].flatMap((side) => [
-  [pierPoint(side * 4, 10), pierPoint(side * 4, 52)],
-  [pierPoint(side * 9.6, 65), pierPoint(side * 9.6, 145)],
-  [pierPoint(side * 4, 154), pierPoint(side * 4, 231)],
-  [pierPoint(side * 11, 267), pierPoint(side * 11, 307)],
-  [pierPoint(side * 4, 322), pierPoint(side * 4, 365)],
-  [pierPoint(side * 12, 382), pierPoint(side * 12, 475)],
-])
+  ...[96, 207, 367, 621, 745].map((i) =>
+    Array.from({ length: 12 }, (_, n) => [start + (i + n) * step, rows[i + n][0] + 2.29]),
+  ),
+  ...[-1, 1].flatMap((side) => [
+    [pierPoint(side * 4, 10), pierPoint(side * 4, 52)],
+    [pierPoint(side * 9.6, 65), pierPoint(side * 9.6, 145)],
+    [pierPoint(side * 4, 154), pierPoint(side * 4, 231)],
+    [pierPoint(side * 11, 267), pierPoint(side * 11, 307)],
+    [pierPoint(side * 4, 322), pierPoint(side * 4, 365)],
+    [pierPoint(side * 4.1, 378), pierPoint(side * 4.1, 449)],
+    [pierPoint(side * 3.9, 382), pierPoint(side * 7.6, 406), pierPoint(side * 5.2, 447)],
+    [pierPoint(side * 2.7, 450), pierPoint(side * 1.4, 488)],
+  ]),
+]
 const white = 0xf4ede1,
   navy = 0x13334d,
   gilt = 0xc6903f,
@@ -152,7 +153,6 @@ export function promenade(scene) {
     const at = (k) => pierPoint(u + r * Math.cos((k * tau) / 16), v + r * Math.sin((k * tau) / 16))
     for (let j = 0; j < 16; j++) wall(at(j), at(j + 1), height)
   }
-  barrier(-24, 454, 4.92, 17)
   function turret(u, v) {
     barrier(u, v, 2.04, 5)
     round(pole, white, u, 2.21, v, 3.92, 4.42, 3.92)
@@ -225,44 +225,6 @@ export function promenade(scene) {
       wall(pierPoint(-w * 0.5, v + side * len * 0.5), pierPoint(w * 0.5, v + side * len * 0.5), 8)
     }
   }
-  // Victorian helter skelter and the fairground at the pier head.
-  const cone = new T.ConeGeometry(0.5, 1, 32)
-  for (const [u, v, r] of [
-    [-26, 404, 7],
-    [26, 445, 6],
-    [22, 392, 4],
-  ]) {
-    round(pole, gilt, u, 0.381, v, r * 2, 0.762, r * 2)
-    round(cone, red, u, 6.58, v, r * 2.32, 3.96, r * 2.32)
-    for (let j = 0; j < 18; j++) {
-      const A = (j * tau) / 18,
-        U = u + Math.cos(A) * r * 0.832,
-        V = v + Math.sin(A) * r * 0.832
-      round(pole, gilt, U, 2.676, V, 0.134, 4.273, 0.135)
-      round(orb, j % 2 ? white : navy, U, 1.66, V, 1.36, 0.72, 0.7, A)
-      round(orb, lit, U, 4.51, V, 0.314, 0.314, 0.314)
-      wall(
-        pierPoint(u + r * Math.cos(A), v + r * Math.sin(A)),
-        pierPoint(u + r * Math.cos(A + tau / 18), v + r * Math.sin(A + tau / 18)),
-        5,
-      )
-    }
-  }
-  for (let k = 0; k < 14; k++)
-    round(pole, k % 2 ? red : white, -24, 1 + k, 454, 8 - k * 0.24, 1, 8 - k * 0.24)
-  round(cone, red, -24, 15.9, 454, 6.4, 4, 6.4)
-  const slide = []
-  for (let i = 0; i < 213; i++) {
-    const r = 4.97 - i * 0.0086
-    const [x, z] = pierPoint(-24 + r * Math.cos(i * 0.104), 454 + r * Math.sin(i * 0.104))
-    slide.push(new T.Vector3(x, deckY + 0.633 + i * 0.056, z))
-  }
-  scene.add(
-    new T.Mesh(
-      new T.TubeGeometry(new T.CatmullRomCurve3(slide), 240, 0.52, 12),
-      new T.MeshStandardMaterial({ color: 0xf0af29 }),
-    ),
-  )
   // Pairs of painted seafront kiosks and festoon lamps between the larger halls.
   const stalls = [
     'FISH & CHIPS',
@@ -274,11 +236,11 @@ export function promenade(scene) {
     'HOT DOGS',
     'CHURROS',
   ]
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 8; i++) {
     const side = i % 2 ? 1 : -1,
-      u = side * (i < 8 ? 4.99 : 26.5),
-      v = i < 8 ? 163 + Math.floor(i / 2) * 17 : 387 + Math.floor((i - 8) / 2) * 27
-    if (i >= 8 && [8, 9, 12, 13].includes(i)) continue
+      u = side * 4.99,
+      v = 163 + Math.floor(i / 2) * 17
+
     const tone = [red, navy, 0x067067, 0xb94034][i % 4]
     box(white, u, 1.57, v, 2.95, 3.14, 6.36)
     box(tone, u, 3.28, v, 3.09, 0.39, 6.5)
@@ -318,7 +280,7 @@ export function promenade(scene) {
       wall(point(corners[j]), point(corners[(j + 1) % 4]), 3.6)
     }
   }
-  for (let i = 0; i <= 6; i++) {
+  for (let i = 0; i <= 4; i++) {
     const v = 379 + i * 17.3
     for (const side of [-1, 1]) {
       round(pole, navy, side * 9, 3.63, v, 0.184, 7.26, 0.184)
@@ -339,66 +301,6 @@ export function promenade(scene) {
       )
     }
   }
-  // Railings keep the player and pedestrians clear of the moving cars.
-  for (let j = 0; j < 64; j++) {
-    const A = (j * tau) / 64,
-      B = ((j + 1) * tau) / 64
-    const u = 31.6 * Math.cos(A),
-      v = 477 + 19.5 * Math.sin(A)
-    const U = 31.6 * Math.cos(B),
-      V = 477 + 19.5 * Math.sin(B)
-    wall(pierPoint(u, v), pierPoint(U, V), 1.24)
-    round(pole, navy, u, 0.68, v, 0.102, 1.35, 0.102)
-    for (const h of [0.32, 0.71, 1.13])
-      box(
-        white,
-        (u + U) / 2,
-        h,
-        (v + V) / 2,
-        Math.hypot(U - u, V - v),
-        0.074,
-        0.071,
-        -Math.atan2(V - v, U - u),
-      )
-  }
-  const track = []
-  for (let i = 0; i < 72; i++) {
-    const A = (i * tau) / 72
-    const u = 29 * Math.cos(A),
-      v = 477 + 17 * Math.sin(A),
-      h = 6.5 + 5.1 * Math.sin(A * 2)
-    const [x, z] = pierPoint(u, v)
-    track.push(new T.Vector3(x, deckY + h, z))
-    if (i % 3 === 0) {
-      round(pole, 0x245077, u, h / 2, v, 0.279, h, 0.279)
-      box(0xe9b939, u, h - 0.299, v, 2.33, 0.21, 0.189, -A)
-    }
-  }
-  const curve = new T.CatmullRomCurve3(track, true)
-  const rail = new T.MeshStandardMaterial({ color: 0xc83e29, metalness: 0.36 })
-  for (const offset of [-0.78, 0.78]) {
-    const railPath = new T.CatmullRomCurve3(
-      track.map((p, i) =>
-        p.clone().add(new T.Vector3(offset * Math.cos((i * tau) / 72), 0, offset * Math.sin((i * tau) / 72))),
-      ),
-      true,
-    )
-    scene.add(new T.Mesh(new T.TubeGeometry(railPath, 264, 0.117, 9, true), rail))
-  }
-  const train = Array.from({ length: 5 }, (_, i) => {
-    const carriage = new T.Group()
-    for (const [color, y, w, h, d] of [
-      [0x316a8f, 0.25, 1.76, 0.55, 2.1],
-      [0xeab026, 0.61, 1.83, 0.26, 2.23],
-      [0x373132, 1.05, 1.44, 0.76, 0.37],
-    ]) {
-      const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshStandardMaterial({ color }))
-      m.position.set(0, y, h > 0.6 ? -0.69 : 0)
-      carriage.add(m)
-    }
-    scene.add(carriage)
-    return carriage
-  })
   // Striped deckchairs on the mapped shingle strip.
   const parasol = new T.ConeGeometry(0.5, 1, 16, 1, false, 0, Math.PI / 4)
   const beaches = [
@@ -511,10 +413,5 @@ export function promenade(scene) {
   finish()
   return (t) => {
     pod.position.set(x, 83 - 72 * Math.cos(t * 0.017), z)
-    train.forEach((car, i) => {
-      const f = (1 + t * 0.056 - i * 0.014) % 1
-      car.position.copy(curve.getPointAt(f))
-      car.lookAt(curve.getPointAt((f + 0.005) % 1))
-    })
   }
 }

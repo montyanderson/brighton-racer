@@ -1,3 +1,6 @@
+import { skateHeight } from './skatePlan.js'
+import { jumpHeight } from './jumps.js'
+import { across, along, point } from './gardnerPlan.js'
 import { footpaths, deck, hoveDeck } from './stationPlan.js'
 import { relief } from './grade.js'
 import { mobile, safe, suburbCount } from './device.js'
@@ -14,27 +17,23 @@ import { terrain } from './hills.js'
 // change direction continuously without reversing the model in a single tick.
 
 export function floorAt(x, z) {
-  {
-    const hove = hoveDeck(x, z, relief)
-    if (hove != null) return hove + 0.01
-    if (deck(x, z) != null) return deck(x, z) + 0.01
-    if (onPier(x, z)) return terrain(x, z) + 0.01
-    const h = marketFloor(x, z) || gardenHeight(x, z)
-    if (h) return h + terrain(x, z)
-    const r = nearest(x, z)
-    return terrain(x, z) + (r.distance > r.width * 0.5 ? 0.1 : 0.008)
+  const pad = skateHeight(x, z)
+  if (pad != null) return relief(x, z) + pad
+  const ramp = jumpHeight(x, z)
+  if (ramp > 0) return terrain(x, z) + ramp + 0.04
+  const hove = hoveDeck(x, z, relief)
+  if (hove != null) return hove + 0.01
+  if (deck(x, z) != null) return deck(x, z) + 0.01
+  if (onPier(x, z)) return terrain(x, z) + 0.01
+  const h = marketFloor(x, z) || gardenHeight(x, z)
+  if (h) return h + terrain(x, z)
+  if (x > -310 && x < -250 && z > 57 && z < 200) {
+    const u = Math.abs(across(x, z)),
+      v = along(x, z)
+    if (v > 4 && v < 145 && u < 6) return terrain(x, z) + (u > 2.67 ? 0.132 : 0.008)
   }
-  if (x < -614) return terrain(x, z)
-  if (Math.abs(z) > 735 || x > 23.16 || x < -615) return -0.048
-  if (x >= 16.8) return 0.072
-  if (x >= 10) return 0.124
-  if (x < -610 || Math.abs(z) > 720) return 0
-  const street = Math.min(Math.abs(x - Math.round(x / 120) * 120), Math.abs(z - Math.round(z / 120) * 120))
-  if (street < 9.94) return 0
-  const bx = Math.floor(x / 120) * 120,
-    bz = Math.floor(z / 120) * 120
-  if (street >= 13.5 && ((bx === -600 && bz % 360 === 0) || (bx === -360 && bz === 120))) return 0.2
-  return 0.145
+  const r = nearest(x, z)
+  return terrain(x, z) + (r.distance > r.width * 0.5 ? 0.1 : 0.008)
 }
 const ball = new T.SphereGeometry(0.5, 10, 7),
   capsule = new T.CapsuleGeometry(0.5, 1, 4, 9)
@@ -273,9 +272,27 @@ export function createCrowd(scene, people) {
   }
   for (const pts of [
     ...data.walks,
-    ...[-3.13, 3.14, -1.36, 1.36].map((u) =>
-      [194, 171, 148, 123, 96, 69].map((z) => [-302.1 + 0.294 * (200 - z) + u, z]),
-    ),
+    // Bend the walking routes around the bike, pavement tables and trees.
+    [
+      [-2.6, 6],
+      [-2.47, 10],
+      [-3.16, 15],
+      [-2.53, 21],
+      [-2.51, 24],
+      [-2.55, 30],
+      [-3.32, 34],
+      [-3.13, 137],
+    ].map(([u, v]) => point(u, v)),
+    [
+      [3.19, 6],
+      [2.61, 10],
+      [2.56, 18],
+      [3.29, 22],
+      [2.65, 36],
+      [2.54, 41],
+      [3.13, 137],
+    ].map(([u, v]) => point(u, v)),
+    ...[-1.36, 1.36].map((u) => [194, 171, 148, 123, 96, 69].map((z) => [-302.1 + 0.294 * (200 - z) + u, z])),
     ...[...marketWalks, ...pierWalks, ...footpaths],
     ...survey.walks.filter((p, i) => i % 5 === 0 && p.length > 6 && polyline(p).length > 47),
   ]) {
@@ -463,7 +480,9 @@ export function createCrowd(scene, people) {
   function step(dt, car, walker, traffic = [], bus = false) {
     let hits = 0
     const focus = walker || car
-    const local = traffic.filter((o) => Math.abs(o.x - focus.x) < 136 && Math.abs(o.z - focus.z) < 136)
+    const local = traffic.filter(
+      (o) => !o.detour && Math.abs(o.x - focus.x) < 136 && Math.abs(o.z - focus.z) < 136,
+    )
     for (const r of runners)
       if (r.g.visible) {
         const pos = r.g.position

@@ -30,7 +30,21 @@ const grain = canvas(768, 768, (g) => {
 grain.wrapS = grain.wrapT = T.RepeatWrapping
 grain.repeat.set(0.36, 0.36)
 export const meadow = ground(0x8baf70, grain)
-const path = ground(0xb8b0a1),
+// Broad areas of sun-dried turf and alternating mowing lines over the
+// fine blades. Share the existing grass map with every surveyed lawn.
+meadow.onBeforeCompile = (shader) => {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <map_fragment>',
+    `
+    #include <map_fragment>
+    float dry=texture2D(map,vMapUv*.153).r;
+    float stripes=.5+.5*sin(dot(vMapUv,vec2(7.73,3.96)));
+    diffuseColor.rgb*=mix(vec3(.84,.91,.86),vec3(1.26,1.08,.93),smoothstep(.42,.69,dry));
+    diffuseColor.rgb*=.93+.109*smoothstep(.15,.85,stripes);
+  `,
+  )
+}
+const path = ground(0xe3cfb8, grain),
   cycle = ground(0x925a4c),
   stripe = ground(0xf2edde),
   court = ground(0x598463),
@@ -45,6 +59,43 @@ for (let i = 0; i < pos.count; i++) {
   pos.setXYZ(i, x * f, y * f, z * f)
 }
 crown.computeVertexNormals()
+// Break up the silhouettes of the outer tree crowns. All species share one
+// dappled texture, and the lower canopy is shaded in the vertex colours.
+const tints = []
+for (let i = 0; i < pos.count; i++) {
+  const v = 0.53 + 0.87 * (pos.getY(i) + 0.32) + random() * 0.17
+  tints.push(v, v, v * 0.92)
+}
+crown.setAttribute('color', new T.Float32BufferAttribute(tints, 3))
+const leaves = canvas(256, 256, (g) => {
+  for (let j = 0; j < 2350; j++) {
+    const v = 96 + random() * 135
+    g.fillStyle = 'rgb(' + v + ',' + v + ',' + (v - 14) + ')'
+    g.beginPath()
+    g.ellipse(
+      random() * 256,
+      random() * 256,
+      random() * 6 + 1.7,
+      random() * 3 + 1.4,
+      random() * Math.PI,
+      0,
+      Math.PI * 2,
+    )
+    g.fill()
+  }
+})
+leaves.wrapS = leaves.wrapT = T.RepeatWrapping
+leaves.repeat.set(3, 2)
+const canopies = [0x6e933c, 0x83a647, 0x99b055, 0x66864a].map(
+  (color) =>
+    new T.MeshLambertMaterial({
+      map: leaves,
+      color,
+      vertexColors: true,
+      alphaTest: 0.43,
+      side: T.DoubleSide,
+    }),
+)
 const wood = 0x805137,
   iron = 0x263535,
   cream = 0xeee6d0
@@ -52,14 +103,14 @@ export function tree(put, x, z, forest = false) {
   const yaw = x * 35 + z * 31,
     h = (forest ? 6 : 4.5) + 4 * Math.abs(Math.cos(yaw))
   put(pole, 0x614833, x, h * 0.28, z, h * 0.037, h * 0.56, h * 0.037)
-  const col = Math.sin(x) > 0 ? 0x456334 : 0x607c37
+  const col = canopies[Math.abs(Math.floor(yaw)) % canopies.length]
   put(crown, col, x, h * 0.69, z, h * 0.69, h * 0.68, h * 0.67, yaw)
   if (!forest)
     for (let i = 0; i < 3; i++) {
       const a = yaw + i * 2.094
       put(
         crown,
-        i === 0 ? 0x648541 : col,
+        i === 0 ? canopies[2] : col,
         x + Math.cos(a) * h * 0.216,
         h * (0.54 + i * 0.055),
         z + Math.sin(a) * h * 0.216,
@@ -84,6 +135,7 @@ export function outside([kind, x, z, a, w, d, sport], surf, along, put, register
       if (nearest(X, Z, true).distance < 2.7) continue
       if (kind === 'row') {
         tree(put, X, Z)
+        surf.close?.({ kind: 'tree', x: X, z: Z, outer: true })
         continue
       }
       const tilt = Math.atan2(relief(x0 + (a - x) / count, z0 + (w - z) / count) - relief(x0, z0), step)
@@ -108,7 +160,10 @@ export function outside([kind, x, z, a, w, d, sport], surf, along, put, register
     return
   }
   if (kind === 'copse') {
-    if (nearest(x, z, true).distance > 6) tree(put, x, z, true)
+    if (nearest(x, z, true).distance > 6) {
+      tree(put, x, z, true)
+      surf.close?.({ kind: 'tree', x, z, outer: true, forest: true })
+    }
     return
   }
   if (kind === 'path' || kind === 'cycle' || kind === 'walk') {

@@ -104,6 +104,7 @@ export function studio(renderer, stage) {
     deck.material.uniforms.size.value = bus ? 2.01 : 1
     deck.material.uniforms.breadth.value = bus ? 1.24 : 1
     model = car.root.clone()
+    model.getObjectByName('Seated driver')?.removeFromParent()
     model.visible = true
     model.position.set(0, 0, 0)
     model.rotation.set(0, 0, 0)

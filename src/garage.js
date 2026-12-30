@@ -1,3 +1,6 @@
+import { Group } from 'three'
+import { catalogue, trafficCar } from './car.js'
+import { restoreLook } from './finish.js'
 import { palette, alloys, tints, finishes, stripes, encode, decode, hex, saveLook } from './finish.js'
 import { studio } from './studio.js'
 import './garage.css'
@@ -48,6 +51,15 @@ export function garage(renderer, state, getCar, announce) {
         <button id="dismiss" aria-label="Cancel changes" title="Cancel changes (Esc)">${cross}</button>
       </div>
       <div id="options">
+        <div class="setting fleet">
+          <div class="rowtitle"><h3>Vehicle</h3><span id="modelNumber"></span></div>
+          <div class="chooser">
+            <button id="previousCar" aria-label="Previous vehicle">${svg('m14 6-6 6 6 6')}</button>
+            <select id="modelList" aria-label="Select vehicle"></select>
+            <button id="nextCar" aria-label="Next vehicle">${svg('m10 6 6 6-6 6')}</button>
+          </div>
+          <div id="ratings"></div>
+        </div>
         <div class="setting">
           <div class="rowtitle"><h3>Body paint</h3>
             <label class="colourpick" title="Choose a custom paint colour"><i></i><input type="color" aria-label="Custom paint" /><span></span>${svg('m4 16 11-11 4 4L8 20l-5 1zM13 7l4 4')}</label>
@@ -86,6 +98,49 @@ export function garage(renderer, state, getCar, announce) {
   const find = (q) => dialog.querySelector(q)
   const picker = find('input')
   let car, draft, wasPaused, preview
+  const list = find('#modelList')
+  const drafts = new Map()
+  for (const { type, spec } of catalogue) list.add(new Option(spec.name, type))
+  function modelName() {
+    const { spec } = car
+    find('.modelname h2').textContent = spec.name
+    list.value = car.root.userData.type
+    find('#modelNumber').textContent =
+      String(list.selectedIndex + 1).padStart(2, '0') + ' / ' + catalogue.length
+    find('#ratings').innerHTML = [
+      ['Power', spec.power],
+      ['Steering', spec.steer],
+      ['Grip', spec.grip],
+    ]
+      .map(
+        ([label, n]) =>
+          '<div>' + label + '<i style="--rating:' + Math.round((n / 1.2) * 100) + '%"></i></div>',
+      )
+      .join('')
+    find('#applyLook').innerHTML = check + (car === getCar() ? 'Save look' : 'Drive')
+  }
+  function chooseCar(index) {
+    if (!state.garage) return
+    const next = catalogue[(index + catalogue.length) % catalogue.length]
+    if (next.type === car.root.userData.type) return
+    drafts.set(car.root.userData.type, encode(draft))
+    preview.unload()
+    if (car !== getCar()) car.dispose()
+    else car.look.apply(car.styleCode)
+    // A detached preview prevents duplicate bodies from leaking into
+    // traffic or online snapshots. Keep just one extra vehicle in memory.
+    car =
+      next.type === getCar().root.userData.type
+        ? getCar()
+        : restoreLook(trafficCar(new Group(), next.id, false, true))
+    draft = decode(drafts.get(next.type) ?? car.styleCode)
+    preview.load(car)
+    modelName()
+    update()
+  }
+  list.onchange = () => chooseCar(list.selectedIndex)
+  find('#previousCar').onclick = () => chooseCar(list.selectedIndex - 1)
+  find('#nextCar').onclick = () => chooseCar(list.selectedIndex + 1)
   function update() {
     car.look.apply(encode(draft))
     const paint = draft.paint === -1 ? car.stock : draft.paint
@@ -111,7 +166,8 @@ export function garage(renderer, state, getCar, announce) {
     car = getCar()
     draft = decode(car.styleCode)
     document.body.classList.add('customising')
-    find('.modelname h2').textContent = car.spec.name
+    drafts.clear()
+    modelName()
     dialog.showModal()
     find('#dismiss').focus({ preventScroll: true })
     find('#options').scrollTop = 0
@@ -125,8 +181,14 @@ export function garage(renderer, state, getCar, announce) {
     preview.unload()
     if (save) {
       const stored = saveLook(car, encode(draft))
-      announce(car.spec.name, stored ? 'New look saved' : 'Look applied for this session')
-    } else car.look.apply(car.styleCode)
+      const changed = car !== getCar()
+      state.replaceVehicle(car)
+      announce(
+        car.spec.name,
+        changed ? 'Ready to drive' : stored ? 'New look saved' : 'Look applied for this session',
+      )
+    } else if (car !== getCar()) car.dispose()
+    else car.look.apply(car.styleCode)
     if (dialog.contains(document.activeElement)) document.activeElement.blur()
     dialog.close()
     document.body.classList.remove('customising')
@@ -177,7 +239,7 @@ export function garage(renderer, state, getCar, announce) {
       if (e.code === 'Escape' || e.code === 'KeyG') {
         e.preventDefault()
         if (!e.repeat) close(false)
-      } else if (['ArrowLeft', 'ArrowRight'].includes(e.code) && e.target !== picker) {
+      } else if (['ArrowLeft', 'ArrowRight'].includes(e.code) && e.target !== picker && e.target !== list) {
         e.preventDefault()
         preview.orbit(e.code === 'ArrowLeft' ? -0.31 : 0.31)
       }

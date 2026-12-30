@@ -19,7 +19,7 @@ try {
   const p = await browser.newPage()
   await p.goto(server.resolvedUrls.local[0] + 'asphalt.jpg')
   const results = await p.evaluate(async () => {
-    const { trafficCar } = await import('/src/car.js')
+    const { trafficCar, catalogue } = await import('/src/car.js')
     const { restoreLook, saveLook, materials, encode } = await import('/src/finish.js')
     const scene = { add() {} }
     const code = encode({ paint: 0x18c091, rim: 3, stripe: 2, finish: 1, tint: 3 })
@@ -31,10 +31,11 @@ try {
       })
       return entries
     }
-    for (const id of [40, 0, 1, 2, 3, 4, 6, 7, -1]) {
+    for (const { id, type } of catalogue) {
       const traffic = trafficCar(scene, id),
         peer = trafficCar(scene, id),
         local = restoreLook(trafficCar(scene, id, false, true))
+      if (local.root.userData.type !== type) throw Error('Wrong local model ' + type)
       const original = colours(traffic),
         peerOriginal = colours(peer)
       const remote = materials(peer)
@@ -56,7 +57,7 @@ try {
     return rows
   })
   console.log('Isolated body, wheel and tint materials, restore and reset tested on', results.join(', '))
-  assert.equal(results.length, 9)
+  assert.equal(new Set(results).size, 20)
 } finally {
   await browser.close()
   await server.close()

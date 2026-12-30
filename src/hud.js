@@ -1,14 +1,25 @@
+import { races } from './rivals.js'
+import { courses, launchPads, formatTime, record } from './trials.js'
+import { fairStops } from './fairground.js'
+import { jumps } from './jumps.js'
 import { listings, plazaName } from './marketPlan.js'
 import { stops } from './coast.js'
 import { stores } from './interiors.js'
 import { navigation } from './routes.js'
 import { logoCard } from './frontage.js'
-import { data, survey, starts, nearest, outer } from './streets.js'
+import { data, survey, starts, nearest, outer, shops } from './streets.js'
 import { transit } from './streetlife.js'
 import { models } from './car.js'
 import { base, chart as view, resizeMap, locate, gestures } from './atlas.js'
 let mode = 'Streets',
   query = ''
+// Search uses the same frontage objects as the enter/leave system. Keep
+// the original points for businesses that do not have a mapped frontage.
+const districtPlaces = outer.shops.slice()
+outer.fronts.forEach(([index], j) => {
+  districtPlaces[index] = shops.outer[j]
+})
+const walkIn = new Set(stores)
 let roadIndex
 function directory(state) {
   const list = el('directory')
@@ -71,6 +82,52 @@ function directory(state) {
     for (const shop of data.shops.slice(0, 4)) {
       item(shop[4], shop[7] + ' ' + shop[6] + ' · Visit on foot', () => state.visitFront(shop), 'Walk')
     }
+  } else if (mode === 'Play') {
+    if (state.trial)
+      item(
+        'Retry ' + state.trial.course.name,
+        'Restart this event',
+        () => state.startTrial(state.trial.course),
+        'R',
+      )
+    for (const c of races) {
+      const best = record(c)
+      let won = false
+      try {
+        won = localStorage.getItem('brighton.won.v1.' + c.id) === '1'
+      } catch {}
+      item(
+        c.name,
+        c.detail + ' · ' + c.length + ' m' + (best ? ' · ' + formatTime(best) : ''),
+        () => state.startTrial(c),
+        won ? 'Won' : 'Race',
+      )
+    }
+    for (const s of stops.filter((s) =>
+      [
+        'jump',
+        'sea',
+        'pier-drive',
+        'cliff-jump',
+        'undercliff-drive',
+        'amex',
+        'pitch',
+        'skate',
+        'lagoon-park',
+      ].includes(s[0]),
+    ))
+      item(s[1], s[5], () => state.coast(s), 'Drive')
+    for (const c of courses) {
+      const best = record(c)
+      item(
+        c.name,
+        c.detail + ' · ' + c.length + ' m',
+        () => state.startTrial(c),
+        best ? formatTime(best) : 'Timed',
+      )
+    }
+    for (const s of fairStops) item(s[1], s[5], () => state.coast(s), 'Ride')
+    for (const s of launchPads.slice(1)) item(s[1], s[5], () => state.coast(s), 'Jump')
   } else if (mode === 'Parks') {
     const clean = (s) => s.toLowerCase().replace(/[’'.]/g, '')
     const results = survey.sites.filter(([title]) => clean(title).includes(clean(query)))
@@ -125,7 +182,7 @@ function directory(state) {
         ])
       }
     }
-    const results = [...listings, ...data.shops, ...outer.shops, ...sights].filter((p) =>
+    const results = [...listings, ...data.shops, ...districtPlaces, ...sights].filter((p) =>
       normalize([p[4], p[5], p[6], p[7]].join(' ')).includes(term),
     )
     const found = [],
@@ -161,7 +218,7 @@ function directory(state) {
           kind.replaceAll('_', ' ') +
           (street === 'A23' && ['Poundland', "McDonald's"].includes(name)
             ? ' · Drive in'
-            : stores.includes(place)
+            : walkIn.has(place)
               ? ' · Walk in'
               : ''),
         () => {
@@ -270,7 +327,7 @@ export function setupMap(state) {
   panel.querySelector('h2').remove()
   const nav = document.createElement('div')
   nav.id = 'modes'
-  for (let name of ['Streets', 'Places', 'Parks', 'Cars', 'Players', 'Controls']) {
+  for (let name of ['Streets', 'Play', 'Places', 'Parks', 'Cars', 'Players', 'Controls']) {
     let btn = document.createElement('button')
     btn.textContent = name
     btn.onclick = () => {
@@ -402,7 +459,36 @@ export function draw(state, big) {
     dot('#14182a', X, Z, r + (big ? 2 / view.scale : 2))
     dot(c, X, Z, r)
   }
-  for (let p of patrol.slice(0, P.heat)) marker(p.g.position.x, p.g.position.z, '#ff314d', 6)
+  if (state.trial) {
+    const { course, index } = state.trial
+    for (const t of state.trial.cars || []) marker(t.x, t.z, '#ee83fa', 7)
+    g.beginPath()
+    g.moveTo(focus.x, focus.z)
+    for (const [u, v] of course.points.slice(index)) g.lineTo(u, v)
+    g.lineWidth = 3.4 / scale
+    g.strokeStyle = '#ffcd41'
+    g.stroke()
+    marker(...course.points[index], '#ffce43', 8)
+  }
+  for (const j of jumps) {
+    if (!big && Math.hypot(j.x - x, j.z - z) > 120) continue
+    const r = big ? 6 / view.scale : 5.5
+    g.save()
+    g.translate(j.x, j.z)
+    g.rotate(a)
+    dot('#152535', 0, 0, r * 1.4)
+    g.strokeStyle = '#ffc354'
+    g.lineWidth = r * 0.39
+    for (const dy of [-0.1, 0.56]) {
+      g.beginPath()
+      g.moveTo(-r * 0.72, r * dy)
+      g.lineTo(0, r * (dy - 0.57))
+      g.lineTo(r * 0.72, r * dy)
+      g.stroke()
+    }
+    g.restore()
+  }
+  for (let p of patrol) if (p.active) marker(p.g.position.x, p.g.position.z, '#ff314d', 6)
   if (wp) marker(wp.x, wp.z, '#ffce43', big ? 15 : 12)
   for (const player of state.peers.values()) {
     const pos = big ? player.target : player
@@ -496,7 +582,15 @@ export function hud(state) {
   }
   if (state.vehicle && el('vehicle').textContent !== state.vehicle) el('vehicle').textContent = state.vehicle
   el('gear').textContent = P.gear
-  el('heat').textContent = '★'.repeat(P.heat)
+  const heat = el('heat')
+  heat.textContent = '★'.repeat(P.heat)
+  heat.dataset.status = !P.heat
+    ? ''
+    : P.custody > 0
+      ? 'Move!  ·  Arrest in ' + (3 - P.custody).toFixed(1) + ' s'
+      : P.timer < 8 + 2 * P.heat
+        ? 'Losing patrol  ·  ' + Math.ceil(P.timer) + ' s'
+        : P.charge
   el('damage').textContent = P.damage > 6 ? 'DAMAGE  ' + Math.floor(P.damage) + '%   ·   R TO REPAIR' : ''
   Array.from(el('rpm').children).forEach(
     (b, i) => (b.style.background = i < P.rpm * 24 ? (i > 19 ? '#ff5940' : '#ffce43') : '#ffffff45'),
@@ -524,6 +618,23 @@ export function hud(state) {
         : ''
   if (state.railHelp) {
     if (el('help').textContent !== state.railHelp) el('help').textContent = state.railHelp
+  } else if (!P.walk && P.air > 0.14) {
+    el('help').textContent =
+      'Airborne  ·  ' + Math.round(Math.hypot(P.x - P.takeoffX, P.z - P.takeoffZ)) + ' m'
+  } else if (!P.walk && state.stunt?.until > state.time) {
+    el('help').textContent =
+      (state.stunt.record ? 'New best  ' : 'Jump  ') +
+      state.stunt.metres.toFixed(1) +
+      ' m  ·  ' +
+      state.stunt.seconds.toFixed(2) +
+      ' s' +
+      (state.stunt.record ? '' : '  ·  Best ' + state.best.toFixed(1) + ' m')
+  } else if (state.trial) {
+    const { index, course } = state.trial
+    const [x, z] = course.points[index]
+    el('help').textContent = course.name + '  ·  ' + Math.round(Math.hypot(x - P.x, z - P.z)) + ' m'
+  } else if (!P.walk && P.afloat) {
+    el('help').textContent = 'Afloat  ·  Drive to shore or recover'
   } else if (state.trader) {
     el('help').textContent =
       'E  ' + state.trader.name + '  ·  Unit ' + state.trader.n + '  ·  ' + state.trader.kind

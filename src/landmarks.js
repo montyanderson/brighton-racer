@@ -1,0 +1,79 @@
+import { skateParks } from './skatePlan.js'
+import { skate } from './skate.js'
+import { sections } from './cliffPlan.js'
+import { chalk, chalkWalls } from './undercliff.js'
+import { lido } from './lido.js'
+import { viaduct, terrace, supports, wrought } from './ironwork.js'
+import { falmer } from './falmerPlan.js'
+import { stadium, stadiumWalls } from './falmer.js'
+import * as T from 'three'
+import { mobile, safe } from './device.js'
+import { sites } from './landmarkPlan.js'
+import { kit } from './siteKit.js'
+import { relief } from './grade.js'
+import { grand, metropole, centre, waterfrontHotel } from './kingsRoad.js'
+import { pavilion, concertHall, church } from './heritage.js'
+
+const builders = {
+  skate,
+  chalk,
+  lido,
+  terrace,
+  viaduct,
+  stadium,
+  grand,
+  metropole,
+  centre,
+  waterfront: waterfrontHotel,
+  pavilion,
+  dome: concertHall,
+  peters: church,
+}
+export function landmarkStream(scene) {
+  stadiumWalls()
+  chalkWalls()
+  supports()
+  const plans = [...sites, falmer, ...wrought, ...sections, ...skateParks]
+  const live = new Map()
+  let prevX = Infinity,
+    prevZ = Infinity
+  return function update(p) {
+    if (Math.hypot(prevX - p.x, prevZ - p.z) < 15) return
+    prevX = p.x
+    prevZ = p.z
+    for (const site of plans) {
+      const { x, z, id, a, w } = site
+      const r = site.level
+        ? safe
+          ? 202
+          : mobile
+            ? 275
+            : 752
+        : (safe ? 129 : mobile ? 195 : id === 'chalk' ? 650 : 396) + w * 0.7
+      const distance = Math.hypot(x - p.x, z - p.z)
+      const art = live.get(site)
+      if (art && distance > r + 91) {
+        scene.remove(art)
+        art.traverse((o) => {
+          if (o.isInstancedMesh) o.dispose()
+          if (o.material?.userData.local) {
+            o.material.map?.dispose()
+            o.material.dispose()
+          }
+          if (o.geometry?.userData.local) o.geometry.dispose()
+        })
+        live.delete(site)
+      }
+      if (!builders[id] || art || distance > r) continue
+      const node = new T.Group()
+      node.name = 'Landmark · ' + id
+      node.position.set(x, relief(x, z), z)
+      node.rotation.y = -a
+      const frame = kit(node)
+      builders[id](frame, node, site)
+      frame.finish()
+      scene.add(node)
+      live.set(site, node)
+    }
+  }
+}

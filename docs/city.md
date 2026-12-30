@@ -1,0 +1,62 @@
+# Rendering Brighton and Hove
+
+The [Gardner Street study](gardner.md) supplied the first shop interiors, painted graphics and camera changes. The full map now uses a fixed sun direction, common exposure and camera damping. The detailed Pearls row keeps its own geometry and reflection capture.
+
+## Street fronts
+
+The central survey stores a shop’s position, orientation and frontage width together. The outer survey keeps premises and frontage measurements separately. `src/shopPlan.js` joins them and indexes the positions in 16 m cells. The six bespoke shop IDs stay stable. Public facilities are excluded from the display system. Motorcycle parking and cycle hire use their original point coordinates to find the kerb.
+
+The renderer checks the distance, alignment and fit of each storefront against a surveyed building edge. Each match opens an interval below its own lintel, leaving the collision edge, roof and adjoining masonry in place. Identical overlapping survey edges both need the same cut. The current survey gives 3,791 fitted displays and 48 independent shells. Those counts exclude the hand-built fronts. The test in `tests/shop-plan.mjs` scans both datasets and checks the bay dimensions and overlapping cuts.
+
+Use `src/shopfront.js` for the display box and glazing, `src/frontage.js` for both sheets of sign artwork, and `src/streetDetail.js` for the contents of the windows. Name and business type come from the existing survey. Where the local artwork has no matching logo the game typesets a sign. Shop fittings, planting and unclassified ground are interpretations. Use a dedicated model for a specific, documented interior.
+
+## Performance
+
+- Each 192 m district owns 48 m cells for small objects. Only the closest cells are built. The renderer spreads the work over frames, with a wider boundary for unloading. Moving away disposes the instance buffers and unique surfaces. Shared geometry, materials and atlases remain available.
+- Desktop glazing samples the existing car reflection cube. The probe skips the window material during capture. Phones and safe mode use an analytic reflection with no new render target. The detailed Gardner Street row has a separate, bounded capture.
+- Paving and kerb strips use the same terrain cuts as the street mesh. The central survey defines pavement polygons over continuous asphalt. The outer survey draws road ribbons over ground cover. New roads outside the centre need an explicit road surface.
+
+## Reproducing the review
+
+Follow the [browser setup](../CONTRIBUTING.md#browser-checks). Run this checkout on port 5173 and the baseline on 5180. Use a baseline with the same development hooks and destinations. Run these commands in the updated checkout.
+
+```sh
+node tests/shop-plan.mjs
+node tests/city-stream.mjs http://127.0.0.1:5173/
+node tests/city-drive.mjs http://127.0.0.1:5173/
+node tests/gardner-stream.mjs http://127.0.0.1:5173/
+for profile in desktop phone safe
+do
+  node tests/city-views.mjs http://127.0.0.1:5180/ before "$profile"
+  node tests/city-views.mjs http://127.0.0.1:5173/ after "$profile"
+done
+```
+
+Open `/tests/city-review.html` on the updated development server. The images and frame samples live under the ignored `checks/city/` directory. The city captures include 27 desktop views and eight each in phone and safe modes. The viewer uses the same camera field of view for each pair. Vehicles, clouds, waves and pedestrians can vary between screenshots.
+
+The driving test holds the accelerator for 8.4 seconds and measures intervals between rendered frames. The comparison viewer’s frame samples cover short settled views. They omit loading and travel between districts. WebKit emulation is useful for checking rendering and controls. Use physical phones to assess sustained heat, memory pressure and Safari reloads.
+
+## Buildings and coastline
+
+The central and outer datasets include 95,383 building footprints. The derived roof survey stores 90,429 height estimates, including 27,297 fitted ridges and 3,133 flat roofs. Storey counts and explicit mapped heights constrain the estimates. Returns from trees, adjacent buildings and roof equipment can affect measurements. Where the fit is weak, a building uses a height alone or its existing architectural rules. Dedicated models and continuous Regency terraces have their own dimensions.
+
+The original footprint order is important. `src/roofSurvey.js` accounts for polygons replaced by hand-built geometry before district streaming starts. Run `node tests/roofs.mjs` after changing these files. `src/joinery.js` adds close detail such as bay windows, door panels, balusters and window bars. `src/landmarks.js` loads larger models around the camera. For a set of repeatable landmark views run `node tests/landmarks.mjs http://127.0.0.1:5173/ review desktop` or substitute `safe`.
+
+The Undercliff Walk uses 1,011 sections at four-metre intervals. The game smooths the path, shapes the cliff face and adjusts the terrain where playable surfaces meet. The ramps, ride paths, access tunnels and skatepark contours are designed for driving. The real locations informed the buildings and rides. They are artistic reconstructions.
+
+Reference material includes Historic England’s records for [the Grand](https://historicengland.org.uk/listing/the-list/list-entry/1381654), [Madeira Terrace](https://historicengland.org.uk/listing/the-list/list-entry/1381696) and [London Road railway viaduct](https://historicengland.org.uk/education/schools-resources/educational-images/london-road-railway-viaduct-brighton-brighton-and-hove-ioe01-02382-04), [Saltdean Lido’s history](https://www.saltdeanlido.co.uk/thehistory) and [Brighton Palace Pier’s ride listings](https://www.brightonpier.co.uk/explore/rides-and-attractions/).
+
+### Optional survey rebuild
+
+Normal builds use the checked-in data. To regenerate measurements, use Python 3.12 in a virtual environment, curl and the [source datasets and licences](../README.md#map-and-asset-credits). Put the two Geofabrik extracts at `data/brighton/east-sussex.osm.pbf` and `data/brighton/west-sussex.osm.pbf`. The downloader keeps each validated Environment Agency archive under `data/brighton/` and skips it on subsequent runs. Allow several gigabytes for the source data.
+
+```sh
+python3 -m pip install numpy shapely pyproj rasterio scipy osmium
+python3 ops/survey_tiles.py
+python3 ops/rooflines.py
+python3 ops/foreshore.py
+node tests/roofs.mjs
+node tests/physics.mjs
+```
+
+The last two Python commands replace `src/rooflines.json` and `src/foreshore.json`. Inspect both diffs before committing. A newer map extract can change the geometry, even when the code is unchanged.

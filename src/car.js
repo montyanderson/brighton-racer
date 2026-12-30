@@ -1,3 +1,4 @@
+import { details, busDetails } from './coachwork.js'
 import { damageModel } from './dynamics.js'
 import { mobile } from './device.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -26,6 +27,11 @@ const light = new T.MeshBasicMaterial({
   })
 const registry = {
   bus: 'LX24 ELD',
+  roadster: 'BR 07',
+  rescue: 'BR 112',
+  trail: 'BR 404',
+  woodie: 'BR 63',
+  hatch: 'BR 12',
   gt: 'BN26 KSL',
   muscle: 'LN24 BZN',
   sport: 'BN24 SLR',
@@ -34,7 +40,13 @@ const registry = {
   taxi: 'LT23 CAB',
   rally: 'BN24 RS',
   estate: 'LM74 TRS',
-  patrol: 'LX21 MPS',
+  patrol: 'BN25 PLR',
+  van: 'BN23 CRG',
+  camper: 'BN72 WAV',
+  truck: 'BN24 RGE',
+  track: 'BN26 FLX',
+  retro: 'BN18 VNE',
+  electric: 'BN25 ION',
 }
 const plates = new Map()
 function plate(type, front = false) {
@@ -394,9 +406,9 @@ export function sports(scene, remote = false) {
     return root
   }
   const bags = [-0.395, 0.395].map((x) => mesh(body, orb, 0xfff4e0, x, 1.015, -0.348, 0.001, 0.001, 0.001))
-  return finishCar(root, body, wheels, bags, paint, tail, shadowMesh, models.gt)
+  return finishCar(root, body, wheels, bags, paint, tail, shadowMesh, models.gt, [carbon, roof, blade])
 }
-function finishCar(root, body, wheels, bags, paint, tail, shadowMesh, spec) {
+function finishCar(root, body, wheels, bags, paint, tail, shadowMesh, spec, privateTrim = []) {
   // Consolidate the moving vehicle by material while keeping dentable vertices.
   const parts = body.children.filter((o) => !bags.includes(o))
   const glazing = glass.clone()
@@ -461,6 +473,13 @@ function finishCar(root, body, wheels, bags, paint, tail, shadowMesh, spec) {
     deform,
     wear,
     glass: glazing,
+    dispose() {
+      root.removeFromParent()
+      shadowMesh.removeFromParent()
+      for (const [geometry] of panels) geometry.dispose()
+      this.look?.dispose()
+      for (const material of [paint, tail, glazing, ...privateTrim]) material.dispose()
+    },
     spec,
   }
 }
@@ -477,34 +496,10 @@ export const models = {
     grip: 1.08,
     height: 1.32,
   },
-  muscle: {
-    name: 'Bison 440',
-    power: 1.07,
-    steer: 0.87,
-    grip: 0.7,
-    height: 1.35,
-  },
-  suv: {
-    name: 'Terra XL',
-    power: 0.74,
-    steer: 0.84,
-    grip: 1.14,
-    height: 1.82,
-  },
-  taxi: {
-    name: 'Brighton Cab',
-    power: 0.81,
-    steer: 1.08,
-    grip: 0.89,
-    height: 1.86,
-  },
-  rally: {
-    name: 'Fenwick RS',
-    power: 1.02,
-    steer: 1.14,
-    grip: 1.05,
-    height: 1.417,
-  },
+  muscle: { mass: 1.24, name: 'Bison 440', power: 1.07, steer: 0.87, grip: 0.7, height: 1.35 },
+  suv: { mass: 1.38, name: 'Terra XL', power: 0.74, steer: 0.84, grip: 1.14, height: 1.82 },
+  taxi: { mass: 1.25, name: 'Brighton Cab', power: 0.81, steer: 1.08, grip: 0.89, height: 1.86 },
+  rally: { mass: 0.91, name: 'Fenwick RS', power: 1.02, steer: 1.14, grip: 1.05, height: 1.417 },
   estate: {
     name: 'Turismo Estate',
     power: 0.94,
@@ -519,13 +514,7 @@ export const models = {
     grip: 0.98,
     height: 1.45,
   },
-  sport: {
-    name: 'Solar R',
-    power: 1.13,
-    steer: 1.05,
-    grip: 1.04,
-    height: 1.26,
-  },
+  sport: { mass: 0.946, name: 'Solar R', power: 1.13, steer: 1.05, grip: 1.04, height: 1.26 },
   bus: {
     name: 'Regent 25',
     power: 0.46,
@@ -534,10 +523,18 @@ export const models = {
     height: 4.31,
     bus: true,
   },
-  patrol: {
-    name: 'Patrol',
-    height: 1.5,
-  },
+  van: { mass: 1.48, name: 'Courier 280', power: 0.69, steer: 0.89, grip: 1.07, height: 2.19 },
+  camper: { mass: 1.55, name: 'Shoreline Camper', power: 0.65, steer: 0.93, grip: 1.03, height: 2.02 },
+  truck: { mass: 1.53, name: 'Ridge 4×4', power: 0.87, steer: 0.79, grip: 1.19, height: 1.89 },
+  track: { mass: 0.9, name: 'Falcon GT3', power: 1.17, steer: 1.09, grip: 1.17, height: 1.237 },
+  retro: { name: 'Vane Classic', power: 0.97, steer: 0.91, grip: 0.79, height: 1.39 },
+  electric: { mass: 1.23, name: 'Ion E', power: 1.115, steer: 1.14, grip: 1.06, height: 1.58 },
+  roadster: { name: 'Lark Spider', power: 1.04, steer: 1.18, grip: 0.88, height: 1.331, mass: 0.79 },
+  trail: { name: 'Beach Patrol', power: 0.78, steer: 0.86, grip: 1.21, height: 1.897, mass: 1.55 },
+  rescue: { name: 'City Medic', power: 0.83, steer: 0.89, grip: 1.01, height: 2.251, mass: 1.83 },
+  woodie: { name: 'West Pier Wagon', power: 0.817, steer: 0.967, grip: 0.87, height: 1.47, mass: 1.08 },
+  hatch: { name: 'Pipit Club', power: 0.91, steer: 1.18, grip: 1.1, height: 1.551, mass: 0.84 },
+  patrol: { mass: 1.15, name: 'Patrol', height: 1.5 },
 }
 const taxiSign = label('TAXI', '#ffcd32', '#211c12', '900 116px Arial', 380, 138)
 const sideGlass = steel(0x182632, 0.11, 0.32)
@@ -660,12 +657,95 @@ function doubleDecker(scene, playable) {
   mesh(body, plane, stopNumber, -1.263, 1.869, -3.055, 0.453, 0.304).rotation.y = -Math.PI / 2
   for (let s of [-1, 1])
     mesh(body, plane, plate('bus', s < 0), 0, 0.541, s * 4.676, 0.564, 0.139).rotation.y = s > 0 ? 0 : Math.PI
+  busDetails(body, c, light, tail, sideGlass, chrome, playable)
   if (!playable) {
     bake(body, key, c)
     return root
   }
   return finishCar(root, body, wheels, [], c, tail, shadowMesh, spec)
 }
+// Forty stable wire IDs, shared by parked cars, traffic, the garage and
+// multiplayer. The second half varies the paint and the vehicle mix.
+const fleet = [
+  'suv',
+  'taxi',
+  'sedan',
+  'muscle',
+  'sport',
+  'van',
+  'rally',
+  'estate',
+  'truck',
+  'hatch',
+  'electric',
+  'camper',
+  'suv',
+  'taxi',
+  'retro',
+  'estate',
+  'van',
+  'track',
+  'sport',
+  'rally',
+  'roadster',
+  'sedan',
+  'electric',
+  'taxi',
+  'camper',
+  'trail',
+  'woodie',
+  'muscle',
+  'sedan',
+  'rescue',
+  'rally',
+  'truck',
+  'suv',
+  'sport',
+  'track',
+  'van',
+  'electric',
+  'estate',
+  'taxi',
+  'sedan',
+]
+export function trafficInfo(i) {
+  const type = i === -1 ? 'bus' : fleet[i % 40]
+  return { i, type, spec: models[type] }
+}
+export const catalogue = [
+  'gt',
+  'track',
+  'sport',
+  'roadster',
+  'rally',
+  'hatch',
+  'retro',
+  'muscle',
+  'electric',
+  'sedan',
+  'estate',
+  'woodie',
+  'suv',
+  'trail',
+  'truck',
+  'camper',
+  'van',
+  'rescue',
+  'taxi',
+  'bus',
+].map((type) => ({
+  type,
+  id: type === 'gt' ? 40 : type === 'bus' ? -1 : fleet.indexOf(type),
+  spec: models[type],
+}))
+const patrolBadge = label('POLICE', '#f9fbff', '#13459d', '900 97px Arial', 512, 115)
+const warmWhite = steel(0xf0ead7, 0.4)
+const blueLamp = new T.MeshBasicMaterial({ color: 0x186aff })
+const stripe = new T.MeshBasicMaterial({ color: 0xd9fb38 })
+const safety = steel(0xec5d2f),
+  lemon = steel(0xf2e942)
+const guard = steel(0x38404b, 0.36)
+const surf = steel(0x4eccbf, 0.32)
 export function trafficCar(scene, i, police = false, playable = false) {
   if (i === 40) {
     if (playable || !fleetCache.has('kestrel')) return sports(scene, !playable)
@@ -675,37 +755,44 @@ export function trafficCar(scene, i, police = false, playable = false) {
     return remote
   }
   if (i === -1) return doubleDecker(scene, playable)
-  const type =
-    i === 40
-      ? 'sport'
-      : police
-        ? 'patrol'
-        : ['suv', 'taxi', 'sedan', 'muscle', 'sport', 'suv', 'rally', 'estate', 'sport', 'sedan'][i % 10]
+  const type = police ? 'patrol' : fleet[i % 40]
   const spec = models[type],
-    suv = type === 'suv',
-    sport = type === 'sport',
-    muscle = type === 'muscle',
+    van = type === 'van' || type === 'rescue',
+    camper = type === 'camper',
+    truck = type === 'truck',
+    electric = type === 'electric',
+    retro = type === 'retro',
+    track = type === 'track',
+    high = van || camper,
+    roadster = type === 'roadster',
+    suv = type === 'suv' || type === 'trail' || truck || high,
+    sport = type === 'sport' || track || roadster,
+    muscle = type === 'muscle' || retro,
     taxi = type === 'taxi',
     coupe = sport || muscle
   const cab = taxi,
-    rally = type === 'rally',
-    estate = type === 'estate',
-    long = suv || cab || estate || rally
+    rally = type === 'rally' || type === 'hatch',
+    estate = type === 'estate' || type === 'woodie' || electric
+  const long = suv || cab || estate || rally
   const h = spec.height,
-    belt = cab ? 1.095 : suv ? 1.07 : sport ? 0.797 : muscle ? 0.892 : 0.927
-  const back = cab
-    ? 1.768
-    : estate
-      ? 1.777
-      : rally
-        ? 1.483
-        : suv
-          ? 1.78
-          : sport
-            ? 0.726
-            : muscle
-              ? 0.888
-              : 1.123
+    belt = cab ? 1.095 : high ? 1.142 : suv ? 1.07 : sport ? 0.797 : muscle ? 0.892 : 0.927
+  const back = truck
+    ? 0.48
+    : high
+      ? 2.014
+      : cab
+        ? 1.768
+        : estate
+          ? 1.777
+          : rally
+            ? 1.483
+            : suv
+              ? 1.78
+              : sport
+                ? 0.726
+                : muscle
+                  ? 0.888
+                  : 1.123
   const root = group(scene),
     body = group(root),
     wheels = []
@@ -714,7 +801,18 @@ export function trafficCar(scene, i, police = false, playable = false) {
     i,
     type,
   }
-  const coat = police ? black : cab ? cabCoat : taxi ? paints[1] : paints[i % 8]
+  const coat =
+    type === 'rescue'
+      ? lemon
+      : type === 'trail'
+        ? safety
+        : police || van
+          ? warmWhite
+          : camper
+            ? surf
+            : cab
+              ? cabCoat
+              : paints[i % 8]
   const c = playable
     ? new T.MeshPhysicalMaterial({
         color: coat.color,
@@ -730,13 +828,13 @@ export function trafficCar(scene, i, police = false, playable = false) {
       })
     : red
   const shadowMesh = shadow(playable ? scene : root, 3.57, 6.25)
-  const key = mobile ? type : type + c.uuid
+  const key = type
   if (!playable && !police && fleetCache.has(key)) {
     for (const [geo, m, painted] of fleetCache.get(key)) bakedPart(body, geo, painted ? c : m, painted)
     return root
   }
   const part = (m, ...a) => mesh(body, compact, m, ...a)
-  const nose = muscle || suv ? 0.052 : sport ? 0.258 : 0.162
+  const nose = roadster ? 0.071 : muscle || suv ? 0.052 : sport ? 0.258 : 0.162
   loft(body, c, [
     [-2.265, 0.813, 0.214, belt - nose - 0.073],
     [-2.178, 0.946, 0.168, belt - nose],
@@ -748,22 +846,23 @@ export function trafficCar(scene, i, police = false, playable = false) {
     [1.98, 0.977, 0.176, belt + 0.05],
     [2.222, 0.9, 0.223, belt + 0.03],
   ])
-  const base = cab ? -0.89 : suv ? -1.17 : muscle ? -0.981 : -1.29,
-    end = long ? 2.105 : sport ? 1.763 : 1.705
-  loft(
-    body,
-    sideGlass,
-    [
-      [base, 0.889, belt - 0.052, belt + 0.008],
-      [-0.386, 0.869, belt - 0.01, h - 0.053],
-      [-0.24, 0.863, belt, h - 0.022],
-      [back - 0.265, 0.882, belt, h - 0.016],
-      [back, 0.908, belt, h - 0.09],
-      [end, 0.926, belt, belt + 0.065],
-    ],
-    roofProfile,
-  )
-  part(c, 0, h - 0.02, (back - 0.397) * 0.5, 1.457, 0.086, back + 0.39)
+  const base = high ? -1.71 : cab ? -0.89 : suv ? -1.17 : muscle ? -0.981 : -1.29,
+    end = truck ? 0.565 : high ? 2.19 : long ? 2.105 : sport ? 1.763 : 1.705
+  if (!roadster)
+    loft(
+      body,
+      sideGlass,
+      [
+        [base, 0.889, belt - 0.052, belt + 0.008],
+        [-0.386, 0.869, belt - 0.01, h - 0.053],
+        [-0.24, 0.863, belt, h - 0.022],
+        [back - 0.265, 0.882, belt, h - 0.016],
+        [back, 0.908, belt, h - 0.09],
+        [end, 0.926, belt, belt + 0.065],
+      ],
+      roofProfile,
+    )
+  if (!roadster) part(c, 0, h - 0.02, (back - 0.397) * 0.5, 1.457, 0.086, back + 0.39)
   const trim = suv || muscle ? chrome : black
   part(black, 0, 0.278, -2.207, 1.77, 0.137, 0.16)
   part(black, 0, 0.274, 2.167, 1.832, 0.207, 0.153)
@@ -772,12 +871,14 @@ export function trafficCar(scene, i, police = false, playable = false) {
   part(trim, 0, ly + 0.098, -2.272, 1.652, 0.027, 0.034)
   for (let s of [-1, 1]) {
     rod(body, c, v(s * 0.834, belt, base), v(s * 0.69, h - 0.061, -0.377), 0.073)
-    rod(body, c, v(s * 0.69, h - 0.057, back - 0.096), v(s * 0.871, belt + 0.045, end), suv ? 0.15 : 0.118)
-    for (const z of long ? [0.185, 1.106] : [coupe ? 0.483 : 0.186])
-      rod(body, black, v(s * 0.878, belt, z), v(s * 0.711, h - 0.069, z), 0.078)
+    if (!roadster)
+      rod(body, c, v(s * 0.69, h - 0.057, back - 0.096), v(s * 0.871, belt + 0.045, end), suv ? 0.15 : 0.118)
+    if (!roadster)
+      for (const z of long && !truck ? [0.185, 1.106] : [coupe ? 0.483 : 0.186])
+        rod(body, black, v(s * 0.878, belt, z), v(s * 0.711, h - 0.069, z), 0.078)
     box(body, trim, s * 0.946, belt - 0.013, 0.23, 0.019, 0.021, 2.05)
     box(body, black, s * 0.947, 0.188, 0, 0.089, 0.091, 2.27)
-    for (const z of coupe ? [0.246] : [0.003, 0.942])
+    for (const z of coupe || truck ? [0.246] : [0.003, 0.942])
       box(body, chrome, s * 0.966, belt - 0.139, z, 0.033, 0.029, 0.196)
     part(c, s * 1.025, belt + 0.058, -0.751, 0.193, 0.12, 0.247)
     part(black, s * 1.03, belt + 0.058, -0.624, 0.169, 0.084, 0.012)
@@ -800,48 +901,70 @@ export function trafficCar(scene, i, police = false, playable = false) {
       part(tail, s * 0.579, ry + 0.033, 2.264, 0.608, 0.067, 0.023)
       part(tail, s * 0.808, ry - 0.022, 2.264, 0.129, 0.114, 0.026)
     }
-    mesh(body, pole, chrome, s * 0.728, 0.245, 2.266, 0.159, 0.117, 0.159).rotation.x = Math.PI / 2
-    mesh(body, pole, black, s * 0.728, 0.245, 2.335, 0.121, 0.025, 0.121).rotation.x = Math.PI / 2
-    if (suv) part(black, s * 0.661, h + 0.054, 0.657, 0.071, 0.089, 2.215)
-    if (muscle) {
+    if (!electric)
+      mesh(body, pole, chrome, s * 0.728, 0.245, 2.266, 0.159, 0.117, 0.159).rotation.x = Math.PI / 2
+    if (!electric)
+      mesh(body, pole, black, s * 0.728, 0.245, 2.335, 0.121, 0.025, 0.121).rotation.x = Math.PI / 2
+    if (suv && !truck && !high) part(black, s * 0.661, h + 0.054, 0.657, 0.071, 0.089, 2.215)
+    if (muscle && !retro) {
       part(black, s * 0.207, belt - 0.016, -1.64, 0.293, 0.045, 1.12).rotation.x = -0.052
       part(black, s * 0.207, h + 0.026, 0.24, 0.293, 0.014, 1.137)
     }
+    if (high) {
+      // Deep windscreen, full-height cargo doors and two roof profiles.
+      part(c, s * 0.903, belt - 0.02, 0.283, 0.116, 0.12, 3.79)
+      part(guard, s * 0.965, 0.535, 0.49, 0.059, 0.107, 3.02)
+      part(c, s * 0.91, h - 0.154, 0.724, 0.098, 0.232, 2.76)
+      part(c, s * 0.912, 1.46, 2.047, 0.119, 0.768, 0.182)
+      part(tail, s * 0.875, 1.13, 2.241, 0.119, 0.63, 0.086)
+      if (van) {
+        part(c, s * 0.895, 1.558, 1.024, 0.11, 0.987, 2.15)
+        part(guard, s * 0.966, 1.279, 0.482, 0.022, 0.031, 1.17)
+        for (const z of [0.044, 1.25]) part(guard, s * 0.955, 1.279, z, 0.015, 1.396, 0.016)
+        for (const y of [0.724, 1.716]) part(chrome, s * 0.744, y, 2.267, 0.128, 0.058, 0.062)
+      } else {
+        part(warmWhite, s * 0.896, 1.171, 0.536, 0.124, 0.16, 2.989)
+        part(warmWhite, s * 0.924, 1.561, 1.46, 0.08, 0.72, 0.143)
+      }
+    }
+    if (truck) {
+      part(c, s * 0.929, 1.139, 1.362, 0.173, 0.31, 1.65)
+      part(guard, s * 0.913, 1.301, 1.377, 0.213, 0.057, 1.7)
+      part(guard, s * 0.832, 1.443, 0.762, 0.106, 0.47, 0.106).rotation.x = -0.414
+      part(black, s * 1.001, 0.226, -0.051, 0.246, 0.083, 2.04)
+      part(guard, s * 1.019, 0.772, -2.152, 0.126, 0.119, 0.246)
+    }
+    if (track) {
+      part(black, s * 0.784, 1.087, 1.792, 0.072, 0.536, 0.218).rotation.x = 0.31
+      part(black, s * 1.018, 1.363, 1.876, 0.057, 0.223, 0.489)
+      part(0xff9c28, s * 0.978, 0.19, 0, 0.09, 0.053, 2.37)
+      for (let j = 0; j < 3; j++) part(black, s * 0.66, 0.656, -1.577 + j * 0.12, 0.373, 0.052, 0.069)
+    }
+    if (retro) {
+      part(chrome, s * 0.977, 0.706, 0, 0.054, 0.065, 3.976)
+      part(chrome, s * 0.865, 1.057, 0.33, 0.082, 0.39, 0.08)
+      for (const z of [-1.402, 1.414]) {
+        mesh(body, pole, warmWhite, s * 1.054, 0.348, z, 0.586, 0.016, 0.586).rotation.z = Math.PI / 2
+        mesh(body, pole, chrome, s * 1.069, 0.348, z, 0.46, 0.028, 0.46).rotation.z = Math.PI / 2
+      }
+    }
+    if (electric) {
+      part(blueLamp, s * 0.708, 0.721, -2.293, 0.281, 0.03, 0.038)
+      part(black, s * 0.967, 0.339, 0, 0.054, 0.236, 2.24)
+    }
     if (police) {
-      for (let j = -3; j <= 3; j++)
+      mesh(body, plane, patrolBadge, s * 1.019, 0.827, -0.434, 0.94, 0.223).rotation.y = (s * Math.PI) / 2
+      for (let j = -4; j <= 4; j++)
         for (let row = 0; row < 2; row++)
           box(
             body,
-            (j + row) % 2 === 0 ? 0xdfff39 : 0x1655ad,
-            s * 0.99,
+            (j + row) % 2 === 0 ? stripe : 0x1655ad,
+            s * 1.003,
             0.49 + row * 0.212,
             j * 0.361,
             0.031,
             0.212,
             0.361,
-          )
-    } else if ((taxi && !cab) || police) {
-      box(
-        body,
-        police ? 0xe6ebf2 : 0x262220,
-        s * 0.967,
-        belt - 0.294,
-        0.135,
-        0.017,
-        police ? 0.494 : 0.118,
-        1.904,
-      )
-      if (taxi)
-        for (let j = 0; j < 14; j++)
-          box(
-            body,
-            0xffc423,
-            s * 0.981,
-            belt - 0.292 + (j % 2 ? 0.03 : -0.03),
-            j * 0.13 - 0.716,
-            0.014,
-            0.059,
-            0.093,
           )
     }
     for (let z of [-1.402, 1.414]) {
@@ -856,6 +979,44 @@ export function trafficCar(scene, i, police = false, playable = false) {
       for (let j = 0; j < 4; j++)
         box(body, rimChrome, 1.068 * s, 0.343, z, 0.02, 0.412, 0.037).rotation.x = (Math.PI * j) / 4
     }
+  }
+  details({ body, type, c, h, belt, ly, part, base, sideGlass, chrome, light, tail, playable, police, high })
+  if (police) {
+    mesh(body, plane, patrolBadge, 0, 0.73, 2.289, 0.912, 0.207)
+    mesh(body, plane, patrolBadge, 0, 0.865, -1.58, 0.994, 0.234).rotation.set(-Math.PI / 2, 0, Math.PI)
+    part(guard, 0, h + 0.05, 0, 1.568, 0.105, 0.31)
+    for (let k = -5; k <= 5; k++)
+      part(k % 2 ? stripe : 0xd43521, k * 0.145, 0.423, 2.288, 0.126, 0.222, 0.038).rotation.z =
+        Math.sign(k) * 0.54
+  }
+  if (high) {
+    part(c, 0, h - 0.018, 0.782, 1.85, 0.142, 2.756)
+    part(c, 0, 1.447, 2.152, 1.722, 1.079, 0.129)
+    part(guard, 0, 1.409, 2.223, 0.027, 1.042, 0.038)
+    for (const side of [-1, 1]) part(black, side * 0.388, 1.54, 2.222, 0.634, 0.547, 0.062)
+    if (camper) {
+      part(warmWhite, 0, h + 0.072, 0.262, 1.763, 0.224, 3.066)
+      for (const z of [-0.648, 1.268]) part(black, 0, h + 0.263, z, 1.65, 0.163, 0.122)
+      mesh(body, orb, 0xf9bc28, 0, h + 0.387, 0.16, 0.82, 0.154, 3.621)
+      part(0xb53327, 0, h + 0.456, 0.16, 0.089, 0.023, 2.111)
+    }
+  }
+  if (truck) {
+    part(guard, 0, 1.152, 1.331, 1.72, 0.057, 1.611)
+    for (let k = -5; k <= 5; k++) part(black, k * 0.151, 1.19, 1.344, 0.077, 0.038, 1.522)
+    part(c, 0, 1.12, 2.13, 1.87, 0.296, 0.143)
+    part(black, 0, 1.182, 2.211, 0.451, 0.069, 0.042)
+    part(guard, 0, 1.664, 0.657, 1.713, 0.118, 0.113)
+  }
+  if (track) {
+    part(black, 0, 1.352, 1.886, 2.084, 0.066, 0.368).rotation.x = -0.121
+    part(black, 0, 0.147, -2.191, 2.063, 0.057, 0.309)
+    part(0xff9c28, 0, 0.149, -2.344, 1.997, 0.027, 0.027)
+  }
+  if (electric) {
+    part(light, 0, 0.765, -2.301, 1.44, 0.028, 0.026)
+    part(c, 0, 0.53, -2.29, 1.19, 0.292, 0.065)
+    part(tail, 0, 0.839, 2.268, 1.523, 0.025, 0.035)
   }
   if (cab) {
     part(chrome, 0, 0.729, -2.292, 0.982, 0.612, 0.082)
@@ -881,7 +1042,7 @@ export function trafficCar(scene, i, police = false, playable = false) {
     part(black, 0, belt + 0.105, 2.088, 1.863, 0.048, 0.21)
     for (let k = -2; k <= 2; k++) part(black, k * 0.132, 0.227, 2.247, 0.027, 0.161, 0.138)
   }
-  if (sport)
+  if (sport && !roadster)
     for (let j = 0; j < 5; j++) {
       const z = 0.802 + j * 0.163
       part(black, 0, 1.147 - j * 0.046, z, 1.326, 0.04, 0.095).rotation.x = 0.275
@@ -889,7 +1050,7 @@ export function trafficCar(scene, i, police = false, playable = false) {
   part(black, 0, belt - 0.329, 2.208, 0.547, 0.206, 0.081)
   mesh(body, plane, plate(type), 0, belt - 0.329, 2.254, 0.51, 0.123)
   mesh(body, plane, plate(type, true), 0, 0.318, -2.298, 0.512, 0.117).rotation.y = Math.PI
-  if (!cab) mesh(body, plane, grille, 0, ly, -2.287, 0.64, 0.14).rotation.y = Math.PI
+  if (!cab && !electric) mesh(body, plane, grille, 0, ly, -2.287, 0.64, 0.14).rotation.y = Math.PI
   if (playable && sport) part(tail, 0, belt - 0.022, 2.269, 1.424, 0.018, 0.023)
   if (taxi) {
     part(black, 0, h + 0.103, -0.205, 0.56, 0.221, 0.252)
@@ -902,10 +1063,10 @@ export function trafficCar(scene, i, police = false, playable = false) {
       box(
         root,
         new T.MeshBasicMaterial({
-          color: s === 1 ? 0x167aff : 0xff1930,
+          color: new T.Color(0.13, 1.17, 4.72),
         }),
         s * 0.3,
-        h + 0.062,
+        h + 0.151,
         0,
         0.59,
         0.125,
@@ -913,7 +1074,7 @@ export function trafficCar(scene, i, police = false, playable = false) {
       ),
     )
   if (!playable) {
-    if (!police) bake(body, key, c)
+    bake(body, key, c)
     return root
   }
   const bags = [-0.385, 0.385].map((x) =>

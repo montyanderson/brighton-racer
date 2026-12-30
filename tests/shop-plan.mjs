@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { fitMarket } from '../src/marketPlan.js'
+import { planShops, shopLayout } from '../src/shopPlan.js'
+
+const read = (name) => JSON.parse(readFileSync(new URL('../src/' + name + '.json', import.meta.url)))
+const centre = fitMarket(read('brighton'))
+const outer = read('districts')
+const plan = planShops(centre.shops, outer)
+const matched = new Map()
+let shared = 0,
+  total = 0,
+  parking = 0
+for (const unit of plan.units) {
+  const { custom, skip, fixture, shop } = unit
+  if (shop[5] === 'motorcycle_parking') {
+    assert.ok(fixture)
+    if (shop[3]) parking++
+  }
+  if (skip || custom || fixture || !shop[3]) continue
+  const layout = shopLayout(unit)
+  const { width, door, span, center, bays } = layout
+  const half = shop[3] / 2
+  assert.ok(span > 0 && width > 0 && bays >= 1)
+  assert.ok(Math.abs(door) + width / 2 < half)
+  assert.ok(Math.abs(center) + span / 2 < half)
+  assert.ok(Math.abs(center - door) > (span + width) / 2)
+  total++
+}
+for (const [, , pts] of centre.buildings.concat(outer.buildings)) {
+  for (let j = 0; j < pts.length; j++) {
+    const a = pts[j],
+      b = pts[(j + 1) % pts.length]
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1])
+    const cuts = plan.openings(a, b, L)
+    if (!cuts) continue
+    if (cuts.length > 1) shared++
+    let last = 0
+    for (const { unit, from, to } of cuts) {
+      assert.ok(from >= last && to > from && to <= L, unit.shop[4])
+      assert.ok(!(unit.custom || unit.skip || unit.fixture))
+      // Some adjacent footprint records carry an identical facade. Both
+      // copies must be open for the window to remain visible.
+      if (matched.has(unit.id)) assert.deepEqual(matched.get(unit.id), [a, b])
+      matched.set(unit.id, [a, b])
+      last = to
+    }
+  }
+}
+assert.ok(shared > 100)
+assert.ok(matched.size > total * 0.97)
+console.log({ total, recessed: matched.size, standalone: total - matched.size, shared, parking })

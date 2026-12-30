@@ -58,7 +58,7 @@ export function createRenderer(renderer, scene, camera) {
     float d=length(delta);
     ao+=max(0.,dot(n,delta)/max(.005,d)-.12)*(1.-smoothstep(.07,.78,d));
    }
-   return 1.-min(.62,ao*.183)*(1.-smoothstep(34.,85.,-p.z));
+   return 1.-min(.69,ao*.232)*(1.-smoothstep(34.,85.,-p.z));
   }
   void main(){
    vec3 p=pointAt(coord);
@@ -69,7 +69,8 @@ export function createRenderer(renderer, scene, camera) {
     vec2 uv=coord+vec2(cos(angle),sin(angle))*pixel*(3.+float(i%2)*5.);
     light+=max(vec3(0.),texture2D(frame,uv).rgb-.81);
    }
-   c=c*occlusion(p)+min(light*.022,vec3(.18));
+   float ao=occlusion(p);
+   c=c*vec3(ao,ao,.09+.91*ao)+min(light*.031,vec3(.185));
    float l=dot(c,vec3(.2126,.7152,.0722));
    c=mix(vec3(l),c,1.10-.32*wet);
    c=max(c,vec3(0.));
@@ -138,16 +139,24 @@ export function roadSurface(scene, asphalt, city = false, graded = false) {
           `
     #include <map_fragment>
     vec2 roadUv=vMapUv;
+    // The centre uses a continuous asphalt surface with surveyed pavement
+    // cutouts. Outside it roads are separate ribbons on top of the terrain.
+    vec2 world=(roadUv/177.-.5)*vec2(2300.,-2300.);
+    vec2 beyond=abs(world-vec2(210.,346.5))-vec2(2460.,1243.5);
+    float verge=smoothstep(4.,22.,max(beyond.x,beyond.y));
     float wear=texture2D(map,roadUv*.19).r;
     float tarmac=texture2D(map,roadUv*.065).r;
     diffuseColor.rgb*=.69+smoothstep(.055,.23,wear)*.38+smoothstep(.13,.22,tarmac)*.21;
+    float blades=texture2D(map,roadUv*2.81).g;
+    vec3 turf=mix(vec3(.112,.178,.044),vec3(.187,.259,.066),smoothstep(.055,.22,tarmac));
+    diffuseColor.rgb=mix(diffuseColor.rgb,turf*(.71+1.43*blades+.66*wear),verge);
    `,
         )
         .replace(
           '#include <roughnessmap_fragment>',
           `
     #include <roughnessmap_fragment>
-    roughnessFactor*=.64+.33*smoothstep(.048,.205,tarmac);
+    roughnessFactor=mix(roughnessFactor*(.64+.33*smoothstep(.048,.205,tarmac)),.92,verge);
    `,
         )
     }

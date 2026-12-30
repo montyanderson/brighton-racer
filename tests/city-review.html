@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <link rel="icon" href="data:," />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Across Brighton · Brighton Racer</title>
+    <style>
+      @font-face {
+        font-family: Barlow;
+        src: url('../node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-900-normal.woff2');
+      }
+      @font-face {
+        font-family: Race;
+        src: url('../node_modules/@fontsource/racing-sans-one/files/racing-sans-one-latin-400-normal.woff2');
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #11181c;
+        color: #f4efde;
+        font:
+          15px system-ui,
+          sans-serif;
+      }
+      main {
+        margin: auto;
+        width: min(1180px, 94vw);
+        padding: 24px 0;
+      }
+      header,
+      .tools,
+      .stats,
+      .lenses,
+      .choices,
+      footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header {
+        border-bottom: 1px solid #404643;
+        padding-bottom: 14px;
+      }
+      mark {
+        background: none;
+        color: #ffc446;
+      }
+      header div {
+        font:
+          26px Race,
+          system-ui;
+        line-height: 0.79;
+        text-transform: uppercase;
+        letter-spacing: -1px;
+      }
+      a {
+        color: inherit;
+      }
+      header a {
+        text-decoration: none;
+        background: #ffc446;
+        color: #10191c;
+        font-size: 14px;
+        font-weight: 750;
+        padding: 12px 19px;
+        border-radius: 6px;
+      }
+      h1 {
+        font:
+          clamp(38px, 4.5vw, 62px)/1 Barlow,
+          system-ui;
+        margin: 0 0 8px;
+        text-transform: uppercase;
+      }
+      p {
+        margin: 0;
+        color: #b4c1c5;
+        line-height: 1.53;
+      }
+      .tools {
+        margin: 22px 0 14px;
+      }
+      .lenses,
+      .choices {
+        gap: 5px;
+      }
+      button {
+        height: 38px;
+        font: 600 14px system-ui;
+        cursor: pointer;
+        border: 1px solid #3a484f;
+        background: transparent;
+        color: #cad1d1;
+        padding: 0 14px;
+        border-radius: 6px;
+      }
+      button:hover {
+        background: #384249;
+      }
+      button[aria-pressed='true'] {
+        background: #f4efde;
+        border-color: #f4efde;
+        color: #11181c;
+      }
+      figure {
+        margin: 0;
+        position: relative;
+        border-radius: 8px;
+        overflow: hidden;
+        background: #252c2f;
+        aspect-ratio: 16/9;
+        --split: 31%;
+      }
+      img {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+      #left {
+        clip-path: inset(0 calc(100% - var(--split)) 0 0);
+      }
+      #split {
+        margin: 0;
+        opacity: 0;
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        inset: 0;
+        cursor: ew-resize;
+        touch-action: pan-y;
+      }
+      figure:focus-within {
+        outline: 2px solid #ffc446;
+        outline-offset: 3px;
+      }
+      .rule {
+        position: absolute;
+        left: var(--split);
+        height: 100%;
+        width: 2px;
+        background: #fff7de;
+        box-shadow: 0 0 8px #0004;
+      }
+      .rule:after {
+        content: '‹  ›';
+        font: bold 26px/36px system-ui;
+        text-align: center;
+        position: absolute;
+        width: 39px;
+        height: 39px;
+        border-radius: 50%;
+        background: #fff7de;
+        color: #111a1e;
+        top: 50%;
+        transform: translate(-50%, -50%);
+      }
+      figure span {
+        position: absolute;
+        top: 13px;
+        left: 13px;
+        padding: 5px 11px;
+        border-radius: 4px;
+        text-transform: uppercase;
+        font-weight: 800;
+        letter-spacing: 1px;
+        font-size: 11px;
+        background: #101a21e6;
+      }
+      figure span + span {
+        left: auto;
+        right: 13px;
+        color: #ffc446;
+      }
+      footer {
+        gap: 18px;
+        margin-top: 15px;
+      }
+      .stats {
+        justify-content: flex-start;
+        column-gap: 22px;
+        row-gap: 6px;
+      }
+      small {
+        color: #b4c1c5;
+        line-height: 1.55;
+      }
+      .choices button[aria-pressed='true'] {
+        color: #ffc446;
+        background: #2e3230;
+        border-color: #ac883e;
+      }
+      section {
+        margin: 21px 0;
+        padding: 16px 0;
+        border-top: 1px solid #354147;
+      }
+      section p {
+        font-size: 14px;
+      }
+      section small {
+        display: block;
+        margin-top: 7px;
+      }
+      @media (max-width: 720px) {
+        main {
+          width: 94%;
+        }
+        header div {
+          font-size: 21px;
+        }
+        header a {
+          padding: 9px 14px;
+        }
+        .tools {
+          margin-top: 16px;
+        }
+        p {
+          font-size: 13px;
+        }
+        button {
+          font-size: 12px;
+          height: 35px;
+          padding: 0 8px;
+        }
+        figure span {
+          top: 7px;
+          padding: 4px 7px;
+          letter-spacing: 0.4px;
+          font-size: 9px;
+        }
+        .stats {
+          font-size: 13px;
+          gap: 10px;
+        }
+        .rule:after {
+          font-size: 20px;
+          width: 30px;
+          height: 30px;
+          line-height: 28px;
+        }
+        footer {
+          margin-top: 10px;
+          gap: 12px;
+        }
+      }
+      select {
+        font: inherit;
+        background: #1d2429;
+        color: #f4efde;
+        border: 1px solid #465059;
+        border-radius: 6px;
+        padding: 10px 12px;
+        max-width: 56vw;
+      }
+      .lenses {
+        flex-wrap: nowrap;
+        gap: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>Brighton<br /><mark>Racer</mark></div>
+        <a href="/?start=james">Play Brighton Racer ↗</a>
+      </header>
+      <div class="tools">
+        <div>
+          <h1>Across Brighton</h1>
+          <p>Drag the divider to compare. Use the arrow keys to explore.</p>
+        </div>
+        <nav class="lenses" aria-label="Viewpoint">
+          <button id="prev" aria-label="Previous view">←</button>
+          <select id="place" aria-label="Location"></select>
+          <button id="next" aria-label="Next view">→</button>
+        </nav>
+      </div>
+      <figure>
+        <img id="right" alt="Updated street" /><img id="left" alt="Original street" />
+        <div class="rule"></div>
+        <span>Before</span><span>After</span
+        ><input aria-label="Width of original view" type="range" min="0" max="100" value="31" id="split" />
+      </figure>
+      <footer>
+        <div class="choices" aria-label="Rendering profile">
+          <button data-mode="desktop">Desktop</button><button data-mode="phone">Phone</button
+          ><button data-mode="safe">Safe mode</button>
+        </div>
+        <div class="stats" aria-live="polite"></div>
+      </footer>
+      <section>
+        <p>
+          The earlier build includes the Gardner Street prototype. The new build extends the lighting, camera
+          and street detail across Brighton and Hove. Recessed windows reflect the street on desktop. Phones
+          use a simpler sky reflection.
+        </p>
+        <small
+          >Local Vite build · Chromium on desktop and WebKit emulating an iPhone 13 in landscape. Each sample
+          measures 20 frames after settling. Both versions use the same field of view. Moving people and
+          vehicles vary. These samples do not measure travel hitches, sustained frame rates or memory pressure
+          on physical phones.</small
+        >
+      </section>
+    </main>
+    <script>
+      const samples = { before: {}, after: {} }
+      const root = '../checks/city/'
+      const figure = document.querySelector('figure'),
+        slider = document.querySelector('#split')
+      const place = document.querySelector('#place')
+      let view = location.hash.slice(1) || 'james',
+        mode = 'desktop'
+      slider.oninput = () => {
+        figure.style.setProperty('--split', slider.value + '%')
+        const tags = figure.querySelectorAll('span')
+        tags[0].hidden = slider.value < 14
+        tags[1].hidden = slider.value > 86
+      }
+      function show() {
+        if (!samples.before[mode] || !samples.after[mode]) return
+        const list = Object.keys(samples.after[mode]).filter((id) => samples.before[mode][id])
+        if (!list.includes(view)) view = list[0]
+        place.replaceChildren(
+          ...list.map((id) => new Option(samples.after[mode][id].title, id, false, id === view)),
+        )
+        document.querySelector('h1').textContent = samples.after[mode][view].title
+        history.replaceState(null, '', '#' + view)
+        for (const el of document.querySelectorAll('[data-mode]'))
+          el.setAttribute('aria-pressed', String(el.dataset.mode === mode))
+        figure.style.aspectRatio = mode === 'desktop' ? '16/9' : '844/390'
+        for (const [id, version] of [
+          ['left', 'before'],
+          ['right', 'after'],
+        ])
+          document.getElementById(id).src = root + version + '/' + mode + '-' + view + '.jpg'
+        const pair = [samples.before[mode][view], samples.after[mode][view]]
+        document.querySelector('.stats').innerHTML = [
+          ['fps', 'fps'],
+          ['calls', 'draw calls'],
+          ['triangles', 'M triangles'],
+        ]
+          .map(
+            ([k, title]) =>
+              '<div>' +
+              pair
+                .map((s) => (k === 'triangles' ? (s[k] / 1e6).toFixed(2) : s[k].toLocaleString('en-GB')))
+                .join(' → ') +
+              ' <small>' +
+              title +
+              '</small></div>',
+          )
+          .join('')
+      }
+      place.onchange = () => {
+        view = place.value
+        show()
+      }
+      const step = (d) => {
+        if (!place.length) return
+        place.selectedIndex = (place.selectedIndex + place.length + d) % place.length
+        place.onchange()
+      }
+      document.querySelector('#prev').onclick = () => step(-1)
+      document.querySelector('#next').onclick = () => step(1)
+      window.onkeydown = (e) => {
+        if (e.target === slider || e.target === place) return
+        if (e.key === 'ArrowLeft') step(-1)
+        if (e.key === 'ArrowRight') step(1)
+      }
+      for (const b of document.querySelectorAll('[data-mode]'))
+        b.onclick = () => {
+          mode = b.dataset.mode || mode
+          show()
+        }
+      async function load() {
+        for (const build of Object.keys(samples)) {
+          for (const mode of ['desktop', 'phone', 'safe']) {
+            const r = await fetch(root + build + '/' + mode + '.json')
+            if (!r.ok) throw new Error('Missing comparison samples')
+            samples[build][mode] = await r.json()
+          }
+        }
+        show()
+      }
+      load().catch(
+        () => (document.querySelector('.stats').textContent = 'Capture both builds first. See docs/city.md.'),
+      )
+    </script>
+  </body>
+</html>

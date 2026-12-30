@@ -568,3 +568,84 @@
     height: 30px;
   }
 }
+
+#modelNumber {
+  font: 700 13px Barlow;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.065em;
+  color: var(--sun);
+}
+#garage .chooser {
+  display: grid;
+  grid-template-columns: 41px minmax(0, 1fr) 41px;
+  gap: 5px;
+  margin-top: 9px;
+}
+#garage .chooser button,
+#modelList {
+  height: 40px;
+  color: var(--ivory);
+  background: #21303c;
+  border-radius: 7px;
+  border: 1px solid #435562;
+  cursor: pointer;
+}
+#garage .chooser button:hover {
+  color: var(--sun);
+  background: #324551;
+}
+#modelList {
+  width: 100%;
+  font:
+    800 16px Barlow,
+    sans-serif;
+  text-align-last: center;
+  padding: 0 9px;
+  touch-action: manipulation;
+}
+#modelList:focus-visible {
+  outline: 2px solid var(--mint);
+}
+#ratings {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 10px;
+  font: 600 12px Barlow;
+  color: #d1dce1;
+}
+#ratings i {
+  display: block;
+  margin-top: 5px;
+  height: 4px;
+  border-radius: 1px;
+  background: linear-gradient(to right, var(--mint) var(--rating), #394953 var(--rating));
+}
+#garage .modelname h2 {
+  max-width: 13.8ch;
+  text-wrap: balance;
+  font-size: clamp(34px, min(5.45vw, 9vh), 94px);
+}
+@media (max-width: 650px) {
+  #garage .modelname h2 {
+    font-size: clamp(24px, 7vw, 42px);
+    max-width: none;
+  }
+  #garage .chooser button,
+  #modelList {
+    height: 37px;
+  }
+}
+@media (max-height: 510px) {
+  #garage .modelname h2 {
+    font-size: clamp(21px, 3.4vw, 36px);
+    max-width: none;
+  }
+  #garage .chooser button,
+  #modelList {
+    height: 35px;
+  }
+  #ratings {
+    margin-top: 6px;
+  }
+}

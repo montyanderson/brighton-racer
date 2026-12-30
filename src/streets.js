@@ -1,3 +1,6 @@
+import rawSurvey from './rooflines.json?raw'
+import { indexSurvey } from './roofSurvey.js'
+import { planShops } from './shopPlan.js'
 import { mobile } from './device.js'
 import { fitMarket } from './marketPlan.js'
 import centre from './brighton.json'
@@ -44,6 +47,8 @@ const survey = {
 }
 export { data, survey }
 const data = fitMarket(coast)
+export const rooflines = indexSurvey(JSON.parse(rawSurvey), centre.buildings, data.buildings)
+export const shops = planShops(data.shops, outer)
 export const streets = [
   "St James's Street",
   'Old Steine',
@@ -137,6 +142,7 @@ export function wall(a, b, h, cameraOnly = false, min = 0, vehicleOnly = false) 
   l.cameraOnly = cameraOnly
   index(walls, l, 14)
   owner?.entries.add(l)
+  return l
 }
 export function localWalls(pos) {
   return walls.get(key(pos.x, pos.z)) || []
@@ -215,12 +221,13 @@ export function cityTraffic(spawn) {
     for (let sign of [-1, 1]) {
       if (sign === -1 && name === streets[0]) continue
       const lane = polyline(sign > 0 ? pts : pts.slice().reverse(), offset)
-      for (let d = 35; d < lane.length - 5; d += 110) {
+      const spacing = offset > 2 ? 38 : 51
+      for (let d = 35; d < lane.length - 5; d += spacing) {
         const p = lane.at(d, {})
         if (starts.slice(4).some(([x, z]) => Math.hypot(p.x - x, p.z - z) < 28)) continue
         if (Math.hypot(p.x - starts[0][0], p.z - starts[0][1]) < 55) continue
         const bus =
-          offset > 2.31 && ['Marine Parade', 'Grand Parade'].includes(name) && ((d - 35) / 110) % 5 === 1
+          offset > 2.31 && ['Marine Parade', 'Grand Parade'].includes(name) && ((d - 35) / spacing) % 7 === 1
         const t = spawn(
           bus ? -1 : i++,
           p.x,

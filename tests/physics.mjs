@@ -1,0 +1,178 @@
+import { rink } from '../src/dodgems.js'
+import assert from 'node:assert/strict'
+import { followSurface, resetChassis } from '../src/chassis.js'
+import { solveTraffic } from '../src/contacts.js'
+import { jumpHeight, jumps, runUp } from '../src/jumps.js'
+import { skateParks, skateHeight } from '../src/skatePlan.js'
+import { police } from '../src/pursuit.js'
+
+const car = (x, z, a = 0, v = 0) => ({
+  x,
+  z,
+  angle: a,
+  y: 0,
+  vx: v * Math.sin(a),
+  vz: -v * Math.cos(a),
+  spin: 0,
+  hit: 0,
+})
+const isBus = (t) => !!t.bus
+const near = (x, y, tol = 0.002) => assert.ok(Math.abs(x - y) < tol, x + ' != ' + y)
+
+for (const bus of [false, true])
+  for (const angle of [0, 1.32, 3.14, -2.54]) {
+    const c = car(1, 4, angle)
+    followSurface(c, bus, (x, z) => 4 + x * 0.12 - z * 0.19, 0.01)
+    near(c.y, 3.36)
+    near(Math.tan(c.pitch), 0.19 * Math.cos(angle) + 0.12 * Math.sin(angle))
+    near(Math.tan(c.bank), 0.12 * Math.cos(angle) - 0.19 * Math.sin(angle))
+    near(c.twist, 0)
+    resetChassis(c)
+    assert.equal(c.ground, undefined)
+  }
+{
+  const c = car(0, 3, 0, 21)
+  let peak = 0,
+    landings = 0
+  for (let i = 0; i < 280; i++) {
+    c.z += c.vz / 100
+    followSurface(
+      c,
+      false,
+      (_, z) => (z < 0 ? -9 : 22),
+      0.01,
+      () => landings++,
+    )
+    peak = Math.max(peak, c.y - c.ground)
+  }
+  assert.ok(peak > 29 && c.y === -9 && landings === 1, 'launch off a sheer edge')
+}
+let paths = 0
+for (const j of jumps)
+  for (const direction of [-1, 1])
+    for (const mps of [5, 21, 34])
+      for (const dt of [1 / 80, 1 / 120]) {
+        const [x, z, a] = runUp(j, 17 * direction)
+        const c = car(x, z, a, direction * mps)
+        let peak = 0,
+          landings = []
+        for (let n = 0; n < 6 / dt; n++) {
+          c.x += c.vx * dt
+          c.z += c.vz * dt
+          followSurface(c, false, jumpHeight, dt, (...args) => landings.push(args))
+          assert.ok(c.y >= c.ground - 1e-6)
+          peak = Math.max(peak, c.y - c.ground)
+        }
+        if (mps === 5) near(peak, 0)
+        else {
+          assert.ok(peak > 1.12, j.name + ' peak ' + peak)
+          assert.equal(landings.length, 1)
+          assert.ok(landings[0][1] > 10)
+        }
+        paths++
+      }
+{
+  const a = car(0, 0, 0, 22),
+    b = car(0, -4.38)
+  const hits = []
+  solveTraffic([a, b], isBus, (...args) => hits.push(args))
+  near(a.vz + b.vz, -22)
+  assert.ok(b.vz < a.vz && b.hit > 0 && a.z - b.z >= 4.62)
+  assert.equal(hits.length, 1)
+}
+{
+  const a = car(0, 0, 0, 19),
+    b = car(1.09, -6.8)
+  b.bus = true
+  solveTraffic([a, b], isBus)
+  near(a.vz + 3.6 * b.vz, -19)
+  assert.ok(Math.abs(a.spin) > 0.1)
+}
+{
+  const a = { ...car(0, 0, 0, 22), spec: { mass: 0.8 } },
+    b = { ...car(0, -4.38), spec: { mass: 1.83 } }
+  solveTraffic([a, b], isBus)
+  near(a.vz * 0.8 + b.vz * 1.83, -22 * 0.8)
+  assert.ok(b.vz < a.vz && Math.abs(b.vz) < 10)
+}
+{
+  assert.equal(skateParks.length, 9)
+  for (const q of skateParks) {
+    let min = Infinity,
+      max = -Infinity
+    for (let x = q.box[0]; x < q.box[2]; x += 0.5)
+      for (let z = q.box[1]; z < q.box[3]; z += 0.5) {
+        const h = skateHeight(x, z)
+        if (h != null) {
+          min = Math.min(h, min)
+          max = Math.max(h, max)
+        }
+      }
+    assert.ok(max > 1.52 && max < 2)
+    assert.ok(q.level ? min < -1.6 : min > 0)
+  }
+}
+{
+  const a = car(0, 0, 0, 33),
+    b = car(0, -2)
+  a.y = 2.01
+  solveTraffic([a, b], isBus)
+  near(a.vz, -33)
+  near(b.vz, 0)
+}
+{
+  const bodies = Array.from({ length: 7 }, (_, i) => ({ ...car(0, 0), police: i < 3 }))
+  for (let tick = 0; tick < 9; tick++) solveTraffic(bodies, isBus)
+  for (const a of bodies)
+    for (const b of bodies) if (a !== b) assert.ok(Math.abs(a.x - b.x) > 2.065 || Math.abs(a.z - b.z) > 4.6)
+}
+{
+  let busts = 0
+  const s = { P: { ...car(0, 0), speed: 0 }, traffic: [], patrol: [{ g: { flash: [] } }], time: 0 }
+  const law = police(
+    s,
+    (x, z) => ({ x, z, width: 9 }),
+    () => false,
+    () => {},
+    () => busts++,
+  )
+  for (let i = 0; i < 210; i++) law.update(s.P, 0.01)
+  assert.equal(s.P.heat, 0)
+  law.offence('Vehicle theft')
+  law.update(s.P, 0.01)
+  assert.equal(s.P.heat, 1)
+  const t = s.patrol[0]
+  assert.ok(t.active)
+  Object.assign(t, { x: 0, z: 5.1, y: 0 })
+  for (let i = 0; i < 190; i++) law.update(s.P, 0.01)
+  assert.equal(busts, 0)
+  s.P.speed = 4
+  for (let i = 0; i < 102; i++) law.update(s.P, 0.01)
+  near(s.P.custody, 0)
+  s.P.speed = 0
+  for (let i = 0; i < 303; i++) law.update(s.P, 0.01)
+  assert.equal(busts, 1)
+  law.offence('Pedestrian hit')
+  law.update(s.P, 0.01)
+  s.P.x = 200
+  for (let i = 0; i < 1010; i++) law.update(s.P, 0.01)
+  assert.equal(s.P.heat, 0)
+  assert.equal(busts, 1)
+  assert.ok(!t.active)
+}
+console.log('Suspension, ' + paths + ' ramp runs, impulses, pileups, arrest and escape passed')
+
+for (const dt of [0.01, 1 / 120, 1 / 144]) {
+  const game = rink()
+  for (let i = 0; i < 60 / dt; i++) {
+    game.step({ w: true, a: i % 263 < 52, d: i % 317 > 289 }, dt)
+    for (const t of game.bodies) {
+      assert.ok(Math.abs(t.x) < 5 && Math.abs(t.z) < 9.74)
+      for (const u of game.bodies) if (u !== t) assert.ok(Math.hypot(t.x - u.x, t.z - u.z) > 1.85)
+    }
+  }
+  assert.ok(game.score > 200)
+  game.reset()
+  assert.equal(game.score, 0)
+}
+console.log('Bumper car scoring, separation, rink limits and reset passed')

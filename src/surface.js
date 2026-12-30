@@ -1,0 +1,48 @@
+import { skateHeight } from './skatePlan.js'
+import { inPool } from './lidoPlan.js'
+import { onPitch } from './falmerPlan.js'
+import { terrain } from './hills.js'
+import { relief } from './grade.js'
+import { onPier } from './pier.js'
+import { gardenHeight } from './park.js'
+import { nearest } from './streets.js'
+import { inMarket } from './marketPlan.js'
+import { jumpHeight } from './jumps.js'
+import { across, along } from './gardnerPlan.js'
+
+// Terrain is the road surface in the centre. Paving and the road ribbons in
+// the outer districts are raised above the triangulated landscape.
+export function grade(x, z) {
+  const pad = skateHeight(x, z)
+  if (pad != null) return relief(x, z) + pad
+  if (inMarket(x, z)) return 0.105
+  const y = terrain(x, z)
+  if (inPool(x, z)) return y - 0.05
+  if (onPitch(x, z)) return y + 0.078
+  if (y < -5 || onPier(x, z)) return y
+  const r = nearest(x, z, true)
+  const outer = x < -2250 || x > 2670 || z < -897 || z > 1590
+  if (x > -310 && x < -250 && z > 57 && z < 200) {
+    const u = Math.abs(across(x, z)),
+      v = along(x, z)
+    if (v > 4 && v < 145 && u < 6) return y + (u > 2.67 ? 0.132 : 0.008)
+  }
+  const edge = r.distance - r.width * 0.5
+  if (edge < 0) return y + (outer ? 0.091 : 0.008)
+  if (edge < 1.75) return y + (outer ? 0.066 : 0.095)
+  return y + gardenHeight(x, z)
+}
+// Match the phases used by the channel vertex shader.
+export function swell(x, z, t, rain) {
+  return (
+    -9.16 +
+    (rain ? 1.64 : 1) *
+      (0.18 * Math.sin((-0.28 * x + 0.96 * z) * 0.31 + t * 1.7) +
+        0.095 * Math.sin((0.26 * x + 0.966 * z) * 0.67 + t * 2.56) +
+        0.052 * Math.sin((-0.55 * x + 0.84 * z) * 1.04 + t * 3.21))
+  )
+}
+export function drivingSurface(x, z, t, rain, below = false) {
+  const y = below && onPier(x, z) ? relief(x, z) : grade(x, z)
+  return y < -8.8 ? Math.max(y, swell(x, z, t, rain) - 0.43) : y + jumpHeight(x, z)
+}

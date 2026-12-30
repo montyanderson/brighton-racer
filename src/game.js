@@ -1,3 +1,17 @@
+import { races } from './rivals.js'
+import { seatedDriver } from './passenger.js'
+import { landmarkStream } from './landmarks.js'
+import { sights } from './landmarkPlan.js'
+import { courses, launchPads, timeTrials } from './trials.js'
+import { neighbourhoodCars } from './neighbourhoodCars.js'
+import { spindrift } from './spindrift.js'
+import { fairground, fairStops, gate } from './fairground.js'
+import { followSurface, resetChassis } from './chassis.js'
+import { grade, drivingSurface } from './surface.js'
+import { buildJumps } from './rampArt.js'
+import { motorPool, prepareRun } from './motoring.js'
+import { police } from './pursuit.js'
+import { windows } from './shopfront.js'
 import { garage } from './garage.js'
 import { restoreLook } from './finish.js'
 import { tyreMarks } from './rubber.js'
@@ -41,7 +55,8 @@ import { weather } from './weather.js'
 import { terrain } from './hills.js'
 import * as T from 'three'
 import { v, mesh, cube, rand, pick, clamp, mix } from './art.js'
-import { sports, trafficCar } from './car.js'
+import { trafficDisplay } from './trafficDisplay.js'
+import { catalogue, trafficCar } from './car.js'
 const people = []
 import * as audio from './audio.js'
 import { setupMap, hud, announce, menu } from './hud.js'
@@ -122,24 +137,36 @@ addEventListener('resize', () => {
   pendingResize = setTimeout(resize, mobile ? 140 : 0)
 })
 const sea = channel(scene)
+const seaSpray = spindrift(scene)
 const promenadeUpdate = promenade(scene)
-const updateRoad = makeCity(scene)
+const fair = fairground(scene)
+const updateSights = landmarkStream(scene)
+buildJumps(scene, grade)
+const updateRoad = makeCity(scene, null, renderer)
 waterfront(scene)
 const updateStation = station(scene)
 const trains = railway(scene)
 const detailGroups = scene.children.filter((o) => o.userData.viewRange)
 const render = createRenderer(renderer, scene, camera)
 const rain = weather(scene, renderer, sun)
-let car = restoreLook(sports(scene))
+const vehicleKey = 'brighton.garage.vehicle.v1'
+let selectedVehicle
+try {
+  selectedVehicle = localStorage.getItem(vehicleKey)
+} catch {}
+const chosen = catalogue.find((c) => c.type === selectedVehicle) ?? catalogue[0]
+let car = restoreLook(trafficCar(scene, chosen.id, false, true))
 const crowd = createCrowd(scene, people),
   driver = crowd.driver,
   traffic = [],
   patrol = []
 driver.g.visible = false
+const sit = seatedDriver(driver)
 scene.add(camera)
 const cabin = cockpit(camera, driver.outfit)
 // The car faces local -Z. Heading increases toward +X.
 const P = {
+  spec: car.spec,
   x: 2.24,
   z: 88,
   y: 0,
@@ -178,8 +205,11 @@ Object.assign(P, {
 const delta = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b))
 const near = (p, q) => Math.hypot(p.x - q.x, p.z - q.z)
 const approach = (a, b, k, dt) => mix(a, b, 1 - Math.exp(-dt * k))
+const display = trafficDisplay(scene)
 function spawn(i, x, z, angle, speed, police = false) {
-  let g = trafficCar(scene, i, police)
+  // Model 40 is reserved for the player’s Kestrel on the wire.
+  i %= 40
+  let g = police ? trafficCar(scene, i, true) : display.reserve(i)
   let c = {
     g,
     x,
@@ -213,13 +243,16 @@ const keys = {},
 let raining = false,
   last = null,
   impactCD = 0,
-  crimeCD = 0,
+  grace = 0,
   started = false,
   moved = false,
   lookTime = 0,
   drag
+const trials = timeTrials(scene, state, announce)
+state.startTrial = trials.start
 const skidTrails = tyreMarks(scene, roadLevel)
-const populate = suburbs(spawn, people)
+const populate = suburbs(people)
+const localFleet = neighbourhoodCars(spawn)
 const focus = () => (P.walk ? driver.g.position : P)
 const online = multiplayer(scene, state, driver, () => car, draw, playerImpact)
 let slide = 0,
@@ -257,6 +290,7 @@ function togglePause(map = false) {
 function reset() {
   if (state.job) return
   if (state.ride) leaveTrain()
+  trials.clear()
   resetContact()
   let f = focus(),
     x = clamp(Math.round(f.x / 120) * 120, -600, 0),
@@ -295,6 +329,11 @@ function reset() {
   })
   driver.g.visible = false
   suspension(P)
+  resetChassis(P)
+  P.afloat = false
+  state.stunt = state.launch = null
+  law.clear()
+  grace = 0
   impactCD = 0
   car.deform(0, 0, 0)
   announce('Back on the road', 'Vehicle repaired')
@@ -332,7 +371,7 @@ function nearbyVehicle() {
     }
   }
   consider(P, car.spec, true)
-  for (const t of traffic) consider(t, t.rig?.spec || t.g.userData.spec, !!t.rig)
+  for (const t of traffic) if (!t.detour) consider(t, t.rig?.spec || t.g.userData.spec, !!t.rig)
   return best
 }
 function claimVehicle(job) {
@@ -342,7 +381,7 @@ function claimVehicle(job) {
   const index = traffic.indexOf(t)
   if (index < 0) return
   const incoming = t.rig || trafficCar(scene, t.g.userData.i, false, true)
-  if (!t.rig) scene.remove(t.g)
+  if (!t.rig) display.expose(t, false)
   previous.shadowMesh.visible = true
   previous.tail.color.set(0xff1734)
   traffic[index] = {
@@ -360,13 +399,12 @@ function claimVehicle(job) {
     spin: 0,
   }
   car = restoreLook(incoming)
+  P.spec = car.spec
   suspension(P)
+  resetChassis(P)
   if (state.wp?.follow === t || state.wp?.follow === P) state.wp = null
   if (t.occupied) crowd.flee(t, side)
-  if (!owned) {
-    P.heat = Math.min(3, P.heat + 1)
-    P.timer = 28
-  }
+  if (!owned) law.offence('Vehicle theft')
   Object.assign(P, {
     x: t.x,
     z: t.z,
@@ -434,6 +472,7 @@ function takeStep(dt) {
 function enter() {
   if (state.job) return
   if (!P.walk) {
+    if (P.afloat) return announce('Deep water', 'Drive back to shore or recover')
     if (P.speed > 3 || P.air > 0) return announce('Slow down', 'Stop to get out')
     resetContact()
     P.eye = false
@@ -448,7 +487,7 @@ function enter() {
     for (const offset of [-1.72, 1.72]) {
       pos.set(P.x + c * offset, P.y, P.z + s * offset)
       resolveWorld(pos, 0.36)
-      if (near(pos, P) > 1.42 && !traffic.some((t) => near(pos, t) < 2.42)) break
+      if (near(pos, P) > 1.42 && !traffic.some((t) => !t.detour && near(pos, t) < 2.42)) break
     }
     pos.y = floorAt(pos.x, pos.z)
     driver.g.rotation.y = -P.angle
@@ -583,6 +622,13 @@ function action(code, down) {
     return
   }
   if (state.paused) return
+  if (state.trial && code === 'KeyR') return trials.start(state.trial.course)
+  if (state.trial && code === 'KeyE') {
+    const event = state.trial.cars ? 'Race' : 'Time trial'
+    trials.clear()
+    announce(event + ' ended', 'Free roam')
+    return
+  }
   if (code === 'KeyR') reset()
   if (/^Digit[1-7]$/.test(code)) travel(Number(code.slice(-1)) - 1)
   if (code === 'KeyT') {
@@ -591,6 +637,19 @@ function action(code, down) {
   }
   if (code === 'KeyF') enter()
   if (code === 'KeyE') {
+    const ticket = !state.job && gate(focus())
+    if (ticket) {
+      if (!P.walk) {
+        if (P.speed > 3) return announce('Slow down', 'Park to board ' + ticket[1])
+        enter()
+        if (!P.walk) return
+      }
+      resetContact()
+      P.eye = true
+      state.ride = fair.board(ticket, driver.g.position)
+      document.querySelector('#announce').style.opacity = 0
+      return
+    }
     if (mallApproach(focus()) && !state.job) {
       if (!P.walk) {
         if (P.speed > 3) return announce('Slow down', 'Park to go shopping')
@@ -666,6 +725,7 @@ function travel(index) {
     y: terrain(x, z),
   })
   state.focus = P
+  prepareRun(state, false)
   state.camAngle = angle
   state.district = name
   state.wp = null
@@ -674,6 +734,66 @@ function travel(index) {
 state.travel = travel
 state.coast = ([id, name, x, z, a]) => {
   if (state.job) return
+  if (!['amex', 'pitch'].includes(id) && sights.some((s) => s[0] === id)) {
+    state.visitGarden([name, x, z, a])
+    P.eye = true
+    P.tilt =
+      id === 'lido'
+        ? -0.08
+        : id === 'peters'
+          ? -0.35
+          : id === 'pavilion'
+            ? -0.144
+            : id === 'pitch'
+              ? -0.05
+              : -0.248
+    document.querySelector('#announce').style.opacity = 0
+    return
+  }
+  if (fairStops.some((s) => s[0] === id)) {
+    state.visitGarden([name, x, z, a, -65.8, 731])
+    P.tilt = id === 'sky-surge' ? -0.342 : id === 'coaster' ? -0.264 : -0.18
+    document.querySelector('#announce').style.opacity = 0
+    return
+  }
+  if (
+    [
+      'trial',
+      'jump',
+      'pier-drive',
+      'pier-jump',
+      'sea',
+      'amex',
+      'pitch',
+      'undercliff-drive',
+      'cliff-jump',
+      'skate',
+      'lagoon-park',
+    ].includes(id) ||
+    id.startsWith('jump-')
+  ) {
+    if (state.shop) shopToggle()
+    if (state.paused) togglePause()
+    reset()
+    Object.assign(P, { x, z, angle: a, cam: a, y: roadLevel(x, z) })
+    state.focus = P
+    state.wp = null
+    state.camAngle = a
+    prepareRun(state, id.includes('jump'))
+    announce(
+      name,
+      id === 'amex' || id === 'pitch'
+        ? 'Drive through the players’ tunnel'
+        : id === 'undercliff-drive'
+          ? 'Follow the promenade'
+          : id === 'sea'
+            ? 'Drive into the waves'
+            : id === 'pier-drive'
+              ? 'Drive to the fairground'
+              : 'Boost for a longer jump',
+    )
+    return
+  }
   const r = nearest(x, z)
   if (
     [
@@ -708,7 +828,7 @@ state.coast = ([id, name, x, z, a]) => {
       208.1,
     ])
     P.eye = true
-    P.tilt = id === 'komedia' ? -0.27 : id === 'pearls' ? -0.144 : -0.084
+    P.tilt = id === 'komedia' ? -0.27 : id === 'pearls' ? -0.144 : -0.181
     return
   }
   if (['station', 'concourse', 'train', 'hove-station'].includes(id)) {
@@ -761,6 +881,7 @@ state.coast = ([id, name, x, z, a]) => {
     y: terrain(r.x, r.z),
   })
   state.focus = P
+  prepareRun(state, false)
   state.wp = null
   state.camAngle = a
   state.district = name
@@ -823,7 +944,22 @@ state.visitFront = ([x, z, a, w, name, kind, street]) => {
   state.visitGarden([name, x - Math.sin(a) * 1.97, z + Math.cos(a) * 1.97, a, road.x, road.z])
   announce(name, street + '  ·  E  Enter')
 }
-state.portrait = (t) => portrait(renderer, scene, t?.g || car.root)
+state.portrait = (t) => portrait(renderer, scene, t ? display.preview(t) : car.root)
+state.replaceVehicle = (incoming) => {
+  try {
+    localStorage.setItem(vehicleKey, incoming.root.userData.type)
+  } catch {}
+  if (incoming === car) return
+  resetContact()
+  car.dispose()
+  car = incoming
+  P.spec = car.spec
+  scene.add(car.root, car.shadowMesh)
+  P.damage = P.bag = 0
+  suspension(P)
+  if (!P.air) resetChassis(P)
+  state.target = null
+}
 workshop = garage(renderer, state, () => car, announce)
 const garageButton = document.getElementById('openGarage')
 state.openGarage = () => {
@@ -946,7 +1082,7 @@ const shards = mats([0xb3f5fc, 0x4c737d, 0xe3fffb])
 const bits = mats([0x272025, 0xda1717, 0x9fafbb, 0xffc450]),
   spray = mats([0xffffff, 0xc9efff, 0xeafaff]),
   dust = mats([0xffdea9, 0xd7ab78, 0xdbc196])
-function crash(speed, x, z, vehicle = false) {
+function crash(speed, x, z) {
   if (speed < 3.4 || impactCD > 0) return
   impactCD = 0.19
   P.shake = Math.min(0.39, speed * 0.012)
@@ -968,11 +1104,6 @@ function crash(speed, x, z, vehicle = false) {
     P.bag = 2.6
     announce('Airbags deployed', 'R   Repair & recover')
   }
-  if (vehicle && crimeCD <= 0) {
-    P.heat = Math.min(3, P.heat + 1)
-    P.timer = 24
-    crimeCD = 2
-  }
 }
 function wallImpact(nx, nz, u, x, z, c, s) {
   const speed = -(P.vx * nx + P.vz * nz)
@@ -987,18 +1118,24 @@ function wallImpact(nx, nz, u, x, z, c, s) {
   crash(speed, x, z)
 }
 function resolveWorld(obj, r, carHit = false) {
-  if (carHit && car.spec.bus) r = 1.23
+  const vehicle = carHit || obj === P || !!obj.g
+  const bus = vehicle && isBus(obj)
+  if (bus) r = 1.23
+  const base = terrain(obj.x, obj.z)
+  const under = obj.y < -5.3 && onPier(obj.x, obj.z)
   const s = Math.sin(obj.angle || 0),
     c = Math.cos(obj.angle || 0)
   for (const l of localWalls(obj)) {
     if (
       l.cameraOnly ||
-      (!carHit && l.vehicleOnly) ||
-      obj.y < l.min + terrain(obj.x, obj.z) - 0.05 ||
-      obj.y > l.h + terrain(obj.x, obj.z)
+      (vehicle && obj.y > l.capY) ||
+      (!vehicle && l.vehicleOnly) ||
+      under ||
+      obj.y < l.min + base - 0.05 ||
+      obj.y > l.h + base
     )
       continue
-    for (let u of carHit ? (car.spec.bus ? busSegments : carSegments) : [0]) {
+    for (let u of vehicle ? (bus ? busSegments : carSegments) : [0]) {
       const x = obj.x - u * s,
         z = obj.z + u * c
       const t = clamp((x - l.x) * l.c + (z - l.z) * l.s, 0, l.length)
@@ -1011,17 +1148,21 @@ function resolveWorld(obj, r, carHit = false) {
       obj.x += nx * (r - d)
       obj.z += nz * (r - d)
       if (carHit) wallImpact(nx, nz, u, X, Z, c, s)
+      else if (vehicle) {
+        const approach = Math.max(0, -obj.vx * nx - obj.vz * nz)
+        obj.vx += nx * approach * 1.09
+        obj.vz += nz * approach * 1.09
+        if (obj !== P && approach > 4)
+          obj.spin = clamp(obj.spin - u * (nx * c + nz * s) * approach * 0.039, -2.7, 2.7)
+      }
     }
   }
   obj.x = clamp(obj.x, -7735, 8820)
   obj.z = clamp(obj.z, -6900, 3700)
-  return
-  obj.x = clamp(obj.x, -938, 97)
-  obj.z = clamp(obj.z, -798, 798)
 }
 // Keep the driver out of parked and moving vehicle bodies.
 function separateFromCar(p, vehicle) {
-  if (near(p, vehicle) > 5.5) return
+  if (Math.abs(p.y - vehicle.y) > 2 || near(p, vehicle) > 5.5) return
   const bus = isBus(vehicle)
   const s = Math.sin(vehicle.angle),
     c = Math.cos(vehicle.angle)
@@ -1057,6 +1198,7 @@ function playerImpact([, , x, z, nx, nz, kick, strength, spin]) {
     }
     return
   }
+  grace = 1.5
   P.vx += nx * kick
   P.vz += nz * kick
   P.yaw = clamp(P.yaw + spin, -4, 4)
@@ -1076,50 +1218,44 @@ function drive(dt) {
     c = Math.cos(P.angle),
     gas = +!!keys.w - !!keys.s
   const sand = P.y < -5.2,
-    wet = P.y < -8.1
+    wet = P.y < -8.96 && !P.air
   const turn = +!!keys.d - !!keys.a
   if (!P.walk && P.air <= 0) drivetrain(P, keys, car.spec, car.wear, dt, slide, wet, sand, raining)
+  if (P.walk) {
+    P.vx *= Math.exp(-dt * 3.8)
+    P.vz *= Math.exp(-dt * 3.8)
+    P.angle += P.yaw * dt
+    P.yaw *= Math.exp(-dt * 4.3)
+  } else if (P.air) {
+    P.angle += P.yaw * dt
+    P.yaw *= Math.exp(-dt * 0.85)
+    P.lean *= Math.exp(-dt * 4)
+    P.dive *= Math.exp(-dt * 4)
+    P.skid = 0
+  }
   const fwd = P.vx * s - P.vz * c,
     speed = Math.abs(fwd)
   P.x += P.vx * dt
   P.z += P.vz * dt
-  if (terrain(P.x, P.z) < -8.86 && P.y >= -8.86) {
-    P.x -= P.vx * dt
-    P.z -= P.vz * dt
-    P.vx *= -0.2
-    P.vz *= -0.2
+  const afloat = P.afloat
+  resolveWorld(P, 1, !P.walk)
+  followSurface(P, car.spec.bus, playerSurface, dt, land)
+  P.afloat = P.y < -9.07 && !P.air
+  if (P.afloat && !afloat && !P.walk) {
+    audio.splash(speed)
+    P.shake = Math.min(0.16, speed * 0.008)
   }
-  const base = roadLevel(P.x, P.z)
-  let ground = base,
-    slant = Math.atan((terrain(P.x + s, P.z - c) - terrain(P.x - s, P.z + c)) * 0.5)
-  P.bank = approach(P.bank, Math.atan((terrain(P.x + c, P.z + s) - terrain(P.x - c, P.z - s)) * 0.5), 12, dt)
-  P.y = ground
-  P.vy = 0
-  P.air = 0
-  if (P.air > 0) {
-    P.air += dt
-    P.vy -= 18 * dt
-    P.y += P.vy * dt
-    if (P.y <= ground) {
-      P.y = ground
-      P.shake = Math.min(0.21, P.air * 0.16)
-      P.air = 0
-      P.vy = 0
-    }
-  }
-  P.pitch = approach(P.pitch, P.air ? clamp(P.vy * 0.028, -0.36, 0.32) : slant, 15, dt)
   P.speed = Math.hypot(P.vx, P.vz)
   P.dist += fwd * dt
-  resolveWorld(P, 1, true)
-  if ((sand || P.skid > 2) && speed > 4 && !P.air && !P.walk && rand() < dt * 46) {
+  if (!wet && (sand || P.skid > 2) && speed > 4 && !P.air && !P.walk && rand() < dt * 46) {
     burst(
       P.x - 1.6 * s + pick([-0.9, 0.9]) * c,
       P.y + 0.15,
       P.z + 1.6 * c,
-      wet ? 8 : 3,
-      wet ? 10 : 4.6,
-      wet ? spray : sand ? dust : spray,
-      wet ? 0.132 : 0.065,
+      3,
+      4.6,
+      sand ? dust : spray,
+      0.065,
     )
   }
   if (P.walk) {
@@ -1151,163 +1287,101 @@ function drive(dt) {
       p.z = z0
     }
     separateFromCar(p, P)
-    for (const vehicle of traffic) separateFromCar(p, vehicle)
+    for (const vehicle of traffic) if (!vehicle.detour) separateFromCar(p, vehicle)
+    for (const vehicle of patrol) if (vehicle.active) separateFromCar(p, vehicle)
     resolveWorld(p, 0.36)
     p.y = floorAt(p.x, p.z)
     driver.animate(Math.hypot(p.x - x0, p.z - z0), dt)
   }
 }
-function cars(dt) {
-  const s = Math.sin(P.angle),
-    c = Math.cos(P.angle)
-  for (let [i, t] of patrol.entries()) {
-    t.g.visible = i < P.heat
-    if (t.rig) t.rig.shadowMesh.visible = t.g.visible
-    if (!t.g.visible) continue
-    if (near(P, t) > 158) {
-      const a = P.angle + (i - 1) * 0.18
-      t.x = P.x - (60 + i * 9) * Math.sin(a)
-      t.z = P.z + (60 + i * 9) * Math.cos(a)
-      {
-        const road = nearest(t.x, t.z)
-        t.x = road.x
-        t.z = road.z
-      }
-      t.angle = P.angle
-      t.speed = 22
-    }
-    t.angle += clamp(delta(Math.atan2(P.x - t.x, t.z - P.z), t.angle), -2.66 * dt, 2.66 * dt)
-    t.speed = approach(t.speed, clamp(near(P, t) * 0.73, 7, 36), 1.5, dt)
-    t.g.flash.forEach((g, j) => (g.visible = (Math.floor(state.time * 9) + j) % 2 === 0))
+function blocked(from, to) {
+  const x = to.x - from.x,
+    z = to.z - from.z
+  for (const w of localWalls(from)) {
+    if (w.cameraOnly || w.vehicleOnly || w.h < 1.2 || w.min > 1.8) continue
+    const denom = x * w.s - z * w.c
+    if (Math.abs(denom) < 0.0001) continue
+    const t = ((w.x - from.x) * w.s - (w.z - from.z) * w.c) / denom
+    const u = ((w.x - from.x) * z - (w.z - from.z) * x) / denom
+    if (t > 0 && t < 1 && u >= 0 && u <= w.length) return true
   }
-  for (let t of traffic.concat(patrol.slice(0, P.heat))) {
-    let S = Math.sin(t.angle),
-      C = Math.cos(t.angle)
-    if (!t.hit && !t.police && t.speed > 0) {
-      let dx = P.x - t.x,
-        dz = P.z - t.z,
-        along = dx * S - dz * C
-      const queue = traffic.some((o) => {
-        if (
-          o === t ||
-          Math.cos(o.angle - t.angle) < 0.83 ||
-          o.speed > t.speed ||
-          Math.abs(o.x - t.x) > 9 ||
-          Math.abs(o.z - t.z) > 9
-        )
-          return false
-        const a = (o.x - t.x) * S - (o.z - t.z) * C
-        return (
-          a > 0 && a < (isBus(t) || isBus(o) ? 9.8 : 6.3) && Math.abs((o.x - t.x) * C + (o.z - t.z) * S) < 1.9
-        )
-      })
-      const foot = driver.g.position
-      const ahead = (foot.x - t.x) * S - (foot.z - t.z) * C
-      const yielding =
-        P.walk && ahead > 0 && ahead < 7 && Math.abs((foot.x - t.x) * C + (foot.z - t.z) * S) < 1.8
-      if (yielding || queue || (along > 0 && along < 10 && Math.abs(dx * C + dz * S) < 2.2 && P.speed < 3)) {
-        t.vx = t.vz = 0
-        t.g.visible = near(focus(), t) < 229
-        t.g.position.set(t.x, terrain(t.x, t.z), t.z)
-        t.g.rotation.y = -t.angle
-        alignTraffic(t)
-        continue
-      }
+  return false
+}
+const law = police(state, nearest, blocked, announce, () => {
+  state.job = null
+  travel(1)
+  announce('Busted', 'Returned to Old Steine')
+})
+function collision(a, b, impulse, x, z, intoA, intoB) {
+  if (a !== P && b !== P) {
+    if (impulse > 5 && Math.hypot(focus().x - x, focus().z - z) < 30) {
+      burst(x, a.y + 0.55, z, 8, 4, bits, 0.055)
+      audio.impact(Math.min(9, impulse * 0.63))
     }
-    if (t.hit > 0) {
-      t.hit -= dt
-      t.angle += t.spin * dt
-      t.spin *= Math.exp(-dt * 2.4)
-      t.vx *= Math.exp(-dt * 1.7)
-      t.vz *= Math.exp(-dt * 1.7)
-      if (t.hit <= 0 && !t.police) t.speed = 0
-    } else {
-      t.vx = S * t.speed
-      t.vz = -C * t.speed
-    }
-    if (t.lane && t.speed > 0 && t.hit <= 0) {
-      if (t.progress + dt * t.speed >= t.lane.length) {
-        if (near(focus(), t) < 128 || near(focus(), t.lane.at(0, {})) < 128) {
-          t.vx = t.vz = 0
-          continue
-        }
-        t.progress = 0
-      }
-      t.progress += dt * t.speed
-      const p = t.lane.at(t.progress, {})
-      t.x = p.x
-      t.z = p.z
-      const ahead = t.lane.at(t.progress + 2, {})
-      t.angle += delta(Math.atan2(ahead.dx, -ahead.dz), t.angle) * (1 - Math.exp(-7 * dt))
-    } else {
-      t.x += t.vx * dt
-      t.z += t.vz * dt
-    }
-    if (t.police || t.hit > 0) resolveWorld(t, 1)
-    t.g.visible = near(focus(), t) < 229
-    if (t.rig) t.rig.shadowMesh.visible = t.g.visible
-    if (!t.g.visible) continue
-    if (!P.walk && near(t, P) < 10.4 && P.y - terrain(t.x, t.z) < 1.39) {
-      const spacing = 1.966 + (car.spec.bus ? 0.216 : 0) + (isBus(t) ? 0.216 : 0)
-      for (let u of car.spec.bus ? busSegments : carSegments)
-        for (let w of isBus(t) ? busSegments : carSegments) {
-          const dx = P.x - u * s - t.x + w * S,
-            dz = P.z + u * c - t.z - w * C,
-            d = Math.hypot(dx, dz)
-          if (d > spacing || d < 0.0001) continue
-          let nx = dx / d,
-            nz = dz / d,
-            over = (spacing - d) * 0.5
-          P.x += nx * over
-          P.z += nz * over
-          t.x -= nx * over
-          t.z -= nz * over
-          const speed = (t.vx - P.vx) * nx + (t.vz - P.vz) * nz
-          if (speed < 0) continue
-          const ours = car.spec.bus ? 3.6 : 1,
-            theirs = isBus(t) ? 3.6 : 1
-          const impulse = (speed * 1.29 * theirs) / (ours + theirs)
-          const transfer = (impulse * ours) / theirs
-          P.vx += nx * impulse
-          P.vz += nz * impulse
-          t.vx -= nx * transfer
-          t.vz -= nz * transfer
-          P.yaw -= u * (nx * c + nz * s) * impulse * 0.065
-          t.spin = clamp(w * (nx * C + nz * S) * transfer * 0.13, -4, 4)
-          t.hit = 1.84
-          crash(impulse * 1.09, P.x - u * s - nx, P.z + u * c - nz, !t.police)
-        }
-    }
-    t.g.position.set(t.x, terrain(t.x, t.z), t.z)
-    if (t.rig) {
-      t.rig.shadowMesh.position.set(t.x, terrain(t.x, t.z) + 0.035, t.z)
-      t.rig.shadowMesh.rotation.y = -t.angle
-      for (let m of t.rig.bags) m.scale.setScalar(0.001)
-    }
-    t.g.rotation.y = -t.angle
-    t.g.rotation.z = t.hit > 0 ? Math.sin(t.hit * 17) * 0.07 * t.hit : 0
-    alignTraffic(t)
+    return
   }
+  const t = a === P ? b : a
+  const ours = a === P ? intoA : intoB,
+    theirs = a === P ? intoB : intoA
+  const transfer = impulse / (car.spec.bus ? 3.6 : car.spec.mass || 1)
+  if (transfer > 2) slide = Math.max(slide, Math.min(0.54, transfer * 0.038))
+  crash(transfer * 1.1, x, z)
+  if (
+    !P.walk &&
+    !t.police &&
+    !t.rival &&
+    grace <= 0 &&
+    ours > 12 &&
+    ours > theirs * 1.35 &&
+    impulse > 6 &&
+    (keys.w || keys.s) &&
+    !keys.brake
+  )
+    law.offence('Dangerous driving')
+  if (theirs > ours || t.police) grace = 1.3
+}
+const cars = motorPool(
+  state,
+  safe ? 105 : mobile ? 144 : 225,
+  isBus,
+  roadLevel,
+  resolveWorld,
+  collision,
+  display.expose,
+)
+const jumpKey = 'brighton.longJump.v1'
+try {
+  const n = Number(localStorage.getItem(jumpKey))
+  if (n > 0 && n < 1500) state.best = n
+} catch {}
+function land(seconds, metres, impact) {
+  P.shake = Math.min(0.23, impact * 0.016)
+  if (P.walk || metres < 3) return
+  if (P.y >= -8.8) audio.impact(Math.min(9, impact * 0.57))
+  const record = metres > (state.best || 0)
+  if (record) {
+    state.best = metres
+    try {
+      localStorage.setItem(jumpKey, String(metres))
+    } catch {}
+  }
+  state.stunt = { seconds, metres, record, until: state.time + 3.25 }
+  if (impact > 5) burst(P.x, P.y + 0.2, P.z, 7, 3, P.y < -8 ? spray : dust, 0.048)
 }
 function frame(dt) {
   state.time += dt
   P.bag = Math.max(0, P.bag - dt)
   impactCD -= dt
-  crimeCD -= dt
-  P.timer -= dt
-  if (P.timer < 0 && P.heat) {
-    P.heat--
-    P.timer = 13
-    if (!P.heat) announce('Escaped', 'Heat cleared')
-  }
+  grace -= dt
   drive(dt)
-  cars(dt)
+  law.update(focus(), dt)
+  cars(dt, focus())
+  trials.step(dt)
   P.speed = Math.hypot(P.vx, P.vz)
   skidTrails(P, car.spec.bus, state.time, state.epoch, raining)
   const hits = crowd.step(dt, P, P.walk ? driver.g.position : null, traffic, car.spec.bus)
   if (hits) {
-    P.heat = Math.min(3, P.heat + 1)
-    P.timer = 18
+    if (grace <= 0 && !P.walk) law.offence('Pedestrian hit')
     P.vx *= 0.91
     P.vz *= 0.91
     audio.impact(Math.min(9, P.speed))
@@ -1334,38 +1408,44 @@ function frame(dt) {
     state.wp = null
   }
 }
-const lightDir = v(-22, 46, -79),
+// A continuous afternoon sun. Keep the light-space axes fixed as the
+// shadow camera snaps to a texel grid around the player.
+const lightDir = v(-69, 53, 39).normalize().multiplyScalar(94),
   right = v(0, 1, 0).cross(lightDir).normalize(),
   up = lightDir.clone().cross(right).normalize()
 const texel = 92 / shadowSize
-function alignTraffic(t) {
-  const { x, z, angle } = t,
-    c = Math.cos(angle),
-    s = Math.sin(angle)
-  const grade = (dx, dz) => Math.atan((terrain(x + dx, z + dz) - terrain(x - dx, z - dz)) / 2)
-  t.g.rotation.set(grade(s, -c), -angle, grade(c, s), 'YXZ')
-  if (t.rig) {
-    const shadow = t.rig.shadowMesh
-    shadow.position.set(x, terrain(x, z) + 0.035, z)
-    shadow.rotation.copy(t.g.rotation)
-  }
-  if (t.hit > 0) t.g.rotation.z += Math.sin(t.hit * 17) * 0.07 * t.hit
-}
 function roadLevel(x, z) {
-  return inMarket(x, z) ? 0.105 : terrain(x, z) + gardenHeight(x, z)
+  return drivingSurface(x, z, state.time, raining)
 }
+function playerSurface(x, z) {
+  return drivingSurface(x, z, state.time, raining, P.y < -5.3)
+}
+// Let the boom retract immediately at a wall. Ease back out so a gap
+// between adjacent shopfronts doesn't make the chase camera jump.
+let boom = 1,
+  lastView = '',
+  viewX = Infinity,
+  viewZ = Infinity
+let viewYaw = 0,
+  viewTilt = 0,
+  viewHeight = 0
 function cameraUpdate(dt) {
   const s = Math.sin(P.angle),
     c = Math.cos(P.angle)
   car.root.position.set(P.x, P.y, P.z)
   car.root.rotation.set(P.pitch, -P.angle, P.bank || 0, 'YXZ')
-  car.shadowMesh.position.set(P.x, roadLevel(P.x, P.z) + 0.027, P.z)
-  car.shadowMesh.rotation.copy(car.root.rotation)
+  car.shadowMesh.visible = !P.afloat && P.y - (P.ground ?? P.y) < 5
+  car.shadowMesh.position.set(P.x, (P.ground ?? P.y) + 0.03, P.z)
+  car.shadowMesh.rotation.set(P.groundPitch || 0, -P.angle, P.groundBank || 0, 'YXZ')
   car.body.rotation.z = P.lean
   car.body.rotation.x = P.dive
-  car.body.position.y = Math.sin(P.dist * 2.1) * 0.003
+  car.body.position.y = (P.spring || 0) + Math.sin(P.dist * 2.1) * 0.003
   car.tail.color.set(P.stopping ? 0xff634e : 0xff1734).multiplyScalar(P.stopping ? 4.5 : 1.65)
   car.wheels.forEach(({ hub, rim }, i) => {
+    hub.position.y =
+      (car.spec.bus ? 0.468 : 0.354) +
+      (i === 0 || i === 3 ? 1 : -1) * (P.twist || 0) -
+      Math.min(0.078, P.air * 0.48)
     if (i % 2 === 0) hub.rotation.y = -P.steer * 0.38
     rim.rotation.x = -P.dist / (car.spec.bus ? 0.469 : 0.35)
   })
@@ -1380,13 +1460,24 @@ function cameraUpdate(dt) {
     P.tilt = approach(P.tilt, 0, 4, dt)
   }
   P.cam += delta(P.angle, P.cam) * (1 - Math.exp(-dt * 6.2))
-  const camAngle = P.cam + P.look + (keys.rear ? Math.PI : 0),
+  const f = focus(),
+    x = f.x,
+    z = f.z
+  let y = f.y || 0
+  const yaw = P.cam + P.look + (keys.rear ? Math.PI : 0)
+  const view = P.walk ? (P.eye ? 'eye' : 'walk') : P.mode
+  const cut = view !== lastView || (x - viewX) ** 2 + (z - viewZ) ** 2 > 16 || keys.rear || state.ride
+  lastView = keys.rear ? 'rear' : view
+  viewX = x
+  viewZ = z
+  const ease = cut ? 1 : 1 - Math.exp(-dt * 19)
+  viewYaw = cut ? yaw : viewYaw + delta(yaw, viewYaw) * ease
+  viewTilt += (P.tilt - viewTilt) * ease
+  viewHeight += (y - viewHeight) * (cut ? 1 : 1 - Math.exp(-dt * 13))
+  if (P.walk) y = viewHeight
+  const camAngle = viewYaw,
     cs = Math.cos(camAngle),
     sn = Math.sin(camAngle)
-  let f = focus(),
-    x = f.x,
-    z = f.z,
-    y = f.y || 0
   const market = inMarket(x, z)
   if (!market) P.marketEye = false
   const shoulder = P.walk && market
@@ -1399,13 +1490,13 @@ function cameraUpdate(dt) {
   if (closeView) {
     camera.position.set(x, y + 1.64, z)
     const angle = market ? (y > 0.2 ? -0.117 : 0.084) : 0
-    camera.lookAt(x + sn, y + 1.64 + angle - P.tilt, z - cs)
+    camera.lookAt(x + sn, y + 1.64 + angle - viewTilt, z - cs)
   } else if (cockpit) {
     const driverX = 0.39,
       seat = car.spec.bus ? 3.89 : 0.28,
       eye = car.spec.bus ? 1.86 : car.spec.height - 0.11
     camera.position.set(x + driverX * c + seat * s, y + eye, z + driverX * s - seat * c)
-    camera.lookAt(x + sn * 30, y + eye + 0.07 + P.pitch * 27 - P.tilt * 15, z - cs * 30)
+    camera.lookAt(x + sn * 30, y + eye + 0.07 + P.pitch * 27 - viewTilt * 15, z - cs * 30)
   } else {
     let length = P.walk ? 3.72 : P.mode ? 10.8 : 6.68
     let height = P.walk ? 2.14 : P.mode ? 4.32 : 2.46 + car.spec.height - 1.28
@@ -1417,13 +1508,14 @@ function cameraUpdate(dt) {
       height = P.mode ? 7.18 : 5.52
       targetY = 2.39
     }
-    const ax = -sn * length * Math.cos(P.tilt),
-      az = cs * length * Math.cos(P.tilt)
+    const ax = -sn * length * Math.cos(viewTilt),
+      az = cs * length * Math.cos(viewTilt)
     let t = 1
     for (const l of localWalls(f)) {
       const cross = ax * l.s - az * l.c
       if (
         l.vehicleOnly ||
+        y > l.capY ||
         Math.abs(cross) < 1e-5 ||
         y < l.min + terrain(x, z) - 0.05 ||
         l.h + terrain(x, z) < y + 1
@@ -1433,9 +1525,14 @@ function cameraUpdate(dt) {
         b = ((l.x - x) * az - (l.z - z) * ax) / cross
       if (a > 0 && a < t && b >= 0 && b <= l.length) t = Math.max(0.04, a - 0.18 / length)
     }
+    boom = cut || t <= boom ? t : t + (boom - t) * Math.exp(-dt * 5.5)
+    t = boom
     const raise = car.spec.bus && !P.walk ? 3.6 : P.walk ? 1.1 : 2.3
-    camera.position.set(x + ax * t, y + height + length * Math.sin(P.tilt) + (1 - t) * raise, z + az * t)
-    camera.position.y = Math.max(camera.position.y, terrain(camera.position.x, camera.position.z) + 0.64)
+    camera.position.set(x + ax * t, y + height + length * Math.sin(viewTilt) + (1 - t) * raise, z + az * t)
+    camera.position.y = Math.max(
+      camera.position.y,
+      playerSurface(camera.position.x, camera.position.z) + 0.73,
+    )
     camera.lookAt(
       x + sn * (P.walk ? 1.63 * t : 3.64 * t * t),
       y + targetY + P.pitch * 2.6,
@@ -1446,13 +1543,22 @@ function cameraUpdate(dt) {
   camera.rotation.z += (rand() - 0.5) * P.shake * 0.16
   camera.fov = approach(
     camera.fov,
-    (closeView ? 84 : cockpit ? 77 : P.walk ? 64 : 55) +
+    (closeView ? 74 : cockpit ? 77 : P.walk ? 64 : 55) +
       Math.min(15, P.speed * 0.31) +
       (innerWidth < innerHeight ? 14 : 0),
     5,
     dt,
   )
+  if (!P.walk && car.root.userData.type === 'roadster') sit(car.root, 0.41, 0.629, 0.226, 'car', P.steer)
+  else if (!state.ride?.passenger) sit(null)
+  state.ride?.camera?.(camera, sit)
   camera.updateProjectionMatrix()
+  sun.color.set(raining ? 0xe3edff : 0xffd6a2)
+  sun.intensity = raining ? 0.59 : 4.02
+  if (!raining) {
+    scene.fog.color.set(0xefe3d6)
+    scene.fog.density = haze + (mobile ? 0.0006 : 0.00165)
+  }
   const aim = sun.target.position.set(x + sn * 12, y, z - cs * 12)
   for (const axis of [right, up]) {
     const d = aim.dot(axis)
@@ -1473,38 +1579,48 @@ function cameraUpdate(dt) {
   state.camAngle = camAngle
   state.moved = moved
   state.focus = f
-  state.railHelp = state.ride ? state.rideHint : !state.job && stationAction(f, P.walk)?.[1]
-  state.district = state.ride
-    ? 'West Coastway'
-    : Math.hypot(x + 2450, z + 992) < 77
-      ? 'Hove Station'
-      : atStation(x, z) || Math.hypot(x + 409.35, z + 234.4) < 21
-        ? 'Brighton Station'
-        : state.inMarket
-          ? y > 3.97
-            ? 'Open Market · Studios'
-            : plazaName
-          : onPier(x, z) || Math.hypot(x + 68, z - 774) < 19
-            ? 'Brighton Palace Pier'
-            : Math.hypot(x + 709.6, z - 299.4) < 19
-              ? 'Churchill Square'
-              : Math.hypot(x + 1359, z - 434) < 17
-                ? 'Brighton Bandstand'
-                : x > 2020 && x < 2980 && z > 1430 && z < 2060
-                  ? 'Brighton Marina'
-                  : Math.hypot(x + 4454, z + 110) < 145
-                    ? 'Hove Lagoon'
-                    : x < -2080 && x > -4570 && Math.abs(z - 0.176 * x - 716) < 88
-                      ? 'Hove Seafront'
-                      : x > 4380 && z > 2120 && y < 1
-                        ? x > 6100
-                          ? 'Saltdean Beach'
-                          : x > 5100
-                            ? 'Rottingdean Beach'
-                            : 'Undercliff Walk'
-                        : y < -5.5 && z > 560 && x > -1490 && x < 1350
-                          ? 'Brighton Beach'
-                          : gardenName(x, z) || nearest(x, z).name
+  const ticket = !state.job && gate(f)
+  state.railHelp = state.trial
+    ? null
+    : state.ride
+      ? state.rideHint
+      : ticket
+        ? 'E  Ride ' + ticket[1]
+        : !state.job && stationAction(f, P.walk)?.[1]
+  state.district =
+    P.afloat && !P.walk
+      ? 'English Channel'
+      : state.ride
+        ? state.ride.name || 'West Coastway'
+        : Math.hypot(x + 2450, z + 992) < 77
+          ? 'Hove Station'
+          : atStation(x, z) || Math.hypot(x + 409.35, z + 234.4) < 21
+            ? 'Brighton Station'
+            : state.inMarket
+              ? y > 3.97
+                ? 'Open Market · Studios'
+                : plazaName
+              : onPier(x, z) || Math.hypot(x + 68, z - 774) < 19
+                ? 'Brighton Palace Pier'
+                : Math.hypot(x + 709.6, z - 299.4) < 19
+                  ? 'Churchill Square'
+                  : Math.hypot(x + 1359, z - 434) < 17
+                    ? 'Brighton Bandstand'
+                    : x > 2020 && x < 2980 && z > 1430 && z < 2060
+                      ? 'Brighton Marina'
+                      : Math.hypot(x + 4454, z + 110) < 145
+                        ? 'Hove Lagoon'
+                        : x < -2080 && x > -4570 && Math.abs(z - 0.176 * x - 716) < 88
+                          ? 'Hove Seafront'
+                          : x > 4380 && z > 2120 && y < 1
+                            ? x > 6100
+                              ? 'Saltdean Beach'
+                              : x > 5100
+                                ? 'Rottingdean Beach'
+                                : 'Undercliff Walk'
+                            : y < -5.5 && z > 560 && x > -1490 && x < 1350
+                              ? 'Brighton Beach'
+                              : gardenName(x, z) || nearest(x, z).name
 }
 // Refresh reflections after changing neighbourhood, car or weather.
 // Keep a single target and exclude the road mirror during all six passes.
@@ -1520,15 +1636,23 @@ function probe() {
   const reflected = mirror?.visible
   if (mirror) mirror.visible = false
   car.root.visible = false
-  probeCamera.position.set(P.x, P.y + car.spec.height + 0.14, P.z)
+  const f = focus()
+  probeCamera.position.set(f.x, f.y + (P.walk ? 1.64 : car.spec.height + 0.14), f.z)
   const shadows = renderer.shadowMap.autoUpdate
   renderer.shadowMap.autoUpdate = false
   camera.visible = false
-  probeCamera.update(renderer, scene)
-  camera.visible = true
-  renderer.shadowMap.autoUpdate = shadows
-  if (mirror) mirror.visible = reflected
-  car.root.visible = visible
+  windows.visible = false
+  try {
+    probeCamera.update(renderer, scene)
+    windows.uniforms.skyMap.value = environment.texture
+    windows.uniforms.ready.value = 1
+  } finally {
+    windows.visible = true
+    camera.visible = true
+    renderer.shadowMap.autoUpdate = shadows
+    if (mirror) mirror.visible = reflected
+    car.root.visible = visible
+  }
   if (car !== lastRig) {
     for (const m of [car.paint, car.glass]) {
       m.envMap = environment.texture
@@ -1553,6 +1677,10 @@ renderer.domElement.addEventListener('webglcontextrestored', () => {
 })
 document.addEventListener('visibilitychange', () => {
   workshop.invalidate()
+  if (document.hidden) {
+    audio.update(0, 0, 0, true)
+    audio.railSound(0)
+  }
   last = null
   for (const k of Object.keys(keys)) keys[k] = false
 })
@@ -1581,16 +1709,21 @@ function loop(now) {
   if (state.ride) {
     state.time += dt
     state.rideHint = state.ride.step(keys, dt, P)
+    if (state.ride.done) leaveTrain()
   }
   trains.update(focus())
-  sea?.(raining, focus(), state.time)
   promenadeUpdate?.(state.time)
+  fair.update(state.time, focus())
   updateStation(focus())
   updateRoad(raining, focus())
+  updateSights(focus())
   crowd.stream?.(focus())
-  populate?.(focus(), state)
+  populate?.(focus())
+  localFleet(focus(), state)
   const count = Math.ceil(dt / 0.013)
   if (!state.ride) for (let i = 0; i < count; i++) frame(dt / count)
+  const shoreDistance = sea?.(raining, focus(), state.time)
+  seaSpray(P, dt)
   if (P.walk && !state.ride && !state.job) {
     const p = focus(),
       [x, z, a] = mallDoor
@@ -1616,11 +1749,16 @@ function loop(now) {
   }
   online(dt, focus())
   crowd.render(focus(), dt, camera)
-  audio.update(P.rpm, keys.w, P.skid, P.walk)
-  if (!mobile && ready && (lastRig !== car || lastRain !== raining || near(P, probeCamera.position) > 73))
+  audio.update(P.rpm, keys.w, P.skid, P.walk, state, shoreDistance)
+  if (
+    !mobile &&
+    ready &&
+    (lastRig !== car || lastRain !== raining || near(focus(), probeCamera.position) > 47)
+  )
     probe()
   rain.layer.hidden = !raining || !!state.ride || state.inMarket || atStation(focus().x, focus().z)
   if (!rain.layer.hidden) rain.draw(state.time, P.mode === 2 && !keys.rear, P.speed)
+  trials.draw()
   hud(state)
   render(raining)
   if (firstFrame) {
@@ -1636,6 +1774,12 @@ function loop(now) {
   if (idx >= 0) travel(idx)
   const destination = stops.find((s) => s[0] === key || (key === 'kemptown' && s[0] === 'kemp-town'))
   if (destination) state.coast(destination)
+  else {
+    const pad = launchPads.find((p) => p[0] === key)
+    if (pad) state.coast(pad)
+    const trial = [...courses, ...races].find((t) => t.id === key)
+    if (trial) trials.start(trial)
+  }
   const walk = ['morleys', 'prowler', 'black-dove', 'souvlaki'].indexOf(key)
   if (walk >= 0) state.visitFront(data.shops[walk])
   if (key === 'market' || key === 'open-market') state.visitMarket()
@@ -1655,4 +1799,7 @@ if (import.meta.env.DEV)
     people,
     driver,
     crowd,
+    law,
+    roadLevel,
+    camera,
   }

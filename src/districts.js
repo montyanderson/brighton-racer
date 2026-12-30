@@ -1,3 +1,4 @@
+import { closeStreets, detailCells } from './streetDetail.js'
 import { streetObjects, streetDetail } from './streetlife.js'
 import { atStation } from './stationPlan.js'
 import { mobile, far } from './device.js'
@@ -7,13 +8,14 @@ import { outside, meadow, tree } from './outdoors.js'
 const features = JSON.parse(rawFeatures).concat(gardens)
 // Keep a continuous graph, but only build meshes for nearby blocks.
 import * as T from 'three'
-import { shingle } from './channel.js'
+import { foreshore, shingle } from './channel.js'
 import { scenery, cube, pole, orb, canvas } from './art.js'
 import { relief } from './grade.js'
+import { districtParts } from './terrainCuts.js'
 import { brightonBuildings } from './brighton.js'
-import { data, outer, wall, nearest, captureWalls, packedBlocks, unpack } from './streets.js'
+import { data, outer, shops, nearest, captureWalls, packedBlocks, unpack } from './streets.js'
 
-export function cityBlocks(scene, panels, asphalt, paving, displays, drawShop) {
+export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
   const blocks = new Map(),
     active = new Map(),
     size = 192
@@ -21,22 +23,55 @@ export function cityBlocks(scene, panels, asphalt, paving, displays, drawShop) {
   function block(i, j) {
     const key = i * 1000 + j
     if (!blocks.has(key))
-      blocks.set(key, { key, i, j, features: [], houses: [], signs: [], trees: [], roads: [], land: [] })
+      blocks.set(key, { key, i, j, features: [], houses: [], trees: [], roads: [], land: [] })
     return blocks.get(key)
   }
   function at(x, z) {
     return block(cell(x), cell(z))
   }
-  if (mobile) {
-    for (let i = 6; i < data.shops.length; i++) {
-      const [x, z] = data.shops[i]
-      ;(at(x, z).shops ??= []).push(i)
+  for (const { id, shop, skip, fixture } of shops.units) {
+    if (skip || id < 6) continue
+    const [x, z, , , , type, , , X, Z] = shop
+    if (fixture) {
+      if (
+        (type === 'motorcycle_parking' || type === 'bicycle_rental') &&
+        Number.isFinite(X) &&
+        Number.isFinite(Z)
+      ) {
+        const r = nearest(X, Z, true)
+        if (r.distance > 15) continue
+        const a = r.angle - Math.PI * 0.5
+        const side = (X - r.x) * Math.sin(a) > (Z - r.z) * Math.cos(a) ? -1 : 1
+        const offset = side * (r.width * 0.5 + (type === 'motorcycle_parking' ? 0.45 : 0.886))
+        const sx = r.x - Math.sin(a) * offset,
+          sz = r.z + Math.cos(a) * offset
+        const block = at(sx, sz)
+        if (type === 'motorcycle_parking') (block.parking ??= []).push([sx, sz, a])
+        else (block.cycles ??= []).push({ kind: 'cycles', x: sx, z: sz, a })
+      }
+      continue
     }
+    ;(at(x, z).shops ??= []).push(id)
+  }
+  if (mobile)
     for (const t of data.paving) {
       const [x, z] = t[0]
       ;(at(x, z).paving ??= []).push(t)
     }
-  }
+  const parking = new T.MeshBasicMaterial({
+    map: canvas(128, 168, (g) => {
+      g.fillStyle = '#f9f9f6'
+      g.fillRect(0, 0, 128, 168)
+      g.fillStyle = '#174184'
+      g.fillRect(5, 5, 118, 112)
+      g.font = 'bold 108px Arial'
+      g.fillStyle = 'white'
+      g.fillText('P', 29, 101)
+      g.fillStyle = '#202529'
+      g.font = 'bold 26px Arial'
+      g.fillText('Solo m/c', 9, 151, 112)
+    }),
+  })
   for (const [i, j, text] of packedBlocks) block(i, j).packed = text
   for (const row of streetObjects)
     if (!atStation(row[1], row[2])) (at(row[1], row[2]).street ??= []).push(row)
@@ -47,26 +82,24 @@ export function cityBlocks(scene, panels, asphalt, paving, displays, drawShop) {
     const [x, z] = b[2][0]
     at(x, z).houses.push([i, b])
   }
-  const fascia = new T.MeshBasicMaterial({
-    map: canvas(4096, Math.ceil(outer.fronts.length / 16) * 40, (g) => {
-      g.textAlign = 'center'
-      g.textBaseline = 'middle'
-      outer.fronts.forEach(([index, x, z, a, w], j) => {
-        const X = (j % 16) * 256,
-          Y = Math.floor(j / 16) * 40
-        const name = outer.shops[index][4]
-        const color = ['#244443', '#712831', '#273448', '#28272a', '#255544', '#485e68'][index % 6]
-        g.fillStyle = color
-        g.fillRect(X, Y, 256, 40)
-        g.font = index % 2 ? 'bold 26px Georgia' : 'bold 22px Arial'
-        g.fillStyle = '#fff6dd'
-        g.fillText(name, X + 128, Y + 21, 235)
-        at(x, z).signs.push([j, x, z, a, w, Number.parseInt(color.slice(1), 16)])
-      })
-    }),
-  })
-  const shopGlass = new T.MeshStandardMaterial({ color: 0x374552, roughness: 0.23, metalness: 0.6 })
+  for (const [x, z] of data.trees) (at(x, z).canopy ??= []).push([x, z])
   for (const t of outer.trees) at(...t).trees.push(t)
+  function kerbs(add, x, z, X, Z, w) {
+    const len = Math.hypot(X - x, Z - z),
+      n = Math.ceil(len / 32)
+    if (len < 0.24 || w < 3.3) return
+    const a = Math.atan2(Z - z, X - x)
+    for (let j = 0; j < n; j++) {
+      const t = (j + 0.5) / n
+      const row = { kind: 'kerb', x: x + (X - x) * t, z: z + (Z - z) * t, len: len / n, w, a }
+      add(row)
+    }
+  }
+  const addKerb = (row) => (at(row.x, row.z).kerbs ??= []).push(row)
+  for (const [name, w, pts] of data.coreRoads) {
+    if (name === 'Gardner Street') continue
+    for (let j = 1; j < pts.length; j++) kerbs(addKerb, ...pts[j - 1], ...pts[j], w)
+  }
   for (const [, w, pts] of outer.roads)
     for (let i = 1; i < pts.length; i++) {
       const [x, z] = pts[i - 1],
@@ -78,7 +111,9 @@ export function cityBlocks(scene, panels, asphalt, paving, displays, drawShop) {
         at(a, b).roads.push([a, b, a + (X - x) / steps, b + (Z - z) / steps, w])
       }
     }
-  // Clip large fields to the terrain grid once. Then index the pieces by district.
+  // Store large fields in district-sized pieces. Subdivide to the finer
+  // terrain grid only while a piece is visible. This avoids keeping every
+  // hillside triangle alive from Shoreham to Saltdean on phones.
   for (const [kind, pts] of outer.land) {
     if (pts.length < 3) continue
     const triangles = T.ShapeUtils.triangulateShape(
@@ -90,8 +125,8 @@ export function cityBlocks(scene, panels, asphalt, paving, displays, drawShop) {
       const x = poly.reduce((s, p) => s + p[0], 0) / 3,
         z = poly.reduce((s, p) => s + p[1], 0) / 3
       if (poly.some((p) => Math.abs(x - p[0]) > 120 || Math.abs(z - p[1]) > 120)) {
-        for (const part of drape(poly)) at(...part[0]).land.push([kind, part, false])
-      } else at(x, z).land.push([kind, poly, true])
+        districtParts(poly, size, (i, j, part) => block(i, j).land.push([kind, part]))
+      } else at(x, z).land.push([kind, poly])
     }
   }
   const colors = Object.fromEntries(
@@ -100,7 +135,13 @@ export function cityBlocks(scene, panels, asphalt, paving, displays, drawShop) {
       new T.MeshLambertMaterial({ color, side: T.DoubleSide }),
     ]),
   )
-  const tarmac = new T.MeshStandardMaterial({ map: asphalt, color: 0xc4c5c6 })
+  const tarmac = new T.MeshStandardMaterial({
+    map: asphalt,
+    color: 0xc4c5c6,
+    roughness: 0.83,
+    bumpMap: mobile ? null : asphalt,
+    bumpScale: 0.015,
+  })
   const line = new T.MeshLambertMaterial({ color: 0xeee3ca })
   for (const m of [...Object.values(colors), tarmac, line]) m.userData.floor = true
   // Small waves in the enclosed lagoon, kept separate from the sea swell.
@@ -125,11 +166,7 @@ export function cityBlocks(scene, panels, asphalt, paving, displays, drawShop) {
   colors.water.userData.floor = true
   colors.grass = meadow
   colors.beach = shingle()
-  for (let i = 1; i < outer.shore.length; i++) {
-    const a = outer.shore[i - 1],
-      b = outer.shore[i]
-    if (Math.max(a[0], b[0]) < -100 || Math.min(a[0], b[0]) > -45) wall(a, b, 1.3)
-  }
+  for (const polygon of foreshore()) (at(...polygon[0]).shore ??= []).push(polygon)
   function make(block) {
     const group = new T.Group(),
       surf = panels(group),
@@ -142,8 +179,14 @@ export function cityBlocks(scene, panels, asphalt, paving, displays, drawShop) {
       return (col, u, y, v, w, h, d, az = 0, rx = 0) =>
         put(cube, col, x + u * c - v * s, y, z + u * s + v * c, w, h, d, -a, az, rx)
     }
+    surf.paving = paving
+    surf.close = detailCells(group)
+    for (const row of block.kerbs || []) surf.close(row)
+    for (const road of block.roads) kerbs(surf.close, ...road)
+    for (const row of block.cycles || []) surf.close(row)
+    for (const [x, z] of block.canopy || []) surf.close({ kind: 'tree', x, z })
     for (const t of block.paving || []) surf.flat(paving, t, 0.095, 3.41)
-    for (const i of block.shops || []) drawShop(i, surf, along)
+    for (const i of block.shops || []) drawShop(i, surf, along, !block.registered)
     surf.datum = null
     brightonBuildings(
       surf,
@@ -155,63 +198,26 @@ export function cityBlocks(scene, panels, asphalt, paving, displays, drawShop) {
     for (const f of block.features) outside(f, surf, along, put, !block.registered)
     for (const row of block.street || []) streetDetail(row, surf, along, put)
     block.registered = true
-    for (const [j, x, z, a, w, color] of block.signs) {
-      const b = along(x, z, a),
-        c = Math.cos(a),
-        s = Math.sin(a)
-      const pt = (u) => [x + c * u - s * 0.31, z + s * u + c * 0.31]
-      const u = (j % 16) / 16,
-        v = 1 - Math.floor(j / 16) / Math.ceil(outer.fronts.length / 16)
-      surf.datum = relief(x, z)
-      b(color, 0, 1.32, 0.087, w, 3.85, 0.28)
-      const type = outer.shops[outer.fronts[j][0]][5]
-      const display =
-        type === 'bakery'
-          ? 1
-          : type === 'clothes'
-            ? 0
-            : type === 'florist'
-              ? 4
-              : type === 'supermarket'
-                ? 5
-                : type === 'cafe' || type === 'restaurant' || type === 'pub'
-                  ? 3
-                  : 2
-      b(displays[display], 0, 1.379, 0.24, w - 0.32, 1.98, 0.076)
-      b(color, 0, 0.38, 0.31, w, 0.14, 0.25)
-      b(color, 0, 3.23, 0.24, w + 0.06, 0.095, 0.33)
-      b(0x171e25, 0, 3.32, 0.21, w + 0.12, 0.074, 0.48)
-      if (type === 'cafe' || type === 'bakery' || type === 'restaurant') {
-        b(color, 0, 2.41, 0.78, w, 0.066, 1.14, 0, 0.21)
-        b(color, 0, 2.19, 1.34, w, 0.22, 0.06)
-        for (let k = -4; k <= 4; k++) b(0xffedcf, (k * w) / 9, 2.455, 0.78, w / 18, 0.021, 1.14, 0, 0.21)
-      }
-      b(shopGlass, w * 0.29, 1.51, 0.367, Math.min(w * 0.245, 1.05), 1.46, 0.043)
-      b(0xbd9a6b, w * 0.29 - 0.39, 1.14, 0.407, 0.039, 0.434, 0.042)
-      for (const side of [-1, 1]) b(color, side * w * 0.216, 1.39, 0.291, 0.096, 2.1, 0.113)
-      b(0x171e25, w * 0.29, 1.234, 0.31, Math.min(w * 0.29, 1.27), 2.36, 0.083)
-      surf.quad(
-        fascia,
-        ...pt(-w / 2),
-        ...pt(w / 2),
-        2.419,
-        0.768,
-        u + 0.0002,
-        v - 0.97 / Math.ceil(outer.fronts.length / 16),
-        u + 0.0621,
-        v - 0.0002,
-      )
+    for (const [x, z, a] of block.parking || []) {
+      put(pole, 0x444a4d, x, 1.37, z, 0.064, 2.74, 0.064)
+      along(x, z, a)(parking, 0, 2.55, 0, 0.31, 0.414, 0.039)
     }
     surf.datum = null
-    for (const [kind, pts, cut] of block.land)
-      surf.flat(colors[kind], pts, kind === 'water' ? 0.061 : kind === 'beach' ? 0.054 : 0.042, 3, [], cut)
+    for (const polygon of block.shore || []) surf.flat(colors.beach, polygon, 0.026, 3)
+    for (const [kind, pts] of block.land)
+      surf.flat(colors[kind], pts, kind === 'water' ? 0.061 : kind === 'beach' ? 0.054 : 0.042, 3)
     for (const [x, z, X, Z, w] of block.roads) {
       const L = Math.hypot(X - x, Z - z),
         c = (X - x) / L,
         s = (Z - z) / L
       const band = (m, y, width, e, from = -e, to = L + e) => {
         const p = (u, v) => [x + u * c - v * s, z + u * s + v * c]
-        surf.flat(m, [p(from, -width), p(to, -width), p(to, width), p(from, width)], y, 2300)
+        surf.flat(
+          m,
+          [p(from, -width), p(to, -width), p(to, width), p(from, width)],
+          y,
+          m === paving ? 3.41 : 2300,
+        )
       }
       band(paving, 0.066, w / 2 + 1.75, 1.25)
       band(tarmac, 0.091, w / 2, 1)
@@ -236,6 +242,7 @@ export function cityBlocks(scene, panels, asphalt, paving, displays, drawShop) {
     }
     for (const [x, z] of block.trees) {
       tree(put, x, z)
+      surf.close({ kind: 'tree', x, z, outer: true })
     }
     batch.finish()
     surf.finish()
@@ -244,15 +251,18 @@ export function cityBlocks(scene, panels, asphalt, paving, displays, drawShop) {
   }
   const loadRadius = mobile ? far + 168 : 620,
     unloadRadius = mobile ? loadRadius + 56 : 790
+  const close = closeStreets(scene, panels, active)
   let visible = []
   let lastX = Infinity,
     lastZ = Infinity
-  return (_, p) => {
+  return (wet, p) => {
+    tarmac.color.set(wet ? 0x828896 : 0xc4c5c6)
+    tarmac.roughness = wet ? 0.42 : 0.83
     for (const mesh of visible) {
       const { x, z, r } = mesh.userData.viewRange
       mesh.visible = (x - p.x) ** 2 + (z - p.z) ** 2 < (r + 48) ** 2
     }
-    if (Math.hypot(lastX - p.x, lastZ - p.z) < 36) return
+    if (Math.hypot(lastX - p.x, lastZ - p.z) < 36) return close(p, false)
     lastX = p.x
     lastZ = p.z
     for (const [b, g] of active)
@@ -276,9 +286,9 @@ export function cityBlocks(scene, panels, asphalt, paving, displays, drawShop) {
           else make(b)
         }
       }
+    close(p, true)
     visible = Array.from(active.values()).flatMap((group) =>
       group.children.filter((m) => m.userData.viewRange),
     )
   }
 }
-import { drape } from './grade.js'
