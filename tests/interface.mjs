@@ -185,6 +185,20 @@ try {
     phone ? 'safe' : 'eco',
   )
   assert(!(await page.locator('canvas.portrait').count()))
+  const keep = page.locator('#keepPower')
+  if (phone) assert.equal(await keep.count(), 0)
+  else {
+    assert.equal(await page.evaluate(() => localStorage.getItem('brighton.quality')), null)
+    await shot('controls')
+    await hit('#keepPower')
+    assert.equal(await page.evaluate(() => localStorage.getItem('brighton.quality')), 'eco')
+    assert(!new URL(page.url()).searchParams.has('power'))
+    assert(await keep.isDisabled())
+    await page.locator('select[aria-label="Rendering quality"]').selectOption('balanced')
+    assert.equal(await keep.count(), 0)
+    assert.equal(await page.evaluate(() => localStorage.getItem('brighton.quality')), 'balanced')
+    await page.locator('select[aria-label="Rendering quality"]').selectOption('eco')
+  }
   await hit('.resume')
   if (phone) assert.equal(await page.locator('#map').evaluate((c) => c.width * c.height), 1)
   await page.evaluate(() => playa.law.offence('Vehicle theft'))

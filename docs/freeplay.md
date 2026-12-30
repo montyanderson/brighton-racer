@@ -10,7 +10,9 @@ The minimap turns with the camera. The white arrow shows your heading and the **
 
 Press **/** while the map is open to jump to **Places**. Search for a shop or street, then choose a result to set your destination. For example, try “Pearls” to find the shop on Gardner Street. Drag the map to look around. Use the crosshair to centre it again.
 
-To reduce the rendering load, choose **Controls → Rendering → Power saver**. [Try it for one visit](https://brightonracer.com/?power=low) before saving a preference.
+On a laptop, choose **Controls → Rendering → Power saver** to target 30 fps. [Try it for one visit](https://brightonracer.com/?power=low). When playing through that link, open **M → Controls** and select **Keep Power saver on this device** to save your preference.
+
+Leave your car parked in freeplay for eight seconds and the game slows its drawing rate to 15 fps on phones and in Power saver, or 20 fps on other desktop settings. Traffic and the multiplayer connection keep running. Touch a control or turn the camera to wake it up. A nearby player moving past you also wakes the view. Races, pursuits, activities and walking keep their usual pace.
 
 ## Race online
 

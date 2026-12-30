@@ -445,12 +445,15 @@ export function closeStreets(scene, panels, active) {
     z = Infinity,
     queue = []
   const built = new Map()
-  function build(cell) {
+  let pending
+  function* build(cell) {
     const group = new T.Group()
     group.name = 'Street detail'
     const { put, finish } = scenery(group, true)
     const surf = panels(group)
+    let count = 0
     for (const row of cell.rows) {
+      if (++count % 4 === 0) yield
       if (row.kind === 'kerb') {
         edging(surf, row)
         continue
@@ -466,6 +469,9 @@ export function closeStreets(scene, panels, active) {
       if (row.kind === 'house') dressHouse(f, row)
       if (row.kind === 'tree') treeDetail(f, row)
     }
+    // No mesh enters the scene before the whole cell is ready. If
+    // the player travels away mid-build, only CPU data is discarded.
+    yield
     finish()
     surf.finish()
     fixedScenery(group)
@@ -486,9 +492,10 @@ export function closeStreets(scene, panels, active) {
           )
           if (d > radius + 18) continue
           keep.add(cell)
-          if (d <= radius && !built.has(cell)) queue.push({ cell, d })
+          if (d <= radius && pending?.cell !== cell && !built.has(cell)) queue.push({ cell, d })
         }
       }
+      if (pending && !keep.has(pending.cell)) pending = null
       queue.sort((a, b) => b.d - a.d)
       for (const [cell, g] of built)
         if (!keep.has(cell)) {
@@ -499,11 +506,15 @@ export function closeStreets(scene, panels, active) {
           built.delete(cell)
         }
     }
-    const t = performance.now()
-    while (queue.length) {
-      build(queue.pop().cell)
-      if (performance.now() - t > (mobile ? 1.3 : 2.7)) break
-    }
+    if (!pending && !queue.length) return
+    const deadline = performance.now() + (mobile ? 1.1 : 1.5)
+    do {
+      if (!pending) {
+        const { cell } = queue.pop()
+        pending = { cell, steps: build(cell) }
+      }
+      if (pending.steps.next().done) pending = null
+    } while ((pending || queue.length) && performance.now() < deadline)
   }
   return update
 }

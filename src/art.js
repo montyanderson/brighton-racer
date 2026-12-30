@@ -1,4 +1,5 @@
 import { illuminated } from './illumination.js'
+import { SceneryBatch } from './instances.js'
 import { mobile, safe } from './device.js'
 import * as T from 'three'
 export const v = (...args) => new T.Vector3(...args),
@@ -92,30 +93,30 @@ export function scenery(scene, singleCell = false) {
     obj = new T.Object3D(),
     col = new T.Color(),
     white = scenicWhite
+  let last
   function put(geo, c, x, y, z, w, h, d, ry = 0, rz = 0, rx = 0, cast = true) {
     const m = c?.isMaterial ? c : white,
       span = geo.userData.range || (geo === cube && m === white) ? 72 : 200,
-      k = singleCell
-        ? [geo.id, m.id, cast].join()
-        : [geo.id, m.id, cast, Math.round(x / span), Math.round(z / span)].join()
-    if (!batches.has(k)) batches.set(k, { geo, m, cast, data: [] })
+      i = singleCell ? 0 : Math.round(x / span),
+      j = singleCell ? 0 : Math.round(z / span)
+    if (!last || last.geo !== geo || last.m !== m || last.cast !== cast || last.i !== i || last.j !== j) {
+      const key = [geo.id, m.id, cast, i, j].join()
+      last = batches.get(key)
+      if (!last) batches.set(key, (last = new SceneryBatch(geo, m, cast, i, j)))
+    }
     obj.position.set(x, y, z)
     obj.scale.set(w, h, d)
     obj.rotation.set(rx, ry, rz, 'YXZ')
     obj.updateMatrix()
-    batches.get(k).data.push(obj.matrix.clone(), col.set(m === white ? c : 0xffffff).clone())
+    last.add(obj.matrix, col.set(m === white ? c : 0xffffff))
   }
   function finish() {
-    for (const { geo, m, cast, data } of batches.values()) {
-      let b = new T.InstancedMesh(geo, m, data.length / 2)
+    last = null
+    for (const batch of batches.values()) {
+      const { geo, m } = batch
+      const b = batch.mesh()
       // Positions are baked into the instance buffer in world space.
       if (scene.isScene) b.matrixAutoUpdate = false
-      b.castShadow = cast
-      b.receiveShadow = true
-      for (let i = 0; i < data.length; i += 2) {
-        b.setMatrixAt(i / 2, data[i])
-        b.setColorAt(i / 2, data[i + 1])
-      }
       b.computeBoundingSphere()
       if (geo.userData.range || (geo === cube && m === white)) {
         const { center, radius } = b.boundingSphere

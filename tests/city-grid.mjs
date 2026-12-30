@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { buildingGrid, districtSize, nearbyFootprints } from '../src/cityGrid.js'
+import { buildingGrid, districtSize, nearbyFootprints, mapLayer } from '../src/cityGrid.js'
 const buildings = ['brighton', 'districts'].flatMap(
   (name) => JSON.parse(readFileSync('src/' + name + '.json', 'utf8')).buildings,
 )
@@ -47,3 +47,50 @@ const phone = buildingGrid(
 assert.deepEqual([...nearbyFootprints(phone, -60, 64, 89)], [centre[2], edge[2]])
 assert.equal(phone.size, 2)
 console.log('Verified', total, 'building indices, radar footprints and lazy phone lookups')
+
+const centreData = JSON.parse(readFileSync('src/brighton.json', 'utf8'))
+const suburbs = JSON.parse(readFileSync('src/districts.json', 'utf8'))
+const boxes = (points) => {
+  let a = Infinity,
+    b = a,
+    c = -a,
+    d = c
+  for (const [x, z] of points) {
+    a = Math.min(a, x)
+    b = Math.min(b, z)
+    c = Math.max(c, x)
+    d = Math.max(d, z)
+  }
+  return [a, b, c, d]
+}
+let matches = 0
+for (const [rows, slot] of [
+  [centreData.roads.concat(suburbs.roads), 2],
+  [centreData.land.concat(suburbs.land), 1],
+]) {
+  const view = mapLayer(rows, (row) => boxes(row[slot]))
+  const all = rows.map((row) => boxes(row[slot]))
+  for (const [x, z, w, h] of [
+    [0, 0, 330, 330],
+    [-384, -384, 384, 384],
+    [2771, 1612, 311, 167],
+    [11, 585, 3000, 3000],
+    [-700, 80, 10000, 10000],
+    [32000, 32000, 66, 107],
+    ...Array.from({ length: 37 }, (_, i) => [i * 380 - 6300, i * 72 - 1430, 330, 330]),
+  ]) {
+    const expected = rows.filter((row, i) => {
+      const [a, b, c, d] = all[i]
+      return a < x + w && b < z + h && c > x - w && d > z - h
+    })
+    const actual = view(x, z, w, h)
+    assert.equal(actual.length, expected.length)
+    for (let i = 0; i < expected.length; i++) assert.equal(actual[i], expected[i])
+    matches += expected.length
+  }
+}
+console.log(
+  'Verified',
+  matches,
+  'road and land features in survey order across local and whole-city map views',
+)

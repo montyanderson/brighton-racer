@@ -35,3 +35,48 @@ export function* nearbyFootprints(grid, x, z, radius) {
     }
   }
 }
+
+// Polylines and parks can cross several districts. Index their whole
+// extent and preserve the survey order so that label priority, road
+// crossings and overlapping land polygons stay the same.
+const atlasCell = (n) => Math.floor(n / (districtSize * 2))
+export function mapLayer(rows, box) {
+  const bounds = rows.map(box)
+  const buckets = new Map(),
+    large = []
+  for (let id = 0; id < rows.length; id++) {
+    const [a, b, c, d] = bounds[id].map(atlasCell)
+    if ((c - a + 1) * (d - b + 1) > 64) {
+      large.push(id)
+      continue
+    }
+    for (let i = a; i <= c; i++)
+      for (let j = b; j <= d; j++) {
+        const key = districtKey(i, j)
+        if (!buckets.has(key)) buckets.set(key, [])
+        buckets.get(key).push(id)
+      }
+  }
+  return (x, z, w, h) => {
+    const near = (id) => {
+      const [a, b, c, d] = bounds[id]
+      return a < x + w && c > x - w && b < z + h && d > z - h
+    }
+    const l = atlasCell(x - w),
+      r = atlasCell(x + w),
+      t = atlasCell(z - h),
+      b = atlasCell(z + h)
+    // For a whole-city route a single linear scan is cheaper.
+    if ((r - l + 1) * (b - t + 1) > 64) return rows.filter((_, id) => near(id))
+    const ids = new Set(large)
+    for (let i = l; i <= r; i++)
+      for (let j = t; j <= b; j++) {
+        const group = buckets.get(districtKey(i, j))
+        if (group) for (const id of group) ids.add(id)
+      }
+    return Array.from(ids)
+      .filter(near)
+      .sort((a, b) => a - b)
+      .map((i) => rows[i])
+  }
+}

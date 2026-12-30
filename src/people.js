@@ -28,6 +28,7 @@ import { survey, data, polyline, nearest, localWalls } from './streets.js'
 import * as T from 'three'
 import { clamp, rand, pick, group, tau, tile, blob } from './art.js'
 import { terrain } from './hills.js'
+import { contactWalls } from './contactWalls.js'
 
 // A loop stays entirely on a pavement or open sand. Rounded ends let a walker
 // change direction continuously without reversing the model in a single tick.
@@ -565,7 +566,7 @@ export function createCrowd(scene, people) {
   // rejoining a path or dodging a vehicle cannot snap the rig sideways.
   function slide(pos, dx, dz) {
     let level
-    for (const l of localWalls(pos)) {
+    for (const l of contactWalls(localWalls(pos), pos.x, pos.z, 0.83)) {
       if (l.vehicleOnly || l.cameraOnly) continue
       const t = clamp((pos.x - l.x) * l.c + (pos.z - l.z) * l.s, 0, l.length)
       const x = pos.x - l.x - l.c * t,

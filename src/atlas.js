@@ -1,6 +1,7 @@
 import { arms, docks, berths } from './harbourPlan.js'
 import { data, survey, streets, outer, footprints, nearest } from './streets.js'
 import { mobile, safe } from './device.js'
+import { mapLayer } from './cityGrid.js'
 import { growing } from './growingPlan.js'
 import { courseShape } from './turfPlan.js'
 import { stops, labels } from './coast.js'
@@ -130,7 +131,7 @@ export function radarLandmarks(g, x, z, angle, scale, lead) {
 }
 
 const bounds = new WeakMap()
-function visible(pts, x, z, w, h) {
+function extent(pts) {
   let r = bounds.get(pts)
   if (!r) {
     let a = Infinity,
@@ -145,10 +146,17 @@ function visible(pts, x, z, w, h) {
     }
     bounds.set(pts, (r = [a, b, c, d]))
   }
+  return r
+}
+function visible(pts, x, z, w, h) {
+  const r = extent(pts)
   return r[0] < x + w && r[2] > x - w && r[1] < z + h && r[3] > z - h
 }
 // Extend the coastline beyond the surveyed area when a route spans the full map.
 const channel = [[-100000, -484], ...outer.shore, [100000, 4804], [100000, 100000], [-100000, 100000]]
+const landIn = mapLayer(survey.land, ([kind, pts]) => extent(kind === 'sea' ? channel : pts))
+const roadsIn = mapLayer(data.roads, (road) => extent(road[2]))
+const mainStreets = new Set(streets)
 function paint(canvas, x, z, scale, dpr, small, route, plain = false) {
   const g = canvas.getContext('2d'),
     W = canvas.width / dpr,
@@ -180,9 +188,9 @@ function paint(canvas, x, z, scale, dpr, small, route, plain = false) {
   }
   g.lineJoin = 'round'
   g.lineCap = 'round'
-  for (const [k, p, r] of survey.land)
+  for (const [k, p, r] of landIn(x, z, w + 16, h + 16))
     if (k === 'sea') fill(channel, sea)
-    else if (inView(p)) fill(p, k === 'beach' ? '#b59870' : k === 'water' ? '#2a748f' : '#306153', r)
+    else fill(p, k === 'beach' ? '#b59870' : k === 'water' ? '#2a748f' : '#306153', r)
   for (const [p, ...holes] of growing.fields) if (inView(p)) fill(p, '#385f47', holes)
   if (x + w >= 1515 && x - w < 3192 && z + h >= -1024 && z - h < 116) {
     fill(courseShape, '#669c52')
@@ -248,26 +256,27 @@ function paint(canvas, x, z, scale, dpr, small, route, plain = false) {
   }
   const roadColours = small ? ['#77848e', '#b3bdbe', '#f3f1e7'] : ['#6b7d87', '#98a7af', '#dadfd9']
   const roads = []
-  for (const [name, width, pts] of data.roads)
-    if (inView(pts)) {
-      const tier = streets.includes(name) || width >= 8 ? 2 : width >= 6.4 ? 1 : 0
-      if (!tier && scale < 0.053) continue
-      roads.push({
-        name,
-        width,
-        pts,
-        tier,
-      })
+  const layers = [new Map(), new Map(), new Map()]
+  for (const [name, width, pts] of roadsIn(x, z, w + 16, h + 16)) {
+    const tier = mainStreets.has(name) || width >= 8 ? 2 : width >= 6.4 ? 1 : 0
+    if (!tier && scale < 0.053) continue
+    if (!small && !plain) roads.push({ name, width, pts, tier })
+    const size = Math.max([0.52, 0.95, 1.95][tier] / scale, width)
+    const layer = layers[tier]
+    if (!layer.has(size)) layer.set(size, [])
+    layer.get(size).push(pts)
+  }
+  // All roads have the same dark casing. Stroke one path per width
+  // and class, keeping larger roads on top at junctions.
+  for (const outline of [true, false])
+    for (let tier = 0; tier < 3; tier++) {
+      for (const [size, lines] of layers[tier]) {
+        g.beginPath()
+        for (const pts of lines) trace(pts)
+        stroke(outline ? ink : roadColours[tier], size + (outline ? 1.36 / scale : 0))
+      }
     }
   roads.sort((a, b) => a.tier - b.tier)
-  for (let outline of [true, false]) {
-    for (const { width, pts, tier } of roads) {
-      g.beginPath()
-      trace(pts)
-      const size = Math.max([0.52, 0.95, 1.95][tier] / scale, width)
-      stroke(outline ? ink : roadColours[tier], size + (outline ? 1.36 / scale : 0))
-    }
-  }
   g.beginPath()
   for (const [tunnel, pts] of railways) if (!tunnel && inView(pts)) trace(pts)
   stroke('#0f1e28', Math.max(2, 2 / scale))

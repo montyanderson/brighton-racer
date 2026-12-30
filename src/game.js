@@ -124,7 +124,8 @@ import { trafficDisplay } from './trafficDisplay.js'
 import { catalogue, shuttleSign, trafficCar } from './car.js'
 const people = []
 import * as audio from './audio.js'
-import { framePacer } from './framePacing.js'
+import { drivingClock } from './framePacing.js'
+import { contactWalls } from './contactWalls.js'
 import { setupMap, hud, announce, menu } from './hud.js'
 let quality = safe ? 'safe' : mobile ? 'balanced' : 'high'
 const profiles = mobile
@@ -139,13 +140,16 @@ const profiles = mobile
       high: [1.25, 2, 4665600],
       ultra: [1.6, 2.5, 8294400],
     }
+const qualityKey = mobile ? 'brighton.mobileQuality' : 'brighton.quality'
 try {
-  const saved = localStorage.getItem(mobile ? 'brighton.mobileQuality' : 'brighton.quality')
+  const saved = localStorage.getItem(qualityKey)
   if (!safe && Object.prototype.hasOwnProperty.call(profiles, saved)) quality = saved
 } catch {}
 // A share link can request the lighter desktop profile without changing
 // the player's saved preference or switching to a touch layout.
-if (!mobile && new URLSearchParams(location.search).get('power') === 'low') quality = 'eco'
+const lowPowerLink = !mobile && new URLSearchParams(location.search).get('power') === 'low'
+const tryingPowerSaver = lowPowerLink && quality !== 'eco'
+if (lowPowerLink) quality = 'eco'
 const renderer = new T.WebGLRenderer({
   antialias: !mobile,
   powerPreference: mobile ? 'default' : quality === 'eco' ? 'low-power' : 'high-performance',
@@ -242,7 +246,7 @@ const harbourImage = harbourMirror(renderer, scene, camera)
 const updateStation = station(scene)
 const trains = railway(scene)
 const detailGroups = scene.children.filter((o) => o.userData.viewRange)
-const render = createRenderer(renderer, scene, camera)
+const render = createRenderer(renderer, scene, camera, () => quality === 'eco')
 const rain = weather(renderer)
 const vehicleKey = 'brighton.garage.vehicle.v1'
 let selectedVehicle
@@ -330,6 +334,7 @@ cityTraffic(spawn)
 parkingFleet(spawn)
 plazaFleet(spawn)
 for (let i = 0; i < 3; i++) spawn(65 + i, -900, 0, 0, 0, true)
+const clock = drivingClock()
 const keys = {},
   state = {
     P,
@@ -561,7 +566,8 @@ function reset() {
 }
 // Choose the closest reachable door, including the passenger side.
 const busSegments = [-3.42, -1.71, 0, 1.71, 3.42],
-  carSegments = [-1.28, 0, 1.28]
+  carSegments = [-1.28, 0, 1.28],
+  personSegments = [0]
 function isBus(t) {
   return t === P ? car.spec.bus : t.rig?.spec.bus || t.g?.userData.spec?.bus
 }
@@ -913,6 +919,7 @@ function leaveTrain() {
   state.ride = null
 }
 function action(code, down) {
+  clock.wake()
   if (state.live?.input(code, down)) return
   if (state.garage) return
   if (down && code === 'KeyG') return state.openGarage()
@@ -1594,13 +1601,47 @@ function chooseLight(name) {
 skySelect.addEventListener('change', () => chooseLight(skySelect.value))
 const selector = resolution.querySelector('select')
 selector.value = quality
+function saveQuality() {
+  try {
+    localStorage.setItem(qualityKey, quality)
+  } catch {
+    return false
+  }
+  if (lowPowerLink) {
+    // An explicit menu choice takes precedence on reload. Preserve
+    // vehicle, activity, route and lighting options on the same link.
+    const url = new URL(location.href)
+    if (url.searchParams.has('power')) {
+      url.searchParams.delete('power')
+      try {
+        history.replaceState(history.state, '', url)
+      } catch {}
+    }
+  }
+  return true
+}
+let keepPower
+if (tryingPowerSaver) {
+  keepPower = document.createElement('button')
+  keepPower.id = 'keepPower'
+  keepPower.type = 'button'
+  keepPower.setAttribute('aria-live', 'polite')
+  keepPower.textContent = 'Keep Power saver on this device'
+  keepPower.onclick = () => {
+    const saved = saveQuality()
+    keepPower.textContent = saved
+      ? 'Power saver saved on this device'
+      : 'Storage unavailable · On for this visit'
+    keepPower.disabled = true
+  }
+  resolution.after(keepPower)
+}
 selector.onchange = () => {
   quality = selector.value
   if (quality === 'eco') reflections?.reset()
   last = null
-  try {
-    localStorage.setItem(mobile ? 'brighton.mobileQuality' : 'brighton.quality', quality)
-  } catch {}
+  keepPower?.remove()
+  saveQuality()
   resize()
   selector.blur()
   announce(renderer.domElement.width + ' × ' + renderer.domElement.height, 'Rendering resolution')
@@ -1667,6 +1708,7 @@ for (let el of document.querySelectorAll('[data-key]')) {
 }
 const view = renderer.domElement
 view.onpointerdown = (e) => {
+  clock.wake()
   drag = e.pointerId
   view.setPointerCapture(drag)
   audio.start()
@@ -1775,21 +1817,27 @@ function resolveWorld(obj, r, carHit = false) {
   const spec = vehicle ? dimensions(obj) : null
   if (bus) r = 1.23
   else if (spec?.halfWidth) r = spec.halfWidth
-  const base = terrain(obj.x, obj.z)
-  const under = obj.y < -5.3 && onPier(obj.x, obj.z)
+  const startX = obj.x,
+    startZ = obj.z
+  const under = obj.y < -5.3 && onPier(startX, startZ)
+  const shape = vehicle ? (bus ? busSegments : (spec?.segments ?? carSegments)) : personSegments
+  const reach = r + Math.max(Math.abs(shape[0]), Math.abs(shape[shape.length - 1]))
+  const walls = localWalls(obj)
+  let candidates = under ? [] : contactWalls(walls, startX, startZ, reach)
+  const base = candidates.length ? terrain(startX, startZ) : 0
   const s = Math.sin(obj.angle || 0),
     c = Math.cos(obj.angle || 0)
-  for (const l of localWalls(obj)) {
+  for (let index = 0; index < candidates.length; index++) {
+    const l = candidates[index]
     if (
       l.cameraOnly ||
       (vehicle && obj.y > l.capY) ||
       (!vehicle && l.vehicleOnly) ||
-      under ||
       obj.y < l.min + (l.fixed ? 0 : base) - 0.05 ||
       obj.y > l.h + (l.fixed ? 0 : base)
     )
       continue
-    for (let u of vehicle ? (bus ? busSegments : (spec?.segments ?? carSegments)) : [0]) {
+    for (const u of shape) {
       const x = obj.x - u * s,
         z = obj.z + u * c
       const t = clamp((x - l.x) * l.c + (z - l.z) * l.s, 0, l.length)
@@ -1802,6 +1850,12 @@ function resolveWorld(obj, r, carHit = false) {
         nz = (z - Z) / d
       obj.x += nx * (r - d)
       obj.z += nz * (r - d)
+      // A correction can push the next bumper into a different cell.
+      // Resume at the same edge in the complete, ordered wall list.
+      if (candidates !== walls) {
+        index = walls.indexOf(l)
+        candidates = walls
+      }
       if (carHit) wallImpact(nx, nz, u, X, Z, c, s)
       else if (vehicle) {
         const approach = Math.max(0, -obj.vx * nx - obj.vz * nz)
@@ -2563,7 +2617,6 @@ document.addEventListener('visibilitychange', () => {
   last = null
   for (const k of Object.keys(keys)) keys[k] = false
 })
-const readyToDraw = framePacer()
 function loop(now) {
   requestAnimationFrame(loop)
   if (lost || document.hidden) return
@@ -2578,7 +2631,15 @@ function loop(now) {
     audio.update(0, 0, 0, true)
     return
   }
-  if ((mobile || quality === 'eco') && !readyToDraw(now, last)) return
+  const dt = clock.step(
+    now,
+    last,
+    state,
+    mobile || quality === 'eco',
+    drag != null || lookTime > 0 || cycle.transitioning,
+  )
+  if (dt === null) return
+  last = now
   const hideGarage = !!(state.ride || state.job || state.work || state.live?.active || state.trial?.book)
   if (garageButton.hidden !== hideGarage) garageButton.hidden = hideGarage
   const available = !!(P.spec?.blues && !state.ride && !P.walk && !state.shop && !state.job)
@@ -2588,9 +2649,6 @@ function loop(now) {
     if (beaconButton.getAttribute('aria-pressed') !== next) beaconButton.setAttribute('aria-pressed', next)
   }
   signal(car.root, available && state.beacons, state.time)
-  // The first RAF timestamp may predate the work of building the city.
-  const dt = last === null ? 1 / 60 : clamp((now - last) * 0.001, 0, 0.08)
-  last = now
   if (state.openMall && !firstFrame) {
     state.openMall = false
     shopToggle(null, mallDoor)

@@ -8,7 +8,7 @@ import { Reflector } from 'three/addons/objects/Reflector.js'
 
 // A single screen-space pass keeps contact shading, highlights, and colour
 // grading consistent across the road, characters and painted metal.
-export function createRenderer(renderer, scene, camera) {
+export function createRenderer(renderer, scene, camera, economy = () => false) {
   if (mobile) {
     renderer.toneMapping = T.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.18
@@ -27,6 +27,7 @@ export function createRenderer(renderer, scene, camera) {
     lens: { value: new T.Vector2() },
     clip: { value: new T.Vector2(camera.near, camera.far) },
     wet: { value: 0 },
+    economy: { value: false },
   }
   const grade = new T.ShaderMaterial({
     depthTest: false,
@@ -39,6 +40,7 @@ export function createRenderer(renderer, scene, camera) {
   uniform sampler2D frame,depth;
   uniform vec2 pixel,clip,lens;
   uniform float wet;
+  uniform bool economy;
   vec3 pointAt(vec2 uv){
    float z=texture2D(depth,uv).x;
    float d=clip.x*clip.y/(clip.y-z*(clip.y-clip.x));
@@ -54,26 +56,32 @@ export function createRenderer(renderer, scene, camera) {
    float radius=clamp(.048/(-p.z*lens.y),2.*pixel.y,.055);
    float ao=0.;
    vec2 dir=vec2(.826,.564);
+   // Cover the same distances and preserve the integrated light level
+   // with fewer depth samples in Power saver.
+   float rays=economy?8.:12.;
    for(int j=0;j<12;j++){
+    if(economy && j>=8)break;
     dir=mat2(-.737,.676,-.676,-.737)*dir;
-    float r=(float(j)+1.)/12.;
+    float r=(float(j)+1.)/rays;
     vec3 delta=pointAt(coord+dir*vec2(pixel.x/pixel.y,1.)*radius*(.2+4.*r*r))-p;
     float d=length(delta);
     ao+=max(0.,dot(n,delta)/max(.005,d)-.12)*(1.-smoothstep(.07,.78,d));
    }
-   return 1.-min(.69,ao*.232)*(1.-smoothstep(34.,85.,-p.z));
+   return 1.-min(.69,ao*(economy ? .348 : .232))*(1.-smoothstep(34.,85.,-p.z));
   }
   void main(){
    vec3 p=pointAt(coord);
    vec3 c=texture2D(frame,coord).rgb;
    vec3 light=vec3(0.);
    for(int i=0;i<8;i++){
-    float angle=float(i)*.785398;
-    vec2 uv=coord+vec2(cos(angle),sin(angle))*pixel*(3.+float(i%2)*5.);
+    if(economy && i>=4)break;
+    float angle=float(i)*(economy ? 1.570796 : .785398);
+    float radius=economy ? 5.5 : (3.+float(i%2)*5.);
+    vec2 uv=coord+vec2(cos(angle),sin(angle))*pixel*radius;
     light+=max(vec3(0.),texture2D(frame,uv).rgb-.81);
    }
    float ao=occlusion(p);
-   c=c*vec3(ao,ao,.09+.91*ao)+min(light*.031,vec3(.185));
+   c=c*vec3(ao,ao,.09+.91*ao)+min(light*(economy ? .062 : .031),vec3(.185));
    float l=dot(c,vec3(.2126,.7152,.0722));
    c=mix(vec3(l),c,1.10-.32*wet);
    c=max(c,vec3(0.));
@@ -108,6 +116,7 @@ export function createRenderer(renderer, scene, camera) {
     uniforms.clip.value.set(camera.near, camera.far)
     uniforms.lens.value.set(camera.aspect * lens, lens)
     uniforms.wet.value = wet ? 1 : 0
+    uniforms.economy.value = economy()
     renderer.setRenderTarget(target)
     if (!prepared && world === scene && scene.environment) {
       // Compile against the actual linear target and street lighting.

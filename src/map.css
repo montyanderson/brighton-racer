@@ -291,6 +291,23 @@
   padding: 8px;
   max-width: 71%;
 }
+#pause #keepPower {
+  width: 100%;
+  margin: 7px 0;
+  padding: 11px 10px;
+  background: #80f3d416;
+  color: var(--mint);
+  box-shadow: inset 0 0 0 1px #80f3d44d;
+}
+#pause #keepPower:enabled:is(:hover, :focus-visible) {
+  color: #0b2424;
+  background: var(--mint);
+}
+#pause #keepPower:disabled {
+  color: var(--ivory);
+  cursor: default;
+  box-shadow: none;
+}
 #activityTypes:not([hidden]) {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
