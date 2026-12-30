@@ -1,3 +1,4 @@
+import { inTunnel } from './viaductPlan.js'
 import { illuminated, lantern } from './illumination.js'
 import { excavated } from './skatePlan.js'
 import { pavement } from './paving.js'
@@ -217,7 +218,7 @@ export function makeCity(scene, preview = null, renderer) {
     const i = core ? id : id - data.shops.length
     const front = core ? signs : signs.outer
     if (unit.skip || unit.fixture) return
-    surf.datum = relief(x, z)
+    surf.datum = name === 'BlackRock Subway Studios' ? 5.74 : relief(x, z)
     if (
       preview &&
       (!preview.shops.includes(name) || Math.hypot(preview.x - x, preview.z - z) > preview.radius + 5)
@@ -429,6 +430,7 @@ export function makeCity(scene, preview = null, renderer) {
         s = d % 2 === 1 ? 1 : -1
       const add = along(p.x, p.z, a),
         edge = s * (width * 0.5 + 0.44)
+      if (inTunnel(p.x - p.dz * edge, p.z + p.dx * edge, 2.39)) continue
       put(pole, iron, p.x - p.dz * edge, 3.47, p.z + p.dx * edge, 0.123, 6.94, 0.123)
       add(iron, 0, 6.89, edge - s * 0.642, 0.091, 0.09, 1.39)
       add(iron, 0, 6.88, edge - s * 1.491, 0.373, 0.151, 0.813)

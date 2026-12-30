@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { insideDeck } from './deckPlan.js'
+import { bridgeHeight, inTunnel } from './viaductPlan.js'
 import { readTrees } from './canopyData.js'
 import { treeForm, trunk, family, palette, wind, bark, sprays, canopy } from './treeModel.js'
 import { mobile, safe } from './device.js'
@@ -14,6 +16,9 @@ export function plant(block, group, surf) {
     const a = x * 2.21 - z * 3.07,
       variation = Math.sin(x * 4.69 + z * 1.67)
     const y = relief(x, z)
+    if (insideDeck(x, z, 1.55) || inTunnel(x, z, 3.55)) return
+    const top = bridgeHeight(x, z)
+    if (top != null && top > y + 0.31 && y + h > top - 0.63) return
     const shade = new T.Color(palette[type])
     shade.offsetHSL(0.025 * variation, 0.029 * Math.cos(z), 0.05 * Math.cos(x * 7.3))
     const wood = type === 7 ? 0xd6d0c0 : type === 1 ? 0x93816e : 0x84705c

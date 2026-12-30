@@ -177,7 +177,10 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
         t.ground = undefined
       }
       t.detour = !!closed
-      const close = !closed && range < nearLimit
+      const close =
+        !closed &&
+        range < nearLimit &&
+        (!t.carPark || t.hit > 0 || (range < 116 && Math.abs(focus.y - t.y) < 2.2))
       const dt = Math.min(0.5, state.time - (t.seenAt ?? state.time))
       t.seenAt = state.time
       if (!close && t.lane && t.speed && !t.hit) {
@@ -260,6 +263,8 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
       for (const m of t.rig.bags) m.scale.setScalar(0.001)
     }
   }
+  let currentCar
+  const surface = (x, z) => road(x, z, currentCar)
   return function tick(dt, focus) {
     if (epoch !== state.epoch || state.time >= next) collect(focus)
     if (state.launch && (P.walk || distance(state.launch, focus) > runway - 36)) state.launch = null
@@ -280,7 +285,7 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
         t.hit > 0 || t.speed || t.rival || t.police || t.air || Math.abs(t.vx) + Math.abs(t.vz) > 0.01
       if (t.ground == null) {
         resetChassis(t)
-        t.y = road(t.x, t.z)
+        t.y = road(t.x, t.z, t, true)
         project(t)
       } else if (!moving && !t.shifted) continue
       t.shifted = false
@@ -290,7 +295,10 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
         floatHull(t, t.g.userData.spec, seaLevel, dt)
         t.bank +=
           clamp(-t.spin * Math.hypot(t.vx, t.vz) * (t.boat === 41 ? 0.009 : 0.0061), -0.326, 0.326) * dt * 9
-      } else followSurface(t, bus(t), road, dt)
+      } else {
+        currentCar = t
+        followSurface(t, bus(t), surface, dt)
+      }
     }
     const tram = state.tram
     if (tram && distance(tram, focus) < nearLimit) cars.push(tram)

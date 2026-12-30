@@ -1,3 +1,5 @@
+import { parkingFloor } from './deckPlan.js'
+import { bridgeHeight, inTunnel } from './viaductPlan.js'
 import { shelter, deckHeight } from './harbourPlan.js'
 import { platformHeight } from './excursionPlan.js'
 import { skateHeight } from './skatePlan.js'
@@ -48,7 +50,12 @@ export function swell(x, z, t, rain) {
         0.052 * Math.sin((-0.55 * x + 0.84 * z) * 1.04 + t * 3.21))
   )
 }
-export function drivingSurface(x, z, t, rain, below = false) {
-  const y = below && onPier(x, z) ? relief(x, z) : grade(x, z)
+export function drivingSurface(x, z, t, rain, below = false, prior, heading) {
+  const carPark = parkingFloor(x, z, prior)
+  if (carPark != null) return carPark
+  let y = below && onPier(x, z) ? relief(x, z) : grade(x, z)
+  const bridge = bridgeHeight(x, z, prior, heading)
+  if (bridge != null) y = Math.max(y, bridge)
+  if (inTunnel(x, z)) y = Math.max(y, relief(x, z) + 0.186)
   return y < -8.8 ? Math.max(y, swell(x, z, t, rain) - 0.43) : y + jumpHeight(x, z)
 }

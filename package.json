@@ -11,7 +11,7 @@
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4188 --strictPort",
     "multiplayer": "npm run build && node tests/runtime.mjs",
-    "test": "node tests/dynamics.mjs && node tests/physics.mjs && node tests/traffic.mjs && node tests/kerbs.mjs && node tests/harbour.mjs && node tests/terrain.mjs && node tests/shop-plan.mjs && node tests/roofs.mjs && node tests/canopy.mjs && node --check worker/live.mjs && npm run build && python3 ops/release.py",
+    "test": "node tests/dynamics.mjs && node tests/physics.mjs && node tests/traffic.mjs && node tests/kerbs.mjs && node tests/harbour.mjs && node tests/terrain.mjs && node tests/levels.mjs && node tests/shop-plan.mjs && node tests/roofs.mjs && node tests/canopy.mjs && node --check worker/live.mjs && npm run build && python3 ops/release.py",
     "test:room": "node tests/room.mjs",
     "test:garage": "node tests/garage.mjs http://127.0.0.1:8787/ desktop",
     "deploy:check": "npm test && python3 ops/cloudflare.py --dry-run",

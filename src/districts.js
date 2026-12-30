@@ -1,3 +1,7 @@
+import { tunnelPaving } from './marinaTunnels.js'
+import { inTunnel } from './viaductPlan.js'
+import { parkingHouse } from './parkingHouse.js'
+import { flyovers } from './flyovers.js'
 import { kerbIndex } from './kerbPlan.js'
 import { markStreet } from './roadPaint.js'
 import { horizon } from './skyline.js'
@@ -78,10 +82,16 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
     }),
   })
   for (const [i, j, text] of packedBlocks) block(i, j).packed = text
+  tunnelPaving(at)
   for (const row of streetObjects)
-    if (!atStation(row[1], row[2])) (at(row[1], row[2]).street ??= []).push(row)
+    if (!inTunnel(row[1], row[2], 2.3) && !atStation(row[1], row[2]))
+      (at(row[1], row[2]).street ??= []).push(row)
   for (const row of features)
-    if (!atStation(row[1], row[2]) && !(row[0] === 'bench' && Math.hypot(row[1] + 406, row[2] + 254) < 12))
+    if (
+      !inTunnel(row[1], row[2], 2.3) &&
+      !atStation(row[1], row[2]) &&
+      !(row[0] === 'bench' && Math.hypot(row[1] + 406, row[2] + 254) < 12)
+    )
       at(row[1], row[2]).features.push(row)
   for (const [i, b] of data.buildings.entries()) {
     const [x, z] = b[2][0]
@@ -212,6 +222,8 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
       along(x, z, a)(parking, 0, 2.55, 0, 0.31, 0.414, 0.039)
     }
     surf.datum = null
+    for (const [polygon, paint] of block.bores || [])
+      surf.flat(paint ? line : tarmac, polygon, paint ? 0.197 : 0.186, 2110)
     for (const polygon of block.shore || []) surf.flat(colors.beach, polygon, 0.026, 3)
     for (const [kind, pts] of block.land)
       surf.flat(colors[kind], pts, kind === 'water' ? 0.061 : kind === 'beach' ? 0.054 : 0.042, 3)
@@ -237,7 +249,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
             v = (w / 2 + 0.77) * side
           const X = x + c * u - s * v,
             Z = z + s * u + c * v
-          if (nearest(X, Z, true).distance < w / 2 + 0.39) continue
+          if (inTunnel(X, Z, 1.8) || nearest(X, Z, true).distance < w / 2 + 0.39) continue
           const h = w > 8 ? 7.52 : 5.95
           put(pole, 0x3a4548, X, h / 2, Z, 0.119, h, 0.119)
           put(pole, 0x333d42, X, 0.86, Z, 0.215, 1.72, 0.215)
@@ -268,6 +280,8 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
   }
   const loadRadius = mobile ? far + 168 : 620,
     unloadRadius = mobile ? loadRadius + 56 : 790
+  const garage = parkingHouse(scene, tarmac)
+  const updateBridges = flyovers(scene, tarmac)
   const skyline = horizon(scene, blocks, active)
   const trees = woodland(scene, active)
   const close = closeStreets(scene, panels, active)
@@ -275,6 +289,8 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
   let lastX = Infinity,
     lastZ = Infinity
   return (wet, p) => {
+    updateBridges(p)
+    garage(p)
     tarmac.color.set(wet ? 0x828896 : 0xc4c5c6)
     tarmac.roughness = wet ? 0.42 : 0.83
     for (const mesh of visible) {

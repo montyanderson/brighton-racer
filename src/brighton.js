@@ -42,7 +42,7 @@ function projection(surf, src, size, points, A, B, y, h) {
   )
 }
 import * as T from 'three'
-import { rooflines, data, wall, nearest, streets, shops } from './streets.js'
+import { rooflines, data, fixedWall, wall, nearest, streets, shops } from './streets.js'
 import { surface, apertures } from './architecture.js'
 import { canvas, pole, orb, label, tau, cube } from './art.js'
 import { character } from './people.js'
@@ -66,6 +66,9 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
   const { brick, plaster, roof, atlas, glass } = library
   const tint = new T.Color()
   for (const [index, [n, style, pts, venue, spec]] of entries) {
+    if (pts[0][0] === 1983.1 && pts[0][1] === 1479.7) continue // open marina car park
+    const subway = pts[0][0] === 1928 && pts[0][1] === 1319.6
+    const arts = pts[0][0] === 3287.3 && pts[0][1] === -4492.1
     if (pts[0][0] === 2375.5 && pts[0][1] === 1636.8) continue // floating yacht club
     if (specialBuildings.has(pts[0].join())) {
       if (register)
@@ -115,10 +118,11 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
         }
       }
     }
+    if (subway) surf.datum = 5.74
     const sample = measurement(rooflines[index])
     const profile =
       !site && !school && !venue && !garage && roofProfile(pts, shape, kind, street, period, sample)
-    const { H, levels } = dimensions({
+    const { H: height, levels } = dimensions({
       site,
       school,
       period,
@@ -132,6 +136,7 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
       sample,
       domestic,
     })
+    const H = subway ? 3.72 : height
     const color = site
       ? site.tint
       : school
@@ -162,6 +167,15 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
     tint.set(color).multiplyScalar(masonry ? 1.8 : 1.28)
     if (profile) pitch(surf, pts, profile, H, roof, masonry ? brick : plaster, tint, roofColor)
     else surf.flat(roof, pts, H, 3.8)
+    if (arts) {
+      // The southern end of Arts C spans Arts Road. Continue its floors
+      // above the carriageway, with a recessed passage below.
+      const add = along(3292.23, -4495.44, -0.2)
+      add(0xa6a498, 0, 4.83, 0, 10.58, 0.68, 5.53)
+      for (const x of [-3.7, -1.46, 1.46, 3.7]) add(0xfbe9b9, x, 4.46, -0.47, 0.12, 0.07, 2.11)
+      add(0x7d4936, 0, 0.02, -2.78, 10.58, 8.92, 0.37)
+      if (register) fixedWall([3286.4, -4496.97], [3296.7, -4499.2], surf.datum - 4.5, surf.datum + 4.6)
+    }
     for (let i = 0; i < pts.length; i++) {
       const A = pts[i],
         B = pts[(i + 1) % pts.length]
@@ -171,7 +185,27 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
         dz = B[1] - A[1]
       const L = Math.hypot(dx, dz)
       if (L < 0.02) continue
-      if (register) wall(A, B, H)
+      if (arts && (i < 3 || i === pts.length - 1)) {
+        const low = 4.67
+        if (register) fixedWall(A, B, surf.datum + low, surf.datum + H)
+        surf.quad(brick, ...A, ...B, low, H - low, 0, low / 3.8, L / 3.8, H / 3.8, tint)
+        const add = along(x, z, Math.atan2(dz, dx))
+        for (let u = 1.06; u < L - 0.82; u += 2.18) {
+          add(0x344754, u - L / 2, low + 2, 0, 1.71, 2.32, 0.145)
+          add(0xb3aa95, u - L / 2, low + 0.78, 0, 1.88, 0.14, 0.29)
+          add(0xdfd5bf, u - L / 2, low + 2, 0, 0.08, 2.36, 0.174)
+        }
+        if (i === pts.length - 1) {
+          const P = [3286.4, -4496.97]
+          if (register) wall(A, P, low)
+          surf.quad(brick, ...A, ...P, 0, low, 0, 0, L / 3.8, low / 3.8, tint)
+        }
+        continue
+      }
+      if (register) {
+        if (subway) fixedWall(A, B, 5.2, surf.datum + H)
+        else wall(A, B, H)
+      }
       const sill = insetFront(x, z, dx, dz) ? 3.19 : 0
       const cuts = shops.openings(A, B, L)
       const finish = masonry ? brick : plaster

@@ -1,3 +1,5 @@
+import { parkingGrade } from './deckPlan.js'
+import { prepareCrossings } from './viaductPlan.js'
 import { dredge } from './harbourPlan.js'
 import { bisect } from './terrainCuts.js'
 import { cutTile } from './skatePlan.js'
@@ -17,6 +19,8 @@ levelMadeira(xs, zs, h)
 levelLido(xs, zs, h)
 trimCoast(xs, zs, h)
 dredge(xs, zs, h)
+parkingGrade(xs, zs, h)
+prepareCrossings(xs, zs, h, relief)
 
 // The centre uses 16m cells. Wider cells near the Downs keep the mesh compact.
 function cell(edges, t) {

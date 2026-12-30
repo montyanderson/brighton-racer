@@ -22,6 +22,10 @@ const drives = new Set([
   'west-arm',
   'east-arm',
   'marina',
+  'marina-road',
+  'multistorey',
+  'rooftop',
+  'flyover',
   'yacht-club',
   'sunset',
 ])

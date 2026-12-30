@@ -1,3 +1,5 @@
+import { parkingFloor } from './deckPlan.js'
+import { bridgeHeight } from './viaductPlan.js'
 import { deckHeight } from './harbourPlan.js'
 import { platformHeight } from './excursionPlan.js'
 import { onStrip } from './rivals.js'
@@ -19,7 +21,11 @@ import { terrain } from './hills.js'
 // A loop stays entirely on a pavement or open sand. Rounded ends let a walker
 // change direction continuously without reversing the model in a single tick.
 
-export function floorAt(x, z) {
+export function floorAt(x, z, prior) {
+  const floor = prior == null ? null : parkingFloor(x, z, prior)
+  if (floor != null) return floor + 0.02
+  const road = prior == null ? null : bridgeHeight(x, z, prior)
+  if (road != null) return Math.max(terrain(x, z), road) + 0.014
   if (deckHeight(x, z) != null) return terrain(x, z) + 0.019
   const station = platformHeight(x, z, relief)
   if (station != null) return station
@@ -467,8 +473,8 @@ export function createCrowd(scene, people) {
       if (
         l.vehicleOnly ||
         l.cameraOnly ||
-        pos.y < l.min + terrain(pos.x, pos.z) - 0.05 ||
-        pos.y > l.h + terrain(pos.x, pos.z)
+        pos.y < l.min + (l.fixed ? 0 : terrain(pos.x, pos.z)) - 0.05 ||
+        pos.y > l.h + (l.fixed ? 0 : terrain(pos.x, pos.z))
       )
         continue
       const t = clamp((pos.x - l.x) * l.c + (pos.z - l.z) * l.s, 0, l.length)

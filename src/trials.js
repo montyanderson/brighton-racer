@@ -1,3 +1,4 @@
+import { climbPoints, coastalGates } from './deckPlan.js'
 import { buoy } from './buoys.js'
 import { seaTimes } from './oceanPlan.js'
 import { watercraft } from './powerboats.js'
@@ -90,6 +91,8 @@ export const courses = [
     32,
   ],
   ...seaTimes,
+  ['deck-dash', 'Nine floors up', 'Marina car park · Climb the ramps to the roof', climbPoints(), 4.38],
+  ['viaduct-run', 'Marina descent', 'Black Rock · Over the viaduct to the harbour', coastalGates, 6.38],
 ].map(([id, name, detail, points, r, boat]) => ({
   id,
   boat,
@@ -210,7 +213,13 @@ export function timeTrials(scene, state, announce) {
     const { course, index } = state.trial
     const [x, z] = course.points[index],
       [a, b] = course.points[index - 1]
-    const y = course.boat ? -9.16 : drivingSurface(x, z, state.time, false)
+    const y =
+      course.id === 'deck-dash'
+        ? course.points[index][2]
+        : course.boat
+          ? -9.16
+          : drivingSurface(x, z, state.time, false)
+    ring.scale.y = course.id === 'deck-dash' ? 0.48 : 1
     ring.position.set(x, y, z)
     ring.rotation.y = -Math.atan2(x - a, b - z)
     const last = index === course.points.length - 1
@@ -274,6 +283,11 @@ export function timeTrials(scene, state, announce) {
     run.time += dt
     if (run.cars) runRivals(run, P, dt)
     if (run.time >= 3600) return clear()
+    if (run.course.id === 'deck-dash' && Math.abs(run.course.points[run.index][2] - P.y) > 1.14) {
+      run.lastX = P.x
+      run.lastZ = P.z
+      return
+    }
     if (!passedGate(run, P, run.course)) return
     if (run.index < run.course.points.length) return gate()
     const best = !run.prior || run.time < run.prior

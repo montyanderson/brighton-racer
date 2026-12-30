@@ -22,6 +22,9 @@ import { neighbourhoodCars } from './neighbourhoodCars.js'
 import { spindrift } from './spindrift.js'
 import { fairground, fairStops, gate } from './fairground.js'
 import { followSurface, resetChassis } from './chassis.js'
+import { parkingFleet } from './parkingHouse.js'
+import { parkingCeiling, parkingHeight } from './deckPlan.js'
+import { bridges, tunnels, ceiling } from './viaductPlan.js'
 import { grade, drivingSurface, swell } from './surface.js'
 import { buildJumps } from './rampArt.js'
 import { motorPool, prepareRun } from './motoring.js'
@@ -247,6 +250,7 @@ function spawn(i, x, z, angle, speed, police = false) {
   return c
 }
 cityTraffic(spawn)
+parkingFleet(spawn)
 for (let i = 0; i < 3; i++) spawn(0, -900, 0, 0, 0, true)
 const keys = {},
   state = {
@@ -279,7 +283,7 @@ const jobs = drivingJobs(scene, state, announce, (type, active) => {
 state.startWork = jobs.start
 const trials = timeTrials(scene, state, announce)
 state.startTrial = trials.start
-const skidTrails = tyreMarks(scene, roadLevel)
+const skidTrails = tyreMarks(scene, playerSurface)
 const populate = suburbs(people)
 const localFleet = neighbourhoodCars(spawn, display)
 const focus = () => (P.walk ? driver.g.position : P)
@@ -375,7 +379,7 @@ function reset() {
   Object.assign(P, {
     x: x + Math.cos(a) * 2.15,
     z,
-    y: terrain(x, z),
+    y: drivingSurface(x + Math.cos(a) * 2.15, z, state.time, raining, false, f.y),
     angle: a,
     cam: a,
     steer: 0,
@@ -416,7 +420,7 @@ function nearbyVehicle() {
   const p = driver.g.position
   let best = null
   function consider(t, spec, owned) {
-    if (near(p, t) > (spec.bus ? 6.1 : 4.4) || t.hit > 0) return
+    if (Math.abs(p.y - t.y) > 1.36 || near(p, t) > (spec.bus ? 6.1 : 4.4) || t.hit > 0) return
     const c = Math.cos(t.angle),
       s = Math.sin(t.angle)
     const side = (p.x - t.x) * c + (p.z - t.z) * s > 0 ? 1 : -1
@@ -477,7 +481,7 @@ function claimVehicle(job) {
   Object.assign(P, {
     x: t.x,
     z: t.z,
-    y: t.y || terrain(t.x, t.z),
+    y: t.y ?? terrain(t.x, t.z),
     angle: t.angle,
     walk: false,
     mode: 0,
@@ -514,7 +518,7 @@ function takeStep(dt) {
   const alpha = Math.min(1, dt / Math.max(0.001, j.approach - j.elapsed))
   p.x += (j.x - p.x) * alpha
   p.z += (j.z - p.z) * alpha
-  p.y = floorAt(p.x, p.z)
+  p.y = floorAt(p.x, p.z, p.y)
   const dir =
     j.elapsed < j.approach - 0.08
       ? Math.atan2(j.x - beforeX, beforeZ - j.z)
@@ -556,9 +560,13 @@ function enter() {
     for (const offset of [-1.72, 1.72]) {
       pos.set(P.x + c * offset, P.y, P.z + s * offset)
       resolveWorld(pos, 0.36)
-      if (near(pos, P) > 1.42 && !traffic.some((t) => !t.detour && near(pos, t) < 2.42)) break
+      if (
+        near(pos, P) > 1.42 &&
+        !traffic.some((t) => !t.detour && Math.abs(t.y - pos.y) < 1.49 && near(pos, t) < 2.42)
+      )
+        break
     }
-    pos.y = floorAt(pos.x, pos.z)
+    pos.y = floorAt(pos.x, pos.z, pos.y)
     driver.g.rotation.y = -P.angle
     driver.g.visible = true
   } else {
@@ -875,6 +883,10 @@ state.coast = ([id, name, x, z, a]) => {
       'amex',
       'pitch',
       'undercliff-drive',
+      'marina-road',
+      'flyover',
+      'rooftop',
+      'multistorey',
       'cliff-jump',
       'west-arm',
       'east-arm',
@@ -886,7 +898,7 @@ state.coast = ([id, name, x, z, a]) => {
     if (state.shop) shopToggle()
     if (state.paused) togglePause()
     reset()
-    Object.assign(P, { x, z, angle: a, cam: a, y: roadLevel(x, z) })
+    Object.assign(P, { x, z, angle: a, cam: a, y: id === 'rooftop' ? parkingHeight(9) : roadLevel(x, z) })
     state.focus = P
     state.wp = null
     state.camAngle = a
@@ -1275,8 +1287,8 @@ function resolveWorld(obj, r, carHit = false) {
       (vehicle && obj.y > l.capY) ||
       (!vehicle && l.vehicleOnly) ||
       under ||
-      obj.y < l.min + base - 0.05 ||
-      obj.y > l.h + base
+      obj.y < l.min + (l.fixed ? 0 : base) - 0.05 ||
+      obj.y > l.h + (l.fixed ? 0 : base)
     )
       continue
     for (let u of vehicle ? (bus ? busSegments : (spec?.segments ?? carSegments)) : [0]) {
@@ -1446,7 +1458,7 @@ function drive(dt) {
     for (const vehicle of state.nearbyCars ?? traffic) if (!vehicle.detour) separateFromCar(p, vehicle)
     for (const vehicle of patrol) if (vehicle.active) separateFromCar(p, vehicle)
     resolveWorld(p, 0.36)
-    p.y = floorAt(p.x, p.z)
+    p.y = floorAt(p.x, p.z, p.y)
     driver.animate(Math.hypot(p.x - x0, p.z - z0), dt)
   }
 }
@@ -1580,11 +1592,20 @@ const lightDir = v(-69, 53, 39).normalize().multiplyScalar(94),
   right = v(0, 1, 0).cross(lightDir).normalize(),
   up = lightDir.clone().cross(right).normalize()
 const texel = 92 / shadowSize
-function roadLevel(x, z) {
-  return drivingSurface(x, z, state.time, raining)
+function roadLevel(x, z, actor, fresh = false) {
+  const entering = fresh && actor?.lane
+  return drivingSurface(
+    x,
+    z,
+    state.time,
+    raining,
+    false,
+    entering ? undefined : actor?.y,
+    entering ? actor.angle : undefined,
+  )
 }
 function playerSurface(x, z) {
-  return drivingSurface(x, z, state.time, raining, P.y < -5.3)
+  return drivingSurface(x, z, state.time, raining, P.y < -5.3, P.y)
 }
 // Let the boom retract immediately at a wall. Ease back out so a gap
 // between adjacent shopfronts doesn't make the chase camera jump.
@@ -1701,8 +1722,8 @@ function cameraUpdate(dt) {
         l.vehicleOnly ||
         y > l.capY ||
         Math.abs(cross) < 1e-5 ||
-        y < l.min + terrain(x, z) - 0.05 ||
-        l.h + terrain(x, z) < y + 1
+        y < l.min + (l.fixed ? 0 : terrain(x, z)) - 0.05 ||
+        l.h + (l.fixed ? 0 : terrain(x, z)) < y + 1
       )
         continue
       const a = ((l.x - x) * l.s - (l.z - z) * l.c) / cross,
@@ -1719,6 +1740,13 @@ function cameraUpdate(dt) {
       camera.position.y,
       playerSurface(camera.position.x, camera.position.z) + 0.73,
     )
+    const roof = parkingCeiling(camera.position.x, camera.position.z, y)
+    const cover = roof ?? ceiling(camera.position.x, camera.position.z, y)
+    if (cover != null)
+      camera.position.y = Math.max(
+        y + 1.15,
+        Math.min(camera.position.y, cover - (roof != null ? 1.04 : 0.94)),
+      )
     camera.lookAt(
       x + sn * (P.walk ? 1.63 * t : 3.64 * t * t),
       y + targetY + P.pitch * 2.6,
@@ -2001,5 +2029,6 @@ if (import.meta.env.DEV)
     crowd,
     law,
     roadLevel,
+    crossings: { bridges, tunnels, ceiling, terrain, drivingSurface },
     camera,
   }

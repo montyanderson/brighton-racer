@@ -75,9 +75,9 @@ try {
     for (const course of courses) {
       state.startTrial(course)
       keys.w = true
-      for (const [x, z] of course.points.slice(1)) {
+      for (const [x, z, floor] of course.points.slice(1)) {
         if (!state.trial) break
-        Object.assign(P, { x, z, vx: 0, vz: 0, ground: undefined })
+        Object.assign(P, { x, z, y: floor ?? playa.roadLevel(x, z), vx: 0, vz: 0, ground: undefined })
         state.trial.lastX = x
         state.trial.lastZ = z
         frame(0.01)

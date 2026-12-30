@@ -25,6 +25,8 @@ The game starts on St James’s Street. Press **M** or tap the map and choose **
 | [The Level](https://brightonracer.com/?start=skate) | Try the bowls at low speed before jumping the banks. |
 | [Palace Pier](https://brightonracer.com/?start=pier-drive) | Drive to the gates. Stop and press E to board a ride. Switch views with C or drag to look around. E gets you off. |
 | [Falmer](https://brightonracer.com/?start=amex) | Line up with the tunnel and drive across the pitch to the opposite stand. |
+| [Nine floors up](https://brightonracer.com/?start=deck-dash) | Follow the yellow gates. Brake at the end of each aisle, turn onto the cross ramp and aim back along the next floor. |
+| [Marina descent](https://brightonracer.com/?start=viaduct-run) | Take the left side of the split for the low road to the waterfront. |
 | [Clifftop sprint](https://brightonracer.com/?start=cliff-run) | Accelerate to start the clock. Pass the yellow gates in order. Press R to restart or E to quit. |
 
 During timed events, local traffic clears the route. Freeplay traffic resumes when the run ends. Other online players can still drive through.
@@ -41,6 +43,14 @@ In **Play**, pick a shift. The satnav follows the left-hand lane to the next sto
 | [Kemp Town deliveries](https://brightonracer.com/?start=delivery) | Collect a takeaway at Souvlaki Greekery and make four drops. |
 | [Market deliveries](https://brightonracer.com/?start=market-run) | Run supplies up London Road via Open Market. |
 | [Beach Patrol](https://brightonracer.com/?start=beach-patrol) | Drive into the Channel, slow down by each swimmer and return to the beach. |
+
+## Marina Way
+
+Take [Marina Way](https://brightonracer.com/?start=marina-road) through the tunnels and keep right at the fork to reach the [roof](https://brightonracer.com/?start=rooftop&light=sunset). Take the other branch down and follow the parallel road back up to the A259. A separate [ground entrance](https://brightonracer.com/?start=multistorey) leads into the car park from the waterfront. Freeplay has no timer.
+
+The ramps alternate between ends. A blue number on each floor marks the level. Follow the arrows down to leave the car park or take a parked car with **F**. On level 6, stop by the waterfront sign, get out with **F** and cross the footbridge on foot. Use the stairs to reach the marina.
+
+The [Lewes Road Flyover](https://brightonracer.com/?start=flyover) is a longer run at speed. Racing lines can cross on the map while passing above or below each other in the game.
 
 ## Exploring the seafront
 
@@ -80,6 +90,9 @@ Start the development server with `npm run dev -- --port 4179 --strictPort`. Fol
 ```sh
 node tests/gameplay.mjs
 node tests/gameplay.mjs http://127.0.0.1:4179/ safe
+node tests/bridges.mjs http://127.0.0.1:4179/ desktop
+node tests/decks.mjs http://127.0.0.1:4179/ safe
+node tests/timed.mjs http://127.0.0.1:4179/ deck-dash viaduct-run
 node tests/competition.mjs
 node tests/competition.mjs http://127.0.0.1:4179/ safe
 node tests/routes.mjs
@@ -97,5 +110,7 @@ node tests/fleet.mjs http://127.0.0.1:4179/ safe
 ```
 
 The gameplay test drives on land and water, boards each ride, changes camera and checks pursuit triggers. The competition test steers through all 11 events using the player controls and checks rival finishes in separate runs. The route test accelerates from the jump starts, crosses the stadium and leaves the cliff. It also moves the car across checkpoint triggers to verify scoring. The timed test steers the full length of all nine courses and checks each saved time. The fleet test checks preview isolation, renderer resource counts, selection and persistence across reloads.
+
+The bridges test checks every span and tunnel in both directions, including the actual streamed collision walls and terrain. The decks test steers through each entrance and walks the footbridge. It removes moving traffic for a repeatable clearance test and keeps parked cars in place. Both accept `desktop` and `safe` profiles.
 
 The work test moves the vehicle to each of the 32 stops and checks the stop sequence, score and saved record. The daylight, excursion and marina tests exercise the cameras, sky, boat geometry, boarding points and sea wall. Pass `http://127.0.0.1:4179/ safe` to those tests to repeat them in the mobile WebKit profile.

@@ -159,6 +159,14 @@ for (const [name, width, points] of data.roads) {
     segments.push(r)
   }
 }
+// Use world heights for elevated barriers. The lower carriageway can
+// slope independently of the bridge and its high parapets.
+export function fixedWall(a, b, lo, hi, vehicleOnly = false) {
+  const edge = wall(a, b, hi, false, lo, vehicleOnly)
+  edge.min = lo
+  edge.fixed = true
+  return edge
+}
 export function nearest(x, z, localOnly = false) {
   let best = Infinity,
     section,

@@ -25,7 +25,7 @@ try {
     timeout: 24000,
   })
   const ids = await p.evaluate(async () => (await import('/src/trials.js')).courses.map((q) => q.id))
-  assert.equal(ids.length, 11)
+  assert.equal(ids.length, 13)
   for (const id of ids) {
     if (which.length && !which.includes(id)) continue
     await p.evaluate(
@@ -41,6 +41,8 @@ try {
       // Control the actual car through its inputs. Slow it down in proportion
       // to the steering error and allow for the yaw it carries into each bend.
       const cap = {
+        'deck-dash': 10.92,
+        'viaduct-run': 14,
         'pier-run': 9,
         breakwater: 14,
         slalom: 24,

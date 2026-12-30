@@ -54,6 +54,16 @@ The public build uses the processed files in `src/`. To update the geometry, run
 
 There are 12,368 possible parking positions off the through lanes and job routes on 945 streets. The game fills a subset near the player after local clearance checks. `src/distantCars.js` simplifies each vehicle mesh once and shares the lower detail version among distant vehicles. The near and far models use the same collision shape.
 
+### Bridges and split levels
+
+The 31 raised road sections and five covered links use OpenStreetMap ways and the Environment Agency laser survey. The scan only sees the highest surface. Lower roads use interpolated portal heights and approach gradients. Each wheel samples the nearest reachable level. The same section index gives the chase camera headroom and keeps street furniture out of the tunnels.
+
+The marina car park uses [the mapped footprint](https://www.openstreetmap.org/way/234578346) with nine staggered levels fitted between the apron and roof. The [level 6 link](https://www.brightonboating.co.uk/contact-us/) leads to the shops. The ramps, clearance and 72 driveable parked cars are arranged for gameplay. The service link to the roof is open in the game. Use official directions for a real visit.
+
+The [stair tower](https://commons.wikimedia.org/wiki/File:Stairwell,_Car_Park,_Brighton_Marina_-_geograph.org.uk_-_1117188.jpg), [viaduct](https://commons.wikimedia.org/wiki/File:Marina_Way_at_the_Brighton_Marina_-_geograph.org.uk_-_8203557.jpg) and [concrete underpass](https://www.geograph.org.uk/photo/4738735) informed the models. The game ships original geometry and generated materials.
+
+To update `src/elevated.json`, run `python3 ops/flyovers.py` after the terrain and roof data steps below. The script uses the same local Sussex extracts and survey rasters. `node tests/levels.mjs` checks floor heights, headroom and the level 6 crossing without a browser.
+
 ### Seafront, light and traffic
 
 The seafront railway uses an OpenStreetMap track alignment, three [Volk’s stations](https://volksrailway.org.uk/stations/) and a moving train. The [i360](https://www.poma.net/en/work/i360/) shares its skyline with the streets and sea. The [Jubilee Clock Tower](https://historicengland.org.uk/listing/the-list/list-entry/1380624) displays local Brighton time.
