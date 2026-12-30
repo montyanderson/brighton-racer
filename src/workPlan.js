@@ -56,14 +56,14 @@ const specs = [
   [
     'cab',
     'Brighton Cabs',
-    'taxi',
+    'rank',
     'Three fares from the station to West Pier',
     ['Queen’s Road', 'North Street', 'The Black Dove', 'Palace Pier', 'King’s Road', 'West Pier'],
   ],
   [
     'delivery',
     'Kemp Town deliveries',
-    'van',
+    'spice',
     'Pick up a takeaway and make four drops',
     ['Souvlaki Greekery', 'The Black Dove', 'Upper St James’s Street', 'St George’s Road', 'Sussex Square'],
   ],
@@ -120,7 +120,7 @@ const specs = [
   [
     'market-run',
     'Market deliveries',
-    'van',
+    'parcel',
     'Collect supplies for London Road',
     ['Gloucester Place', 'London Road', 'Open Market', 'Rose Hill Terrace'],
   ],
@@ -141,6 +141,7 @@ export const shifts = specs.map(([id, name, vehicle, info, titles]) => {
   const tow = vehicle === 'hauler'
   const load = tow ? loadSlots[['recovery', 'tow', 'hove-tow'].indexOf(id)] : undefined
   const supper = id === 'supper-run'
+  const delivery = vehicle === 'van' || vehicle === 'spice' || vehicle === 'parcel'
   const bus = vehicle === 'bus' || vehicle === 'voyager',
     sea = vehicle === 'trail'
   const legs = paths[id].map((p, i) => {
@@ -154,7 +155,7 @@ export const shifts = specs.map(([id, name, vehicle, info, titles]) => {
     )
     const pick = supper
       ? i <= 1
-      : vehicle === 'taxi' || tow
+      : vehicle === 'taxi' || vehicle === 'rank' || tow
         ? i % 2 === 0
         : bus
           ? i < titles.length - 1
@@ -183,7 +184,7 @@ export const shifts = specs.map(([id, name, vehicle, info, titles]) => {
                 : 'Land'
               : bus
                 ? 'Bus stop'
-                : vehicle === 'van'
+                : delivery
                   ? pick
                     ? 'Collect'
                     : 'Deliver'
@@ -218,6 +219,7 @@ export const shifts = specs.map(([id, name, vehicle, info, titles]) => {
     start,
     length,
     supper,
+    delivery,
     fire,
     tow,
     medic,

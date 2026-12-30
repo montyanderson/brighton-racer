@@ -44,7 +44,57 @@ const hard = [
   [0, 0],
 ]
 const square = (x) => x * x
-export function coachPanels(k, rows, angular = false) {
+function section(rows, z, index = 1) {
+  while (rows[index][0] < z) index++
+  const a = rows[Math.max(0, index - 2)],
+    b = rows[index - 1],
+    d = rows[index],
+    e = rows[Math.min(rows.length - 1, index + 1)]
+  const span = d[0] - b[0],
+    u = (z - b[0]) / span
+  function value(j) {
+    const m = (span * ((d[j] || 0) - (a[j] || 0))) / (d[0] - a[0]),
+      v = (span * ((e[j] || 0) - (b[j] || 0))) / (e[0] - b[0])
+    return (
+      (b[j] || 0) * square(1 - u) * (1 + 2 * u) +
+      (d[j] || 0) * square(u) * (3 - 2 * u) +
+      u * (1 - u) * ((1 - u) * m - u * v)
+    )
+  }
+  return [value(1), value(2), value(3), value(4)]
+}
+// A decal over the centre of the hood follows the same cubic stations.
+export function paintLine(rows, x, z) {
+  const [w, , h, y] = section(rows, z)
+  return [x, h + y * (x / w) ** 2 + 0.005, z]
+}
+// Sample the outer flank for stripes, seams and lettering. Clamp to
+// the returned edge over the arch so graphics never cover a tyre.
+export function flankPoint(k, s, y, z, standOff = 0.009) {
+  const { rows, profile } = k.panels
+  const [width, lo, hi, rise] = section(rows, z)
+  const { radius, axle } = k.spec
+  const cut = archFloor(radius, axle, z, lo)
+  y = Math.max(cut + 0.028, Math.min(hi + rise - 0.032, y))
+  for (let j = 1; j < profile.length; j++) {
+    const [x, h] = profile[j],
+      v = cut + (hi + rise * x * x - cut) * h
+    if (v > y) continue
+    const [a, b] = profile[j - 1],
+      p = cut + (hi + rise * a * a - cut) * b
+    const u = Math.max(0, Math.min(1, (p - y) / Math.max(0.0001, p - v)))
+    return [s * (width * (a + u * (x - a)) + standOff), y, z]
+  }
+  return [s * width, y, z]
+}
+function archFloor(radius, axle, z, lo) {
+  const offset = Math.abs(Math.abs(z) - axle),
+    rad = radius * 1.102
+  return offset <= rad
+    ? radius + Math.sqrt(Math.max(0, rad * rad - offset * offset))
+    : lo + (radius - lo) * Math.max(0, 1 - (offset - rad) / 0.058)
+}
+export function coachPanels(k, rows, angular = false, tub = null) {
   const {
     spec: { radius, axle },
     playable,
@@ -52,9 +102,14 @@ export function coachPanels(k, rows, angular = false) {
     body,
   } = k
   const profile = angular ? hard : flank
+  k.panels = { rows, profile }
   const rad = radius * 1.102
   const cuts = playable ? 20 : 10
   const knots = new Set(rows.map((r) => r[0]))
+  if (tub) {
+    const { front, rear } = tub
+    for (const z of [front - 0.023, front, rear, rear + 0.023]) knots.add(z)
+  }
   for (const side of [-1, 1]) {
     for (let i = 0; i <= cuts; i++) knots.add(side * axle + rad * Math.cos((i * Math.PI) / cuts))
     for (const offset of [-1, 1]) knots.add(side * axle + offset * (rad + 0.058))
@@ -71,30 +126,8 @@ export function coachPanels(k, rows, angular = false) {
   for (const z of [...knots].sort((a, b) => a - b)) {
     if (z < rows[0][0] || z > rows.at(-1)[0]) continue
     while (rows[index][0] < z) index++
-    const a = rows[Math.max(0, index - 2)],
-      b = rows[index - 1],
-      d = rows[index],
-      e = rows[Math.min(rows.length - 1, index + 1)]
-    const span = d[0] - b[0],
-      u = (z - b[0]) / span
-    function value(j) {
-      const m = (span * ((d[j] || 0) - (a[j] || 0))) / (d[0] - a[0]),
-        v = (span * ((e[j] || 0) - (b[j] || 0))) / (e[0] - b[0])
-      return (
-        (b[j] || 0) * square(1 - u) * (1 + 2 * u) +
-        (d[j] || 0) * square(u) * (3 - 2 * u) +
-        u * (1 - u) * ((1 - u) * m - u * v)
-      )
-    }
-    const width = value(1),
-      lo = value(2),
-      hi = value(3),
-      rise = value(4)
-    const offset = Math.abs(Math.abs(z) - axle)
-    const cut =
-      offset <= rad
-        ? radius + Math.sqrt(Math.max(0, rad * rad - offset * offset))
-        : lo + (radius - lo) * Math.max(0, 1 - (offset - rad) / 0.058)
+    const [width, lo, hi, rise] = section(rows, z, index)
+    const cut = archFloor(radius, axle, z, lo)
     const base = points.length / 3
     for (let j = 0; j < n; j++) {
       const [x, h] = profile[j < profile.length ? j : n - j]
@@ -102,7 +135,8 @@ export function coachPanels(k, rows, angular = false) {
       const top = hi + rise * x * x
       const floor = Math.max(lo, Math.min(top - 0.03, lo + (cut - lo) * edge))
       // A narrow return lip lets the surface curl into the wheel well.
-      const y = floor + (top - floor) * h
+      const cutaway = tub && z >= tub.front && z <= tub.rear && x < 0.713 && h > 0.95
+      const y = cutaway ? tub.floor : floor + (top - floor) * h
       points.push((j < profile.length ? x : -x) * width, y, z)
       if (base) {
         const p = base + j,

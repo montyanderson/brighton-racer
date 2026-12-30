@@ -104,9 +104,18 @@ export function circulate(spawn, starts, parked) {
       if (!free(p.x, p.z, bus ? 12 : 8.43)) continue
       mark(p.x, p.z, bus ? 12 : 8.43)
       const picked = buses ? (bus ? -1 : cabId) : streetCar(index++)
-      // Only give the eight-metre limousine to a through lane.
-      const model = (name === 'Bypass' || name === 'West Pier') && j % 31 === 11 ? 69 : picked
-      const speed = pace * (0.95 + 0.08 * Math.sin(j * 2.61))
+      // Long bodies go to wide through lanes. Keep low-speed collection
+      // vehicles on local roads, well away from the bypass.
+      let model = picked
+      if ((name === 'Bypass' || name === 'West Pier') && j % 31 === 11) model = 69
+      if ((name === 'Kingsway' || name === 'Seafront' || name === 'Portland') && j % 71 === 9) model = 97
+      if ((name === 'Level' || name === 'Regency' || name === 'Hove' || name === 'Station') && j % 69 === 3)
+        model = 96
+      if (name === 'Station' && j % 4 === 1) model = cabId
+      const speed = Math.min(
+        model === 96 ? 5.92 : model === 97 ? 8.31 : Infinity,
+        pace * (0.95 + 0.08 * Math.sin(j * 2.61)),
+      )
       const t = spawn(model, p.x, p.z, Math.atan2(p.dx, -p.dz), speed)
       t.tint = roadTint(j + index, model)
       t.lane = lane

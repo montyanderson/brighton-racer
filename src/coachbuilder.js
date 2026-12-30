@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, mesh, orb, v, label } from './art.js'
 import { blueFleet } from './responseCars.js'
+import { promenade } from './promenade.js'
 import { streetCollection } from './streetCollection.js'
 import { sportsCollection } from './sportCollection.js'
 import { classicCollection } from './classicCollection.js'
@@ -153,6 +154,7 @@ export function coachbuild(opts) {
     z = 0.185,
     mat = trim.biscuit,
     one = false,
+    dash,
     wheelZ = z - 0.486,
   } = {}) {
     for (const s of one ? [1] : sides) {
@@ -164,7 +166,15 @@ export function coachbuild(opts) {
           part(mat, x * s + j * 0.057, y + 0.141, z + 0.124, 0.042, 0.297, 0.027).rotation.x = 0.134
       }
     }
-    part(black, 0, y + 0.173, wheelZ - 0.121, one ? 0.513 : type === 'sprint' ? 1.145 : 1.51, 0.19, 0.178)
+    part(
+      black,
+      0,
+      y + 0.173,
+      wheelZ - 0.121,
+      dash ?? (one ? 0.513 : type === 'sprint' ? 1.145 : 1.51),
+      0.19,
+      0.178,
+    )
     tube(black, x, y + 0.227, wheelZ, 0.153).rotation.x = -0.53
     for (let j = 0; j < 3; j++) {
       const a = 2.094 * j
@@ -211,7 +221,9 @@ export function coachbuild(opts) {
     sides,
   }
   if (spec.bike) return motorbike(kit)
+  if (type === 'cavalier' || type === 'brook') return promenade(kit)
   if (spec.blues) blueFleet(kit)
+  else if (spec.slot >= 73) promenade(kit)
   else if (spec.slot >= 69) streetCollection(kit)
   else if (spec.slot >= 56) specialCollection(kit)
   else if (spec.slot >= 50) classicCollection(kit)
@@ -221,6 +233,9 @@ export function coachbuild(opts) {
   else if (['pearl', 'heron', 'halcyon', 'crown'].includes(type)) heritageCars(kit)
   else beachCars(kit)
   const classic = [
+    'cherry',
+    'belmont',
+    'skylark',
     'fin',
     'pearl',
     'heron',
@@ -235,6 +250,14 @@ export function coachbuild(opts) {
     'forge',
   ].includes(type)
   const bare = [
+    'brook',
+    'anvil',
+    'cavalier',
+    'sandcat',
+    'hopper',
+    'juggernaut',
+    'fuse',
+    'broom',
     'sprint',
     'coach',
     'buggy',
@@ -248,6 +271,9 @@ export function coachbuild(opts) {
     'forge',
   ].includes(type)
   const wide = [
+    'sandcat',
+    'ridge',
+    'roam',
     'comet',
     'rover',
     'buggy',
@@ -260,9 +286,13 @@ export function coachbuild(opts) {
     'medic',
   ].includes(type)
   for (const s of sides)
-    for (const z of [-axle, axle]) {
-      const r = radius / 0.354
-      const tireW = Math.min(type === 'breaker' ? 2.18 : 1.28, (w - track) / 0.131)
+    for (const z of type === 'hopper' ? [-axle, axle, 0.812] : [-axle, axle]) {
+      const dragNose = type === 'fuse' && z < 0
+      const wheelRadius = dragNose ? 0.266 : radius
+      const r = wheelRadius / 0.354
+      const tireW = dragNose
+        ? 0.571
+        : Math.min(type === 'breaker' ? 2.18 : type === 'fuse' ? 1.751 : 1.28, (w - track) / 0.131)
       if (!bare) {
         const lip = mesh(
           body,
@@ -284,11 +314,45 @@ export function coachbuild(opts) {
           root,
           s,
           z,
-          ['tender', 'voyager', 'minibus', 'float', 'medic'].includes(type)
+          [
+            'hopper',
+            'juggernaut',
+            'parcel',
+            'broom',
+            'tender',
+            'voyager',
+            'minibus',
+            'float',
+            'medic',
+          ].includes(type)
             ? 'truck'
-            : ['trident', 'pilot', 'auk', 'hammer', 'sakura', 'pursuit'].includes(type)
+            : [
+                  'cinder',
+                  'suzume',
+                  'kite',
+                  'forest',
+                  'albion',
+                  'trident',
+                  'pilot',
+                  'auk',
+                  'hammer',
+                  'sakura',
+                  'pursuit',
+                ].includes(type)
               ? 'mesh'
-              : ['vector', 'osprey', 'wasp', 'rocket', 'hollingbury'].includes(type)
+              : [
+                    'tempest',
+                    'tempestgt',
+                    'pulse',
+                    'swift',
+                    'fuse',
+                    'brunswick',
+                    'vector',
+                    'osprey',
+                    'wasp',
+                    'rocket',
+                    'hollingbury',
+                  ].includes(type)
                 ? 'turbine'
                 : classic
                   ? 'taxi'
@@ -296,7 +360,8 @@ export function coachbuild(opts) {
                     ? 'muscle'
                     : 'gt',
         )
-        a.hub.position.set(track * s, radius, z)
+        a.hub.position.set(track * s, wheelRadius, z)
+        if (dragNose) a.radius = wheelRadius
         a.hub.scale.set(tireW, r, r)
         if (classic) {
           const ring = mesh(a.rim, whiteWall, trim.ivory, 0.145 * s, 0, 0, 0.354, 0.354, 0.354)
@@ -317,18 +382,29 @@ export function coachbuild(opts) {
               0.058,
             ).rotation.x = a1
           }
-        wheels.push(a)
+        if (type === 'hopper' && z === 0.812) (root.tandem ??= []).push(a)
+        else wheels.push(a)
       } else {
         const front = track + 0.132 * tireW
         const rim = (m, x, d, len) => {
-          mesh(body, carRim, m, x * s, radius, z, d, len, d).rotation.z = Math.PI / 2
+          mesh(
+            body,
+            carRim,
+            m,
+            x * s,
+            wheelRadius,
+            z,
+            (d * wheelRadius) / radius,
+            len,
+            (d * wheelRadius) / radius,
+          ).rotation.z = Math.PI / 2
         }
         rim(rubber, track, radius * 2, tireW * 0.266)
         rim(classic ? trim.ivory : black, front, radius * 1.73, 0.024)
         rim(rimChrome, front + 0.011, radius * 1.41, 0.031)
         rim(black, front + 0.027, radius * 1.16, 0.016)
         for (let j = 0; j < 5; j++)
-          panel(rimChrome, (front + 0.036) * s, radius, z, 0.016, radius * 1.18, 0.033).rotation.x =
+          panel(rimChrome, (front + 0.036) * s, wheelRadius, z, 0.016, wheelRadius * 1.18, 0.033).rotation.x =
             Math.PI * j * 0.2
       }
     }

@@ -100,6 +100,7 @@ import { churchill } from './churchill.js'
 import { stops, mallDoor } from './coast.js'
 import { venue, customShop, forecourt } from './venues.js'
 import { cockpit } from './tailor.js'
+import { driverView } from './driversView.js'
 import { portrait } from './showroom.js'
 import { visit, atDoor, mallApproach } from './interiors.js'
 import { shipStreet, tradingPost } from './trading.js'
@@ -2089,7 +2090,7 @@ function cameraUpdate(dt) {
   car.body.rotation.x = P.dive
   car.body.position.y = (P.spring || 0) + Math.sin(P.dist * 2.1) * 0.003
   if (car.tail) car.tail.color.set(P.stopping ? 0xff634e : 0xff1734).multiplyScalar(P.stopping ? 4.5 : 1.65)
-  car.wheels.forEach(({ hub, rim }, i) => {
+  car.wheels.forEach(({ hub, rim, radius }, i) => {
     if (bike) {
       hub.position.y = car.spec.radius
       if (!i) hub.rotation.y = -P.steer * 0.34
@@ -2097,13 +2098,23 @@ function cameraUpdate(dt) {
       return
     }
     hub.position.y =
-      (car.spec.bus ? 0.468 : (car.spec.radius ?? 0.354)) +
+      (car.spec.bus ? 0.468 : (radius ?? car.spec.radius ?? 0.354)) +
       (i === 0 || i === 3 ? 1 : -1) * (P.twist || 0) -
       Math.min(0.078, P.air * 0.48)
     if (i % 2 === 0) hub.rotation.y = -P.steer * 0.38
     rim.rotation.x =
-      -(P.dist + (i % 2 ? P.spinDist || 0 : 0)) / (car.spec.bus ? 0.469 : (car.spec.radius ?? 0.35))
+      -(P.dist + (i % 2 ? P.spinDist || 0 : 0)) / (car.spec.bus ? 0.469 : (radius ?? car.spec.radius ?? 0.35))
   })
+  // The tag axle follows the rear bogie. Brush hubs stay with the road
+  // wheels, independent of the body spring and dive.
+  if (car.root.tandem)
+    car.root.tandem.forEach(({ hub, rim }, side) => {
+      const leading = car.wheels[side * 2 + 1]
+      hub.position.y = leading.hub.position.y
+      rim.rotation.x = leading.rim.rotation.x
+    })
+  if (car.root.brushes)
+    for (const brush of car.root.brushes) brush.rotation.y = Math.sign(brush.position.x) * state.time * 7.1
   for (let m of car.bags) {
     const size = P.bag ? Math.min(0.659, (2.6 - P.bag) * 7, P.bag * 0.74) : 0.001
     m.scale.set(size, size * 0.92, size * 0.78)
@@ -2142,9 +2153,11 @@ function cameraUpdate(dt) {
   const cockpit = !P.walk && P.mode >= 2 && !keys.rear && !displayTrick
   const deck = cockpit && car.spec.openDeck && P.mode === 2
   clocks(car, P, cockpit && bike)
-  cabin(cockpit && !car.spec.boat && !bike && !quad && !deck, P)
-  car.body.visible = !cockpit || !!car.spec.boat || !!bike || !!quad || deck
-  car.root.visible = car.body.visible
+  const drivingView = !!(cockpit && !car.spec.boat && !bike && !quad && !deck)
+  cabin(drivingView, P, car)
+  car.body.visible = !drivingView
+  if (!drivingView) car.nose?.group.removeFromParent()
+  car.root.visible = true
   if (closeView) {
     camera.position.set(x, y + 1.64, z)
     const angle = market ? (y > 0.2 ? -0.117 : 0.084) : 0
@@ -2184,11 +2197,7 @@ function cameraUpdate(dt) {
     )
     camera.rotateZ((P.bank + P.lean) * 0.32)
   } else if (cockpit) {
-    const driverX = car.spec.seat?.[0] ?? 0.39,
-      seat = car.spec.bus ? 3.89 : car.spec.seat ? 0.11 - car.spec.seat[2] : 0.28,
-      eye = car.spec.bus ? 1.86 : car.spec.seat ? car.spec.seat[1] + 0.612 : car.spec.height - 0.11
-    camera.position.set(x + driverX * c + seat * s, y + eye, z + driverX * s - seat * c)
-    camera.lookAt(x + sn * 30, y + eye + 0.07 + P.pitch * 27 - viewTilt * 15, z - cs * 30)
+    driverView(camera, car, P, viewTilt)
   } else {
     let length = P.walk ? 3.72 : P.mode ? 10.8 : 6.68
     let height = P.walk ? 2.14 : P.mode ? 4.32 : 2.46 + car.spec.height - 1.28
@@ -2602,7 +2611,18 @@ function loop(now) {
     probe()
   rain.layer.hidden = !raining || indoors || !!state.ride || state.inMarket || atStation(focus().x, focus().z)
   if (!rain.layer.hidden)
-    rain.draw(state.time, P.mode >= 2 && !keys.rear && !(P.mode === 2 && car.spec.openDeck), P.speed)
+    rain.draw(
+      state.time,
+      !P.walk && P.mode >= 2 && !keys.rear && !(P.mode === 2 && car.spec.openDeck),
+      P.speed,
+      camera,
+      car.body.visible === false &&
+        !['single', 'rocket', 'comet', 'brook', 'fuse', 'skiff'].includes(car.root.userData.type)
+        ? car.spec.seat
+          ? 'low'
+          : 'full'
+        : false,
+    )
   drifting.draw()
   trials.draw(raining)
   jobs.draw(dt, raining, car.root)

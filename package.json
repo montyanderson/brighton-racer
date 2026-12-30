@@ -19,6 +19,7 @@
     "verify:live": "python3 ops/release.py --live",
     "textures": "node ops/phone-textures.mjs",
     "showroom": "node ops/showroom.mjs",
+    "test:vehicles": "node tests/vehicle-mesh.mjs",
     "test:finishes": "node tests/finishes.mjs"
   },
   "dependencies": {

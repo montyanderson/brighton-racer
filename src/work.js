@@ -176,7 +176,7 @@ function destination(scene) {
     waiting(x, level, z, a, u > 0, swim, time, dt)
     tube.visible = swim && collect
     if (tube.visible) tube.position.set(x, y + 0.047, z)
-    parcel.visible = route.vehicle === 'van' || route.supper
+    parcel.visible = route.delivery || route.supper
     if (parcel.visible) parcel.position.set(customerX + 0.512, customerY, customerZ)
   }
   return {

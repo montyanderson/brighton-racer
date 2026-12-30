@@ -5,7 +5,7 @@ import { coachbuild, factory } from './coachbuilder.js'
 import { details, busDetails } from './coachwork.js'
 import { damageModel } from './dynamics.js'
 import { mobile } from './device.js'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { combinePanels } from './bodyGeometry.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { canvas, mesh, box, group, pole, orb, shadow, label, v, tau } from './art.js'
@@ -451,31 +451,12 @@ function finishCar(root, body, wheels, bags, paint, tail, shadowMesh, spec, priv
   const parts = body.children.filter((o) => !bags.includes(o))
   const glazing = glass.clone()
   for (let o of parts) if (o.material === glass || o.material === sideGlass) o.material = glazing
-  const bucket = new Map()
-  for (const o of parts) {
-    o.updateMatrix()
-    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()
-    if (!o.material.map) g.deleteAttribute('uv')
-    g.applyMatrix4(o.matrix)
-    if (!bucket.has(o.material)) bucket.set(o.material, [])
-    bucket.get(o.material).push(g)
-    body.remove(o)
-  }
-  for (const [m, groups] of bucket) mesh(body, mergeGeometries(groups), m, 0, 0, 0)
-  const panels = body.children
-    .filter((m) => m.isMesh && !bags.includes(m))
-    .map((m) => {
-      m.updateMatrix()
-      m.geometry = m.geometry.clone().applyMatrix4(m.matrix)
-      m.position.set(0, 0, 0)
-      m.rotation.set(0, 0, 0)
-      m.scale.setScalar(1)
-      return [
-        m.geometry,
-        m.geometry.attributes.position.array.slice(),
-        m.geometry.attributes.normal.array.slice(),
-      ]
-    })
+  const batches = combinePanels(parts, true)
+  for (const part of parts) body.remove(part)
+  const panels = batches.map(([m, geometry]) => {
+    mesh(body, geometry, m, 0, 0, 0)
+    return [geometry, geometry.attributes.position.array.slice(), geometry.attributes.normal.array.slice()]
+  })
   if (root.doors) body.add(...root.doors)
   const { wear, strike, shape } = damageModel(spec.bus, spec)
   function deform(x, z, speed) {
@@ -515,6 +496,7 @@ function finishCar(root, body, wheels, bags, paint, tail, shadowMesh, spec, priv
     dispose() {
       root.removeFromParent()
       shadowMesh.removeFromParent()
+      this.nose?.dispose()
       for (const [geometry] of panels) geometry.dispose()
       this.look?.dispose()
       for (const material of [paint, tail, glazing, ...privateTrim]) material.dispose()
@@ -541,20 +523,10 @@ function bakedPart(parent, geo, material, painted) {
 // Civilian cars share a baked mesh per model and paint. For the driven car
 // the same blueprints retain separate moving wheels, lights and dentable panels.
 function bake(parent, key, paint) {
-  const sets = new Map()
-  for (const m of [...parent.children]) {
-    const material = m.material
-    if (!sets.has(material)) sets.set(material, [])
-    m.updateMatrix()
-    let g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()
-    if (!material.map) g.deleteAttribute('uv')
-    g.applyMatrix4(m.matrix)
-    sets.get(material).push(g)
-  }
+  const batches = combinePanels(parent.children, false)
   parent.clear()
   const list = []
-  for (const [material, geos] of sets) {
-    const geo = mergeGeometries(geos)
+  for (const [material, geo] of batches) {
     bakedPart(parent, geo, material, material === paint)
     list.push([geo, material, material === paint])
   }

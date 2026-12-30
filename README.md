@@ -2,7 +2,11 @@
 
 [Play Brighton Racer](https://brightonracer.com) · [Contribute](CONTRIBUTING.md) · [Report a bug](https://github.com/montyanderson/brighton-racer/issues/new)
 
-Explore Brighton and Hove on foot, on horseback, by helicopter, by train, on a jet ski, by speedboat or in one of 72 road vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or take a convertible into the Channel. Freeplay opens by default.
+Explore Brighton and Hove on foot, on horseback, by helicopter, by train, on a jet ski, by speedboat or in one of 100 road vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or take a convertible into the Channel. Freeplay opens by default.
+
+**Open G → Browse → New** for 28 vehicles. Try the [Sandcat XT at a jump](https://brightonracer.com/?start=jump&car=sandcat), [Cavalier 1903 by the sea](https://brightonracer.com/?start=pier-drive&car=cavalier&light=sunset) or [Tempest XX](https://brightonracer.com/?car=tempest). [Drive the white and turquoise station taxi](https://brightonracer.com/?start=cab), [take the street-food van to Kemp Town](https://brightonracer.com/?start=delivery) or [run parcels up London Road](https://brightonracer.com/?start=market-run).
+
+Press **C** twice in a car to see its bonnet, steering wheel and working instruments. **T** toggles rain.
 
 **[Ride a racehorse](https://brightonracer.com/?start=ride)** around Brighton or [line up for the Brighton Mile](https://brightonracer.com/?start=brighton-mile). Choose silks in the stalls, hold W to race and save Shift for the finish. In [Downs Hurdles](https://brightonracer.com/?start=brush-run), jump on green with Space. Press C for the jockey’s view.
 
@@ -10,7 +14,7 @@ Explore Brighton and Hove on foot, on horseback, by helicopter, by train, on a j
 
 **[Race other players](https://brightonracer.com/?start=live)** with the chequered flag or **L**. Start a public grid and copy the invite link, or join one that’s filling up. The Madeira quarter mile takes two players. The other eleven courses take up to four, including the jet ski and speedboat races.
 
-**Press M and choose Play** for 160 activities including five riding options, 11 flight options, 12 races against computer drivers, 15 time trials, 27 driving jobs, 20 jump starts, 13 pier rides, Brighton Zip, SEA LIFE, Sea Lanes, Madeira Lift, Concorde 2, Car Football, beach volleyball in Brighton and Hove, nine drift challenges and two games at the Marina. **G → Browse** opens the collection. Search by vehicle, filter the 30 new models, or star your favourites. **N** switches between day, sunset and night.
+**Press M and choose Play** for 160 activities including five riding options, 11 flight options, 12 races against computer drivers, 15 time trials, 27 driving jobs, 20 jump starts, 13 pier rides, Brighton Zip, SEA LIFE, Sea Lanes, Madeira Lift, Concorde 2, Car Football, beach volleyball in Brighton and Hove, nine drift challenges and two games at the Marina. **G → Browse** opens the collection. Search by vehicle, filter by category or star your favourites. **N** switches between day, sunset and night.
 
 **[Fly a helicopter](https://brightonracer.com/?start=helicopter)** from the Royal Sussex helipad. Hold W to lift off, use A and D to turn and Shift or Space to change height. Try a [rescue at the pier](https://brightonracer.com/?start=air-rescue) or take the [Skyline dash](https://brightonracer.com/?start=skyline) through 19 rings. Find the other flights under **M → Play → Air**.
 

@@ -25,7 +25,7 @@ try {
     )
   assert.equal(await trySocket('[]'), 1006)
   await p.goto(base + '/asphalt.jpg')
-  for (const bad of ['[0]', '{}', '[-9000,0,0,0,0,0,1]', '[1,2,3,0,0,0,99]', 'x'.repeat(150)])
+  for (const bad of ['[0]', '{}', '[-9000,0,0,0,0,0,1]', '[1,2,3,0,0,0,99.5]', 'x'.repeat(150)])
     assert.equal(await trySocket(bad), 1008)
   const flying = [1343.69, 108.16, 718.9, -1.85, 0.084, -0.217, -3, 3, 1]
   assert.equal(await trySocket(JSON.stringify(flying)), 1000)
@@ -70,9 +70,11 @@ try {
     bad[i] = val
     assert.equal(await trySocket(JSON.stringify(bad)), 1008)
   }
-  for (const id of [40, 41, 42, 43, 58, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72])
+  for (const id of [
+    40, 41, 42, 43, 58, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 81, 89, 90, 96, 97, 98, 99, 100,
+  ])
     assert.equal(await trySocket(JSON.stringify([2, 4, 6, 0, 0, 0, id])), 1000)
-  assert.equal(await trySocket('[2,4,6,0,0,0,73]'), 1008)
+  assert.equal(await trySocket('[2,4,6,0,0,0,101]'), 1008)
   const light = 16777217 * 240
   for (const [slot, look, status] of [
     [65, light, 1000],

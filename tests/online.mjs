@@ -154,6 +154,12 @@ try {
       ['forge', 70],
       ['manta', 71],
       ['sakura', 72],
+      ['tempest', 73],
+      ['cavalier', 81],
+      ['rank', 90],
+      ['broom', 96],
+      ['hopper', 97],
+      ['fuse', 100],
       ['gt', 40],
     ]) {
       await b.locator('#openGarage').tap()

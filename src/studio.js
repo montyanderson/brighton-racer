@@ -106,6 +106,7 @@ export function studio(renderer, stage) {
     model = car.root.clone()
     model.getObjectByName('Seated driver')?.removeFromParent()
     model.getObjectByName('Clocks')?.removeFromParent()
+    model.getObjectByName('Bonnet')?.removeFromParent()
     model.visible = true
     model.position.set(0, 0, 0)
     model.rotation.set(0, 0, 0)

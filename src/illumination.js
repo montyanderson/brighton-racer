@@ -250,7 +250,7 @@ export function streetLights(scene) {
       .applyQuaternion(car.root.quaternion)
       .add(car.root.position)
     source.set(pt.x, pt.y, pt.z, P.walk || P.afloat || state.ride ? 0 : 1)
-    if (!P.walk && !state.ride && car.root.visible) lamps(P, car.spec, true)
+    if (!P.walk && !state.ride && car.body.visible) lamps(P, car.spec, true)
     if (state.beacons && !P.walk) flashes(car.root)
     for (const t of state.patrol) npc(t)
     for (const t of state.trial?.cars || state.work?.chase?.cars || []) npc(t)

@@ -1,0 +1,124 @@
+import assert from 'node:assert/strict'
+import { createServer } from 'vite'
+import { chromium } from 'playwright'
+const server = await createServer({
+  server: { host: '127.0.0.1', port: 4197, hmr: false },
+  logLevel: 'error',
+})
+await server.listen()
+let browser
+try {
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
+  const page = await browser.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text().slice(0, 140))
+  })
+  await page.route('**/favicon.ico', (r) => r.fulfill({ status: 204 }))
+  await page.goto(server.resolvedUrls.local[0] + 'asphalt.jpg?safe=1')
+  const report = await page.evaluate(async () => {
+    const { trafficCar, catalogue } = await import('/src/car.js')
+    const { trafficDisplay } = await import('/src/trafficDisplay.js')
+    const { distantCar } = await import('/src/distantCars.js')
+    const scene = { add() {} }
+    const seen = new Set()
+    let near = 0,
+      far = 0,
+      panels = 0,
+      count = 0
+    function measure(root, unique = false) {
+      let bytes = 0,
+        triangles = 0,
+        parts = 0
+      root.traverse((m) => {
+        if (!m.isMesh || (unique && seen.has(m.geometry))) return
+        parts++
+        const g = m.geometry
+        if (unique) seen.add(g)
+        const vertices = g.getAttribute('position').count
+        if (!vertices) throw Error('No vertices')
+        for (const a of Object.values(g.attributes)) {
+          bytes += a.array.byteLength
+          if (a.count !== vertices) throw Error('Inconsistent vertex count')
+          for (let j = 0; j < a.array.length; j++)
+            if (!Number.isFinite(a.array[j])) throw Error('Non-finite vertex')
+        }
+        if (g.index) {
+          bytes += g.index.array.byteLength
+          for (const idx of g.index.array) if (idx >= vertices) throw Error('Invalid index')
+        }
+        triangles += (g.index?.count || vertices) / 3
+      })
+      return { bytes, triangles, parts }
+    }
+    const cost = []
+    for (const { id, type } of catalogue) {
+      const stock = trafficCar(scene, id)
+      const a = measure(stock, true)
+      near += a.bytes
+      if (id === 40) continue
+      const b = measure(distantCar(stock), true)
+      far += b.bytes
+      if (b.parts > 3) throw Error('Distant detail ' + type)
+      const car = trafficCar(scene, id, false, true)
+      const { bytes, triangles } = measure(car.body)
+      panels = Math.max(panels, bytes)
+      cost.push({ type, bytes: a.bytes, total: bytes, triangles })
+      if (id >= 73) {
+        if (car.wheels.length !== 4 || triangles < 5000) throw Error('Missing chassis ' + type)
+        if (id === 96 && car.root.brushes?.length !== 2) throw Error('Missing brushes')
+        if (id === 97 && car.root.tandem?.length !== 2) throw Error('Missing tandem axle')
+        if (id === 100 && car.wheels[0].hub.position.y >= car.wheels[1].hub.position.y)
+          throw Error('Staggered tyres lost')
+        let delta = 0
+        const snapshots = car.body.children.map((m) => m.geometry?.attributes.position.array.slice())
+        car.deform(0.22, -car.spec.halfLength, 23)
+        car.body.children.forEach((m, i) => {
+          if (!m.geometry) return
+          const a = m.geometry.attributes.position.array
+          for (let j = 0; j < a.length; j++) delta += Math.abs(a[j] - snapshots[i][j])
+        })
+        if (!(delta > 0.01)) throw Error('Missing impact response ' + type)
+        car.deform(0, 0, 0)
+        car.body.children.forEach((m, i) => {
+          if (!m.geometry) return
+          const a = m.geometry.attributes.position.array
+          for (let j = 0; j < a.length; j++)
+            if (Math.abs(a[j] - snapshots[i][j]) > 0.000001) throw Error('Repair ' + type)
+        })
+        count++
+      }
+      car.dispose()
+    }
+    // IDs once used as numeric offsets for the last level of detail now
+    // belong to substantially different near vehicles.
+    const display = trafficDisplay(scene)
+    for (const [id, d] of [
+      [0, 200],
+      [-1, 200],
+      [100, 0],
+      [99, 0],
+      [0, 200],
+      [99, 200],
+      [100, 200],
+      [0, 0],
+      [100, 0],
+    ]) {
+      const actor = { g: display.reserve(id) }
+      display.expose(actor, true, d)
+      if (actor.g.userData.i !== id || !!actor.g.userData.distant !== d > 100)
+        throw Error('Pooled wrong model ' + id)
+      display.expose(actor, false)
+    }
+    return { near, far, panels, count, largest: cost.sort((a, b) => b.bytes - a.bytes).slice(0, 5) }
+  })
+  console.log('Vehicle geometry bytes', report)
+  assert.equal(report.count, 28)
+  assert.ok(report.near < 25 * 1024 ** 2 && report.far < 6 * 1024 ** 2)
+  assert.ok(report.panels < 1.5 * 1024 ** 2)
+  assert.deepEqual(errors, [])
+} finally {
+  await browser?.close()
+  await server.close()
+}

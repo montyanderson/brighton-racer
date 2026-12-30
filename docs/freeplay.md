@@ -138,12 +138,12 @@ On a **fire watch**, drive out of the open bay and stop in the marked circle to 
 | [Preston Circus Watch](https://brightonracer.com/?start=fire) | Head to The Level, Victoria Gardens and King’s Road. 2.44 km. |
 | [Hove Watch](https://brightonracer.com/?start=hove-watch&light=sunset) | Drive from English Close to Aldrington Recreation Ground, Hove Lagoon and Hove Lawns. 4.64 km. |
 | [Roedean Watch](https://brightonracer.com/?start=coast-watch) | Take the coastal engine to Arundel Street and Queen’s Park, then down to Madeira Drive. 4.51 km. |
-| [Brighton Cabs](https://brightonracer.com/?start=cab&light=night) | Pick up three fares between the station, North Street, Kemp Town and West Pier. |
+| [Brighton Cabs](https://brightonracer.com/?start=cab&light=night) | Drive a Station Hackney and pick up three fares between the station, North Street, Kemp Town and West Pier. |
 | [Hove Cabs](https://brightonracer.com/?start=hove-cab) | Carry two passengers from Goldstone Villas to the seafront. |
 | [Brighton open-top tour](https://brightonracer.com/?start=sightseeing) | Drive a 14.88 km loop from Palace Pier. Press **C** twice for the top deck or three times for the cab. Order follows the [CSS seasonal timetable](https://www.buses.co.uk/services/BH/CSS). The driving line and fares are for the game. |
 | [Seafront shuttle](https://brightonracer.com/?start=bus) | Drive a double-decker through Churchill Square and Old Steine to Palace Pier. |
-| [Kemp Town deliveries](https://brightonracer.com/?start=delivery) | Collect a takeaway at Souvlaki Greekery and make four drops. |
-| [Market deliveries](https://brightonracer.com/?start=market-run) | Run supplies up London Road via Open Market. |
+| [Kemp Town deliveries](https://brightonracer.com/?start=delivery) | Take the Spice Trail food van to Souvlaki Greekery and make four drops. |
+| [Market deliveries](https://brightonracer.com/?start=market-run) | Drive a Parcel Express up London Road via Open Market. |
 | [Marina supper run](https://brightonracer.com/?start=supper-run) | Order at the intercom, collect at the next window and serve Cineworld, David Lloyd and The West Quay. |
 | [Beach Patrol](https://brightonracer.com/?start=beach-patrol) | Drive into the Channel, slow down by each swimmer and return to the beach. |
 
@@ -198,9 +198,23 @@ Press **N** or use **Map → Controls → Time of day**. Rain toggles independen
 
 ## Personal records and multiplayer
 
-Open **G → Browse** to see all 72 road vehicles. Use the category buttons or type a name to narrow the grid. Star a vehicle to pin it under **Saved** on this device. Each preview keeps its own paint and trim while you browse.
+Open **G → Browse** to see all 100 road vehicles. Use the category buttons or type a name to narrow the grid. Star a vehicle to pin it under **Saved** on this device. Each preview keeps its own paint and trim while you browse.
 
-Select **New** to try the 30 additions. Try the [Regent Limousine](https://brightonracer.com/?start=pavilion&car=regent), [Forge V8](https://brightonracer.com/?start=jump&car=forge), [Manta V12](https://brightonracer.com/?start=sunset&car=manta) or [Sakura Drift](https://brightonracer.com/?start=drift&car=sakura). Take the [Breaker XL](https://brightonracer.com/?start=jump&car=breaker) over a ramp, ride the [Shingle Quad](https://brightonracer.com/?start=sea&car=shingle) on the beach or take the [Pier Rocket kart](https://brightonracer.com/?start=pitch&car=rocket) to Falmer. Add `&car=osprey` or another model key from `src/car.js` to a freeplay start link to borrow that vehicle. Jobs and rides that need a specific vehicle take priority. Loading the link preserves your regular car.
+Select **New** to see the 28 latest additions.
+
+| Type | What to drive |
+| --- | --- |
+| Sports and circuit | [Tempest XX](https://brightonracer.com/?car=tempest), Pulse E9, Riviera Spider, Tempest GT3, Suzume ZR, Cinder Turbo, Forest Group B and Albion Touring |
+| Classics | [Cavalier 1903](https://brightonracer.com/?start=pier-drive&car=cavalier&light=sunset), Brook 4½, Anvil Hot Rod, Skylark 300, Cherry 1275, Belmont V12, Mullet Ute and Kite Targa |
+| Town and country | Swift City EV, [Station Hackney](https://brightonracer.com/?start=cab), Brunswick RS, Roam 4x4 and Ridgeback V8 |
+| Working vehicles | [Spice Trail](https://brightonracer.com/?start=delivery), [Parcel Express](https://brightonracer.com/?start=market-run), Lanes Sweeper and Eco Hopper |
+| Specials | [Sandcat XT](https://brightonracer.com/?start=jump&car=sandcat), Juggernaut R and [Fuse 10,000](https://brightonracer.com/?car=fuse) |
+
+Press **C** twice in a car for the driver’s view. The bonnet keeps your paint and dents. Watch the rev counter, speed and body condition, or turn on rain with **T** to see the wipers clear the windscreen. On the open-top bus press **C** a third time to reach the cab.
+
+Use the long nose of the Fuse to line up a straight run. Its long wheelbase needs room in tight corners. The electric Swift fits tight turns and the Sandcat keeps more of its grip on loose ground. Look out for white and turquoise cabs around the station. The Hove shift still uses the black taxi.
+
+Try the [Regent Limousine](https://brightonracer.com/?start=pavilion&car=regent), [Forge V8](https://brightonracer.com/?start=jump&car=forge), [Manta V12](https://brightonracer.com/?start=sea&car=manta&light=sunset) or [Sakura Drift](https://brightonracer.com/?start=drift&car=sakura). Take the [Breaker XL](https://brightonracer.com/?start=jump&car=breaker) over a ramp, ride the [Shingle Quad](https://brightonracer.com/?start=sea&car=shingle) on the beach or take the [Pier Rocket kart](https://brightonracer.com/?start=pitch&car=rocket) to Falmer. Add `&car=osprey` or another model key from `src/car.js` to a freeplay start link to borrow that vehicle. Jobs and rides that need a specific vehicle take priority. Loading the link preserves your regular car.
 
 Try the Nightingale X for a slide, the exposed V8 in the Demon or the single-seat Falmer 24H for time trials. The Oceanic Estate has a fluted tailgate and chrome luggage rack. The Seven Dials roadster is short enough for the Lanes. Take the Comet S1 to Falmer for a tight circuit, the Meteor V12 or Horizon 88 to Kingsway, or the Dune 66 onto the shingle. The Pebble EV fits the alleys and the longer Crown Twelve needs room to turn. For a slow drive along the front, try the split-screen Coastliner 67 or the Gelato Van. The Heron 55 and Halcyon 30 have open cabins with a visible driver.
 
@@ -222,9 +236,10 @@ Patrols respond to taking someone else’s vehicle, striking a pedestrian or dri
 - The [Royal Sussex](https://brightonracer.com/?start=hospital) complex uses OpenStreetMap and Environment Agency elevation data. References include the [hospital maps](https://www.uhsussex.nhs.uk/hospitals/royal-sussex-county-hospital/maps/), [Louisa Martindale gallery](https://www.uhsussex.nhs.uk/about/trust/improvement-projects/lmb/image-gallery/), [McBains](https://mcbains.co.uk/projects/louisa-martindale-building-3ts), [Royal Alexandra](https://www.studiomarc.uk/royal-alexandra-childrens-hospital), [helipad](https://www.uhsussex.nhs.uk/news/landmark-moment-for-sussex-emergency-care-hospital-helipad-ready-to-receive-patients/) and [Macmillan Horizon Centre](https://davidmorleyarchitects.co.uk/projects/macmillan-horizon-centre/). Entrances, façades and the Thomas Kemp Tower landing deck are original models. Calls, scoring and access in the game are fictional.
 - `src/interceptPlan.js` borrows race routes and their steering and braking profiles from `src/rivals.js`. `node tests/intercept.mjs` drives all six pursuits and checks retry, escape and the beacon switch. The WebKit profiles take `http://127.0.0.1:4179/ safe` or `http://127.0.0.1:4179/ portrait`.
 - `src/contacts.js` resolves oriented vehicle bodies, including translation, spin, height separation and class-dependent mass. `src/motoring.js` steers traffic and returns displaced vehicles to their lanes. `src/pursuit.js` handles reports, dispatch, pursuit, escape and arrest.
-- `src/jumps.js` describes the 20 two-way ramps. The positions are fixed so online players can line up for the same jump. `src/trials.js` builds 13 time trials. `src/rivals.js` defines 11 optional races and drives the opposition. `src/fairground.js` animates the 13 boardable pier rides and attaches the cameras to their seats.
+- `src/jumps.js` describes the 20 two-way ramps. The positions are fixed so online players can line up for the same jump. `src/trials.js` builds time trials. `src/rivals.js` defines optional races and drives the opposition. `src/fairground.js` animates the 13 boardable pier rides and attaches the cameras to their seats.
 - `src/planing.js` steers the jet ski and launch. Hulls sample the wave at four points and bank into turns. `src/wash.js` tracks foam from local drivers, rivals and online players in one small single-channel texture. The fragment shader reads this field at the actual moving water surface.
 - Traffic follows 52 directional circuits covering 278 km. The fleet includes 3,610 vehicles on those circuits plus parked cars and shorter local journeys. The browser simulates close vehicles individually and advances distant drivers in larger steps. `src/motoring.js` checks for space and adjusts the initial closing speed when a car joins the local simulation.
+- `worker/vehicles.mjs` assigns stable IDs and dimensions. `src/promenade.js` connects slots 73–100 to their body builders. `src/bodyGeometry.js` keeps indexed triangle buffers and packs the normals of rigid traffic bodies. The drivable car keeps full precision for impacts and repair. The station cab uses a white body and contrasting bonnet and tailgate inspired by the local hackney livery. The Eco Hopper draws on [the electric refuse fleet](https://www.letsrecycle.com/news/brighton-adds-electric-vehicles-to-refuse-fleet/).
 - `src/tyres.js` samples the mapped and interpolated beach at all four wheels. The promenade, car park ramps and breakwater keep their hard surface below the city datum.
 - Parking positions use mapped bays and estimated off-street rows. A second pass checks the nearest roads, buildings, walls, traffic lanes and other cars. A parked car keeps its colour when the player gets in. `node tests/parking.mjs http://127.0.0.1:4179/ desktop` tests this at Brunswick Square. Use `safe` to run the phone profile.
 - `src/workPlan.js` owns the service stops, clean driving bonus and scoring. `src/work.js` places the passengers and markers on the actual surfaces. These are fictional services and the earnings are local scores.

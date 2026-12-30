@@ -1,17 +1,26 @@
 import './motorShow.css'
 const classes = [
-  ['Sports', 'gt manta sport roadster meteor horizon tuner osprey nightjar auk'],
-  ['Race', 'track comet single rally sakura sprint vector hammer wasp skiff rocket'],
+  [
+    'Sports',
+    'tempest pulse riviera suzume kite gt manta sport roadster meteor horizon tuner osprey nightjar auk',
+  ],
+  [
+    'Race',
+    'tempestgt forest albion juggernaut fuse track comet single rally sakura sprint vector hammer wasp skiff rocket',
+  ],
   ['Bikes', 'dart piccolo kest rocker shingle'],
   [
     'Classics',
-    'retro forge pearl heron fin coach halcyon crown muscle trident sovereign kingfisher pilot pebble',
+    'cavalier brook anvil skylark cherry belmont mullet kite retro forge pearl heron fin coach halcyon crown muscle trident sovereign kingfisher pilot pebble',
   ],
-  ['Street', 'hatch sedan bubble electric estate woodie suv hollingbury windsor'],
-  ['Off-road', 'rover buggy trail truck badger breaker shingle wasp'],
+  [
+    'Street',
+    'swift brunswick cinder cherry hatch sedan bubble electric estate woodie suv hollingbury windsor',
+  ],
+  ['Off-road', 'roam ridge sandcat forest rover buggy trail truck badger breaker shingle wasp'],
   [
     'Service',
-    'unit response pursuit medic regent camper van split gelato rescue hauler taxi bus float tender minibus voyager',
+    'rank spice parcel broom hopper unit response pursuit medic regent camper van split gelato rescue hauler taxi bus float tender minibus voyager',
   ],
 ]
 const storage = 'brighton.garage.saved.v1'
@@ -82,7 +91,7 @@ export function motorShow(garage, catalogue, choose, current) {
       const available =
         filter === 0 ||
         (filter === 1 && saved.has(type)) ||
-        (filter === 2 && id >= 43) ||
+        (filter === 2 && id >= 73) ||
         inClass?.includes(type)
       entry.hidden = !available || !(spec.name + ' ' + type + ' ' + family).toLowerCase().includes(query)
       if (!entry.hidden) total++

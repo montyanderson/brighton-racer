@@ -45,12 +45,12 @@ export function trafficDisplay(scene) {
     const old = !!model.userData.distant
     if (model.isObject3D && (!visible || old !== distant)) {
       model.removeFromParent()
-      const key = old ? i + 100 : i
+      const key = old ? 'd' + i : i
       if (!spares.has(key)) spares.set(key, model)
       t.g = reserve(i)
     }
     if (visible && !t.g.isObject3D) {
-      const key = distant ? i + 100 : i
+      const key = distant ? 'd' + i : i
       t.g = spares.get(key) || (distant ? distantCar(stock(i)) : stock(i))
       spares.delete(key)
       finish(t.g, t.tint)

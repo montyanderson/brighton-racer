@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { instrument } from './instruments.js'
+import { fascia } from './fascia.js'
 import { canvas, group, mesh, box } from './art.js'
 
 // Modelled in metres with the front facing local +Z. Stripe spacing stays
@@ -296,6 +297,7 @@ export function tailor(rig) {
 // steering wheel in tight corners, independent of the chase camera.
 export function cockpit(camera, hero) {
   const cab = group(camera)
+  cab.name = 'Dashboard'
   const leather = new T.MeshStandardMaterial({ color: 0x171918, roughness: 0.53 })
   const rim = group(cab, 0, -0.277, -0.494)
   const wheel = group(rim)
@@ -326,13 +328,15 @@ export function cockpit(camera, hero) {
   const dials = ['rpm', 'mph', 'body'].map((scale, i) =>
     instrument(cab, (i - 1) * 0.16, -0.217, -0.624, 0.074, scale, metal),
   )
+  const refresh = fascia(cab, wheel, metal, leather)
   cab.visible = false
   cab.traverse((o) => {
     o.castShadow = false
   })
-  return (on, p) => {
+  return (on, p, car) => {
     cab.visible = on
     if (on) {
+      refresh(p, car)
       wheel.rotation.z = -p.steer * 0.54
       for (const draw of dials) draw(p)
     }
