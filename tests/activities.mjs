@@ -123,13 +123,13 @@ try {
   assert(await page.evaluate(() => !playa.state.paused && Math.abs(playa.state.focus.x + 1081) < 10))
   assert.deepEqual(counts, {
     Races: 11,
-    Shifts: 8,
+    Shifts: 11,
     Timed: 13,
     Rides: 19,
     Jumps: 20,
     Drives: 26,
     Games: 14,
-    All: 111,
+    All: 114,
   })
   assert.deepEqual(errors, [])
 } finally {

@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { character } from './people.js'
+import { fireRig } from './fireRig.js'
+import { fireField } from './fireControl.js'
 import { nearest } from './streets.js'
 import { drivingSurface, swell } from './surface.js'
 import { advanceWork, bestKey, priorShift, newWork, pounds } from './workPlan.js'
@@ -125,7 +127,8 @@ function destination(scene) {
     flag.rotation.y = time * 1.65
     flag.scale.setScalar(1 + Math.min(1.3, gap / 61))
     paint.color.set(run.progress > 0 ? 0x55ffc8 : 0xffd345)
-    person.visible = gap < 66 && !(route.supper && run.index < 2)
+    flag.visible = band.visible = !run.spray
+    person.visible = !route.fire && gap < 66 && !(route.supper && run.index < 2)
     parcel.visible = tube.visible = false
     if (!person.visible) return
     const door = route.bus ? 1.45 : 1.284
@@ -156,8 +159,8 @@ function destination(scene) {
     },
   }
 }
-export function drivingJobs(scene, state, announce, vehicle) {
-  let marker
+export function drivingJobs(scene, state, announce, vehicle, camera) {
+  let marker, rig
   const board = document.createElement('div')
   board.id = 'shift'
   board.hidden = true
@@ -166,7 +169,9 @@ export function drivingJobs(scene, state, announce, vehicle) {
   document.querySelector('#hud').appendChild(board)
   function clear() {
     if (state.work?.route.bus) vehicle(state.work.route.vehicle, false)
+    document.body.classList.remove('pumping')
     marker?.hide()
+    rig?.hide()
     board.hidden = true
     if (state.wp?.task) state.wp = null
     state.work = null
@@ -175,6 +180,7 @@ export function drivingJobs(scene, state, announce, vehicle) {
     const { route, index } = state.work
     const leg = route.legs[index]
     state.wp = { x: leg.x, z: leg.z, task: true, water: route.sea, label: leg.title, guide: leg.path }
+    if (route.fire) state.work.field = fireField(leg.fire, (x, z) => drivingSurface(x, z, 0, false))
     marker.move(leg, route)
     counter.textContent = index + 1 + ' / ' + route.legs.length
   }
@@ -183,14 +189,17 @@ export function drivingJobs(scene, state, announce, vehicle) {
     state.coast(['trial', route.name, ...route.start])
     vehicle(route.vehicle, true)
     marker ??= destination(scene)
+    if (route.fire) rig ??= fireRig(scene, state, camera)
     state.work = newWork(route)
     next()
     board.hidden = false
     announce(
       route.name,
-      route.vehicle === 'voyager'
-        ? 'C twice for the top deck  ·  Stop in the circles'
-        : 'Stop in each circle  ·  E to quit',
+      route.fire
+        ? 'Follow the route  ·  Stop to fight each fire'
+        : route.vehicle === 'voyager'
+          ? 'C twice for the top deck  ·  Stop in the circles'
+          : 'Stop in each circle  ·  E to quit',
     )
   }
   function step(dt) {
@@ -198,7 +207,12 @@ export function drivingJobs(scene, state, announce, vehicle) {
     if (!run) return
     const { route } = run
     if (state.P.walk || state.shop || state.ride || !state.wp?.task) return clear()
-    const result = advanceWork(run, state.P, dt)
+    const spraying = !!run.spray
+    const result = advanceWork(run, state.P, dt, state.keys)
+    if (spraying !== !!run.spray) {
+      for (const code of ['w', 's', 'a', 'd', 'brake', 'boost', 'rear']) state.keys[code] = false
+      document.body.classList.toggle('pumping', !!run.spray)
+    }
     if (!result) return
     if (result.done) {
       const best = run.total > priorShift(route)
@@ -221,17 +235,24 @@ export function drivingJobs(scene, state, announce, vehicle) {
     const run = state.work
     if (!run) return
     marker.draw(run, state.P, state.time, dt, wet)
+    if (run.route.fire) rig.draw(run, state.P, state.time)
     const seconds = Math.floor(run.elapsed)
     amount.textContent = pounds(run.total)
     clock.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
     fill.style.transform = 'scaleX(' + run.progress + ')'
     const l = run.route.legs[run.index]
     const metres = state.wp.remaining ?? Math.round(Math.hypot(state.P.x - l.x, state.P.z - l.z))
-    run.hint = run.near
-      ? run.progress > 0
-        ? 'Hold still  ·  ' + Math.floor(run.progress * 100) + '%'
-        : 'Brake to a stop'
-      : l.action + '  ·  ' + l.title + '  ·  ' + metres + ' m'
+    run.hint = run.spray
+      ? run.spray.finished
+        ? 'Fire out'
+        : matchMedia('(pointer:coarse)').matches
+          ? 'Hold and drag to spray'
+          : 'Hold mouse to spray  ·  WASD + Space'
+      : run.near
+        ? run.progress > 0
+          ? 'Hold still  ·  ' + Math.floor(run.progress * 100) + '%'
+          : 'Brake to a stop'
+        : l.action + '  ·  ' + l.title + '  ·  ' + metres + ' m'
   }
-  return { start, step, draw, clear }
+  return { start, step, draw, clear, view: () => rig?.view(), point: (x, y, down) => rig?.point(x, y, down) }
 }

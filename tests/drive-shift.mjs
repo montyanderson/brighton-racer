@@ -96,6 +96,19 @@ try {
         keys.s = distance >= stopping && P.speed > des + 0.72
         keys.d = turn > 0.018 && distance > stopping
         keys.a = turn < -0.018 && distance > stopping
+        if (work.spray) {
+          // Sweep all three fires using the same directional inputs
+          // as the player. No position writes or synthetic scoring.
+          const spot = work.field.spots.find((s) => s.heat > 0)
+          const dx = spot ? spot.u - work.spray.u : 0,
+            dy = spot ? spot.v - work.spray.v : 0
+          keys.a = dx < -0.18
+          keys.d = dx > 0.18
+          keys.w = dy > 0.18
+          keys.s = dy < -0.18
+          keys.brake = !!spot && Math.hypot(dx, dy) < 0.48
+          hold = k
+        }
         const heat = P.heat
         frame(0.025)
         if (heat < P.heat)

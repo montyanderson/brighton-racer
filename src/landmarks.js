@@ -23,12 +23,16 @@ import { stadium, stadiumWalls } from './falmer.js'
 import * as T from 'three'
 import { mobile, safe } from './device.js'
 import { sites } from './landmarkPlan.js'
+import { firePreston, fireHove, fireRoedean } from './fireStations.js'
 import { kit } from './siteKit.js'
 import { relief } from './grade.js'
 import { grand, metropole, centre, waterfrontHotel } from './kingsRoad.js'
 import { pavilion, concertHall, church } from './heritage.js'
 
 const builders = {
+  firePreston,
+  fireHove,
+  fireRoedean,
   seaVillage,
   hotHut,
   beachLockers,

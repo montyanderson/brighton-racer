@@ -1,3 +1,5 @@
+import { watches, incident, exitPath } from './watchPlan.js'
+import { cool, fireField, startPump } from './fireControl.js'
 import { supperRun } from './leisurePlan.js'
 import streets from './workRoutes.json' with { type: 'json' }
 
@@ -14,6 +16,13 @@ const channel = [
 const water = channel.slice(1).map((p, i) => [channel[i], p])
 const paths = { ...streets, 'supper-run': supperRun, 'beach-patrol': water }
 const specs = [
+  ...Object.entries(watches).map(([id, watch]) => [
+    id,
+    watch.name,
+    'tender',
+    watch.info,
+    watch.calls.map((c) => c[0]),
+  ]),
   [
     'cab',
     'Brighton Cabs',
@@ -96,11 +105,13 @@ const specs = [
 const point = ([x, z]) => ({ x, z })
 const angle = (a, b) => Math.atan2(b.x - a.x, a.z - b.z)
 export const shifts = specs.map(([id, name, vehicle, info, titles]) => {
+  const watch = watches[id]
+  const fire = !!watch
   const supper = id === 'supper-run'
   const bus = vehicle === 'bus' || vehicle === 'voyager',
     sea = vehicle === 'trail'
   const legs = paths[id].map((p, i) => {
-    const path = p.map(point)
+    const path = (fire && !i ? [...exitPath(watch), ...p] : p).map(point)
     const end = path.at(-1)
     const metres = path.reduce(
       (sum, q, k) => (k ? sum + Math.hypot(q.x - path[k - 1].x, q.z - path[k - 1].z) : 0),
@@ -115,27 +126,30 @@ export const shifts = specs.map(([id, name, vehicle, info, titles]) => {
           : sea
             ? i < titles.length - 1
             : i === 0
-    const action = supper
-      ? i === 0
-        ? 'Order'
-        : i === 1
-          ? 'Collect'
-          : 'Deliver'
-      : sea
-        ? pick
-          ? 'Rescue'
-          : 'Land'
-        : bus
-          ? 'Bus stop'
-          : vehicle === 'van'
-            ? pick
-              ? 'Collect'
-              : 'Deliver'
-            : pick
-              ? 'Pick up'
-              : 'Drop off'
+    const action = fire
+      ? 'Respond'
+      : supper
+        ? i === 0
+          ? 'Order'
+          : i === 1
+            ? 'Collect'
+            : 'Deliver'
+        : sea
+          ? pick
+            ? 'Rescue'
+            : 'Land'
+          : bus
+            ? 'Bus stop'
+            : vehicle === 'van'
+              ? pick
+                ? 'Collect'
+                : 'Deliver'
+              : pick
+                ? 'Pick up'
+                : 'Drop off'
     return {
       ...end,
+      fire: fire ? incident(watch, i, end) : null,
       path,
       angle: angle(path.at(-2), end),
       metres,
@@ -159,29 +173,47 @@ export const shifts = specs.map(([id, name, vehicle, info, titles]) => {
     start,
     length,
     supper,
-    radius: supper ? 3.27 : sea ? 10 : bus ? 9 : 7.3,
-    dwell: bus ? 1.46 : 1.08,
+    fire,
+    radius: fire ? 6.8 : supper ? 3.27 : sea ? 10 : bus ? 9 : 7.3,
+    dwell: fire ? 0.48 : bus ? 1.46 : 1.08,
   }
 })
-export function advanceWork(run, p, dt) {
+export function advanceWork(run, p, dt, keys = {}) {
   const { route, index } = run
   const leg = route.legs[index]
   const gap = Math.hypot(p.x - leg.x, p.z - leg.z)
   run.near = gap <= route.radius
   const stopped = run.near && !p.air && p.speed < (route.sea ? 2.2 : 1.23)
-  run.progress = stopped ? Math.min(1, run.progress + dt / route.dwell) : 0
+  if (!run.spray) run.progress = stopped ? Math.min(1, run.progress + dt / route.dwell) : 0
   if (run.rolling || p.speed > 0.76 || run.near) {
     run.rolling = true
     run.seconds += dt
     run.elapsed += dt
   }
-  if (run.progress < 1) return
+  if (route.fire) {
+    if (run.spray) {
+      if (!cool(run, keys, dt)) return
+    } else if (run.progress === 1) {
+      run.field ??= fireField(leg.fire)
+      run.spray = startPump(run.field)
+      run.progress = 0
+      return
+    } else return
+  } else if (run.progress < 1) return
   // A late or dented arrival still advances the run. A clean, prompt
   // arrival pays more. Earnings are a local score, never real currency.
   const tip = Math.max(0, Math.min(1, (leg.target * 1.46 - run.seconds) / (0.6 * leg.target)))
   const clean = 1 - Math.max(0, Math.min(1, (p.damage - run.damage) / 12))
-  const base = route.sea ? 640 : route.bus ? 290 : 235
+  const base = route.fire
+    ? 820 + 336 * Math.min(1, run.spray.hit / Math.max(0.01, run.spray.spent))
+    : route.sea
+      ? 640
+      : route.bus
+        ? 290
+        : 235
   const pay = Math.round((base + leg.metres * 0.507) * (0.72 + 0.39 * tip + 0.37 * clean))
+  run.field = null
+  run.spray = null
   run.total += pay
   run.index++
   run.seconds = run.progress = 0

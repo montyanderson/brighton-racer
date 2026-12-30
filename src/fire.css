@@ -1,0 +1,133 @@
+#monitor,
+.pumping #touch i:not([data-key='KeyE']),
+.pumping #nav,
+.pumping #gauges,
+.pumping #announce,
+.pumping #cockpit,
+.pumping #help {
+  display: none !important;
+}
+.pumping #monitor {
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pumping #touch div:last-child {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
+.pumping #touch i[data-key='KeyE'] {
+  font-size: 0;
+}
+.pumping #touch i[data-key='KeyE']::after {
+  content: 'Exit';
+  font:
+    800 13px Barlow,
+    sans-serif;
+}
+.pumping > canvas {
+  cursor: none;
+}
+#monitor .reticle {
+  position: absolute;
+  width: clamp(30px, 5vh, 46px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  color: white;
+  filter: drop-shadow(0 1px 2px #071622eb);
+  display: grid;
+  place-items: center;
+}
+#monitor .flow {
+  color: #99f9ff;
+}
+#monitor .reticle::before,
+#monitor .reticle::after {
+  content: '';
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 50%;
+}
+#monitor .reticle::after {
+  background: none;
+  width: 124%;
+  height: 124%;
+  border-top: 3px solid currentColor;
+  border-bottom: 3px solid currentColor;
+  transform: rotate(39deg);
+}
+#monitor .nozzle,
+#monitor .spots,
+.pumping #help:not(:empty) {
+  position: absolute;
+  display: block !important;
+  left: 50%;
+  transform: translateX(-50%);
+  font:
+    700 clamp(13px, 1.83vh, 17px) Barlow,
+    sans-serif;
+  color: white;
+  background: #081928e8;
+  padding: 7px 13px;
+  border-radius: 9px;
+  width: max-content;
+  max-width: 94%;
+}
+#monitor .nozzle {
+  display: flex !important;
+  align-items: center;
+  gap: 11px;
+  bottom: calc(54px + env(safe-area-inset-bottom, 0px));
+  font-size: 13px;
+}
+#monitor .nozzle span {
+  width: 106px;
+  height: 7px;
+  display: block;
+  background: #456272;
+  border-radius: 4px;
+  overflow: hidden;
+}
+#monitor .nozzle i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #7ce8ff;
+  transform-origin: left;
+}
+#monitor .spots {
+  top: calc(5% + 50px);
+  color: #ffcd57;
+  font-variant-numeric: tabular-nums;
+}
+.pumping #help:not(:empty) {
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  top: auto;
+}
+@media (max-width: 720px) {
+  #monitor .spots {
+    top: calc(12% + 37px);
+  }
+}
+@media (max-height: 530px) {
+  #monitor .nozzle {
+    left: 13px;
+    bottom: 12px;
+    transform: none;
+  }
+  #monitor .nozzle b {
+    display: none;
+  }
+  #monitor .spots {
+    top: calc(5% + 39px);
+  }
+  .pumping #help:not(:empty) {
+    bottom: 9px;
+  }
+}

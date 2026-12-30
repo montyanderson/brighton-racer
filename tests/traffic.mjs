@@ -107,12 +107,48 @@ console.log('Stationary car, legal clearance and blocked verge checks passed')
 import { advanceWork, shifts, newWork } from '../src/workPlan.js'
 import { plaza } from '../src/leisurePlan.js'
 import { throughLane } from '../src/trafficPlan.js'
+import { aim } from '../src/fireControl.js'
+import { inHall } from '../src/firePlan.js'
+import { watches, exitPath } from '../src/watchPlan.js'
+function finishLeg(run, p, dt) {
+  const leg = run.route.legs[run.index]
+  const result = advanceWork(run, p, dt)
+  if (!run.route.fire) return result
+  assert.equal(result, undefined)
+  assert.ok(run.spray)
+  assert.ok(Math.hypot(leg.x - leg.fire.x, leg.z - leg.fire.z) > 2 * run.route.radius - 0.81)
+  aim(run.spray, 6, 4)
+  advanceWork(run, p, 0.36, { brake: true })
+  assert.equal(run.progress, 0)
+  const remaining = run.spray.pressure
+  advanceWork(run, p, 0.3)
+  assert.ok(run.spray.pressure > remaining)
+  for (const spot of run.field.spots) {
+    aim(run.spray, spot.u, spot.v)
+    for (let j = 0; j < 145 && spot.heat > 0; j++) advanceWork(run, p, 1 / 60, { brake: true })
+    assert.equal(spot.heat, 0)
+  }
+  assert.equal(run.progress, 1)
+  const paid = advanceWork(run, p, 0.92)
+  assert.ok(!run.spray && !run.field)
+  return paid
+}
 let total = 0
 for (const route of shifts) {
   const run = newWork(route),
     late = newWork(route)
   const k = route.vehicle === 'trail' ? 2.2 : 1.23
   const p = { speed: 0, x: route.start[0], z: route.start[1], damage: 0 }
+  if (route.fire) {
+    assert.ok(inHall(p.x, p.z))
+    assert.equal(route.vehicle, 'tender')
+    const { station } = watches[route.id]
+    assert.deepEqual(
+      route.legs[0].path.slice(0, 2).map((q) => [q.x, q.z]),
+      exitPath(watches[route.id]).slice(0, 2),
+    )
+    assert.ok(station.bay.width > 3.4)
+  }
   advanceWork(run, p, 10)
   assert.equal(run.elapsed, 0)
   for (const [idx, leg] of route.legs.entries()) {
@@ -136,15 +172,15 @@ for (const route of shifts) {
     advanceWork(run, p, 0.04)
     assert.equal(run.progress, 0)
     p.x = leg.x
-    const { pay, done } = advanceWork(run, p, route.dwell + 0.02)
-    const slow = advanceWork(late, { ...p, damage: (idx + 1) * 12 }, leg.target * 2)
+    const { pay, done } = finishLeg(run, p, route.dwell + 0.02)
+    const slow = finishLeg(late, { ...p, damage: (idx + 1) * 12 }, leg.target * 2)
     assert.ok(slow.pay > 0 && slow.pay < pay)
     assert.equal(done, idx === route.legs.length - 1)
     assert.equal(run.index, idx + 1)
   }
   assert.ok(run.total > late.total)
 }
-assert.equal(total, 49)
+assert.equal(total, 58)
 const tour = shifts.find((r) => r.id === 'sightseeing')
 assert.ok(tour.bus && tour.vehicle === 'voyager')
 assert.ok(tour.legs[9].path.some((p) => p.x > 1440 && p.x < 1560 && p.z < -215 && p.z > -471))

@@ -1,4 +1,5 @@
 import { streetCar, roadTint, cabId } from './vehicleMix.js'
+import { watches, exitPath } from './watchPlan.js'
 import shifts from './workRoutes.json' with { type: 'json' }
 import routes from './traffic.json' with { type: 'json' }
 
@@ -120,7 +121,8 @@ export function circulate(spawn, starts, parked) {
 const busy = new Map()
 const cell = (x) => Math.floor(x / 35)
 const through = Object.values(routes)
-for (const line of [...through, ...Object.values(shifts).flat()]) {
+const exits = Object.entries(watches).map(([id, watch]) => [...exitPath(watch), shifts[id][0][0]])
+for (const line of [...through, ...Object.values(shifts).flat(), ...exits]) {
   const count = through.includes(line) ? line.length : line.length - 1
   for (let i = 0; i < count; i++) {
     const [x, z] = line[i],

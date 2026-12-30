@@ -299,14 +299,20 @@ let raining = false,
   lookTime = 0,
   drag
 const seafrontTrain = volks(scene, state)
-const jobs = drivingJobs(scene, state, announce, (type, active) => {
-  if (active && car.root.userData.type !== type) {
-    const item = catalogue.find((c) => c.type === type)
-    const incoming = restoreLook(trafficCar(scene, item.id, false, true))
-    state.replaceVehicle(incoming, false)
-  }
-  if (type === 'bus') shuttleSign(car.root, active)
-})
+const jobs = drivingJobs(
+  scene,
+  state,
+  announce,
+  (type, active) => {
+    if (active && car.root.userData.type !== type) {
+      const item = catalogue.find((c) => c.type === type)
+      const incoming = restoreLook(trafficCar(scene, item.id, false, true))
+      state.replaceVehicle(incoming, false)
+    }
+    if (type === 'bus') shuttleSign(car.root, active)
+  },
+  camera,
+)
 state.startWork = jobs.start
 const trials = timeTrials(scene, state, announce)
 state.startTrial = trials.start
@@ -353,6 +359,7 @@ function releaseDrift() {
 }
 function togglePause(map = false) {
   releaseDrift()
+  if (state.work?.spray) state.work.spray.pointer = false
   state.paused = !state.paused
   state.shop?.pause?.(state.paused)
   state.epoch++
@@ -784,6 +791,7 @@ function action(code, down) {
     return
   }
   if (state.paused) return
+  if (state.work?.spray && (code === 'KeyC' || code === 'KeyF')) return
   if (state.drift && code === 'KeyR') return drifting.start(state.drift.course)
   if (state.drift && code === 'KeyE') return drifting.leave()
   if (state.drift && code === 'KeyF') return drifting.leave()
@@ -1399,8 +1407,13 @@ view.onpointerdown = (e) => {
   drag = e.pointerId
   view.setPointerCapture(drag)
   audio.start()
+  jobs.point(e.clientX, e.clientY, true)
 }
 view.onpointermove = (e) => {
+  if (state.work?.spray && (drag === e.pointerId || drag == null)) {
+    jobs.point(e.clientX, e.clientY, drag === e.pointerId)
+    return
+  }
   if (drag === e.pointerId && !state.paused) {
     if (state.shop) return state.shop.look(e.movementX, e.movementY)
     if (state.ride) return state.ride.look(e.movementX, e.movementY)
@@ -1413,7 +1426,11 @@ view.onpointermove = (e) => {
     lookTime = 1.33
   }
 }
-view.onlostpointercapture = () => (drag = null)
+view.onlostpointercapture = (e) => {
+  if (drag !== e.pointerId) return
+  if (state.work?.spray) state.work.spray.pointer = false
+  drag = null
+}
 const particles = Array.from(
   {
     length: 135,
@@ -1765,9 +1782,10 @@ function frame(dt) {
   P.bag = Math.max(0, P.bag - dt)
   impactCD -= dt
   grace -= dt
-  if (!state.live?.hold) drive(dt)
+  if (!state.live?.hold && !state.work?.spray) drive(dt)
   else {
     P.vx = P.vz = P.vy = P.yaw = P.speed = 0
+    if (state.work?.spray) P.rpm = 0.22
   }
   law.update(focus(), dt)
   cars(dt, focus())
@@ -1784,6 +1802,7 @@ function frame(dt) {
     car.spec.bus,
     state.trial?.course ?? state.drift?.course,
     state.work ? state.wp?.guide : null,
+    state.work?.field,
   )
   drifting.step(dt, hits > 0 || slide > 0.09)
   if (hits) {
@@ -2055,6 +2074,7 @@ function cameraUpdate(dt) {
   camera.far = cityReach + (seaReach - cityReach) * expanse
   if (P.walk && atBowl(f)) camera.far = mobile ? 111 : 169
   camera.layers.set(state.ride?.bowling ? 6 : state.ride?.golf ? 5 : 0)
+  if (state.work?.route.fire) jobs.view()
   state.ride?.camera?.(camera, sit)
   camera.updateProjectionMatrix()
   cycle.update(dt, raining, state.ride?.pod, camera.far, expanse)
@@ -2283,7 +2303,7 @@ function loop(now) {
   }
   state.entrance = car.spec.bus ? null : forecourt(P)
   cameraUpdate(dt)
-  treeSight(focus(), !state.ride && !P.eye && P.mode < 2)
+  treeSight(focus(), !state.ride && !P.eye && P.mode < 2, state.work?.spray && state.work.field)
   eveningLights(state, camera, car, renderer.domElement.height)
   for (const o of detailGroups) {
     const { x, z, r } = o.userData.viewRange
@@ -2291,7 +2311,7 @@ function loop(now) {
   }
   online(dt, focus())
   crowd.render(focus(), dt, camera)
-  audio.update(P.rpm, keys.w, P.skid, P.walk, state, shoreDistance)
+  audio.update(P.rpm, keys.w && !state.work?.spray, P.skid, P.walk, state, shoreDistance)
   if (
     !mobile &&
     ready &&

@@ -3,6 +3,7 @@ import { terraceFloor } from './terracePlan.js'
 import { parkingArea } from './lotPlan.js'
 import { atBowl, atCafe, plaza, leisureY } from './leisurePlan.js'
 import { parkingFloor, parkPoint } from './deckPlan.js'
+import { inHall } from './firePlan.js'
 import { bridgeHeight } from './viaductPlan.js'
 import { deckHeight } from './harbourPlan.js'
 import { esplanadeHeight } from './esplanadePlan.js'
@@ -49,7 +50,7 @@ export function floorAt(x, z, prior) {
   if (hove != null) return hove + 0.01
   if (deck(x, z) != null) return deck(x, z) + 0.01
   if (onPier(x, z)) return terrain(x, z) + 0.01
-  if (parkingArea(x, z)) return terrain(x, z) + 0.191
+  if (inHall(x, z) || parkingArea(x, z)) return terrain(x, z) + 0.191
   const h = marketFloor(x, z) || gardenHeight(x, z)
   if (h) return h + terrain(x, z)
   if (x > -310 && x < -250 && z > 57 && z < 200) {
@@ -567,7 +568,7 @@ export function createCrowd(scene, people) {
     p.g.rotation.y += clamp(Math.atan2(Math.sin(aim), Math.cos(aim)), -dt * 4, dt * 4)
     return true
   }
-  function step(dt, car, walker, traffic = [], bus = false, event, guide) {
+  function step(dt, car, walker, traffic = [], bus = false, event, guide, incident) {
     let hits = 0
     const focus = walker || car
     const local = traffic.filter(
@@ -732,6 +733,29 @@ export function createCrowd(scene, people) {
           wait = clamp((margin - d) * 1.41, 0, 1)
           awayX = ux / d
           awayZ = uz / d
+        }
+      }
+      if (incident && Math.abs(p.x - incident.x) < 36 && Math.abs(p.z - incident.z) < 36) {
+        // Leave the equipment and space between the truck and the fire
+        // clear. Walkers can pause and then return to their original path.
+        const ux = car.x - incident.x,
+          uz = car.z - incident.z
+        const length = ux * ux + uz * uz
+        const t =
+          length < 27 * 27
+            ? clamp(((p.x - incident.x) * ux + (p.z - incident.z) * uz) / Math.max(1, length), 0, 1)
+            : 0
+        const rx = p.x - incident.x - t * ux,
+          rz = p.z - incident.z - t * uz
+        const width = 5.15 - 2.34 * t,
+          r = Math.hypot(rx, rz)
+        if (r < width && Math.abs(p.g.position.y - (incident.base + t * (car.y - incident.base))) < 3.7) {
+          const clear = Math.min(1, (width - r) * 1.45)
+          if (clear > wait) {
+            wait = clear
+            awayX = r < 0.01 ? incident.c : rx / r
+            awayZ = r < 0.01 ? incident.s : rz / r
+          }
         }
       }
       const slow = urgency > 0.1 || wait > 0.07

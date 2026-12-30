@@ -95,6 +95,28 @@ try {
       }, i)
       if (i === 0) await shot('stop-' + job.id)
       console.log(job.id, i + 1, ...close)
+      if (job.fire) {
+        await page.waitForFunction(() => !!playa.state.work?.spray)
+        await page.evaluate(() => {
+          const {
+            state: { work, keys },
+            frame,
+          } = playa
+          for (const spot of work.field.spots) {
+            for (let j = 0; j < 155 && spot.heat > 0; j++) {
+              const u = spot.u - work.spray.u,
+                v = spot.v - work.spray.v
+              keys.a = u < -0.19
+              keys.d = u > 0.19
+              keys.s = v < -0.19
+              keys.w = v > 0.19
+              keys.brake = Math.hypot(u, v) < 0.52
+              frame(1 / 45)
+            }
+            if (spot.heat > 0) throw Error('Fire still hot')
+          }
+        })
+      }
       try {
         await page.waitForFunction((i) => !playa.state.work || playa.state.work.index > i, i, {
           timeout: 6700,

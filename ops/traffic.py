@@ -708,6 +708,11 @@ stops = {
         (1091, 1021.9),    # Paston Place
         (-199.5, 764.2),
     ],
+    # The vehicle leaves each engine hall on its own apron before
+    # picking up the main road here. Incidents are fictional.
+    "fire": [(-221.5,-820.2), (77,-479), (-96,185), (-498.2,670)],
+    "hove-watch": [(-3899.2,-1435.6), (-4405.8,-465.4), (-4245,-126), (-2115,245)],
+    "coast-watch": [(2245.3,1042.8), (2097,1094), (857.7,144.1), (729.9,949.1)],
     "market-run": [(-300, 49), (-24, 10), (-15, -381), (-62, -566), (-176, -764)],
 }
 

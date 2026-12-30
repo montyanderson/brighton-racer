@@ -4,6 +4,7 @@ import { leisureSite } from './leisurePlan.js'
 import { replacesFootprint } from './esplanadePlan.js'
 import { specialBuildings } from './excursionPlan.js'
 import { dimensions, measurement, upstairs } from './roofSurvey.js'
+import { stationShell } from './fireShell.js'
 import { footprintSite } from './landmarkPlan.js'
 import { forecourt } from './paving.js'
 import { insetFront } from './gardnerPlan.js'
@@ -168,9 +169,13 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
                           : paint[style],
                 )
     const masonry = site
-      ? site.id === 'metropole'
+      ? site.id === 'metropole' || !!site.bay
       : !period && !school && (material ? material === 'brick' : style === 0 || style === 3)
     tint.set(color).multiplyScalar(masonry ? 1.8 : 1.28)
+    if (site?.bay) {
+      stationShell(site, pts, surf, brick, roof, tint, register)
+      continue
+    }
     if (profile) pitch(surf, pts, profile, H, roof, masonry ? brick : plaster, tint, roofColor)
     else surf.flat(roof, pts, H, 3.8)
     if (arts) {

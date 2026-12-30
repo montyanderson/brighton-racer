@@ -13,6 +13,7 @@ export function planShops(shops, districts) {
       )
     const custom = id < 6 || (street === 'Ship Street' && name === 'Trading Post Coffee Roasters')
     const skip =
+      type === 'fire_station' ||
       customBay(shop) ||
       (street === 'Gardner Street' && w) ||
       name === 'Brighton Bandstand' ||

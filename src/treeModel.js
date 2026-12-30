@@ -339,8 +339,9 @@ export function treeForm(type, level) {
 // Thin branches, a close tree or the camera inside a crown can otherwise
 // obscure the whole picture. The trees still cast shadows on the road.
 const lead = { value: new T.Vector4() }
-export function treeSight(p, enabled) {
-  lead.value.set(p.x, p.y + 1.13, p.z, enabled ? 1 : 0)
+export function treeSight(p, enabled, fire) {
+  if (fire) lead.value.set(fire.x, fire.base + 1.4, fire.z, 2)
+  else lead.value.set(p.x, p.y + 1.13, p.z, enabled ? 1 : 0)
 }
 for (const mat of [bark, canopy, sprays]) {
   const prior = mat.onBeforeCompile
@@ -355,11 +356,11 @@ for (const mat of [bark, canopy, sprays]) {
         '#include <clipping_planes_fragment>',
         `
   #include <clipping_planes_fragment>
-  if(driverPoint.w>.5 && vViewPosition.z<20.){
+  if(driverPoint.w>.5 && vViewPosition.z<20.+max(0.,driverPoint.w-1.)*16.){
     vec3 ray=driverPoint.xyz-cameraPosition;
     vec3 rel=litPosition-cameraPosition;
     float t=clamp(dot(ray,rel)/max(.02,dot(ray,ray)),0.,1.);
-    float radius=mix(.78,1.71,t);
+    float radius=driverPoint.w>1.5?mix(1.7,4.63,t):mix(.78,1.71,t);
     float clear=smoothstep(radius*.79,radius*1.39,length(rel-t*ray));
     if(clear<1.&&clear<=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837)))))discard;
   }`,

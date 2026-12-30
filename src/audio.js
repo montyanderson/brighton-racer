@@ -141,7 +141,8 @@ export function railSound(speed, doors = false) {
 
 // Both the distant breakers and the tyre spray use this short, filtered
 // noise loop. Start it on demand and route everything through the mute bus.
-let wash,
+let nozzle,
+  wash,
   siren,
   lastSplash = -1
 function breakers() {
@@ -185,7 +186,24 @@ function ambience(state, distance, t) {
     )
     sea.s.playbackRate.setTargetAtTime(0.61 + spray * 3, t, 0.25)
   }
-  let range = 100
+  const pump = state?.work?.spray
+  if (pump?.jet && !nozzle) {
+    const buf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
+    const data = buf.getChannelData(0)
+    let n = 0
+    for (let i = 0; i < data.length; i++) {
+      const u = Math.random() * 2 - 1
+      n += 0.23 * (u - n)
+      data[i] = n + u * 0.331
+    }
+    nozzle = play(buf, true)
+  }
+  if (nozzle) {
+    nozzle.g.setTargetAtTime(pump?.jet ? 0.269 * pump.pressure : 0, t, 0.061)
+    nozzle.s.playbackRate.setTargetAtTime(0.72 + 0.476 * (pump?.pressure || 0), t, 0.103)
+  }
+  const responding = state?.work?.route.fire && !pump && state.P.speed > 1.61
+  let range = responding ? 49 : 100
   if (p && state.P.heat && !state.ride) {
     for (const t of state.patrol) if (t.active) range = Math.min(range, Math.hypot(t.x - p.x, t.z - p.z))
   }
@@ -199,7 +217,12 @@ function ambience(state, distance, t) {
     alarm.start()
   }
   if (siren) {
-    if (range < 100) siren.alarm.frequency.setTargetAtTime(873 + 318 * Math.sin(t * 6.88), t, 0.033)
+    if (range < 100)
+      siren.alarm.frequency.setTargetAtTime(
+        responding ? (t % 1 > 0.5 ? 524 : 692) : 873 + 318 * Math.sin(t * 6.88),
+        t,
+        0.033,
+      )
     siren.gain.setTargetAtTime(0.075 * (1 - range / 100) ** 2, t, 0.14)
   }
 }
