@@ -1,7 +1,12 @@
+import { motif } from './signMotifs.js'
+
 // Paint at a common logical height. The same drawing is sampled at two
 // resolutions. Compensate for the physical width of the fascia, particularly
 // where a narrow shop sits next to a full-width department store.
 const fonts = {
+  d: '850 SIZE "Barlow Condensed", Impact, sans-serif',
+  p: 'italic 850 SIZE Barlow, Arial, sans-serif',
+  v: 'bold SIZE Georgia, serif',
   b: 'bold SIZE "Arial Rounded MT Bold", Arial, sans-serif',
   h: '900 SIZE Impact, "Arial Black", Arial, sans-serif',
   u: 'bold SIZE Arial, sans-serif',
@@ -97,13 +102,23 @@ export function writeSign(g, shop, style, base, ink, drawLogo) {
     return
   }
   // A wide wordmark is the sign. Narrow emblems sit beside the shop name.
-  const reserved = drawLogo?.(g, stretch, style?.detail === 'brass' ? 43 : 49) || 0
+  const reserved =
+    drawLogo?.(g, stretch, style?.detail === 'brass' ? 43 : 49) ||
+    (style?.detail ? motif(g, style.detail, stretch, ink) : 0)
   if (reserved === 512) return
   const title = style?.title || name.replaceAll('|', ' ')
   const [main, sub] = title.split('|')
   const type = style?.type || (kind === 'pub' ? 's' : kind === 'cafe' ? 'f' : 'u')
   const x = 256 + reserved / 2
   const room = 460 - reserved
-  print(g, main, type, stretch, x, sub ? 23 : 34, room, sub ? 31 : type === 'h' ? 46 : 39)
+  const tilt = style?.detail === 'tilt'
+  if (tilt) {
+    g.save()
+    g.translate(x, 32)
+    g.rotate(-0.067)
+    g.translate(-x, -32)
+  }
+  print(g, main, type, stretch, x, sub ? 23 : 34, room, sub ? 31 : type === 'd' ? 51 : type === 'h' ? 46 : 39)
+  if (tilt) g.restore()
   if (sub) print(g, sub, 't', stretch, x, 50, room, 14)
 }

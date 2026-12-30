@@ -6,9 +6,12 @@ import { pizzeria } from './cafe.js'
 import { hotel } from './hotel.js'
 import { marketInn, knoops } from './lanes.js'
 import { chocolate } from './plan.js'
+import { presuming } from './coffeehouse.js'
 import { jubilee } from './jubilee.js'
 
 const draw = {
+  presuming,
+  'bank-wing': presuming,
   library: jubilee,
   pizzeria,
   hotel,

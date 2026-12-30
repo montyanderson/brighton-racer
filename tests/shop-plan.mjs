@@ -2,7 +2,22 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { placeEntrances } from '../src/entrances.js'
 import { fitMarket } from '../src/marketPlan.js'
-import { planShops, shopLayout } from '../src/shopPlan.js'
+import { planShops, shopLayout, roomView } from '../src/shopPlan.js'
+
+for (const [i, type] of [
+  'pub',
+  'pharmacy',
+  'music',
+  'barber',
+  'laundry',
+  'books',
+  'fast_food',
+  'restaurant',
+].entries())
+  assert.equal(roomView(type, 3), i)
+assert.equal(roomView('restaurant', 1), undefined)
+assert.equal(roomView('bar', 2), 7)
+assert.equal(roomView('unknown', 4), undefined)
 
 const read = (name) => JSON.parse(readFileSync(new URL('../src/' + name + '.json', import.meta.url)))
 const source = read('brighton')
@@ -22,6 +37,12 @@ for (const unit of plan.units) {
   if (skip || custom || fixture || !shop[3]) continue
   const layout = shopLayout(unit)
   const { width, door, windows } = layout
+  if (layout.canopy) {
+    const eye = 1.57
+    const distance = Math.max(3.24, shop[3] * 0.81)
+    const top = eye + ((2.572 - eye) * (distance - layout.overhang - 0.04)) / distance
+    assert.ok(top > 2.287, shop[4] + ' canopy obscures sign')
+  }
   const half = shop[3] / 2
   assert.ok(Math.abs(door) + width / 2 < half)
   assert.equal(windows.length, door === 0 ? 2 : 1)

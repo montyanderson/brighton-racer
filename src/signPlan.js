@@ -1,3 +1,4 @@
+import lettering from './shopLettering.json' with { type: 'json' }
 import survey from './shopSurvey.json' with { type: 'json' }
 
 // Shop ids shift as addresses are added. A different tenant at a surveyed
@@ -26,6 +27,15 @@ export function shopStyle(shop) {
   }
   cache.set(key, style)
   return style
+}
+
+// Brand colours and lettering alone cannot place the display or door.
+// Keep these out of shopStyle so only photographed layouts affect geometry.
+export function signStudy(shop) {
+  const row = lettering[addressKey(shop)]
+  if (!row) return
+  const [board, ink, type, title, detail = ''] = row
+  return { board: '#' + board, ink: '#' + ink, type, title, detail }
 }
 
 // Keep each page local to a single streaming district or close-detail cell.

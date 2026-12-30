@@ -10,6 +10,7 @@ import { addressKey } from '../src/signPlan.js'
 import marks from '../src/shopMarks.json' with { type: 'json' }
 import beach from '../src/brightonMarks.json' with { type: 'json' }
 import sources from '../docs/shop-sources.json' with { type: 'json' }
+import typeStudies from '../docs/lettering-sources.json' with { type: 'json' }
 import logos from '../docs/mark-sources.json' with { type: 'json' }
 import { lanesBusinesses } from '../src/lanesPlan.js'
 import { replacesShop } from '../src/esplanadePlan.js'
@@ -36,6 +37,7 @@ export function audit(units) {
           ? 'Pearls'
           : ''
     const source = sources[addressKey(shop)] || ''
+    const [study = '', brandSource = ''] = typeStudies[addressKey(shop)] || []
     rows.push({
       street,
       number,
@@ -48,6 +50,8 @@ export function audit(units) {
       mark,
       photo: source,
       artwork: logos[name] || '',
+      brandSource,
+      study,
     })
   }
   return rows
@@ -64,6 +68,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
     'With dedicated mark': records.length - absent.length,
     'Without dedicated mark': absent.length,
     'With both': records.filter((r) => r.photo && r.mark).length,
+    'With lettering study only': records.filter((r) => r.study && !r.photo && !r.mark).length,
+    'Without any of these': records.filter((r) => !r.study && !r.mark && !r.photo).length,
   })
   mkdirSync('checks', { recursive: true })
   const cols = Object.keys(records[0])

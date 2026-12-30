@@ -10,6 +10,7 @@ import { relief } from './grade.js'
 import { frameAt, leanBike } from './gardnerRow.js'
 import { graphics, dice, leafSprigs } from './gardnerArt.js'
 import { signPage } from './frontage.js'
+import { recordCrates, chemist, laundry, bookseller } from './windowStock.js'
 import { shopLayout } from './shopPlan.js'
 
 const ink = 0x222528,
@@ -61,10 +62,9 @@ function pot(f, u, y, v, r) {
 function groundShadow({ pt, shape, base }, u, v, w, d) {
   shape(tile, contact, u, relief(...pt(u, v)) - base + 0.117, v, w, 1, d, 0, 0, 0, false)
 }
-function print(surf, { pt, base }, i, u, y, v, w, h) {
+function print(surf, { pt }, i, u, y, v, w, h) {
   const x = i % 3,
     z = Math.floor(i / 3)
-  surf.datum = base
   surf.quad(
     graphics(),
     ...pt(u - w / 2, v),
@@ -82,9 +82,10 @@ function dressShop(f, surf, { unit, paint }) {
   const { box, shape, pt, base } = f
   const {
     id,
-    shop: [x, z, , w, , type],
+    shop: [x, z, , w, name, type],
   } = unit
   const {
+    room,
     door,
     width,
     side,
@@ -93,6 +94,7 @@ function dressShop(f, surf, { unit, paint }) {
     windows: panes,
     double,
     canopy,
+    overhang,
     cafe,
     pub,
     hotel,
@@ -123,8 +125,9 @@ function dressShop(f, surf, { unit, paint }) {
   box(metal, 0, 2.563, 0.343, w, 0.019, 0.095)
   groundShadow(f, 0, 0.264, w * 1.36, 1.14)
   if (canopy) {
-    box(cream, 0, 2.179, 1.418, w, 0.022, 0.014)
-    for (const k of sides) box(ink, edge * k, 2.172, 0.827, 0.027, 0.033, 1.14, 0, 0, -0.235)
+    box(cream, 0, 2.131, 0.331 + overhang, w, 0.022, 0.014)
+    for (const k of sides)
+      box(ink, edge * k, 2.144, 0.301 + overhang / 2, 0.027, 0.033, overhang, 0, 0, -0.13)
   }
   if (!safe && unit.style?.detail === 'bulbs') {
     for (let i = -5; i <= 5; i++) {
@@ -142,7 +145,7 @@ function dressShop(f, surf, { unit, paint }) {
   const electronics = /^(mobile_phone|electronics|computer|bookmaker)$/.test(type)
   const studio = /^(beauty|hairdresser|barber|tattoo|optician|massage)$/.test(type)
   const art = /^(art|antiques|gift|interior_decoration|photography|jewelry|furniture)$/.test(type)
-  const shelf = type === 'books' || type === 'music' || food || type === 'pharmacy' || type === 'newsagent'
+  const shelf = food || type === 'newsagent'
   for (const { center, span, bays } of panes) {
     const section = span / bays
     for (let j = 0; j < bays; j++) {
@@ -196,6 +199,14 @@ function dressShop(f, surf, { unit, paint }) {
         }
         if (j === 0 && !safe && length > 0.73)
           print(surf, f, type === 'bakery' ? 6 : 7, u, 1.29, -0.259, 0.579, 0.424)
+      } else if (type === 'music') {
+        recordCrates(f, u, length, rand)
+      } else if (type === 'pharmacy') {
+        chemist(f, u, length, rand)
+      } else if (type === 'laundry') {
+        laundry(f, u, length)
+      } else if (type === 'books') {
+        bookseller(f, u, length, rand)
       } else if (clothing) {
         box(metal, u, 1.865, -0.568, length, 0.041, 0.039)
         const count = Math.min(safe ? 3 : 7, Math.floor(length / 0.205))
@@ -254,12 +265,19 @@ function dressShop(f, surf, { unit, paint }) {
             )
           }
         }
-      } else if (studio) {
-        box(wood, u, 1.503, -1.13, length * 0.74, 1.49, 0.092)
-        box(0x8da4a6, u, 1.503, -1.065, length * 0.66, 1.391, 0.055)
+      } else if (room === 3 || studio) {
+        if (room !== 3) {
+          box(wood, u, 1.503, -1.13, length * 0.74, 1.49, 0.092)
+          box(0x8da4a6, u, 1.503, -1.065, length * 0.66, 1.391, 0.055)
+        }
+        const leather = [0x292521, 0x904935, 0x223f41, 0x3b363a][id % 4]
         shape(pole, metal, u, 0.533, -0.494, 0.11, 0.591, 0.11)
-        box(ink, u, 0.799, -0.494, 0.59, 0.151, 0.519)
-        box(ink, u, 1.071, -0.686, 0.584, 0.489, 0.134, 0, 0, 0.131)
+        box(leather, u, 0.799, -0.494, 0.59, 0.151, 0.519)
+        box(leather, u, 1.071, -0.686, 0.584, 0.489, 0.134, 0, 0, 0.131)
+        if (!safe) {
+          box(leather, u, 1.352, -0.739, 0.315, 0.13, 0.131, 0, 0, 0.136)
+          for (const k of sides) box(metal, u + 0.279 * k, 0.978, -0.457, 0.059, 0.047, 0.418)
+        }
       } else if (hotel || civic || art) {
         const ww = Math.min(length * 0.88, 0.884)
         box(wood, u, 1.404, -0.564, ww, 1.13, 0.063)
@@ -285,6 +303,26 @@ function dressShop(f, surf, { unit, paint }) {
       }
       if (!safe) box(paint, u, 0.284, 0.278, section * 0.94, 0.238, 0.049)
     }
+  }
+  if (room === 3 && /barber|clippers|shave|scissors|fade/i.test(name)) {
+    const u = -side * edge
+    for (const d of sides) {
+      box(metal, u, 1.938 + d * 0.353, 0.409, 0.079, 0.088, 0.366)
+      shape(pole, metal, u, 1.938 + d * 0.337, 0.529, 0.191, 0.123, 0.191)
+    }
+    for (let k = 0; k < 10; k++)
+      shape(
+        pole,
+        [0x9c2931, cream, 0x2d498c, cream][k % 4],
+        u,
+        1.939 + 0.055 * (k - 4.5),
+        0.529,
+        0.144,
+        0.058,
+        0.144,
+        0,
+        -0.267,
+      )
   }
   if (safe) return
   // Keep pavement objects out of carriageways and leave each entrance clear.
@@ -501,6 +539,7 @@ export function closeStreets(scene, panels, active) {
     let count = 0
     for (const row of cell.rows) {
       if (++count % 4 === 0) yield
+      surf.datum = null
       if (row.kind === 'kerb') {
         edging(surf, row)
         continue
@@ -513,6 +552,9 @@ export function closeStreets(scene, panels, active) {
         f.box(ink, 0, 0.896, 0.143, 0.878, 0.052, 0.054)
       }
       if (row.kind === 'shop') {
+        // Near lettering and menus sit on the same level plane as the
+        // shop shell, even where neighbouring units step down a hill.
+        surf.datum = f.base
         dressShop(f, surf, row)
         const { material, uv } = signs.paint(row.unit)
         const half = row.unit.shop[3] * 0.49

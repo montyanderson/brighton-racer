@@ -59,6 +59,7 @@ try {
     assert(moved < 0.48, id + ' starts inside a hazard')
   }
   const entrances = [
+    halls.presuming,
     halls['market-inn'],
     engraving,
     chocolate,

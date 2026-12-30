@@ -10,7 +10,12 @@ export function edge([x, z], [X, Z]) {
   return { x, z, a, c, s, width, point, local }
 }
 
+// The old bank occupies two adjoining footprints. Share the street datum
+// so the painted frontage and the inside floor meet across the party line.
+const formerBank = [[-41.7, -537.7], [-39.1, -526.8], 10.28, 8.86, 1.48]
 const sites = [
+  ['presuming', [-39.1, -526.8], ...formerBank, "Presuming Ed's", 'A23'],
+  ['bank-wing', [-41.7, -537.7], ...formerBank, null, 'A23'],
   [
     'library',
     [-217.7, 138.7],
@@ -163,6 +168,13 @@ export function portal({ point, h, ...rest }, block) {
   block(point(l), point(r), 2.51, false, 0, true)
 }
 export const centreStops = [
+  [
+    'presuming',
+    "Presuming Ed's",
+    ...halls.presuming.point(1.05, 18.23),
+    halls.presuming.a + 0.268,
+    'Coffeehouse · 114–115 A23',
+  ],
   [
     'knoops',
     'Knoops Chocolate',

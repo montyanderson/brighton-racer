@@ -8,6 +8,8 @@ import { pavement } from './paving.js'
 import { shell, windows } from './shopfront.js'
 import { gardner } from './gardner.js'
 import { mobile } from './device.js'
+import largeRooms from './textures/shoprooms.jpg?no-inline'
+import smallRooms from './phone/shoprooms.jpg?no-inline'
 import smallFronts from './phone/fronts.jpg?no-inline'
 import { cityBlocks } from './districts.js'
 import { openMarket } from './market.js'
@@ -182,6 +184,13 @@ export function makeCity(scene, preview = null, renderer) {
     emissive: 0xffdbaf,
     emissiveIntensity: 0.61,
   })
+  let rooms
+  if (!preview) {
+    const map = loader.load(mobile ? smallRooms : largeRooms)
+    map.colorSpace = T.SRGBColorSpace
+    map.anisotropy = mobile ? 2 : 8
+    rooms = new T.MeshLambertMaterial({ map, emissiveMap: map, emissive: 0xffedde, emissiveIntensity: 0.52 })
+  }
   const batcher = scenery(scene)
   const { finish } = batcher
   const put = (geo, c, x, y, z, ...rest) =>
@@ -263,7 +272,7 @@ export function makeCity(scene, preview = null, renderer) {
         )
       }
     if (shipStreet(unit.shop)) return roasteryFront(add)
-    if (id >= 6) shell(unit, paint, add, surf, backdrop)
+    if (id >= 6) shell(unit, paint, add, surf, backdrop, rooms ?? backdrop)
     else {
       featureFront(i, add, w, surf, data.shops[i])
       add(paint, 0, -0.26, 0.074, w, 0.75, 0.194)

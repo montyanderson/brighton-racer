@@ -55,6 +55,27 @@ export function planShops(shops, districts) {
   return { units, outer, openings }
 }
 
+// Packed in reading order, two views per row. Keep these separate from
+// street survey data. They describe the use of a room, not its tenant.
+const roomIndex = {
+  pub: 0,
+  bar: 0,
+  pharmacy: 1,
+  music: 2,
+  hairdresser: 3,
+  barber: 3,
+  beauty: 3,
+  laundry: 4,
+  books: 5,
+  fast_food: 6,
+  restaurant: 7,
+}
+export function roomView(type, id) {
+  if (type === 'restaurant' && id % 3 === 1) return
+  if (type === 'bar' && id % 3 === 2) return 7
+  return Object.hasOwn(roomIndex, type) ? roomIndex[type] : undefined
+}
+
 export function shopLayout({ id, shop: [, , , w, name, type], style }) {
   const cafe = /^(bakery|restaurant|cafe|fast_food|ice_cream|food_court)$/.test(type)
   const pub = /^(pub|bar|alcohol|wine|nightclub)$/.test(type)
@@ -85,6 +106,7 @@ export function shopLayout({ id, shop: [, , , w, name, type], style }) {
     : hotel || (cafe && id % 4 !== 2) || flower || (!civic && id % 13 === 0)
   return {
     display,
+    room: roomView(type, id),
     cafe,
     pub,
     clothing,
@@ -98,5 +120,8 @@ export function shopLayout({ id, shop: [, , , w, name, type], style }) {
     double: width >= 1.38,
     ...windows[0],
     canopy: w > 2.6 && canopy,
+    // Shorter sheets on narrow units let a pedestrian on the opposite
+    // pavement see the lettering above the projecting valance.
+    overhang: Math.max(0.58, Math.min(1.06, w * 0.194)),
   }
 }

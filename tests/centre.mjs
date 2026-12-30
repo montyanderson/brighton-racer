@@ -50,6 +50,7 @@ assert.equal(readingColumns.length, 8)
 assert.equal(new Set(readingColumns.map((p) => p[0])).size, 2)
 for (const [, z] of readingColumns) for (const v of libraryRows) assert(Math.abs(z - v) > 1.48)
 const doors = [
+  halls.presuming,
   halls.library,
   halls.pizzeria,
   halls.books,

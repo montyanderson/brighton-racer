@@ -11,6 +11,10 @@ const fonts = {
   elegant: 'bold 67px Georgia,serif',
 }
 const signs = [
+  ['presuming', 'PRESUMING ED’S', '#161619', '#fff9eb', 'elegant'],
+  ['venue', 'BAR · CAFE · VENUE', '#161619', '#fff9eb', 'elegant'],
+  ['vault', 'THE VAULT', '#151b1d', '#d0b57e', 'spaced'],
+  ['espresso', 'COFFEE    &    COCKTAILS', '#182322', '#f7e5ca', 'elegant'],
   ['library', 'Jubilee Library', '#20475c', '#fffaec', 'spaced'],
   ['window', 'Library', '#45657c', '#dadbce', 'elegant'],
   ['returns', 'RETURNS', '#164351', '#f9f3db'],
@@ -49,7 +53,7 @@ const signs = [
   ['mens', 'MEN', '#352732', '#ffffff', 'heavy'],
 ]
 function print() {
-  const rows = signs.length / 2,
+  const rows = Math.ceil(signs.length / 2),
     coords = {}
   const map = canvas(1024, rows * 88, (ctx) => {
     for (const [i, [id, text, bg, ink, kind]] of signs.entries()) {

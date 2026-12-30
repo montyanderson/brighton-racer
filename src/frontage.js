@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { mobile, safe } from './device.js'
 import { canvas } from './art.js'
-import { sheetPlan } from './signPlan.js'
+import { sheetPlan, signStudy } from './signPlan.js'
 import { writeSign } from './signWriting.js'
 import beachMarks from './brightonMarks.json'
 import localMarks from './shopMarks.json'
@@ -172,6 +172,7 @@ export function signPage(count, near = false) {
     const [, , , , name, kind] = shop
     const mark = marks.get(name)
     const finish = finishes[name]
+    if (!style && !mark) style = signStudy(shop)
     const base = style?.board || finish?.[0] || mark?.base || paints[(id * 31 + name.length) % paints.length]
     const ink =
       style?.ink || finish?.[2] || (!dark(base) ? '#282222' : kind === 'pub' ? '#fad18f' : '#fff8e9')
@@ -179,6 +180,9 @@ export function signPage(count, near = false) {
     const draw = () => {
       ctx.save()
       ctx.translate(col * 512, row * 64)
+      ctx.beginPath()
+      ctx.rect(0, 0, 512, 64)
+      ctx.clip()
       writeSign(ctx, shop, style, base, ink, emblem(mark, base, name))
       ctx.restore()
     }

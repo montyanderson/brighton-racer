@@ -6,6 +6,8 @@ const [base = 'http://127.0.0.1:4179/', folder = 'current', mode = 'desktop', ..
   process.argv.slice(2)
 assert.equal(new URL(base).hostname, '127.0.0.1')
 const targets = [
+  ['presuming', -58.72, -532.26, -40.32, -531.7, -0.221],
+  ['coffee', -38.95, -528.87, -35.18, -533.77, 0.036],
   ['grand', -875, 578, -830, 540, -0.31],
   ['metropole', -951, 552, -941, 518, -0.32],
   ['centre', -727, 610, -778, 566, -0.23],

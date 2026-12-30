@@ -2,9 +2,11 @@ import assert from 'node:assert/strict'
 import sharp from 'sharp'
 import { fileURLToPath } from 'node:url'
 import { citySurvey, audit } from '../ops/shop-survey.mjs'
-import { addressKey, shopStyle, sheetPlan } from '../src/signPlan.js'
+import { addressKey, shopStyle, signStudy, sheetPlan } from '../src/signPlan.js'
 import { shopLayout } from '../src/shopPlan.js'
 import { upstairs } from '../src/roofSurvey.js'
+import typeStudies from '../docs/lettering-sources.json' with { type: 'json' }
+import lettering from '../src/shopLettering.json' with { type: 'json' }
 import survey from '../src/shopSurvey.json' with { type: 'json' }
 import marks from '../src/shopMarks.json' with { type: 'json' }
 import existing from '../src/brightonMarks.json' with { type: 'json' }
@@ -14,6 +16,30 @@ import credits from '../docs/mark-sources.json' with { type: 'json' }
 const units = citySurvey()
 const rows = audit(units)
 const keys = new Set(units.filter((u) => u.shop[3] && !u.fixture).map((u) => addressKey(u.shop)))
+assert.deepEqual(Object.keys(lettering).sort(), Object.keys(typeStudies).sort())
+for (const [key, [board, ink, type, title, detail = '']] of Object.entries(lettering)) {
+  const [url, source] = typeStudies[key]
+  assert(keys.has(key), key)
+  assert(!survey[key], key)
+  assert.equal(new URL(url).protocol, 'https:', key)
+  assert(!new URL(url).username && !new URL(url).password, key)
+  assert.match(source, /^(Sign|Icon|Wordmark)$/, key)
+  for (const c of [board, ink]) assert.match(c, /^[0-9a-f]{6}$/, key)
+  assert.notEqual(board, ink, key)
+  assert.match(type, /^[bhumtlnsfogwdpv]$/, key)
+  assert.ok(title && title.length < 80 && title.split('|').length <= 2, key)
+  assert.match(
+    detail,
+    /^(|barber|border|brass|fan|fuchsia|leaf|peak|rose|round|rule|rx|smiles|tilt|wheat)$/,
+    key,
+  )
+}
+for (const u of units) {
+  const value = signStudy(u.shop)
+  if (!value) continue
+  assert.equal(u.style, undefined)
+  assert(!('door' in value || 'divisions' in value || 'paint' in value))
+}
 assert.deepEqual(Object.keys(survey).sort(), Object.keys(photos).sort())
 assert.deepEqual(Object.keys(marks).sort(), Object.keys(credits).sort())
 for (const [key, [board, ink, frame, type, layout, effect = '', title = '']] of Object.entries(survey)) {
@@ -40,8 +66,17 @@ const greggs = units.find((u) => u.shop[4] === 'Greggs' && u.shop[6] === 'Wester
 assert(shopLayout(greggs).door < 0)
 const locations = rows.filter((r) => r.name === 'KOKORO' && r.photo).map((r) => r.photo)
 assert.equal(new Set(locations).size, 2)
-const dim = async (folder) =>
-  sharp(fileURLToPath(new URL('../src/' + folder + '/shopmarks.png', import.meta.url))).metadata()
+const dim = async (folder, file = 'shopmarks.png') =>
+  sharp(fileURLToPath(new URL('../src/' + folder + '/' + file, import.meta.url))).metadata()
+for (const [dir, limit] of [
+  ['textures', 1536],
+  ['phone', 640],
+]) {
+  const background = await dim(dir, 'shoprooms.jpg')
+  assert.equal(background.format, 'jpeg')
+  assert.equal(background.width, background.height)
+  assert(background.width <= limit && background.width >= 512)
+}
 const [atlas, phone] = await Promise.all([dim('textures'), dim('phone')])
 assert.equal(atlas.width, 2048)
 assert.equal(atlas.height, 1634)
@@ -102,6 +137,8 @@ console.log(
   rows.length,
   'referenced',
   Object.keys(survey).length,
+  'lettering',
+  Object.keys(lettering).length,
   'new graphics',
   Object.keys(marks).length,
 )

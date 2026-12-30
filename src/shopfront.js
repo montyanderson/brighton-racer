@@ -69,13 +69,25 @@ windows.userData.floor = true
 const iron = 0x1c2024,
   ivory = 0xe8dac1,
   brass = 0xc29b5c
-export function shell(unit, paint, add, surf, backdrop) {
+export function shell(unit, paint, add, surf, backdrop, rooms) {
   const { shop, id, style } = unit
   const [x, z, a, w] = shop
   const c = Math.cos(a),
     s = Math.sin(a)
   const pt = (u, v) => [x + u * c - v * s, z + u * s + v * c]
-  const { door, width, display, pub, hotel, civic, canopy, windows: panes, double } = shopLayout(unit)
+  const {
+    door,
+    width,
+    display,
+    room,
+    pub,
+    hotel,
+    civic,
+    canopy,
+    overhang,
+    windows: panes,
+    double,
+  } = shopLayout(unit)
   const accent = pub || hotel || style?.detail === 'brass' ? brass : paint
   const lining = pub ? 0x462520 : civic ? 0x68655b : 0x64473b
   // A closed, deep display box. The floor and ceiling meet the lintel, so
@@ -89,18 +101,20 @@ export function shell(unit, paint, add, surf, backdrop) {
     add(paint, edge, 1.36, 0.17, 0.19, 2.85, 0.29)
   }
   if (!civic && !hotel) {
+    const index = room ?? display
+    const rows = room == null ? 3 : 4
     const count = Math.max(1, Math.round(w / 5))
     for (let j = 0; j < count; j++)
       surf.quad(
-        backdrop,
+        room == null ? backdrop : rooms,
         ...pt((j / count - 0.5) * w, -1.555),
         ...pt(((j + 1) / count - 0.5) * w, -1.555),
         0.119,
         2.39,
-        ((display % 2) + 0.01) / 2,
-        1 - (Math.floor(display / 2) + 0.99) / 3,
-        ((display % 2) + 0.99) / 2,
-        1 - (Math.floor(display / 2) + 0.01) / 3,
+        ((index % 2) + 0.014) / 2,
+        1 - (Math.floor(index / 2) + 0.98) / rows,
+        ((index % 2) + 0.986) / 2,
+        1 - (Math.floor(index / 2) + 0.02) / rows,
       )
   } else {
     add(0x343538, 0, 1.37, -1.48, w - 0.13, 2.6, 0.055)
@@ -127,13 +141,17 @@ export function shell(unit, paint, add, surf, backdrop) {
   surf.quad(windows, ...pt(door - width * 0.5, -0.19), ...pt(door + width * 0.5, -0.19), 0.49, 1.978)
   if (canopy) {
     const cloth = style?.cloth ?? (hotel ? 0x242923 : paint)
-    add(cloth, 0, 2.43, 0.808, w, 0.074, 1.18, 0, 0.192)
-    add(cloth, 0, 2.245, 1.383, w, 0.175, 0.06)
+    const angle = Math.atan2(0.272, overhang)
+    const length = Math.hypot(0.272, overhang)
+    const mid = 0.296 + overhang / 2
+    const end = 0.296 + overhang
+    add(cloth, 0, 2.405, mid, w, 0.058, length, 0, angle)
+    add(cloth, 0, 2.204, end, w, 0.166, 0.06)
     if (style ? style.stripes : id % 3 !== 1 && !hotel)
       for (let k = -4; k <= 4; k++) {
-        add(ivory, (k * w) / 9, 2.47, 0.811, w / 19, 0.015, 1.18, 0, 0.192)
-        if (style) add(ivory, (k * w) / 9, 2.245, 1.415, w / 19, 0.175, 0.012)
+        add(ivory, (k * w) / 9, 2.439, mid + 0.01, w / 19, 0.015, length, 0, angle)
+        if (style) add(ivory, (k * w) / 9, 2.204, end + 0.032, w / 19, 0.166, 0.012)
       }
   }
-  surf.close?.({ kind: 'shop', x, z, a, unit, paint })
+  surf.close?.({ kind: 'shop', x, z, a, unit, paint, base: surf.datum })
 }

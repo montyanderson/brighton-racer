@@ -1,0 +1,87 @@
+// Paint each custom shop name into the actual street atlas and inspect
+// the pixels, including phone densities. Run with the local dev server.
+import { mkdir, writeFile } from 'node:fs/promises'
+import { chromium, webkit, devices } from 'playwright'
+import assert from 'node:assert/strict'
+import { citySurvey } from '../ops/shop-survey.mjs'
+import { addressKey, signStudy } from '../src/signPlan.js'
+import { muteTestPage } from './quiet.mjs'
+
+const [base = 'http://127.0.0.1:4179/', mode = 'desktop'] = process.argv.slice(2)
+assert.equal(new URL(base).hostname, '127.0.0.1')
+const units = citySurvey().filter((u) => !u.fixture && u.shop[3] && (u.style || signStudy(u.shop)))
+units.sort(
+  (a, b) => Number(!!a.style) - Number(!!b.style) || addressKey(a.shop).localeCompare(addressKey(b.shop)),
+)
+const phone = mode !== 'desktop'
+const dir = 'checks/signs/'
+await mkdir(dir, { recursive: true })
+const browser = phone
+  ? await webkit.launch()
+  : await chromium.launch({
+      executablePath: process.env.CHROMIUM_PATH,
+      args: ['--mute-audio', '--use-angle=metal', '--enable-unsafe-swiftshader'],
+    })
+try {
+  const page = await browser.newPage(
+    phone ? { ...devices['iPhone 13'], deviceScaleFactor: 1 } : { viewport: { width: 1088, height: 648 } },
+  )
+  await page.addInitScript(muteTestPage)
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto(base + '?start=james&power=low' + (mode === 'safe' ? '&safe=1' : ''))
+  await page.waitForFunction(() => window.playa && document.querySelector('#startup').hidden, null, {
+    timeout: 45000,
+  })
+  await page.keyboard.press('m')
+  await page.evaluate(async () => {
+    await document.fonts.ready
+  })
+  const n = phone ? 36 : 48
+  for (let i = 0; i < units.length; i += n) {
+    const result = await page.evaluate(
+      async (rows) => {
+        const { signPage } = await import('/src/frontage.js')
+        const signs = signPage(rows.length, true)
+        const signsDrawn = rows.map(signs.paint)
+        const sheet = signsDrawn[0].material.map.image
+        const context = sheet.getContext('2d', { willReadFrequently: true })
+        const blank = []
+        for (const [index, row] of rows.entries()) {
+          const { uv } = signsDrawn[index]
+          const [left, bottom, right, top] = uv
+          const x = Math.round(left * sheet.width),
+            y = Math.round((1 - top) * sheet.height)
+          const w = Math.round((right - left) * sheet.width),
+            h = Math.round((top - bottom) * sheet.height)
+          const pixels = context.getImageData(x, y, w, h).data
+          // Compare horizontally to ignore the lighting gradient on the board.
+          let distinct = 0
+          for (let line = 0; line < h; line++) {
+            const first = line * w * 4
+            for (let j = first + 4; j < first + w * 4; j += 4)
+              if (
+                Math.abs(pixels[j] - pixels[first]) +
+                  Math.abs(pixels[j + 1] - pixels[first + 1]) +
+                  Math.abs(pixels[j + 2] - pixels[first + 2]) >
+                45
+              )
+                distinct++
+          }
+          if (distinct < 4) blank.push(row.shop[4])
+        }
+        const proof = sheet.toDataURL('image/png').split(',')[1]
+        signs.dispose()
+        return { blank, proof, released: sheet.width === 1 && sheet.height === 1 }
+      },
+      units.slice(i, i + n),
+    )
+    await writeFile(dir + mode + '-' + i + '.png', Buffer.from(result.proof, 'base64'))
+    assert.deepEqual(result.blank, [], mode + ' blank signs on sheet ' + i + ' ' + result.blank.join(' · '))
+    assert(result.released)
+    assert.deepEqual(errors, [])
+  }
+  console.log(mode, units.length, 'signs painted and disposed')
+} finally {
+  await browser.close()
+}
