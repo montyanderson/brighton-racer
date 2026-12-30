@@ -9,7 +9,9 @@ import { flyovers } from './flyovers.js'
 import { kerbIndex } from './kerbPlan.js'
 import { ambulancePaving } from './hospitalPlan.js'
 import { markStreet } from './roadPaint.js'
+import { registerAirspace } from './airspace.js'
 import { horizon } from './skyline.js'
+import { groundCover } from './landCover.js'
 import { illuminated, lantern } from './illumination.js'
 import { closeStreets, detailCells } from './streetDetail.js'
 import { streetObjects, streetDetail } from './streetlife.js'
@@ -207,7 +209,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
     metalness: 0.22,
     side: T.DoubleSide,
   })
-  illuminated(tarmac)
+  groundCover(illuminated(tarmac), 0.448)
   colors.water.userData.floor = true
   colors.grass = meadow
   colors.beach = shingle()
@@ -325,6 +327,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
   const garage = parkingHouse(scene, tarmac)
   const updateBridges = flyovers(scene, tarmac)
   const skyline = horizon(scene, blocks, active)
+  registerAirspace(blocks)
   const trees = woodland(scene, active)
   const close = closeStreets(scene, panels, active)
   let visible = []

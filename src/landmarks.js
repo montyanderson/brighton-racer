@@ -170,17 +170,22 @@ export function landmarkStream(scene) {
   ]
   const live = new Map()
   let prevX = Infinity,
+    previousFlight = false,
     prevZ = Infinity
   return function update(p, heat) {
     for (const node of live.values()) node.userData.update?.(p, heat)
-    if (Math.hypot(prevX - p.x, prevZ - p.z) < 15) return
+    if (previousFlight === !!p.flying && Math.hypot(prevX - p.x, prevZ - p.z) < 15) return
+    previousFlight = !!p.flying
     prevX = p.x
     prevZ = p.z
     for (const site of plans) {
       const { x, z, id, a, w } = site
-      const r = site.level
-        ? (site.extent || 0) + (safe ? 202 : mobile ? 275 : 752)
-        : (safe ? 129 : mobile ? 195 : id === 'chalk' ? 650 : 396) + w * 0.7
+      const r =
+        p.flying && (site.level || w >= 125)
+          ? (site.extent || w * 0.6) + (safe ? 415 : mobile ? 619 : 1375)
+          : site.level
+            ? (site.extent || 0) + (safe ? 202 : mobile ? 275 : 752)
+            : (safe ? 129 : mobile ? 195 : id === 'chalk' ? 650 : 396) + w * 0.7
       const distance = Math.hypot(x - p.x, z - p.z)
       const art = live.get(site)
       if (art && distance > r + 91) {

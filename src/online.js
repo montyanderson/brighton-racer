@@ -1,3 +1,5 @@
+import { rescueCraft } from './airRescue.js'
+import { deck } from './rotor.js'
 import { spectacle } from './towRig.js'
 import { airPose } from './airFrame.js'
 import { signal } from './beacons.js'
@@ -98,6 +100,21 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
   }
   function position() {
     const { P, shop } = state
+    const pilot = state.ride?.flight?.p
+    // A typed variant of the existing ride packet. Older tabs hide the
+    // aircraft exactly as they do a train passenger or a rider at the fair.
+    if (pilot)
+      return [
+        round(pilot.x),
+        round(pilot.y),
+        round(pilot.z),
+        round(turn(pilot.angle)),
+        round(pilot.pitch),
+        round(pilot.bank),
+        -3,
+        state.paused ? -1 : state.epoch,
+        1,
+      ]
     const f = P.walk ? driver.g.position : P
     const id = getCar().root.userData.i
     const model =
@@ -153,7 +170,8 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
       peers.set(id, p)
     }
     if (!pos) return
-    const [x, y, z, a, pitch, bank, kind] = pos
+    const [x, y, z, a, pitch, bank, model] = pos
+    const kind = model === -3 && pos[7] === 1 ? -4 : model
     const [flip, roll] = pos.length === 10 ? pos.slice(8) : [0, 0]
     if (p.kind !== kind || Math.hypot(x - p.x, z - p.z) > 18 || !p.target) {
       if (p.kind !== kind) remove(p)
@@ -266,7 +284,11 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
   }, 500)
 
   function make(p) {
-    if (p.kind === -2) {
+    if (p.kind === -4) {
+      p.root = rescueCraft()
+      p.gear = 1
+      scene.add(p.root)
+    } else if (p.kind === -2) {
       // Share the actor's tailored materials and meshes. Copy only the transforms.
       p.root = driver.g.clone()
       scene.add(p.root)
@@ -316,11 +338,12 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
         p[k] = Math.abs(v) < 0.004 ? 0 : v
       }
       const dist = Math.hypot(focus.x - p.x, focus.z - p.z)
-      if (p.kind === -3 || dist > Math.min(far, 320)) {
+      if (p.kind === -3 || dist > (p.kind === -4 ? (mobile ? 386 : 914) : Math.min(far, 320))) {
         if (p.root) remove(p)
         continue
       }
-      const close = dist < (p.kind === -2 ? 0.42 : 0.95)
+      const close =
+        p.kind === -4 ? Math.hypot(dist, focus.y - p.y) < 7.14 : dist < (p.kind === -2 ? 0.42 : 0.95)
       if (!p.root) make(p)
       if (p.kind >= -1 && p.styleCode !== (p.applied || 0)) {
         p.look ??= materials(p.root)
@@ -334,6 +357,12 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
       const obstructs = live && dist < 21 && (!rival || rival.finish || rival.retired)
       p.root.visible = !close && !obstructs
       p.root.position.set(p.x, p.y, p.z)
+      if (p.kind === -4) {
+        const pad = Math.hypot(p.x - deck.x, p.z - deck.z) < 23
+        const gear = p.y - (pad ? deck.y : terrain(p.x, p.z)) < 18 ? 1 : 0
+        p.gear += (gear - p.gear) * (1 - Math.exp(-dt * 2.21))
+        p.root.fly(state.time * 31.71, p.gear, state.time)
+      }
       signal(p.root, p.beacons, state.time)
       p.root.rotation.set(p.pitch, -p.a, p.bank, 'YXZ')
       if (p.kind >= -1)
@@ -349,7 +378,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
           j.knee.rotation.x = Math.max(0, -swing)
         }
       }
-      p.sprite.position.set(p.x, p.y + (p.kind === -1 ? 5.2 : 2.52), p.z)
+      p.sprite.position.set(p.x, p.y + (p.kind === -4 ? 6.588 : p.kind === -1 ? 5.2 : 2.52), p.z)
       const w = rival
         ? Math.max(0.94, dist * (mobile ? 0.137 : 0.105))
         : Math.max(1.6, dist * (mobile ? 0.19 : 0.14))

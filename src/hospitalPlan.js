@@ -5,6 +5,7 @@ export const county = { id: 'county', x: 1343.69, z: 718.9, w: 235, a: 0.334, le
 export const martindale = { id: 'martindale', x: 1353.3, z: 841.6, w: 177, a: 0.431, level: 1, extent: 127 }
 export const horizon = { id: 'horizon', x: 1427, z: 799, w: 39, a: 0.334, extent: 26 }
 export const eye = { id: 'eye', x: 1259, z: 830, w: 52, a: 0.334, extent: 27 }
+export const hospitalLift = [1345.56, 839.91, 0.431]
 export const padHeight = 108.16
 export const campus = [county, martindale, eye, horizon]
 // Match footprint anchors only, keeping surrounding streets, houses and shops.

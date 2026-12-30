@@ -1,3 +1,4 @@
+import { flights, flightRecord, clock } from './flightPlan.js'
 import { carBallStart } from './marinePlan.js'
 import { swim } from './lanesPlan.js'
 import { terraceStops, concordeStart } from './terracePlan.js'
@@ -16,8 +17,8 @@ import { fairStops } from './fairground.js'
 import { stops } from './coast.js'
 import { chart, locate, resizeMap } from './atlas.js'
 
-const types = ['All', 'Races', 'Shifts', 'Timed', 'Rides', 'Jumps', 'Drives', 'Games']
-const marks = ['', '#ffd148', '#6af3d3', '#ff9a65', '#ffadb1', '#acceff', '#fff8de', '#a3ccff']
+const types = ['All', 'Races', 'Shifts', 'Timed', 'Rides', 'Jumps', 'Drives', 'Games', 'Air']
+const marks = ['', '#ffd148', '#6af3d3', '#ff9a65', '#ffadb1', '#acceff', '#fff8de', '#a3ccff', '#6ce4ec']
 const drives = new Set([
   'hospital',
   'emergency',
@@ -250,6 +251,17 @@ export function activities(state, item, draw) {
       () => state.startDrift(c),
       best ? best + ' pts' : 'Drift',
       c.flags.map(([x, z]) => [x, z]),
+    )
+  }
+  for (const f of flights) {
+    const best = flightRecord(f)
+    make(
+      8,
+      f.name,
+      f.info + (f.distance ? ' · ' + distance(Math.round(f.distance)) : ''),
+      () => state.startFlight(f),
+      best ? clock(best) : f.mode === 'rescue' ? 'Rescue' : f.mode === 'free' ? 'Fly' : 'Timed',
+      f.points,
     )
   }
   function filter(k) {

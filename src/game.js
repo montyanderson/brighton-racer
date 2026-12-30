@@ -1,4 +1,6 @@
-import { bayCeiling } from './hospitalPlan.js'
+import { airMission } from './airMission.js'
+import { flights, hangar } from './flightPlan.js'
+import { bayCeiling, hospitalLift } from './hospitalPlan.js'
 import { signal } from './beacons.js'
 import { sprint } from './freestyle.js'
 import { swim, atSwim, fika, bison } from './lanesPlan.js'
@@ -798,6 +800,17 @@ function playFootball() {
   if (loan) state.ride.returnId = prior
   document.querySelector('#announce').style.opacity = 0
 }
+const atHospitalLift = (f) =>
+  P.walk && !f.flying && Math.hypot(f.x - hospitalLift[0], f.z - hospitalLift[1]) < 5.6
+state.startFlight = (plan = flights[0]) => {
+  if (state.job) return
+  state.visitGarden([plan.name, ...hospitalLift])
+  state.ride = airMission(scene, state, driver, plan, () => raining)
+  state.camAngle = plan.start
+  state.wp = null
+  state.serviceHelp = null
+  document.querySelector('#announce').style.opacity = 0
+}
 function leaveTrain() {
   sit(null)
   if (state.ride.carball) {
@@ -828,6 +841,7 @@ function leaveTrain() {
     return
   }
   stationStep(...state.ride.leave())
+  if (state.ride.flight) P.tilt = -0.24
   state.ride = null
 }
 function action(code, down) {
@@ -918,6 +932,7 @@ function action(code, down) {
   if (code === 'KeyF' && car.spec.boat) return
   if (code === 'KeyF') enter()
   if (code === 'KeyE') {
+    if (!state.job && atHospitalLift(focus())) return state.startFlight()
     if (!state.job && onTurf(focus())) return playFootball()
     const court = P.walk && !state.job && volleyAt(focus())
     if (court) return playVolley(court)
@@ -1051,6 +1066,7 @@ function travel(index) {
 state.travel = travel
 state.coast = ([id, name, x, z, a]) => {
   if (state.job) return
+  if (id === hangar[0]) return state.startFlight()
   if (id === carBallStart[0]) return playFootball()
   if (id === concordeStart[0]) {
     state.visitGarden([name, x, z, a, 887.4, 996.84])
@@ -2268,12 +2284,12 @@ function cameraUpdate(dt) {
   const openness = nearSea(f) ? 1 : 0
   expanse = cut ? openness : approach(expanse, openness, 5.4, dt)
   camera.far = cityReach + (seaReach - cityReach) * expanse
-  if (P.walk && atBowl(f)) camera.far = mobile ? 111 : 169
+  if (P.walk && !f.flying && atBowl(f)) camera.far = mobile ? 111 : 169
   camera.layers.set(state.ride?.bowling ? 6 : state.ride?.golf ? 5 : 0)
   if (state.work?.route.fire) jobs.view()
   state.ride?.camera?.(camera, sit)
   camera.updateProjectionMatrix()
-  cycle.update(dt, raining, state.ride?.pod, camera.far, expanse)
+  cycle.update(dt, raining, state.ride?.pod, camera.far, expanse, f.flying)
   lightDir.copy(evening.solar.value).multiplyScalar(94)
   right.set(0, 1, 0).cross(lightDir).normalize()
   up.copy(lightDir).cross(right).normalize()
@@ -2294,7 +2310,7 @@ function cameraUpdate(dt) {
   state.target = P.walk ? nearbyVehicle() : null
   state.vehicle = car.spec.name
   state.facing = -driver.g.rotation.y
-  state.camAngle = camAngle
+  state.camAngle = state.ride?.flight?.p.angle ?? camAngle
   state.moved = moved
   state.focus = f
   const lane = P.walk && !state.job ? laneAt(f) : null
@@ -2309,29 +2325,31 @@ function cameraUpdate(dt) {
     ? null
     : state.ride
       ? state.rideHint
-      : !state.job && onTurf(f)
-        ? 'E  Play Car Football'
-        : P.walk && !state.job && volleyAt(f)
-          ? 'E  Play beach doubles'
-          : P.walk && !state.job && atSwim(f)
-            ? 'E  Swim  ·  50 m freestyle'
-            : P.walk && !state.job && atGolf(f)
-              ? 'E  Play crazy golf  ·  12 holes'
-              : food === 'collect'
-                ? orderTime == null
-                  ? 'Order at the intercom first'
-                  : menuPrompts.collect
-                : orderTime != null
-                  ? 'Follow the arrows to the collection window'
-                  : food
-                    ? menuPrompts[food]
-                    : lane != null
-                      ? 'E  Bowl  ·  Lane ' + (lane + 1)
-                      : P.walk && atBowl(f)
-                        ? 'Walk up to a lane to bowl'
-                        : ticket
-                          ? 'E  Ride ' + (terraceStops.includes(ticket) ? 'Madeira Lift' : ticket[1])
-                          : !state.job && stationAction(f, P.walk)?.[1]
+      : !state.job && atHospitalLift(f)
+        ? 'E  Lift to helipad  ·  Fly helicopter'
+        : !state.job && onTurf(f)
+          ? 'E  Play Car Football'
+          : P.walk && !state.job && volleyAt(f)
+            ? 'E  Play beach doubles'
+            : P.walk && !state.job && atSwim(f)
+              ? 'E  Swim  ·  50 m freestyle'
+              : P.walk && !state.job && atGolf(f)
+                ? 'E  Play crazy golf  ·  12 holes'
+                : food === 'collect'
+                  ? orderTime == null
+                    ? 'Order at the intercom first'
+                    : menuPrompts.collect
+                  : orderTime != null
+                    ? 'Follow the arrows to the collection window'
+                    : food
+                      ? menuPrompts[food]
+                      : lane != null
+                        ? 'E  Bowl  ·  Lane ' + (lane + 1)
+                        : P.walk && atBowl(f)
+                          ? 'Walk up to a lane to bowl'
+                          : ticket
+                            ? 'E  Ride ' + (terraceStops.includes(ticket) ? 'Madeira Lift' : ticket[1])
+                            : !state.job && stationAction(f, P.walk)?.[1]
   state.district =
     P.afloat && !P.walk
       ? 'English Channel'
@@ -2481,7 +2499,7 @@ function loop(now) {
   observationTower.update(state.time, focus())
   seafrontTrain.update(state.time, focus())
   fair.update(state.time, focus())
-  const indoors = P.walk && (atBowl(focus()) || atCafe(focus()))
+  const indoors = P.walk && !state.ride?.flight && (atBowl(focus()) || atCafe(focus()))
   harbour(focus(), state.time, indoors)
   boulevard.update(focus())
   updateStation(focus())
@@ -2492,6 +2510,12 @@ function loop(now) {
   localFleet(focus(), state)
   const count = Math.ceil(dt / 0.013)
   if (!state.ride) for (let i = 0; i < count; i++) frame(dt / count)
+  else if (state.ride.flight) {
+    // Aerial freeplay is in the street scene. Keep the traffic running.
+    const parts = Math.ceil(dt / 0.029)
+    for (let i = 0; i < parts; i++) cars(dt / parts, focus())
+    crowd.step(dt, P, focus(), state.nearbyCars ?? traffic, car.spec.bus)
+  }
   const shoreDistance = sea?.(raining, focus(), state.time, state.ride?.pod, expanse, state)
   seaSpray(P, dt)
   tyreCloud(P, dt, state.epoch, raining)
@@ -2518,7 +2542,8 @@ function loop(now) {
   eveningLights(state, camera, car, renderer.domElement.height)
   for (const o of detailGroups) {
     const { x, z, r } = o.userData.viewRange
-    o.visible = (state.focus.x - x) ** 2 + (state.focus.z - z) ** 2 < r * r
+    const radius = state.focus.flying && x >= -225 && x < -15 && z > 765 ? r + (mobile ? 341 : 860) : r
+    o.visible = (state.focus.x - x) ** 2 + (state.focus.z - z) ** 2 < radius * radius
   }
   online(dt, focus())
   crowd.render(focus(), dt, camera)
@@ -2529,7 +2554,7 @@ function loop(now) {
     (lastRig !== car ||
       lastRain !== raining ||
       (!cycle.transitioning && lastLight !== cycle.mode) ||
-      near(focus(), probeCamera.position) > 47)
+      near(focus(), probeCamera.position) > (state.ride?.flight ? 165 : 47))
   )
     probe()
   rain.layer.hidden = !raining || indoors || !!state.ride || state.inMarket || atStation(focus().x, focus().z)
@@ -2567,6 +2592,8 @@ function loop(now) {
     if (slideCourse) drifting.start(slideCourse)
     const work = [...shifts, ...dispatches].find((s) => s.id === key)
     if (work) jobs.start(work)
+    const flightPlan = flights.find((f) => f.id === key)
+    if (flightPlan) state.startFlight(flightPlan)
   }
   const walk = ['morleys', 'prowler', 'black-dove', 'souvlaki'].indexOf(key)
   if (walk >= 0) state.visitFront(data.shops[walk])

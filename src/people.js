@@ -857,7 +857,7 @@ export function createCrowd(scene, people) {
             }
           }
       }
-      if (walker) {
+      if (walker && !walker.flying) {
         const x = p.x - walker.x,
           z = p.z - walker.z,
           d = Math.hypot(x, z)

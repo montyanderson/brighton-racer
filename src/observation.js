@@ -192,7 +192,7 @@ export function observation(scene) {
     phase = 0,
     previous = 0
   function update(t, p) {
-    pod.visible = active || Math.hypot(p.x - X, p.z - Z) < far + 22
+    pod.visible = active || Math.hypot(p.x - X, p.z - Z) < (p.flying ? seaReach : far + 22)
     if (!active) {
       phase += clamp(t - previous, 0, 0.1) * 0.029
       height = 4.38 + 68.175 * (1 - Math.cos(phase))

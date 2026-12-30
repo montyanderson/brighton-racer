@@ -1,6 +1,6 @@
 # Freeplay
 
-The game starts on St James’s Street. Press **M** or tap the map and choose **Play**. Choose **Races**, **Shifts**, **Timed**, **Rides**, **Jumps**, **Drives** or **Games** to narrow the list. Hover over an entry or tap its map pin to preview the route and stops. Select the name to start. Every activity is optional. A link with a `start` parameter opens directly at that activity.
+The game starts on St James’s Street. Press **M** or tap the map and choose **Play**. Choose **Races**, **Shifts**, **Timed**, **Rides**, **Jumps**, **Drives**, **Games** or **Air** to narrow the list. Hover over an entry or tap its map pin to preview the route and stops. Select the name to start. Every activity is optional. A link with a `start` parameter opens directly at that activity.
 
 ## Race online
 
@@ -50,6 +50,21 @@ Press **L** or tap the flag while online, or [open the live races](https://brigh
 | [Clifftop sprint](https://brightonracer.com/?start=cliff-run) | Accelerate to start the clock. Pass the yellow gates in order. Press R to restart or E to quit. |
 
 During timed events, local traffic clears the route. Freeplay traffic resumes when the run ends. Other online players can still drive through.
+
+## Flying over Brighton
+
+Choose **M → Play → Air**, follow the [free flight link](https://brightonracer.com/?start=helicopter) or walk up to the main entrance of the Louisa Martindale Building on Eastern Road and press E. Every flight starts at the Royal Sussex.
+
+- Hold W to spool up, lift off and accelerate. S backs up. Turn with A or D. Shift climbs and Space descends. Let go of the controls to slow to a hover. Use the arrows, UP and DOWN on touchscreens.
+- C cycles through the chase, nose and overhead cameras. Drag to look around. R restarts, E returns you to the pavement by the hospital and M opens the map.
+- Follow the compass arrow. AGL shows the clearance in metres above the surface beneath you, including roofs and trees. The aircraft automatically climbs to clear obstacles. Free flight displays altitude above the sea at the top.
+- Fly within 115 metres of a rescue raft and press F. Allow time to slow down. The winch operator holds the hover and brings the survivor aboard. Follow the arrow back to the helipad, then use F again to land. You can also collect the survivor by hovering low and steady for just over five seconds, then landing by hand.
+- On a timed course fly through the yellow ring. Pale rings show the line ahead. A high or low target shows its height difference in metres. Best times stay in this browser. Other players can see your helicopter, including its attitude and retracting wheels.
+
+| Routes | Starts |
+| --- | --- |
+| Sea rescues | [Palace Pier](https://brightonracer.com/?start=air-rescue), [Marina](https://brightonracer.com/?start=marina-rescue), [West Pier](https://brightonracer.com/?start=west-rescue), [Hove](https://brightonracer.com/?start=hove-rescue), [Ovingdean](https://brightonracer.com/?start=cliff-rescue), [Saltdean](https://brightonracer.com/?start=salt-rescue) |
+| Timed courses | [Skyline dash](https://brightonracer.com/?start=skyline) · 19 gates, [Cliff slalom](https://brightonracer.com/?start=wing-walk) · 18, [Over the Downs](https://brightonracer.com/?start=falmer-flight) · 26, [Channel sprint](https://brightonracer.com/?start=coast-flight) · 24 |
 
 ## Stunt jumps
 
@@ -252,6 +267,8 @@ The gameplay test drives on land and water, boards each ride, changes camera and
 The drifting test visits all nine sites and plays a full round at The Bridge. The touch test presses the throttle and drift button at once, then steers and checks that lifting off the throttle releases the handbrake.
 
 The bridges test checks every span and tunnel in both directions, including the actual streamed collision walls and terrain. The decks test steers through each entrance and walks the footbridge. It removes moving traffic for a repeatable clearance test and keeps parked cars in place. Both accept `desktop` and `safe` profiles.
+
+Run `node tests/rotor.mjs` to fly every route at 20, 45 and 120 Hz and check obstacle clearance. With the dev server running, `node tests/flight.mjs` repeats all ten missions over the city, using the same controls as a human pilot. It checks the winch, landing, camera changes and the hospital lift. Use `node tests/flight.mjs http://127.0.0.1:4179/ portrait` or replace `portrait` with `safe` for mobile WebKit. Run `node tests/flight-live.mjs` against `node tests/runtime.mjs --dev` to check the second player's view.
 
 Use `node tests/medical.mjs` on the dev server to check the transfers, camera clearance and dashboard. Add the server URL and `safe` or `portrait` for mobile WebKit. Run `node tests/drive-shift.mjs http://127.0.0.1:4179/ ambulance` to check the whole route under engine power.
 

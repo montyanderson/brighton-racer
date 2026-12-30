@@ -43,7 +43,7 @@ try {
   await page.keyboard.press('m')
   await tab('Play')
   const counts = {}
-  for (const group of ['Races', 'Shifts', 'Timed', 'Rides', 'Jumps', 'Drives', 'Games', 'All']) {
+  for (const group of ['Races', 'Shifts', 'Timed', 'Rides', 'Jumps', 'Drives', 'Games', 'Air', 'All']) {
     await filter(group)
     counts[group] = await page.locator('.eventRow:visible').count()
     assert.equal(await page.locator('.eventRow.peek:visible').count(), 1)
@@ -129,7 +129,8 @@ try {
     Jumps: 20,
     Drives: 32,
     Games: 17,
-    All: 140,
+    Air: 11,
+    All: 151,
   })
   assert.deepEqual(errors, [])
 } finally {

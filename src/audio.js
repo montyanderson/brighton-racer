@@ -85,6 +85,7 @@ export function update(rpm, gas, skid, quiet, state, shoreDistance) {
   if (!ctx) return
   let t = ctx.currentTime
   ambience(state, shoreDistance, t)
+  rotorNoise(state?.ride?.flight?.p, t)
   const spec = state?.P?.spec
   const { electric, pitch: ratio } = driveProfile(spec)
   if (electric) inverter ??= electricDrive()
@@ -375,4 +376,38 @@ export function courtSound(kind) {
   }
   const s = play(sample)
   s.g.setValueAtTime(whistle ? 0.143 : kind === 'toss' ? 0.093 : 0.421, ctx.currentTime)
+}
+
+// Five pressure pulses per revolution over broadband turbine and rotor
+// noise. This loop follows collective and shaft speed through the mute bus.
+let rotorLoop
+function rotorNoise(p, t) {
+  if (!p && !rotorLoop) return
+  if (!rotorLoop) {
+    const b = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate),
+      out = b.getChannelData(0)
+    let slow = 0,
+      fast = 0
+    for (let i = 0; i < out.length; i++) {
+      const time = i / ctx.sampleRate,
+        wind = Math.random() * 2 - 1
+      const az = time * 2 * Math.PI * 5,
+        pass = az * 5
+      slow += 0.021 * (wind - slow)
+      fast += 0.36 * (wind - fast)
+      const wave = (0.5 + 0.5 * Math.sin(pass)) ** 4 * (0.82 + 0.18 * Math.sin(az))
+      out[i] = Math.max(
+        -0.98,
+        Math.min(
+          0.98,
+          (slow * 2.6 + fast * 0.215) * (0.44 + wave) +
+            0.186 * Math.sin(pass) * (0.86 + 0.14 * Math.sin(az)) +
+            0.021 * Math.sin(az * 88.8),
+        ),
+      )
+    }
+    rotorLoop = play(b, true)
+  }
+  rotorLoop.g.setTargetAtTime(p ? p.rotor * (0.386 + p.collective * 0.27) : 0, t, 0.13)
+  if (p) rotorLoop.s.playbackRate.setTargetAtTime(p.rotor * (0.99 + 0.04 * p.collective), t, 0.086)
 }

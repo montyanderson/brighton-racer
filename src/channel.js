@@ -128,6 +128,7 @@ export function channel(scene) {
     ...basin,
     bed: { value: bed },
     horizon: { value: 1 },
+    flightRange: evening.flightRange,
     dusk: evening.dusk,
     night: evening.night,
     solar: evening.solar,
@@ -167,7 +168,7 @@ export function channel(scene) {
  uniform sampler2D shore,bed,dockImage;
  uniform mat4 dockView;
  uniform float reflectDocks;
- uniform float horizon,night,dusk;
+ uniform float horizon,night,dusk,flightRange;
  uniform vec3 solar;
  uniform float time,rain;
  uniform vec3 mist;
@@ -286,10 +287,16 @@ export function channel(scene) {
   float pierGlow=exp(-abs(across)*.092)*span*step(.16,n)*(.086+.48*pow(n2,5.));
   col+=night*vec3(1.,.576,.147)*pierGlow;
   col=mix(col,vec3(.106,.165,.20)*(1.-.841*night)+col*.31,rain*.75);
-  col=mix(col,mix(mist,vec3(.46,.64,.78),(.43-rain*.35)*(1.-dusk)*(1.-smoothstep(1.,1.75,horizon))),smoothstep(${mobile ? '70.,' + (far - 12) + '.' : '145.,640.-rain*260.'},d/horizon));
-  if(horizon>1.)col=mix(col,mist,smoothstep(300.,${mobile ? '644.' : '1836.'},d));
+  if(flightRange<=0.)col=mix(col,mix(mist,vec3(.46,.64,.78),(.43-rain*.35)*(1.-dusk)*(1.-smoothstep(1.,1.75,horizon))),smoothstep(${mobile ? '70.,' + (far - 12) + '.' : '145.,640.-rain*260.'},d/horizon));
+  if(horizon>1.&&flightRange<=0.)col=mix(col,mist,smoothstep(300.,${mobile ? '644.' : '1836.'},d));
   gl_FragColor=vec4(col,1.);
   #include <tonemapping_fragment>
+  if(flightRange>0.){
+    float airDistance=max(0.,d-44.)/flightRange;
+    float depth=(1.68+rain*1.18)*airDistance;
+    float haze=max(1.-exp(-depth*depth),smoothstep(.68,.95,airDistance));
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,mist,haze);
+  }
   #include <colorspace_fragment>
  }`,
   })
@@ -320,7 +327,7 @@ export function channel(scene) {
     // same wave function and extent to avoid a moving seam offshore.
     water.geometry =
       !panoramic && !p.afloat && ((p.z < line - 146 && p.y > -3.96) || behindQuay(p)) ? horizon : grid
-    water.visible = p.z > line - 1080 && !atBowl(p) && !atCafe(p)
+    water.visible = p.flying ? p.z > line - 2400 : p.z > line - 1080 && !atBowl(p) && !atCafe(p)
     return p.z - line
   }
 }

@@ -6,6 +6,7 @@ export const evening = {
   dusk: { value: 0 },
   night: { value: 0 },
   lamps: { value: 0 },
+  flightRange: { value: 0 },
   wetSky: { value: 0 },
   solar: { value: new T.Vector3(-69, 53, 39).normalize() },
 }
@@ -40,7 +41,7 @@ function sky(scene, t) {
     fragmentShader: `
    varying vec3 ray;
    uniform sampler2D panorama;
-   uniform float dusk,night,wetSky;
+   uniform float dusk,night,wetSky,flightRange;
    uniform vec3 horizonColor,solar;
    float hash(vec2 p){
     vec3 t=fract(p.xyx*vec3(.1271,.11369,.1541));
@@ -80,9 +81,18 @@ function sky(scene, t) {
     }
     vec3 clouded=mix(vec3(.087,.139,.225),vec3(.568,.595,.64),smoothstep(.019,.87,photo.r));
     col=mix(col,mix(clouded,vec3(.029,.045,.082)+.021*photo,night),wetSky*.87);
-    col=mix(horizonColor,col,smoothstep(-.009,.054+.037*night+.047*wetSky,h));
+    float fade=smoothstep(-.009,.054+.037*night+.047*wetSky,h);
+    if(flightRange>0.){
+      float drop=clamp((cameraPosition.y+9.16)/flightRange,0.,.54);
+      fade=smoothstep(-.017-.79*drop,.146+.036*night+.051*wetSky,h);
+      vec3 thin=mix(vec3(.467,.678,.923),vec3(1.,.74,.53),pow(max(dot(solar,d),0.),4.));
+      col=mix(col,thin,(1.-smoothstep(.015,.296,h))*(1.-night)*(1.-dusk)*(1.-wetSky)*.427);
+    }
     gl_FragColor=vec4(col,1.);
     #include <tonemapping_fragment>
+    // The mobile fog shader blends after the filmic tone curve. Keep its
+    // exact colour at the lower edge of the sky, including in rain.
+    gl_FragColor.rgb=mix(horizonColor,gl_FragColor.rgb,fade);
     #include <colorspace_fragment>
    }`,
   })
@@ -114,7 +124,8 @@ export function daylight(scene, sun, hemi) {
       localStorage.setItem(key, name)
     } catch {}
   }
-  function update(dt, rain, pod, far, expanse = 0) {
+  function update(dt, rain, pod, far, expanse = 0, flying = false) {
+    evening.flightRange.value = flying ? far : 0
     if (elapsed < 1) {
       elapsed = Math.min(1, elapsed + dt * 1.28)
       blend = T.MathUtils.lerp(from, phases.indexOf(mode), elapsed * elapsed * (3 - 2 * elapsed))
@@ -131,10 +142,10 @@ export function daylight(scene, sun, hemi) {
     paint(hemi.groundColor, 0xffd6ca, 0xe99576, 0x786e91)
     hemi.intensity = (rain ? 1.75 : 1.36) * (1 - d) + 1.02 * d * (1 - n) + 0.312 * n
     scene.environmentIntensity = 0.83 - 0.326 * d - 0.438 * n
-    paint(scene.fog.color, rain ? 0x9ba9b9 : 0xefe3d6, 0xf39968, 0x304364)
+    paint(scene.fog.color, rain ? 0x9ba9b9 : flying ? 0xbacddc : 0xefe3d6, 0xf39968, 0x304364)
     if (rain) scene.fog.color.lerp(current.set(0x869aac), 0.57 * d * (1 - n))
     scene.fog.density = pod
-      ? (rain ? 2.95 : 2.22) / far
+      ? (rain ? 2.95 : flying ? 1.825 : 2.22) / far
       : (rain ? 3.38 : 2.06 + 0.21 * l - 0.12 * expanse) / far
   }
   return {

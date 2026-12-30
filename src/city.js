@@ -3,6 +3,7 @@ import { plaza } from './leisurePlan.js'
 import { inTunnel } from './viaductPlan.js'
 import { illuminated, lantern } from './illumination.js'
 import { excavated } from './skatePlan.js'
+import { groundCover, updateCover } from './landCover.js'
 import { pavement } from './paving.js'
 import { shell, windows } from './shopfront.js'
 import { gardner } from './gardner.js'
@@ -196,7 +197,7 @@ export function makeCity(scene, preview = null, renderer) {
     asphalt.colorSpace = T.SRGBColorSpace
     asphalt.anisotropy = 12
     updateRoad = roadSurface(scene, asphalt, true, true)
-    const pavingMat = illuminated(pavement())
+    const pavingMat = groundCover(illuminated(pavement()), 0.951)
     surf.paving = pavingMat
     blocks = cityBlocks(scene, panels, asphalt, pavingMat, drawShop)
     if (!mobile) for (let t of data.paving) surf.flat(pavingMat, t, 0.095, 3.41)
@@ -485,6 +486,7 @@ export function makeCity(scene, preview = null, renderer) {
     ? (wet, p) => {
         updateGardner(p, wet)
         windows.uniforms.rain.value = wet ? 1 : 0
+        updateCover(p)
         blocks(wet, p)
         updateRoad(wet, p)
       }

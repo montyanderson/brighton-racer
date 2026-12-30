@@ -1,3 +1,4 @@
+import { airScale, flightChart } from './flightChart.js'
 import { activities, dismissPreview, previewRoute, previewPoints, fitPreview } from './activities.js'
 import { jumps } from './jumps.js'
 import { listings, plazaName } from './marketPlan.js'
@@ -222,7 +223,14 @@ function directory(state) {
     }
     for (const player of state.peers.values()) {
       const name = 'Driver ' + player.id.slice(0, 4).toUpperCase()
-      const tag = player.kind === -3 ? 'In a shop' : player.kind === -2 ? 'On foot' : 'Driving'
+      const tag =
+        player.kind === -4
+          ? 'Flying'
+          : player.kind === -3
+            ? 'In a shop'
+            : player.kind === -2
+              ? 'On foot'
+              : 'Driving'
       item(
         name,
         player.target ? tag + ' · ' + nearest(player.target.x, player.target.z).name : 'Joining…',
@@ -379,17 +387,20 @@ export function draw(state, big) {
     wp.x = wp.follow.target.x
     wp.z = wp.follow.target.z
   }
+  const flight = state.ride?.flight
   const afloat = !big && !P.walk && P.afloat
   const canvas = el(big ? 'map' : 'mini')
   if (big) resizeMap(canvas)
   const g = canvas.getContext('2d'),
     scale = big
       ? view.scale * view.dpr
-      : state.drift
-        ? Math.min(4.82, 148 / state.drift.course.r)
-        : afloat
-          ? 0.463
-          : 1.55,
+      : flight
+        ? airScale
+        : state.drift
+          ? Math.min(4.82, 148 / state.drift.course.r)
+          : afloat
+            ? 0.463
+            : 1.55,
     a = big ? 0 : camAngle,
     x = big ? view.x : focus.x,
     z = big ? view.z : focus.z
@@ -406,14 +417,14 @@ export function draw(state, big) {
     g.fillStyle = c
     g.fill()
   }
-  base(g, big, x, z, big ? previewPoints() : null, afloat ? 1940 : 628)
+  base(g, big, x, z, big ? previewPoints() : null, flight ? 5632 : afloat ? 1940 : 628)
   if (big && previewRoute(g)) return
-  for (let c of state.traffic) if (!big && c.g.visible) dot('#f6f6f9', c.x, c.z, 3)
+  for (let c of state.traffic) if (!big && !flight && c.g.visible) dot('#f6f6f9', c.x, c.z, 3)
   g.lineJoin = 'round'
   g.lineWidth = big ? 6 : 4
   g.strokeStyle = '#e8c489'
   if (wp) {
-    const path = navigation(focus, wp)
+    const path = flight ? [] : navigation(focus, wp)
     g.beginPath()
     g.moveTo(focus.x, focus.z)
     for (const n of path) g.lineTo(n.x, n.z)
@@ -438,8 +449,8 @@ export function draw(state, big) {
       X = x + dx / d
       Z = z + dz / d
     } else r = (c === '#ffce43' ? 7 : 5) / view.scale
-    if (afloat) r *= 1.55 / scale
-    dot('#14182a', X, Z, r + (big ? 2 / view.scale : 2))
+    if (afloat || (!big && flight)) r *= 1.55 / scale
+    dot('#14182a', X, Z, r + (big ? 2 / view.scale : flight ? 4 / scale : 2))
     dot(c, X, Z, r)
   }
   if (state.drift) {
@@ -474,24 +485,26 @@ export function draw(state, big) {
     g.stroke()
     marker(...course.points[index], '#ffce43', 8)
   }
-  for (const j of jumps) {
-    if (!big && Math.hypot(j.x - x, j.z - z) > 120) continue
-    const r = big ? 6 / view.scale : 5.5
-    g.save()
-    g.translate(j.x, j.z)
-    g.rotate(a)
-    dot('#152535', 0, 0, r * 1.4)
-    g.strokeStyle = '#ffc354'
-    g.lineWidth = r * 0.39
-    for (const dy of [-0.1, 0.56]) {
-      g.beginPath()
-      g.moveTo(-r * 0.72, r * dy)
-      g.lineTo(0, r * (dy - 0.57))
-      g.lineTo(r * 0.72, r * dy)
-      g.stroke()
+  if (flight) flightChart(g, flight, scale, a, !big, marker)
+  if (big || !flight)
+    for (const j of jumps) {
+      if (!big && Math.hypot(j.x - x, j.z - z) > 120) continue
+      const r = big ? 6 / view.scale : 5.5
+      g.save()
+      g.translate(j.x, j.z)
+      g.rotate(a)
+      dot('#152535', 0, 0, r * 1.4)
+      g.strokeStyle = '#ffc354'
+      g.lineWidth = r * 0.39
+      for (const dy of [-0.1, 0.56]) {
+        g.beginPath()
+        g.moveTo(-r * 0.72, r * dy)
+        g.lineTo(0, r * (dy - 0.57))
+        g.lineTo(r * 0.72, r * dy)
+        g.stroke()
+      }
+      g.restore()
     }
-    g.restore()
-  }
   for (let p of patrol) if (p.active) marker(p.g.position.x, p.g.position.z, '#ff314d', 6)
   if (wp) marker(wp.x, wp.z, '#ffce43', big ? 15 : 12)
   for (const player of state.peers.values()) {
@@ -505,11 +518,14 @@ export function draw(state, big) {
       g.fillText(player.id.slice(0, 4).toUpperCase(), pos.x, pos.z - 12 / view.scale)
     }
   }
-  if (P.walk) marker(P.x, P.z, '#fff', 7)
+  if (P.walk && (big || !flight)) marker(P.x, P.z, '#fff', 7)
   g.translate(focus.x, focus.z)
   g.rotate(P.walk ? state.facing : P.angle)
   if (big) g.scale(0.86 / view.scale, 0.86 / view.scale)
-  else g.scale(2.4335 / scale, 2.4335 / scale)
+  else {
+    const s = (flight ? 1.731 : 2.4335) / scale
+    g.scale(s, s)
+  }
   g.beginPath()
   g.moveTo(0, -14)
   g.lineTo(10, 10)

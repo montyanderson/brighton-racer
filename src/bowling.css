@@ -274,15 +274,6 @@
     display: none;
   }
 }
-@media (max-width: 680px) {
-  #activityTypes:not([hidden]) {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  #activityTypes button {
-    height: 27px;
-  }
-}
 #golfRound {
   position: absolute;
   left: 50%;

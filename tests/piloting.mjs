@@ -1,0 +1,18 @@
+// Repeatable closed-loop pilot for tests. Read the next objective, then
+// use the ordinary player inputs. Never move the craft or set its score.
+export function command(run) {
+  const { p, current: q, stage, assisted } = run
+  if (!q || assisted) return {}
+  const gap = Math.hypot(q.x - p.x, q.z - p.z)
+  if (stage !== 'gates' && gap < 104) return { assist: true }
+  const delta = Math.atan2(q.x - p.x, p.z - q.z) - p.angle
+  const error = Math.atan2(Math.sin(delta), Math.cos(delta)) - p.yaw * 0.18
+  const diff = (stage === 'gates' ? q.y : stage === 'return' ? 134 : 96) - p.y - p.vy * 0.214
+  return {
+    w: Math.abs(error) < 0.684,
+    d: error > 0.024,
+    a: error < -0.024,
+    boost: diff > 3,
+    brake: diff < -3 && gap < 220 && p.radar > 8,
+  }
+}

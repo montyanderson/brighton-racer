@@ -336,7 +336,7 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
         project(t)
       } else if (!moving && !t.shifted) continue
       t.shifted = false
-      advance(t, dt, cars, P.walk ? focus : null, bus, state.launch, view, priority)
+      advance(t, dt, cars, P.walk && !state.ride ? focus : null, bus, state.launch, view, priority)
       project(t)
       if (t.boat) {
         floatHull(t, t.g.userData.spec, seaLevel, dt)

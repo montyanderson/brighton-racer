@@ -756,7 +756,8 @@ kbd {
 }
 
 #activityTypes:not([hidden]) {
-  display: flex;
+  display: grid;
+  grid-template-columns: 0.74fr repeat(4, minmax(0, 1fr));
   width: 100%;
   flex: none;
   gap: 2px;
@@ -765,11 +766,14 @@ kbd {
   margin-bottom: 6px;
   border-radius: 7px;
 }
+#activityTypes button:first-child {
+  grid-row: span 2;
+  height: auto;
+}
 #activityTypes button {
-  flex: 1 0 auto;
   padding: 0 2px;
   font:
-    900 clamp(12px, 1vw, 16px) 'Barlow Condensed',
+    900 clamp(13px, 1vw, 16px) 'Barlow Condensed',
     sans-serif;
   text-transform: uppercase;
   color: #b3c7d0;

@@ -1,0 +1,264 @@
+.flying #gauges,
+.flying #heat,
+.flying #announce {
+  display: none !important;
+}
+#flight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --blue: #0a1d2de8;
+  --aqua: #74f7d9;
+  font:
+    700 17px/1 'Barlow Condensed',
+    sans-serif;
+  text-transform: uppercase;
+  color: #fff;
+  letter-spacing: 0.016em;
+  font-variant-numeric: tabular-nums;
+}
+#flight .fPlate {
+  position: absolute;
+  top: var(--pad);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: 38px auto auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 11px;
+  row-gap: 3px;
+  padding: 9px 14px 12px 11px;
+  min-width: 267px;
+  background: var(--blue);
+  border: 1px solid #ffffff42;
+  border-radius: 12px;
+  box-shadow: 0 4px 19px #02070e30;
+  overflow: hidden;
+}
+#flight .fPlate b {
+  font-size: 19px;
+  line-height: 1.07;
+}
+#flight .fPlate span {
+  font:
+    700 12px/1.05 Barlow,
+    sans-serif;
+  color: var(--aqua);
+  letter-spacing: 0.032em;
+}
+#flight .fPlate time {
+  grid-row: 1 / span 2;
+  grid-column: 3;
+  font-weight: 900;
+  font-size: 25px;
+  padding-left: 9px;
+  justify-self: end;
+  color: var(--sun);
+}
+#flight .fPlate i {
+  grid-row: 1 / span 2;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #63828e;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 3px #253747;
+}
+#flight .fPlate i::before {
+  content: '';
+  width: 16px;
+  height: 21px;
+  background: var(--aqua);
+  clip-path: polygon(50% 0, 100% 100%, 50% 75%, 0 100%);
+}
+#flight .fPlate em {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background: var(--aqua);
+  transform-origin: left center;
+}
+#flight .fRead {
+  position: absolute;
+  right: var(--pad);
+  bottom: var(--pad);
+  background: var(--blue);
+  padding: 11px 16px 13px;
+  border-radius: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 19px;
+  text-align: right;
+  border: 1px solid #ffffff42;
+}
+#flight .fRead span {
+  font:
+    800 11px Barlow,
+    sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  grid-column: 1/-1;
+  color: var(--aqua);
+  letter-spacing: 0.12em;
+}
+#flight .fRead span::before {
+  content: '';
+  width: 40px;
+  height: 4px;
+  background: repeating-linear-gradient(90deg, var(--aqua) 0 4px, transparent 4px 8px);
+}
+#flight .fRead b {
+  font:
+    900 36px/0.92 'Barlow Condensed',
+    sans-serif;
+  min-width: 57px;
+}
+#flight .fRead small {
+  font:
+    700 12px Barlow,
+    sans-serif;
+  color: #d5e2ec;
+  letter-spacing: 0.05em;
+}
+#flight .reticle {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  width: max-content;
+  filter: drop-shadow(0 2px 4px #04132460);
+}
+#flight .reticle b {
+  font-size: 16px;
+  display: block;
+  border-radius: 6px;
+  padding: 5px 9px;
+  background: var(--blue);
+  color: var(--sun);
+}
+#flight .reticle i {
+  display: block;
+  margin: 4px auto 0;
+  width: 20px;
+  height: 13px;
+  background: var(--sun);
+  clip-path: polygon(0 0, 50% 32%, 100% 0, 50% 100%);
+}
+#flight .fWin {
+  position: absolute;
+  top: 23%;
+  left: 50%;
+  transform: translateX(-50%);
+  font:
+    clamp(24px, 4vw, 61px)/1 'Racing Sans One',
+    sans-serif;
+  color: white;
+  text-shadow:
+    1px 4px 0 #142331,
+    0 4px 12px #142331;
+  width: 95%;
+  text-align: center;
+}
+#flight .fWin small {
+  display: block;
+  font:
+    900 clamp(14px, 1.5vw, 26px)/1.43 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 0.04em;
+  color: var(--sun);
+  text-shadow: 0 1px 4px #0a1520;
+}
+.flying #touch [data-key='Space'],
+.flying #touch [data-key='ShiftLeft'] {
+  background: #083336dc;
+  border: 1px solid #baf6ef80;
+  color: var(--mint);
+}
+.flying:has(.canLock) #touch [data-key='KeyF'] {
+  color: #102036;
+  background: var(--sun);
+}
+.flying #help:not(:empty) {
+  max-width: min(540px, 55vw);
+  text-align: center;
+}
+@media (pointer: coarse) {
+  #flight .fRead {
+    bottom: 90px;
+    padding: 8px 10px;
+    gap: 3px 9px;
+    right: max(15px, env(safe-area-inset-right));
+  }
+  #flight .fRead b {
+    font-size: 24px;
+    min-width: 38px;
+  }
+  #flight .fRead small {
+    font-size: 10px;
+  }
+  #flight .fRead span {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+  }
+  #flight .fRead span::before {
+    width: 16px;
+  }
+  #flight .fPlate {
+    min-width: 208px;
+    top: max(10px, env(safe-area-inset-top));
+    grid-template-columns: 27px auto auto;
+    gap: 2px 8px;
+    padding: 7px 10px 9px 8px;
+  }
+  #flight .fPlate i {
+    width: 26px;
+    height: 26px;
+  }
+  #flight .fPlate i::before {
+    width: 10px;
+    height: 15px;
+  }
+  #flight .fPlate b {
+    font-size: 16px;
+  }
+  #flight .fPlate span {
+    font-size: 10px;
+  }
+  #flight .fPlate time {
+    font-size: 20px;
+  }
+  #flight .reticle b {
+    font-size: 13px;
+  }
+  .flying #help:not(:empty) {
+    top: auto;
+    bottom: max(17.4%, 74px);
+    max-width: 44%;
+    font-size: 12px;
+  }
+}
+@media (max-width: 680px) {
+  #flight .fPlate {
+    top: max(72px, calc(env(safe-area-inset-top) + 55px));
+  }
+  #flight .fRead {
+    bottom: 136px;
+  }
+  .flying #help:not(:empty) {
+    max-width: 92%;
+    bottom: 89px;
+  }
+}
+@media (max-width: 519px) and (orientation: portrait) {
+  #flight .fRead {
+    bottom: 174px;
+  }
+  .flying #help:not(:empty) {
+    bottom: 131px;
+  }
+}

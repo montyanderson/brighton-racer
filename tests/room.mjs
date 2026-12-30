@@ -27,6 +27,17 @@ try {
   await p.goto(base + '/asphalt.jpg')
   for (const bad of ['[0]', '{}', '[-9000,0,0,0,0,0,1]', '[1,2,3,0,0,0,99]', 'x'.repeat(150)])
     assert.equal(await trySocket(bad), 1008)
+  const flying = [1343.69, 108.16, 718.9, -1.85, 0.084, -0.217, -3, 3, 1]
+  assert.equal(await trySocket(JSON.stringify(flying)), 1000)
+  for (const [i, v] of [
+    [8, 2],
+    [6, -2],
+    [8, 1.01],
+    [4, 2.01],
+    [6, -4],
+    [1, 551],
+  ])
+    assert.equal(await trySocket(JSON.stringify(flying.with(i, v))), 1008)
   const trick = [1, 2, 3, 0, 0.13, 0, 40, 3, 0, -3.05, 0]
   assert.equal(await trySocket(JSON.stringify(trick)), 1000)
   for (const [i, val] of [

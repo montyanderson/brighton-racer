@@ -1,3 +1,4 @@
+import { groundCover } from './landCover.js'
 import { illuminated } from './illumination.js'
 import { mobile } from './device.js'
 import { roadGrid } from './grade.js'
@@ -163,6 +164,7 @@ export function roadSurface(scene, asphalt, city = false, graded = false) {
         )
     }
   illuminated(material)
+  if (city) groundCover(material)
   const road = roadGrid(material)
   road.rotation.x = -Math.PI / 2
   road.position.x = city ? 0 : -300

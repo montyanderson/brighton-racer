@@ -1,3 +1,4 @@
+import { hangar } from './flightPlan.js'
 import { carBallStart } from './marinePlan.js'
 import { swim, fika, bison } from './lanesPlan.js'
 import { terraceStops, concordeStart } from './terracePlan.js'
@@ -110,6 +111,7 @@ export const stops = [
   fika,
   bison,
   ...excursions,
+  hangar,
   ...fairStops,
   ...sights,
   ...garageStops,

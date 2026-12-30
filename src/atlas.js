@@ -164,7 +164,7 @@ function paint(canvas, x, z, scale, dpr, small, route, plain = false) {
       stroke('#84adbd', 2.32)
     }
   }
-  if (small || scale > 0.26) {
+  if ((small && scale > 0.21) || scale > 0.26) {
     g.beginPath()
     for (const pts of footprints(x, z, Math.max(w, h) + 155)) if (inView(pts)) trace(pts, true)
     g.fillStyle = '#344754'

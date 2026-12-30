@@ -651,12 +651,17 @@ export function fairground(scene) {
     rides = fairStops.map(([id]) => basic[id]?.(root, staticArt) || extra[id])
     staticArt.finish()
   }
+  let lastAnimated = -Infinity
   function update(t, focus) {
-    const close = Math.hypot(focus.x + 107, focus.z - 1227) < (safe ? 182 : mobile ? 274 : 630)
+    const range = Math.hypot(focus.x + 107, focus.z - 1227)
+    const close =
+      range < (focus.flying ? (safe ? 548 : mobile ? 755 : 1570) : safe ? 182 : mobile ? 274 : 630)
     if (!root && !close) return
     if (!root) build()
     root.visible = close
     if (!close) return
+    if (focus.flying && range > 310 && t - lastAnimated < 0.068) return
+    lastAnimated = t
     for (const ride of rides) {
       const aboard = ride === active
       ride.seat.visible = aboard || !ride.hide

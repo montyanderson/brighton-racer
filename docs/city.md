@@ -120,6 +120,14 @@ The grove layer contains 147,674 tree positions. Of these, 21,633 come from [Bri
 
 `ops/canopy.py` gives surveyed stems priority and packs height, spread, form, trunk size, source and local coordinates into five bytes. `src/grove.js` decodes 192 m cells as they enter the streaming radius, shares mesh instances between trees and reserves physical obstructions for surveyed stems clear of the road. Vite removes superseded tree layers from the compiled street data. Review `tests/city-views.mjs` screenshots of Old Steine, Preston Park and the Level when changing canopy height, lighting or density.
 
+### Aerial views
+
+The five-blade helicopter has original geometry, cabin artwork and a fictional Brighton Air Rescue livery. References include the [regional fleet](https://aakss.org.uk/about-us/meet-your-fleet/), a [side view of an AW169](https://commons.wikimedia.org/wiki/File%3AG-KSST_AgustaWestland_AW169_Helicopter_%28Kent_Air_Ambulance%29.jpg) and the [Royal Sussex helipad](https://www.uhsussex.nhs.uk/news/life-saving-success-of-royal-sussex-county-hospital-helipad-prompts-update-to-planning/). The missions, lift connection and winch are gameplay inventions.
+
+The flight camera uses the existing street scene. A height index for the current district and its neighbours covers the interiors of roof polygons, individual crowns and tall landmarks. Beyond the detailed streets, the same building outlines continue as lighter meshes. The painted ground includes coast, rail, green spaces, small paths and shadows projected along the daytime sun vector. Unmapped yards and grass colours are estimates.
+
+To rebuild that layer run `python3 ops/land_cover.py` after preparing the Sussex extracts, rooflines and canopy below. It rasterises each 3,072 m square at one metre per pixel, downsamples it and uses Sharp to encode desktop and phone variants in `src/cover`. To work on just the heart of town add `2-2 3-2` after the script name. During flight `src/landCover.js` draws a window of those tiles into one GPU texture. Only compressed blobs stay in the local cache. Leaving the helicopter disposes of the texture.
+
 ### Optional survey rebuild
 
 Normal builds use the checked-in data. To regenerate measurements, use Python 3.12 in a virtual environment, curl and the [source datasets and licences](../README.md#map-and-asset-credits). Put the two Geofabrik extracts at `data/brighton/east-sussex.osm.pbf` and `data/brighton/west-sussex.osm.pbf`. The downloader keeps each validated Environment Agency archive under `data/brighton/` and skips it on subsequent runs. Allow several gigabytes for the source data.
