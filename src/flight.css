@@ -274,3 +274,21 @@
     bottom: calc(var(--controls, var(--foot) + var(--key)) + 10px);
   }
 }
+#flight.dropReady .fPlate {
+  background: #072c2aee;
+  border-color: var(--aqua);
+  box-shadow:
+    0 0 0 3px #74f7d93c,
+    0 4px 19px #02070e30;
+}
+#flight.dropReady .fPlate b {
+  color: var(--aqua);
+}
+#flight.dropReady .reticle b,
+.flying:has(.dropReady) #touch [data-key='KeyF'] {
+  color: #042926;
+  background: #74f7d9;
+}
+#flight.dropReady .reticle i {
+  background: var(--aqua);
+}

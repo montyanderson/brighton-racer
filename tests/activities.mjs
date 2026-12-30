@@ -141,10 +141,10 @@ try {
     Jumps: 20,
     Drives: 39,
     Games: 20,
-    Air: 13,
+    Air: 14,
     Turf: 5,
     Drag: 10,
-    All: 180,
+    All: 181,
   })
   assert.deepEqual(errors, [])
 } finally {

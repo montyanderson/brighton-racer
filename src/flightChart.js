@@ -1,4 +1,4 @@
-import { mooring } from './floatplane.js'
+import { ports } from './seaports.js'
 import { deck } from './rotor.js'
 
 // The navigator uses straight legs. Trying to route from the nearest
@@ -6,13 +6,29 @@ import { deck } from './rotor.js'
 export const airScale = 0.162
 export function flightChart(g, flight, scale, a, mini, mark) {
   const { index, stage, plan, p, current } = flight
-  const base = plan.plane ? mooring : deck
+  const base = plan.plane ? flight.origin : deck
   const w = mini ? 6 : 3.6
   const shade = '#071728',
     home = '#79ffe4',
     gold = '#ffd146'
   g.save()
-  if (stage === 'landing') {
+  if (plan.plane && plan.mode === 'free') {
+    for (const q of ports) {
+      if (q === current || q === base || (mini && Math.hypot(q.x - p.x, q.z - p.z) * scale > 315)) continue
+      g.beginPath()
+      g.arc(q.x, q.z, (mini ? 12 : 7) / scale, 0, Math.PI * 2)
+      g.fillStyle = shade
+      g.fill()
+      g.strokeStyle = home
+      g.lineWidth = (mini ? 4 : 2) / scale
+      g.stroke()
+      g.beginPath()
+      g.arc(q.x, q.z, (mini ? 4 : 2) / scale, 0, Math.PI * 2)
+      g.fillStyle = home
+      g.fill()
+    }
+  }
+  if (stage === 'landing' || stage === 'mail' || (stage === 'free' && current)) {
     g.beginPath()
     g.arc(current.x, current.z, current.r, 0, Math.PI * 2)
     g.fillStyle = '#ffd1464a'
@@ -24,7 +40,10 @@ export function flightChart(g, flight, scale, a, mini, mark) {
   if (current) {
     g.beginPath()
     g.moveTo(p.x, p.z)
-    if (stage === 'gates')
+    if (stage === 'mail' && !mini) {
+      for (let i = index; i < plan.route.length; i++) g.lineTo(plan.route[i].x, plan.route[i].z)
+      g.lineTo(plan.landing.x, plan.landing.z)
+    } else if (stage === 'gates')
       for (let i = index; i < plan.route.length; i++) {
         const { x, z } = plan.route[i]
         g.lineTo(x, z)
@@ -67,6 +86,18 @@ export function flightChart(g, flight, scale, a, mini, mark) {
     g.font = '900 ' + Math.round(w * 5.3) + 'px Barlow'
     g.fillText(plan.plane ? 'S' : 'H', 0, 0)
     g.restore()
+  }
+  if (stage === 'mail' && flight.window === 'ready') {
+    const aim = flight.aim
+    g.beginPath()
+    g.arc(current.x, current.z, current.r, 0, Math.PI * 2)
+    g.strokeStyle = home
+    g.lineWidth = 3 / scale
+    g.stroke()
+    g.beginPath()
+    g.arc(aim.hitX, aim.hitZ, 4 / scale, 0, Math.PI * 2)
+    g.fillStyle = home
+    g.fill()
   }
   g.restore()
   if (current) mark(current.x, current.z, gold, 10)

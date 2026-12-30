@@ -1,16 +1,20 @@
 import * as T from 'three'
 import { group, box, mesh, pole, orb, clamp, tau } from './art.js'
-import { mooring, boarding, snapRoll } from './floatplane.js'
+import { mooring, snapRoll } from './floatplane.js'
+import { selectPort } from './seaports.js'
 import { kestrel } from './kestrel.js'
 import { cockpitView, landingZone, floatSpray } from './seaFlight.js'
 import { raceSignal, splash } from './audio.js'
 import { mobile } from './device.js'
 import { swell } from './surface.js'
+import { dropMail } from './airMail.js'
+import { postalLaunch, dropCamera } from './postLaunch.js'
 import { rescueCraft } from './airRescue.js'
 import { altimeter } from './airspace.js'
 import { deck, distanceTo, bearingTo } from './rotor.js'
 import { startFlight, advanceFlight, assist } from './flightPlan.js'
 import { hospitalLift } from './hospitalPlan.js'
+import { airScale } from './flightChart.js'
 import { instruments } from './flightHud.js'
 
 const approach = (x, y, k, dt) => x + (y - x) * (1 - Math.exp(-dt * k))
@@ -188,7 +192,7 @@ function wash(g) {
     },
   }
 }
-export function airMission(scene, state, driver, plan, weather) {
+export function airMission(scene, state, driver, plan, weather, origin) {
   const ui = instruments(),
     height = altimeter()
   const g = group(scene),
@@ -197,7 +201,8 @@ export function airMission(scene, state, driver, plan, weather) {
   const fx = []
   if (plan.mode === 'gates') fx.push(gates(g))
   if (plan.mode === 'rescue') fx.push(operation(g, craft))
-  if (plan.landing) fx.push(landingZone(g))
+  if (plan.landing || (plan.plane && plan.mode === 'free')) fx.push(landingZone(g))
+  if (plan.mode === 'mail') fx.push(postalLaunch(g))
   const water = plan.plane ? floatSpray(g) : wash(g)
   const cockpit = plan.plane && cockpitView(g)
   const waves = (x, z) => swell(x, z, state.time, weather())
@@ -227,7 +232,8 @@ export function airMission(scene, state, driver, plan, weather) {
     water.draw(p, state.time)
   }
   function reset() {
-    run = startFlight(plan)
+    state.keys.trackDrop = false
+    run = startFlight(plan, origin)
     if (plan.plane) run.p.y = waves(run.p.x, run.p.z)
     spin = tilt = auto = high = show = 0
     follow = 1
@@ -252,7 +258,11 @@ export function airMission(scene, state, driver, plan, weather) {
         spin = tilt = 0
       }
       if (k === 'KeyF') {
-        if (!plan.plane) assist(run)
+        if (run.stage === 'mail') {
+          state.keys.trackDrop = true
+          dropMail(run)
+        } else if (plan.plane && run.p.landed && plan.mode === 'free') selectPort(run)
+        else if (!plan.plane) assist(run)
         else if (!snapRoll(run.p, state.keys) && !run.p.rollDir) run.rollHint = 2
       }
     },
@@ -265,8 +275,15 @@ export function airMission(scene, state, driver, plan, weather) {
       const { p } = run
       const before = run.stage,
         n = run.index
+      const parcel = run.drop
       const inAir = !p.landed
       advanceFlight(run, keys, dt, height, waves)
+      // The plane covers a 200 m circle on the long-range chart. Zoom
+      // through the approach and ease back out when the target changes.
+      const close = run.stage === 'mail' || run.stage === 'landing' || (run.stage === 'free' && !!run.current)
+      const scale = close ? clamp(134 / Math.max(1, run.reach), airScale, 0.97) : airScale
+      run.chartScale = approach(run.chartScale || airScale, scale, 3.1, dt)
+      if (parcel && !run.drop) splash(8.5)
       if (p.plane && inAir && p.landed) splash(p.landingSpeed)
       if (run.rollHint) run.rollHint = Math.max(0, run.rollHint - dt)
       if (run.index !== n || run.stage !== before) raceSignal(run.won)
@@ -291,8 +308,10 @@ export function airMission(scene, state, driver, plan, weather) {
       const turn = yaw + spin + reverse
       const s = Math.sin(turn),
         c = Math.cos(turn)
-      craft.visible = run.view !== 1
-      if (run.view === 1) {
+      run.tracking = !!(state.keys.trackDrop && run.drop && run.drop.age > 0.21)
+      craft.visible = run.view !== 1 || run.tracking
+      if (run.tracking) dropCamera(cam, run.drop)
+      else if (run.view === 1) {
         cam.position.set(p.x + 2.72 * s, p.y + (p.plane ? 2.91 : 2.163), p.z - 2.72 * c)
         cam.lookAt(
           cam.position.x + s,
@@ -339,7 +358,7 @@ export function airMission(scene, state, driver, plan, weather) {
         cam.fov = 54.4 + p.speed * 0.114 + portrait * 16.571
         cam.rotation.z += p.bank * 0.102
       }
-      if (cockpit) cockpit(cam, p, run.view === 1 && !reverse && Math.abs(spin) < 0.5)
+      if (cockpit) cockpit(cam, p, !run.tracking && run.view === 1 && !reverse && Math.abs(spin) < 0.5)
       cam.updateProjectionMatrix()
       ui.aim(cam, run)
     },
@@ -348,7 +367,7 @@ export function airMission(scene, state, driver, plan, weather) {
       for (const effect of [...fx, water]) effect.dispose()
       ui.remove()
       delete pos.flying
-      return plan.plane ? boarding : hospitalLift
+      return plan.plane ? (run.ashore || run.origin).boarding : hospitalLift
     },
   }
 }

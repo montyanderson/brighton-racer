@@ -4,6 +4,7 @@ import { mobile, safe } from './device.js'
 import { mapLayer } from './cityGrid.js'
 import { growing } from './growingPlan.js'
 import { courseShape } from './turfPlan.js'
+import { portStops } from './seaports.js'
 import { stops, labels } from './coast.js'
 import { deck } from './pier.js'
 import { streetObjects, railways, transit } from './streetlife.js'
@@ -69,7 +70,7 @@ const places = [
         ].includes(id),
     )
     .map(([id, name, x, z]) => [
-      id === 'seaplane' || id === 'helicopter'
+      id === 'seaplane' || id === 'helicopter' || portStops.some((q) => q[0] === id)
         ? 'air'
         : id === 'pearls' || id === 'trading-post'
           ? 'cup'

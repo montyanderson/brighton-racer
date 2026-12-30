@@ -1,5 +1,7 @@
 import { aircraft, deck, hover, bearingTo, distanceTo } from './rotor.js'
 import { floatplane, fly, mooring, launchBearing } from './floatplane.js'
+import { homePort, arrive } from './seaports.js'
+import { advanceMail, airMail } from './airMail.js'
 // Both aircraft run in the main Brighton scene.
 // Rescue buoys and timing gates are game objectives, not real incidents.
 const flights = [
@@ -158,7 +160,7 @@ export const splashdown = {
     [392, 1395, 14, 26],
   ].map(([x, z, y, r]) => ({ x, z, y, r })),
 }
-flights.splice(1, 0, seaplane, splashdown)
+flights.splice(1, 0, seaplane, splashdown, airMail)
 for (const plan of flights) {
   const base = plan.plane ? mooring : deck
   const path = [
@@ -188,21 +190,30 @@ export function clock(t) {
     Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0') + '.' + Math.floor((t * 10) % 10)
   )
 }
-export function startFlight(plan) {
-  return {
+export function startFlight(plan, origin = homePort) {
+  const p = plan.plane ? floatplane(origin.angle) : aircraft(deck, plan.start)
+  if (plan.plane) {
+    p.x = origin.x
+    p.z = origin.z
+  }
+  const run = {
     plan,
-    p: plan.plane ? floatplane(plan.start) : aircraft(deck, plan.start),
+    origin,
+    p,
     index: 0,
     elapsed: 0,
     current: plan.route[0],
     stage: plan.mode,
     assisted: false,
     progress: 0,
-    reach: 0,
+    precision: [],
+    reach: plan.route.length ? distanceTo(plan.plane ? mooring : deck, plan.route[0]) : 0,
     flash: 0,
     view: 0,
     won: false,
   }
+  if (plan === seaplane) arrive(run)
+  return run
 }
 function finish(run) {
   run.assisted = false
@@ -240,7 +251,13 @@ export function advanceFlight(run, keys, dt, h, swell) {
   if (run.assisted && mark) lock = run.stage === 'return' ? { ...deck, land: true } : { ...mark, y: 16.5 }
   if (plan.plane) fly(p, keys, dt, h, swell)
   else hover(p, keys, dt, h, lock)
-  if (run.stage === 'free') return
+  if (run.stage === 'free') {
+    if (plan === seaplane) {
+      if (!p.landed) run.choices = null
+      arrive(run)
+    }
+    return
+  }
   if (p.plane ? p.started : p.rolling) run.elapsed += dt
   if (!mark) return
   const gap = distanceTo(p, mark)
@@ -256,6 +273,8 @@ export function advanceFlight(run, keys, dt, h, swell) {
         run.current = plan.landing
       } else if (!run.current) finish(run)
     }
+  } else if (run.stage === 'mail') {
+    advanceMail(run, dt)
   } else if (run.stage === 'landing') {
     if (p.landed && gap <= mark.r) finish(run)
   } else if (run.stage === 'rescue') {

@@ -5,16 +5,23 @@ import { batch, beam } from './aircraftKit.js'
 import { mobile, safe } from './device.js'
 import { swell } from './surface.js'
 import { kestrel } from './kestrel.js'
-import { boarding, mooring, launchBearing } from './floatplane.js'
+import { ports } from './seaports.js'
 
 // The floater and the beach board are local to the launch spot. Do not
 // build an aircraft or its livery when starting elsewhere on a phone.
 export function beachFlights(scene, state, ground) {
-  let spot, craft
+  let spot, craft, board, prior
   return (f, wet) => {
-    const close =
-      Math.abs(f.x - mooring.x) < (mobile ? 205 : 492) && Math.abs(f.z - mooring.z) < (mobile ? 214 : 510)
-    if (!close || state.ride?.flight?.plan.plane) {
+    // Only one berth can be in range. Reposition the same aircraft,
+    // board and label when the player travels along the coast.
+    let mooring
+    if (!state.ride?.flight?.plan.plane)
+      for (const p of ports)
+        if (Math.abs(f.x - p.x) < (mobile ? 205 : 408) && Math.abs(f.z - p.z) < (mobile ? 225 : 510)) {
+          mooring = p
+          break
+        }
+    if (!mooring) {
       if (spot) spot.visible = false
       return
     }
@@ -22,8 +29,7 @@ export function beachFlights(scene, state, ground) {
       spot = group(scene)
       craft = kestrel()
       spot.add(craft)
-      const [x, z] = boarding
-      const board = group(spot, x - 2.45, ground(x - 2.45, z), z)
+      board = group(spot)
       board.rotation.y = -0.18
       for (const s of [-1, 1]) mesh(board, pole, 0x324253, s * 0.79, 0.87, 0, 0.082, 2.37, 0.082)
       box(board, 0xffad25, 0, 1.527, 0, 2.21, 1.13, 0.088)
@@ -35,7 +41,7 @@ export function beachFlights(scene, state, ground) {
           g.fillRect(0, 0, 512, 12)
           g.textAlign = 'center'
           g.font = '900 46px Arial'
-          g.fillText('BRIGHTON BEACH', 256, 70, 482)
+          g.fillText('BRIGHTON & HOVE', 256, 70, 482)
           g.fillStyle = '#fff5e0'
           g.font = '900 85px Arial'
           g.fillText('SEAPLANE', 256, 155, 482)
@@ -48,6 +54,11 @@ export function beachFlights(scene, state, ground) {
       for (const s of [-1, 1])
         mesh(board, panel, face, 0, 1.527, s * 0.046, 1, 1, 1, false).rotation.y = s === 1 ? 0 : Math.PI
     }
+    if (prior !== mooring) {
+      prior = mooring
+      const [x, z] = mooring.boarding
+      board.position.set(x - 2.45, ground(x - 2.45, z), z)
+    }
     spot.visible = true
     // Do not stack a second airframe underneath a pilot at the berth.
     craft.visible = true
@@ -57,7 +68,7 @@ export function beachFlights(scene, state, ground) {
     const { x, z } = mooring,
       t = state.time
     craft.position.set(x, swell(x, z, t, wet), z)
-    craft.rotation.set(0.032 * Math.sin(1.7 * t), -launchBearing, 0.034 * Math.cos(1.2 * t), 'YXZ')
+    craft.rotation.set(0.032 * Math.sin(1.7 * t), -mooring.angle, 0.034 * Math.cos(1.2 * t), 'YXZ')
     craft.fly(0.39, 0, t, 0)
   }
 }
@@ -128,9 +139,17 @@ export function landingZone(holder) {
   batch(marks)
   return {
     draw(run, t) {
-      const target = run.plan.landing
+      const free = run.plan.mode === 'free'
+      const home = run.near === run.origin
+      const target = free ? run.current || run.near : run.stage === 'mail' ? run.current : run.plan.landing
+      const ready = run.stage === 'mail' && (run.drop || run.window === 'ready')
+      marker.color.setHex(free ? 0x81e8ff : ready ? 0x71ffbe : 0xffc83e)
+      marker.opacity = free ? (run.ashore ? 0.19 : 0.64) : 0.84
       marks.visible = zone.visible =
-        run.stage === 'landing' || (run.stage === 'gates' && run.index >= run.plan.route.length - 3)
+        (free && !!target && (run.current ? run.reach < 820 : !home || (run.p.started && !run.ashore))) ||
+        run.stage === 'mail' ||
+        run.stage === 'landing' ||
+        (run.stage === 'gates' && run.index >= run.plan.route.length - 3)
       if (!marks.visible) return
       zone.position.set(target.x, target.y + 0.54, target.z)
       zone.scale.set(target.r, target.r, 1)

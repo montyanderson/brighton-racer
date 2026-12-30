@@ -1,5 +1,6 @@
 import { chromium, devices, webkit } from 'playwright'
 import assert from 'node:assert/strict'
+import { flights as catalog } from '../src/flightPlan.js'
 import { mkdir } from 'node:fs/promises'
 
 const [base = 'http://127.0.0.1:4179/', mode = 'desktop'] = process.argv.slice(2)
@@ -142,7 +143,9 @@ try {
   const hit = async (e) => (phone ? e.tap() : e.click())
   await hit(p.locator('#modes').getByText('Play', { exact: true }))
   await hit(p.locator('#activityTypes').getByText('Air', { exact: true }))
-  assert.equal(await p.locator('.eventRow:visible').count(), 13)
+  const offers = await p.locator('.eventRow:visible strong').allTextContents()
+  assert.deepEqual(offers.sort(), catalog.map((f) => f.name).sort())
+  assert.equal(new Set(offers).size, offers.length)
   await pic('menu')
   await hit(p.locator('#directory strong').getByText('Skyline dash', { exact: true }).last())
   await p.waitForFunction(() => playa.state.ride?.flight?.plan.id === 'skyline' && !playa.state.paused)

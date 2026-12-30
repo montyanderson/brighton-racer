@@ -2,7 +2,7 @@ import { raceDay } from './raceDay.js'
 import { meetings, onMount } from './horsePlan.js'
 import { airMission } from './airMission.js'
 import { beachFlights } from './seaFlight.js'
-import { boarding, mooring } from './floatplane.js'
+import { ports, boardingPort, homePort } from './seaports.js'
 import { flights, hangar, seaplane } from './flightPlan.js'
 import { bayCeiling, hospitalLift } from './hospitalPlan.js'
 import { signal } from './beacons.js'
@@ -863,8 +863,7 @@ const bySeaplane = (f) =>
   !state.trial &&
   !state.drift &&
   !P.air &&
-  (Math.hypot(f.x - boarding[0], f.z - boarding[1]) < 9 ||
-    (P.afloat && !P.walk && Math.hypot(f.x - mooring.x, f.z - mooring.z) < 11))
+  boardingPort(f, P.afloat && !P.walk)
 const atHospitalLift = (f) =>
   P.walk && !f.flying && Math.hypot(f.x - hospitalLift[0], f.z - hospitalLift[1]) < 5.6
 function ridingContact(p, s, c) {
@@ -889,11 +888,11 @@ state.startRide = (plan = meetings[0]) => {
   state.serviceHelp = null
   document.querySelector('#announce').style.opacity = 0
 }
-state.startFlight = (plan = flights[0]) => {
+state.startFlight = (plan = flights[0], origin = homePort) => {
   if (state.job) return
-  state.visitGarden([plan.name, ...(plan.plane ? boarding : hospitalLift)])
-  state.ride = airMission(scene, state, driver, plan, () => raining)
-  state.camAngle = plan.start
+  state.visitGarden([plan.name, ...(plan.plane ? origin.boarding : hospitalLift)])
+  state.ride = airMission(scene, state, driver, plan, () => raining, origin)
+  state.camAngle = state.ride.flight.p.angle
   state.wp = null
   state.serviceHelp = null
   document.querySelector('#announce').style.opacity = 0
@@ -933,6 +932,7 @@ function leaveTrain() {
 }
 function action(code, down) {
   clock.wake()
+  if (!down && code === 'KeyF') keys.trackDrop = false
   if (state.live?.input(code, down)) return
   if (state.garage) return
   if (down && code === 'KeyG') return state.openGarage()
@@ -1002,7 +1002,10 @@ function action(code, down) {
     announce(state.beacons ? 'Blue lights on' : 'Blue lights off', 'J  Lights and siren')
     return
   }
-  if (code === 'KeyE' && bySeaplane(focus())) return state.startFlight(seaplane)
+  if (code === 'KeyE') {
+    const port = bySeaplane(focus())
+    if (port) return state.startFlight(seaplane, port)
+  }
   if (code === 'KeyT') {
     raining = rain.change()
     announce(raining ? 'Rain' : 'Clear skies', 'Weather')
@@ -1174,7 +1177,8 @@ state.coast = ([id, name, x, z, a]) => {
   }
   if (id === meetings[0].id) return state.startRide()
   if (id === hangar[0]) return state.startFlight()
-  if (id === seaplane.id) return state.startFlight(seaplane)
+  const port = ports.find((p) => p.id === id)
+  if (port) return state.startFlight(seaplane, port)
   if (id === carBallStart[0]) return playFootball()
   if (id === concordeStart[0]) {
     state.visitGarden([name, x, z, a, 887.4, 996.84])

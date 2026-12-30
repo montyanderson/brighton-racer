@@ -114,8 +114,16 @@ Choose **M → Play → Air → Seaplane free flight** or [launch from the beach
 
 - Hold W through the takeoff run. The floats lift at about 56 mph. Release W in the air to cruise. Bank with A and D. Shift pitches up and Space pitches down. The touch buttons use arrows, UP and DOWN.
 - Hold S over open water to slow down and land. Use the rudder to turn on the water, then hold W for another takeoff. The terrain assist climbs over rising ground.
-- Press F above 24 m at 72 mph or more to roll. Use A or D to pick a side. C cycles through chase, cockpit and overhead views. R resets at the mooring. E steps back onto Brighton Beach.
+- In free flight, press F above 24 m at 72 mph or more to roll. Use A or D to pick a side. C cycles through chase, cockpit and overhead views. R resets at the mooring. Press F on the water to cycle destinations. Follow the arrow to a blue ring and land. E steps ashore at that stop. E away from the stops takes you back to your departure beach.
 - [Two Piers Run](https://brightonracer.com/?start=two-piers) starts the clock when you throttle up. Fly through the 14 yellow rings, then land inside the buoy circle east of the pier. Your best time is saved on this device.
+
+- [Air Mail](https://brightonracer.com/?start=air-mail) times three deliveries and a landing. Fly at 10–90 m over open water. Aim straight at the floating circle and press F when the cue turns green. Hold F to watch the parcel descend. Your plane keeps flying. Release F to look ahead again. The launch at Hove Lawns has the largest drop zone. West Pier and Brighton Marina take more precision. Finish by landing east of Palace Pier.
+
+![Air Mail over the Channel, seen from the parcel camera](air-mail.jpg)
+
+The eight seaplane stops are fictional. Their locations follow the [Brighton and Hove coastline](https://www.visitbrighton.com/dbimgs/16653%20Brighton_citywide_map2021.pdf) in the game. Walk to a flight board and press E, approach the moored plane in a boat, or pick a starting beach below.
+
+[Hove Lagoon](https://brightonracer.com/?start=lagoon-flight) · [Hove Lawns](https://brightonracer.com/?start=lawns-flight) · [Brighton Beach](https://brightonracer.com/?start=seaplane) · [Madeira Drive](https://brightonracer.com/?start=madeira-flight) · [Marina East](https://brightonracer.com/?start=marina-flight) · [Ovingdean](https://brightonracer.com/?start=ovingdean-flight) · [Rottingdean](https://brightonracer.com/?start=rottingdean-flight) · [Saltdean](https://brightonracer.com/?start=saltdean-flight)
 
 ## Flying over Brighton
 
@@ -358,6 +366,8 @@ The drifting test visits all nine sites and plays a full round at The Bridge. Th
 The bridges test checks every span and tunnel in both directions, including the actual streamed collision walls and terrain. The decks test steers through each entrance and walks the footbridge. It removes moving traffic for a repeatable clearance test and keeps parked cars in place. Both accept `desktop` and `safe` profiles.
 
 Run `node tests/floatplane.mjs` for fixed-wing controls and repeatable landings at five frame rates. With the dev server running, use `node tests/seaplane.mjs` for the whole course in rain, cameras, aileron roll and reboarding. Add `http://127.0.0.1:4179/ portrait` for the safe-mode WebKit run.
+
+Run `node tests/air-routes.mjs` for parcel physics, release windows and the 56 directed journeys over clear water. Use `node tests/air-mail.mjs` and `node tests/seaports.mjs` against the dev server to check the actual scenery, controls, landings and reboarding. They accept the same mobile options.
 
 For the two-player seaplane check, start `node tests/runtime.mjs --dev` and run `node tests/seaplane-live.mjs` in another terminal.
 

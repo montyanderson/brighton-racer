@@ -11,6 +11,14 @@ const unit = (v) => clamp(v, 0, 1)
 const clear = (height) => height <= -8.9
 const level = () => mooring.y
 
+// Distance to the flare on a straight power-off approach over open
+// water. One metre of height buys about 3.6 m of glide at idle speed.
+// High speed takes extra water to bleed off on a shallow approach.
+export function approachDistance(p) {
+  const h = Math.max(0, p.y - mooring.y + p.vy * 0.25)
+  return 18 + 3.63 * h + 0.69 * (p.speed - 23) + Math.max(0, p.speed * 0.79 - 1.4 * h - 5)
+}
+
 export function floatplane(angle = launchBearing) {
   return {
     ...mooring,

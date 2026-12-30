@@ -482,7 +482,7 @@ export function draw(state, big) {
     scale = big
       ? view.scale * view.dpr
       : flight
-        ? airScale
+        ? flight.chartScale || airScale
         : state.drift
           ? Math.min(4.82, 148 / state.drift.course.r)
           : afloat

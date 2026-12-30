@@ -36,3 +36,42 @@ export function seaplaneCommand(run) {
     s: landing && !p.landed && gap <= 248,
   }
 }
+
+// Fly a steady low pass, wait for the projected release to approach the
+// middle of the circle, then use F once. Start the next turn after splash.
+export function mailCommand(run) {
+  const { p, current: q } = run
+  if (!q) return {}
+  const gap = Math.hypot(p.x - q.x, p.z - q.z)
+  const a = Math.atan2(q.x - p.x, p.z - q.z) - p.angle
+  const error = Math.atan2(Math.sin(a), Math.cos(a)) - p.yaw * 0.38
+  const level = 22 - p.y - p.vy * 0.4
+  const land = run.stage === 'landing' && gap < 240
+  return {
+    w: !land && (Math.abs(error) < 0.33 || !!run.drop),
+    d: error > 0.018 && !run.drop,
+    a: error < -0.018 && !run.drop,
+    boost: !land && level > 3,
+    brake: !land && level < -3,
+    s: land,
+    release: run.window === 'ready' && run.aim.error <= 12,
+  }
+}
+
+export function coastCommand(run) {
+  const { p, current: q } = run
+  if (!q) return {}
+  const delta = Math.atan2(q.x - p.x, p.z - q.z) - p.angle
+  const error = Math.atan2(Math.sin(delta), Math.cos(delta)) - p.yaw * (p.landed ? 0.106 : 0.38)
+  const level = 23 - p.y - p.vy * 0.4
+  const d = Math.hypot(p.x - q.x, p.z - q.z)
+  const s = !p.landed && d < 197 && Math.abs(error) < 0.61
+  return {
+    w: !s && (p.landed ? Math.abs(error) < 0.11 : Math.abs(error) < 0.5),
+    a: error < -0.018,
+    d: error > 0.018,
+    s,
+    boost: !s && level > 3,
+    brake: !s && level < -3,
+  }
+}
