@@ -227,27 +227,22 @@ export function streetLights(scene) {
   function npc(t) {
     if (!t.g?.visible || (!t.lane && !t.police && !t.rival && !t.rig) || !Number.isFinite(t.y)) return
     lamps(t, t.g.userData.spec, false)
-    if (t.police) {
-      const side = Math.sin(time * 21) > 0 ? 1 : -1
-      glow(
-        t.x + Math.cos(t.angle) * 0.41 * side,
-        t.y + 1.68,
-        t.z + Math.sin(t.angle) * 0.41 * side,
-        0.016,
-        0.331,
-        2.94,
-        3.868,
-      )
-    }
+    if (t.police) flashes(t.g)
   }
-  let time = 0
+  function flashes(root) {
+    if (!root.flash) return
+    for (const half of root.flash)
+      if (half.visible) {
+        pt.copy(half.children[0].position).applyQuaternion(root.quaternion).add(root.position)
+        glow(pt.x, pt.y, pt.z, 0.016, 0.331, 2.94, 3.868)
+      }
+  }
   return (state, camera, car, screenHeight) => {
     const { x, z } = state.focus
     lights.visible = evening.lamps.value > 0.0001
     if (!lights.visible) return
     if (dirty || Math.max(Math.abs(x - anchor.x), Math.abs(z - anchor.z)) > span * 0.123)
       rebuild(x, z, state.focus.y)
-    time = state.time
     const { P } = state
     n = 0
     axis.set(0, 0, -1).applyQuaternion(car.root.quaternion)
@@ -256,8 +251,9 @@ export function streetLights(scene) {
       .add(car.root.position)
     source.set(pt.x, pt.y, pt.z, P.walk || P.afloat || state.ride ? 0 : 1)
     if (!P.walk && !state.ride && car.root.visible) lamps(P, car.spec, true)
+    if (state.beacons && !P.walk) flashes(car.root)
     for (const t of state.patrol) npc(t)
-    for (const t of state.trial?.cars || []) npc(t)
+    for (const t of state.trial?.cars || state.work?.chase?.cars || []) npc(t)
     for (const t of state.traffic) npc(t)
     for (const l of nearby) {
       glow(l.x, l.y + l.height - 0.074, l.z, 1.87, 1.36, 0.679, l.kind === 1 ? 2.66 : 3.46)

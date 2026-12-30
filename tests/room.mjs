@@ -55,9 +55,18 @@ try {
     bad[i] = val
     assert.equal(await trySocket(JSON.stringify(bad)), 1008)
   }
-  for (const id of [40, 41, 42, 43, 58, 63, 64])
+  for (const id of [40, 41, 42, 43, 58, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72])
     assert.equal(await trySocket(JSON.stringify([2, 4, 6, 0, 0, 0, id])), 1000)
-  assert.equal(await trySocket('[2,4,6,0,0,0,65]'), 1008)
+  assert.equal(await trySocket('[2,4,6,0,0,0,73]'), 1008)
+  const light = 16777217 * 240
+  for (const [slot, look, status] of [
+    [65, light, 1000],
+    [68, 2 * light - 1, 1000],
+    [66, 2 * light, 1008],
+    [64, light, 1008],
+    [69, light, 1008],
+  ])
+    assert.equal(await trySocket(JSON.stringify([2, 4, 6, 0, 0, 0, slot, 0, look])), status)
   for (const code of [-1, 0.5, 16777217 * 240])
     assert.equal(await trySocket(JSON.stringify([2, 4, 6, 0, 0, 0, 40, 2, code])), 1008)
   assert.equal(await trySocket(JSON.stringify([2, 4, 6, 0, 0, 0, 40, 2, 16777217 * 240 - 1])), 1000)

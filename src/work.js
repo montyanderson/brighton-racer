@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { intercepts } from './intercept.js'
 import { character } from './people.js'
 import { towRig } from './towRig.js'
 import { fireRig } from './fireRig.js'
@@ -177,7 +178,7 @@ function destination(scene) {
     },
   }
 }
-export function drivingJobs(scene, state, announce, vehicle, camera) {
+export function drivingJobs(scene, state, announce, vehicle, camera, blocked) {
   let marker, rig
   const board = document.createElement('div')
   board.id = 'shift'
@@ -185,7 +186,9 @@ export function drivingJobs(scene, state, announce, vehicle, camera) {
   board.innerHTML = '<b></b><span></span><time></time><i></i>'
   const [amount, counter, clock, fill] = board.children
   document.querySelector('#hud').appendChild(board)
+  const chases = intercepts(scene, state, announce, blocked, board)
   function clear() {
+    if (state.work?.chase) chases.clear(state.work.chase)
     if (state.work?.route.bus) vehicle(state.work.route.vehicle, false)
     document.body.classList.remove('pumping')
     state.tow?.dispose()
@@ -209,6 +212,7 @@ export function drivingJobs(scene, state, announce, vehicle, camera) {
     if (state.job) return
     state.coast(['trial', route.name, ...route.start])
     vehicle(route.vehicle, true)
+    if (route.intercept) return chases.start((state.work = newWork(route)))
     marker ??= destination(scene)
     if (route.fire) rig ??= fireRig(scene, state, camera)
     state.work = newWork(route)
@@ -230,6 +234,7 @@ export function drivingJobs(scene, state, announce, vehicle, camera) {
     if (!run) return
     const { route } = run
     if (state.P.walk || state.shop || state.ride || !state.wp?.task) return clear()
+    if (run.chase) return chases.step(run, dt)
     const spraying = !!run.spray
     const result = advanceWork(run, state.P, dt, state.keys)
     if (route.tow) {
@@ -267,6 +272,7 @@ export function drivingJobs(scene, state, announce, vehicle, camera) {
   function draw(dt, wet) {
     const run = state.work
     if (!run) return
+    if (run.chase) return chases.draw(run)
     marker.draw(run, state.P, state.time, dt, wet)
     state.tow?.draw(state.P, state.time)
     if (run.route.fire) rig.draw(run, state.P, state.time)

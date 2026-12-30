@@ -171,7 +171,7 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
       const range = distance(t, focus)
       const closed =
         !t.rig &&
-        (onStrip(state.trial?.course ?? state.drift?.course, t) ||
+        (onStrip(state.trial?.course ?? state.drift?.course ?? state.work?.chase?.course, t) ||
           (t.lane && !t.hit && inRun(state.launch, t)) ||
           (t.detour && range < 65))
       if (closed && !t.detour) {
@@ -303,8 +303,9 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
         }
       }
     }
-    if (state.trial?.cars)
-      for (const t of state.trial.cars) {
+    const field = state.trial?.cars ?? state.work?.chase?.cars
+    if (field)
+      for (const t of field) {
         t.g.visible = distance(focus, t) < nearLimit
         cars.push(t)
       }

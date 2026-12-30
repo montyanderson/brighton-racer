@@ -858,3 +858,59 @@ kbd {
     font-size: 12px;
   }
 }
+
+#beacons[hidden] {
+  display: none;
+}
+#beacons[aria-pressed='true'] {
+  background: #1555b4;
+  border-color: #c0ebff;
+  box-shadow:
+    0 0 12px #47c8ff9e,
+    inset 0 0 0 1px #2996fb;
+}
+#beacons[aria-pressed='true'] svg {
+  stroke: #e7fcff;
+}
+#shift[data-call] {
+  border: 1px solid #a7d7ff55;
+  box-shadow: 0 4px 14px #06121f46;
+  white-space: nowrap;
+}
+#shift[data-call] b {
+  color: #ffbe54;
+}
+#shift:is([data-call='close'], [data-call='caught']) :is(b, span) {
+  color: #75f6cf;
+}
+#shift[data-call='lost'] b {
+  color: #ff805c;
+}
+#shift[data-call='chase'] i {
+  background: #ffb44e;
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  #shift:not([hidden]) {
+    top: max(3.4%, env(safe-area-inset-top));
+    left: 48%;
+    font-size: 15px;
+    gap: 11px;
+    padding: 6px 12px 8px;
+  }
+  #hud:has(#shift:not([hidden])) #help:not(:empty) {
+    top: auto;
+    bottom: max(19%, calc(54px + env(safe-area-inset-bottom)));
+    left: 50%;
+    max-width: 47%;
+    white-space: normal;
+  }
+}
+@media (max-width: 390px) {
+  .top:has(#beacons:not([hidden])) {
+    gap: 4px;
+  }
+  .top:has(#beacons:not([hidden])) :is(button, #openGarage) {
+    height: 31px;
+    width: 31px;
+  }
+}

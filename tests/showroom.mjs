@@ -54,7 +54,7 @@ try {
   await show('browse')
   assert.equal(pics.length, 1)
   assert.equal(pics[0].includes('small'), phone)
-  assert.equal(await at(cards).count(), 64)
+  assert.equal(await at(cards).count(), 72)
   const union = new Set()
   for (let i = 3; i < 10; i++) {
     await use(`[data-cat="${i}"]`)
@@ -62,9 +62,9 @@ try {
     for (const type of models) union.add(type)
     assert.ok(models.length > 3)
   }
-  assert.equal(union.size, 64)
+  assert.equal(union.size, 72)
   await use('[data-cat="2"]')
-  assert.equal(await at(cards).count(), 22)
+  assert.equal(await at(cards).count(), 30)
   await show('new')
   await at('#motorShow input').fill('shingle')
   assert.equal(await at(cards).count(), 1)
@@ -102,7 +102,7 @@ try {
   assert.deepEqual(errors, [])
   console.log(
     mode,
-    '64 previews, categories, search, favourites, drafts, shared car URL and persistent garage passed',
+    '72 previews, categories, search, favourites, drafts, shared car URL and persistent garage passed',
   )
 } finally {
   await browser.close()

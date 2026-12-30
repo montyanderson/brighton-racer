@@ -32,7 +32,9 @@ circulate(
 )
 const lanes = new Set(fleet.map((t) => t.lane))
 const onRoad = new Set(fleet.map((t) => t.g.userData.i))
-for (const slot of [43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 60, 61, 62])
+for (const slot of [
+  43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 60, 61, 62, 68, 69, 70, 71, 72,
+])
   assert.ok(onRoad.has(slot))
 for (const slot of [58, 59, 63, 64]) assert.ok(!onRoad.has(slot))
 assert.ok(fleet.length >= 3400)

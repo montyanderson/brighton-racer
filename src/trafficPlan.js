@@ -102,7 +102,9 @@ export function circulate(spawn, starts, parked) {
       if (starts.some(([x, z]) => (p.x - x) ** 2 + (p.z - z) ** 2 < 22 * 22)) continue
       if (!free(p.x, p.z, bus ? 12 : 8.43)) continue
       mark(p.x, p.z, bus ? 12 : 8.43)
-      const model = buses ? (bus ? -1 : cabId) : streetCar(index++)
+      const picked = buses ? (bus ? -1 : cabId) : streetCar(index++)
+      // Only give the eight-metre limousine to a through lane.
+      const model = (name === 'Bypass' || name === 'West Pier') && j % 31 === 11 ? 69 : picked
       const speed = pace * (0.95 + 0.08 * Math.sin(j * 2.61))
       const t = spawn(model, p.x, p.z, Math.atan2(p.dx, -p.dz), speed)
       t.tint = roadTint(j + index, model)

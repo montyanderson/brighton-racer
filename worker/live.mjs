@@ -3,6 +3,8 @@ import {
   airBody,
   networkBody,
   lastVehicle,
+  lightFlag,
+  hasBeacons,
   recoveryTruck,
   loadSlots,
   hingeStop,
@@ -43,7 +45,7 @@ function valid(p) {
       (p[9] && p[10]))
   )
     return false
-  // Optional packed colour and four finish indices. See src/finish.js.
+  // Optional packed colour, four finish indices and an emergency light flag. See src/finish.js.
   if (
     p.length === 14 &&
     (p[6] !== recoveryTruck ||
@@ -54,7 +56,10 @@ function valid(p) {
       Math.abs(p[13]) > 0.5)
   )
     return false
-  if (p.length >= 9 && (!Number.isSafeInteger(p[8]) || p[8] < 0 || p[8] >= 16777217 * 240 || p[6] < -1))
+  if (
+    p.length >= 9 &&
+    (!Number.isSafeInteger(p[8]) || p[8] < 0 || p[8] >= lightFlag * (hasBeacons(p[6]) ? 2 : 1) || p[6] < -1)
+  )
     return false
   const [x, y, z, a, pitch, bank, model] = p
   return (

@@ -146,16 +146,35 @@ try {
       ['breaker', 58],
       ['voyager', 63],
       ['shingle', 64],
+      ['unit', 65],
+      ['response', 66],
+      ['pursuit', 67],
+      ['medic', 68],
+      ['regent', 69],
+      ['forge', 70],
+      ['manta', 71],
+      ['sakura', 72],
       ['gt', 40],
     ]) {
       await b.locator('#openGarage').tap()
       await b.locator('#modelList').selectOption(type)
       await b.locator('#applyLook').tap()
       await wait(() => a.moves.get(b.id)?.[6] === id)
+      if (id >= 65 && id <= 68) {
+        const style = a.moves.get(b.id)[7] || 0
+        const button = b.getByRole('button', { name: 'Lights and siren' })
+        await button.tap()
+        await wait(() => a.moves.get(b.id)?.[7] === style + 16777217 * 240)
+        assert.equal(await button.getAttribute('aria-pressed'), 'true')
+        await b.keyboard.press('j')
+        await wait(() => (a.moves.get(b.id)?.[7] || 0) === style)
+      } else await b.locator('#beacons').waitFor({ state: 'hidden' })
       await a.waitForTimeout(230)
       assert.deepEqual(errors, [])
     }
-    console.log('Remote hypercar, kart, monster truck, open deck, quad and original car passed')
+    console.log(
+      'Remote hypercar, kart, monster truck, open deck, quad, response fleet, beacons, street collection and original car passed',
+    )
   }
   if (marine) {
     const kind = () => a.moves.get(b.id)?.[6]

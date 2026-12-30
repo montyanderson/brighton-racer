@@ -72,6 +72,10 @@ Other players can see the rotation in multiplayer. Scores and stars stay in your
 
 In **Play**, pick a shift. The satnav follows the left-hand lane to the next stop. Brake inside the yellow circle and hold still until the progress bar fills. Finish quickly and avoid damage to earn more. A late arrival still counts. Use **R** to restart and **E** to end a shift. The vehicle supplied for a shift leaves your saved garage choice intact.
 
+On a **police pursuit**, accelerate to start and follow the marker over the other vehicle. The marker turns green when you have a clear view within 17 metres. Stay within 10 metres for the fastest progress. Lose sight for too long and the meter falls. Contact adds progress, but damage and hitting other cars cost you money. A clean pursuit can earn the full bonus. If the other vehicle finishes the route or gets too far away it escapes. The pursuits are solo activities.
+
+The estate, response SUV, pursuit GT and [ambulance](https://brightonracer.com/?start=jump&car=medic) have a button for lights and siren. Tap the beacon or press **J**. Blue lights are visible to other players. Reduced motion keeps them steady. **V** mutes audio.
+
 On a **recovery shift**, pull ahead of the broken-down car in the direction of the painted arrow. Stop in the circle until the winch lifts the front wheels. Take wide turns and keep the rear wheels clear of kerbs and traffic. Damage to the load costs some of your clean driving bonus. At the workshop stop in the second circle to lower the car. Other online players can see and hit your load.
 
 In freeplay you can drive into [Marine Garage](https://brightonracer.com/?start=marine-garage), [Madeira Garage](https://brightonracer.com/?start=madeira-garage) or [Kwik Fit](https://brightonracer.com/?start=tyre-centre). Stop between the posts inside the open bay to repair your car. Reverse out when the work is done. Use **G** to change its finish.
@@ -80,6 +84,12 @@ On a **fire watch**, drive out of the open bay and stop in the marked circle to 
 
 | Shift | Route |
 | --- | --- |
+| [Kingsway interceptor](https://brightonracer.com/?start=intercept) | Follow the Rocker 1200 motorbike along the seafront in a police estate. |
+| [Station pursuit](https://brightonracer.com/?start=station-chase) | Keep the Nightingale X in sight on Queens Road. |
+| [Kemp Town pursuit](https://brightonracer.com/?start=kemp-chase) | Drive a response SUV after the Solar R from Old Steine. |
+| [Hove pursuit](https://brightonracer.com/?start=west-chase) | Chase the Falcon GT3 along Church Road. |
+| [Downs pursuit](https://brightonracer.com/?start=downs-chase) | Follow the Meteor V12 down Ditchling Road. |
+| [Coast pursuit](https://brightonracer.com/?start=cross-city&light=night) | Take a pursuit GT after an Osprey X1 from Southwick. |
 | [City recovery](https://brightonracer.com/?start=recovery) | Collect a Pebble 500 by Victoria Gardens and tow it up Ditchling Road. 2.25 km. |
 | [Kemp Town recovery](https://brightonracer.com/?start=tow) | Take an Osprey X1 from Madeira Drive to May Road. 3.76 km. |
 | [Hove recovery](https://brightonracer.com/?start=hove-tow) | Bring a Downs Explorer in from Hove Lagoon to Portslade. 1.87 km. |
@@ -146,9 +156,9 @@ Press **N** or use **Map → Controls → Time of day**. Rain toggles independen
 
 ## Personal records and multiplayer
 
-Open **G → Browse** to see all 64 road vehicles. Use the category buttons or type a name to narrow the grid. Star a vehicle to pin it under **Saved** on this device. Each preview keeps its own paint and trim while you browse.
+Open **G → Browse** to see all 72 road vehicles. Use the category buttons or type a name to narrow the grid. Star a vehicle to pin it under **Saved** on this device. Each preview keeps its own paint and trim while you browse.
 
-Select **New** to try the 22 additions. Take the [Breaker XL](https://brightonracer.com/?start=jump&car=breaker) over a ramp, ride the [Shingle Quad](https://brightonracer.com/?start=sea&car=shingle) on the beach or take the [Pier Rocket kart](https://brightonracer.com/?start=pitch&car=rocket) to Falmer. Add `&car=osprey` or another model key from `src/car.js` to a freeplay start link to borrow that vehicle. Jobs and rides that need a specific vehicle take priority. Loading the link preserves your regular car.
+Select **New** to try the 30 additions. Try the [Regent Limousine](https://brightonracer.com/?start=pavilion&car=regent), [Forge V8](https://brightonracer.com/?start=jump&car=forge), [Manta V12](https://brightonracer.com/?start=sunset&car=manta) or [Sakura Drift](https://brightonracer.com/?start=drift&car=sakura). Take the [Breaker XL](https://brightonracer.com/?start=jump&car=breaker) over a ramp, ride the [Shingle Quad](https://brightonracer.com/?start=sea&car=shingle) on the beach or take the [Pier Rocket kart](https://brightonracer.com/?start=pitch&car=rocket) to Falmer. Add `&car=osprey` or another model key from `src/car.js` to a freeplay start link to borrow that vehicle. Jobs and rides that need a specific vehicle take priority. Loading the link preserves your regular car.
 
 Try the Nightingale X for a slide, the exposed V8 in the Demon or the single-seat Falmer 24H for time trials. The Oceanic Estate has a fluted tailgate and chrome luggage rack. The Seven Dials roadster is short enough for the Lanes. Take the Comet S1 to Falmer for a tight circuit, the Meteor V12 or Horizon 88 to Kingsway, or the Dune 66 onto the shingle. The Pebble EV fits the alleys and the longer Crown Twelve needs room to turn. For a slow drive along the front, try the split-screen Coastliner 67 or the Gelato Van. The Heron 55 and Halcyon 30 have open cabins with a visible driver.
 
@@ -167,6 +177,7 @@ Patrols respond to taking someone else’s vehicle, striking a pedestrian or dri
 - Run `node tests/terrace.mjs`, `node tests/sprint-ride.mjs` and `node tests/live-room.mjs` with the dev server running to check stairs, lift stops, the swim controls, venue playback and shop doors. Pass `http://127.0.0.1:4179/ safe` for the WebKit phone profile.
 - `src/esplanadePlan.js` uses the OpenStreetMap shore footprints and cable centreline. The [twin zip](https://brightonzip.com/) has a 290 m map span. The game models the cable sag, air drag and magnetic runout. [SEA LIFE’s galleries](https://www.visitsealife.com/brighton/explore/aquarium-zones/) informed the arcade and tunnel. Their dimensions and the exhibit arrangement are artistic reconstructions. The other zip rider is simulated locally. Personal times and sightings stay in the browser.
 - Run `node tests/zip-ride.mjs` and `node tests/aquarium.mjs` with the dev server up to play through both locations. Pass `http://127.0.0.1:4179/ safe` for the WebKit phone profile.
+- `src/interceptPlan.js` borrows race routes and their steering and braking profiles from `src/rivals.js`. `node tests/intercept.mjs` drives all six pursuits and checks retry, escape and the beacon switch. The WebKit profiles take `http://127.0.0.1:4179/ safe` or `http://127.0.0.1:4179/ portrait`.
 - `src/contacts.js` resolves oriented vehicle bodies, including translation, spin, height separation and class-dependent mass. `src/motoring.js` steers traffic and returns displaced vehicles to their lanes. `src/pursuit.js` handles reports, dispatch, pursuit, escape and arrest.
 - `src/jumps.js` describes the 20 two-way ramps. The positions are fixed so online players can line up for the same jump. `src/trials.js` builds 13 time trials. `src/rivals.js` defines 11 optional races and drives the opposition. `src/fairground.js` animates the 13 boardable pier rides and attaches the cameras to their seats.
 - `src/planing.js` steers the jet ski and launch. Hulls sample the wave at four points and bank into turns. `src/wash.js` tracks foam from local drivers, rivals and online players in one small single-channel texture. The fragment shader reads this field at the actual moving water surface.

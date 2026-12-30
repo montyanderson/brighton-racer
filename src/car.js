@@ -1,3 +1,4 @@
+import { lightBar } from './responseCars.js'
 import { specials, models, fleet, collection, roadSlot } from '../worker/vehicles.mjs'
 export { trafficInfo, models } from '../worker/vehicles.mjs'
 import { coachbuild, factory } from './coachbuilder.js'
@@ -809,6 +810,7 @@ export function trafficCar(scene, i, police = false, playable = false) {
     (spec.halfLength ?? 2.31) * 2.705,
   )
   const key = type
+  if (spec.blues) lightBar(root, spec, type)
   if (!playable && !police && fleetCache.has(key)) {
     for (const [geo, m, painted] of fleetCache.get(key)) bakedPart(body, geo, painted ? c : m, painted)
     return root

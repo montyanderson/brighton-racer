@@ -5,6 +5,7 @@ import { bikeStarts } from './balance.js'
 import { driftCourses, priorDrift } from './drift.js'
 import { matches } from './volleyPlan.js'
 import { bowlStart, golfStart } from './leisurePlan.js'
+import { dispatches } from './interceptPlan.js'
 import { shifts, priorShift, pounds } from './workPlan.js'
 import { aquariumGate, zipGate, approach, landing } from './esplanadePlan.js'
 import { excursions } from './excursionPlan.js'
@@ -184,14 +185,14 @@ export function activities(state, item, draw) {
       c.points,
     )
   }
-  for (const route of shifts) {
+  for (const route of [...shifts, ...dispatches]) {
     const best = priorShift(route)
     make(
       2,
       route.name,
-      route.info + ' · ' + route.legs.length + '\u00a0stops',
+      route.intercept ? route.info : route.info + ' · ' + route.legs.length + '\u00a0stops',
       () => state.startWork(route),
-      best ? pounds(best) : 'Shift',
+      best ? pounds(best) : route.intercept ? 'Chase' : 'Shift',
       route.legs.flatMap((leg) => leg.path.map((p) => [p.x, p.z])),
       route.legs,
     )

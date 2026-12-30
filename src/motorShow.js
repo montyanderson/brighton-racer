@@ -1,12 +1,18 @@
 import './motorShow.css'
 const classes = [
-  ['Sports', 'gt sport roadster meteor horizon tuner osprey nightjar auk'],
-  ['Race', 'track comet single rally sprint vector hammer wasp skiff rocket'],
+  ['Sports', 'gt manta sport roadster meteor horizon tuner osprey nightjar auk'],
+  ['Race', 'track comet single rally sakura sprint vector hammer wasp skiff rocket'],
   ['Bikes', 'dart piccolo kest rocker shingle'],
-  ['Classics', 'retro pearl heron fin coach halcyon crown muscle trident sovereign kingfisher pilot pebble'],
+  [
+    'Classics',
+    'retro forge pearl heron fin coach halcyon crown muscle trident sovereign kingfisher pilot pebble',
+  ],
   ['Street', 'hatch sedan bubble electric estate woodie suv hollingbury windsor'],
   ['Off-road', 'rover buggy trail truck badger breaker shingle wasp'],
-  ['Service', 'camper van split gelato rescue hauler taxi bus float tender minibus voyager'],
+  [
+    'Service',
+    'unit response pursuit medic regent camper van split gelato rescue hauler taxi bus float tender minibus voyager',
+  ],
 ]
 const storage = 'brighton.garage.saved.v1'
 const star =

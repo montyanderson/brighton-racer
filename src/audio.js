@@ -202,7 +202,9 @@ function ambience(state, distance, t) {
     nozzle.g.setTargetAtTime(pump?.jet ? 0.269 * pump.pressure : 0, t, 0.061)
     nozzle.s.playbackRate.setTargetAtTime(0.72 + 0.476 * (pump?.pressure || 0), t, 0.103)
   }
-  const responding = state?.work?.route.fire && !pump && state.P.speed > 1.61
+  const responding =
+    (state?.work?.route.fire && !pump && state.P.speed > 1.61) ||
+    (state?.beacons && state.P.spec?.blues && !state.ride && !state.P.walk)
   let range = responding ? 49 : 100
   if (p && state.P.heat && !state.ride) {
     for (const t of state.patrol) if (t.active) range = Math.min(range, Math.hypot(t.x - p.x, t.z - p.z))

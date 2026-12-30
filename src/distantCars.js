@@ -33,7 +33,7 @@ function rebuild(root) {
   const local = root.matrixWorld.clone().invert(),
     part = new T.Matrix4()
   root.traverse((m) => {
-    if (!m.isMesh || m.userData.rider) return
+    if (!m.isMesh || m.userData.rider || root.flash?.includes(m.parent)) return
     if (m.material === blob) {
       w = m.scale.x
       d = m.scale.z

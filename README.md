@@ -2,11 +2,13 @@
 
 [Play Brighton Racer](https://brightonracer.com) · [Contribute](CONTRIBUTING.md) · [Report a bug](https://github.com/montyanderson/brighton-racer/issues/new)
 
-Explore Brighton and Hove on foot, by train, on a jet ski, by speedboat or in one of 64 road vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or take a convertible into the Channel. Freeplay opens by default.
+Explore Brighton and Hove on foot, by train, on a jet ski, by speedboat or in one of 72 road vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or take a convertible into the Channel. Freeplay opens by default.
 
 **[Race other players](https://brightonracer.com/?start=live)** with the chequered flag or **L**. Start a public grid and copy the invite link, or join one that’s filling up. The Madeira quarter mile takes two players. The other ten courses take up to four, including the jet ski and speedboat races.
 
-**Press M and choose Play** for 124 activities including 11 races against computer drivers, 14 time trials, 14 driving jobs, 20 jump starts, 13 pier rides, Brighton Zip, SEA LIFE, Sea Lanes, Madeira Lift, Concorde 2, Car Football, beach volleyball in Brighton and Hove, nine drift challenges and two games at the Marina. **G → Browse** opens the collection. Search by vehicle, filter the 22 new models, or star your favourites. **N** switches between day, sunset and night.
+**Press M and choose Play** for 130 activities including 11 races against computer drivers, 14 time trials, 20 driving jobs, 20 jump starts, 13 pier rides, Brighton Zip, SEA LIFE, Sea Lanes, Madeira Lift, Concorde 2, Car Football, beach volleyball in Brighton and Hove, nine drift challenges and two games at the Marina. **G → Browse** opens the collection. Search by vehicle, filter the 30 new models, or star your favourites. **N** switches between day, sunset and night.
+
+**[Try a police pursuit](https://brightonracer.com/?start=intercept)** on Kingsway. Follow the orange marker and stay within 10 metres until the target pulls over. Try [chasing the Osprey X1 at night](https://brightonracer.com/?start=cross-city&light=night) for a faster run. Press **J** or tap the beacon to toggle lights and siren.
 
 **[Race on Beacon Hill](https://brightonracer.com/?start=beacon-run)** through 26 timed gates on the Downs. In freeplay, [climb the Ovingdean steps](https://brightonracer.com/?start=gap), [order a coffee](https://brightonracer.com/?start=coffee) for 45 seconds of faster sprinting, or [meet the flock](https://brightonracer.com/?start=windmill) by Rottingdean Windmill.
 
@@ -57,6 +59,7 @@ See [Freeplay](docs/freeplay.md) for routes, controls, simulation and tests. For
 | Live races while online | L |
 | Change camera or look back | C or Q |
 | Repair, recover or restart an activity | R |
+| Lights and siren on police cars and ambulance | J |
 | Time of day | N |
 | Rain, sound, HUD | T, V, H |
 | Pause | Esc |

@@ -1,3 +1,5 @@
+import { signal } from './beacons.js'
+
 // A patrol is dispatched once per offence. It must drive the rest of the
 // distance. Last known positions persist through corners, but not fast travel.
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
@@ -101,7 +103,7 @@ export function police(state, nearest, blocked, announce, busted) {
         )
           pinned = true
       }
-      t.g.flash.forEach((g, j) => (g.visible = (Math.floor(state.time * 9) + j) % 2 === 0))
+      signal(t.g, true, state.time)
       // Use the most recent reachable part of the trail, never a straight
       // shortcut through a building or a distant section of a hairpin.
       let aim = target

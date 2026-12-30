@@ -1,6 +1,7 @@
 import { spectacle } from './towRig.js'
 import { airPose } from './airFrame.js'
-import { roadSlot, recoveryTruck, loadPosition, networkBody } from '../worker/vehicles.mjs'
+import { signal } from './beacons.js'
+import { lightFlag, roadSlot, recoveryTruck, loadPosition, networkBody } from '../worker/vehicles.mjs'
 import { liveRaces } from './liveRaces.js'
 import { showRider } from './motorbikes.js'
 import { watercraft } from './powerboats.js'
@@ -111,6 +112,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
               : id < 0
                 ? -1
                 : roadSlot(id)
+    const style = (getCar().styleCode || 0) + (model >= 0 && P.spec?.blues && state.beacons ? lightFlag : 0)
     const rotating = model >= -1 && !P.walk && (P.flip || P.roll)
     const t = model === recoveryTruck && state.tow?.hooked ? state.tow : null
     return [
@@ -122,7 +124,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
       P.walk ? 0 : round((P.bank || 0) + (P.spec.bike ? P.balance || 0 : 0)),
       model,
       state.paused || state.live?.browsing || state.job || shop ? -1 : state.epoch,
-      ...(model >= -1 && (getCar().styleCode || t || rotating) ? [getCar().styleCode || 0] : []),
+      ...(model >= -1 && (style || t || rotating) ? [style] : []),
       ...(rotating && !t ? [round(turn(P.flip)), round(turn(P.roll))] : []),
       ...(t
         ? [t.slot, round(t.hinge), round(Math.max(-6, Math.min(6, t.y - P.y))), round(t.pitch), round(t.bank)]
@@ -157,7 +159,8 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
       if (p.kind !== kind) remove(p)
       Object.assign(p, { x, y, z, a, pitch, bank, kind, flip, roll })
     }
-    p.styleCode = pos[7] || 0
+    p.styleCode = (pos[7] || 0) % lightFlag
+    p.beacons = pos[7] >= lightFlag
     p.target = { x, y, z, a, pitch, bank, flip, roll }
     if (kind === recoveryTruck && pos.length === 13) {
       const [slot, hinge, height, pitch, bank] = pos.slice(8)
@@ -331,6 +334,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
       const obstructs = live && dist < 21 && (!rival || rival.finish || rival.retired)
       p.root.visible = !close && !obstructs
       p.root.position.set(p.x, p.y, p.z)
+      signal(p.root, p.beacons, state.time)
       p.root.rotation.set(p.pitch, -p.a, p.bank, 'YXZ')
       if (p.kind >= -1)
         airPose(p.root, networkBody(p.kind), p.pitch, p.a, p.bank, p.flip, p.roll, p.root.userData.spec?.bike)

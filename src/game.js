@@ -1,3 +1,4 @@
+import { signal } from './beacons.js'
 import { sprint } from './freestyle.js'
 import { swim, atSwim, fika, bison } from './lanesPlan.js'
 import { clubNight } from './clubNight.js'
@@ -14,13 +15,14 @@ import { nearSea, cityReach, seaReach } from './visibility.js'
 import { watercraft } from './powerboats.js'
 import { pilot, floatHull } from './planing.js'
 import { dimensions } from './contacts.js'
-import { bounds } from '../worker/vehicles.mjs'
+import { bounds, roadSlot } from '../worker/vehicles.mjs'
 import { airPose } from './airFrame.js'
 import { aerobatics } from './tricks.js'
 import { airPanel } from './airPanel.js'
 import { followCamera } from './chaseView.js'
 import { harbourMirror } from './harbourMirror.js'
 import { marina } from './moorings.js'
+import { dispatches, strike } from './interceptPlan.js'
 import { shifts } from './workPlan.js'
 import { drivingJobs } from './work.js'
 import { besideRoad } from './trafficPlan.js'
@@ -269,8 +271,8 @@ const approach = (a, b, k, dt) => mix(a, b, 1 - Math.exp(-dt * k))
 const display = trafficDisplay(scene)
 function spawn(i, x, z, angle, speed, police = false) {
   // Model 40 is reserved for the player’s Kestrel on the wire.
-  i %= 40
-  let g = police ? trafficCar(scene, i, true) : display.reserve(i)
+  i = roadSlot(i)
+  let g = police ? trafficCar(scene, i) : display.reserve(i)
   let c = {
     g,
     x,
@@ -291,7 +293,7 @@ function spawn(i, x, z, angle, speed, police = false) {
 cityTraffic(spawn)
 parkingFleet(spawn)
 plazaFleet(spawn)
-for (let i = 0; i < 3; i++) spawn(0, -900, 0, 0, 0, true)
+for (let i = 0; i < 3; i++) spawn(65 + i, -900, 0, 0, 0, true)
 const keys = {},
   state = {
     P,
@@ -325,6 +327,7 @@ const jobs = drivingJobs(
     if (type === 'bus') shuttleSign(car.root, active)
   },
   camera,
+  blocked,
 )
 state.startWork = jobs.start
 const trials = timeTrials(scene, state, announce)
@@ -343,6 +346,7 @@ let slide = 0,
   shoveX = 0,
   shoveZ = 0
 function resetContact() {
+  state.beacons = false
   flight.clear()
   resetBalance(P)
   state.wheelie = null
@@ -889,6 +893,11 @@ function action(code, down) {
   if (code === 'KeyR') reset()
   if (/^Digit[1-7]$/.test(code)) travel(Number(code.slice(-1)) - 1)
   if (code === 'KeyN') return chooseLight(phases[(phases.indexOf(cycle.mode) + 1) % phases.length])
+  if (code === 'KeyJ' && !P.walk && P.spec?.blues && !state.ride) {
+    state.beacons = !state.beacons
+    announce(state.beacons ? 'Blue lights on' : 'Blue lights off', 'J  Lights and siren')
+    return
+  }
   if (code === 'KeyT') {
     raining = rain.change()
     announce(raining ? 'Rain' : 'Clear skies', 'Weather')
@@ -1407,6 +1416,7 @@ state.replaceVehicle = (incoming, remember = true) => {
   state.target = null
 }
 workshop = garage(renderer, state, () => car, announce)
+const beaconButton = document.querySelector('#beacons')
 const garageButton = document.getElementById('openGarage')
 state.openGarage = () => {
   if (state.ride || state.shop || state.job || state.garage || state.work) return
@@ -1842,6 +1852,7 @@ function collision(a, b, impulse, x, z, intoA, intoB) {
     return
   }
   const t = a === P ? b : a
+  if (state.work?.chase) strike(state.work, t, impulse)
   const ours = a === P ? intoA : intoB,
     theirs = a === P ? intoB : intoA
   const transfer = impulse / (car.spec.bus ? 3.6 : car.spec.mass || 1)
@@ -1932,8 +1943,8 @@ function frame(dt) {
     P.walk ? driver.g.position : null,
     state.nearbyCars ?? traffic,
     car.spec.bus,
-    state.trial?.course ?? state.drift?.course,
-    state.work ? state.wp?.guide : null,
+    state.trial?.course ?? state.drift?.course ?? state.work?.chase?.course,
+    state.work && !state.work.chase ? state.wp?.guide : null,
     state.work?.field,
   )
   drifting.step(dt, hits > 0 || slide > 0.09)
@@ -2137,7 +2148,7 @@ function cameraUpdate(dt) {
         length = (P.mode ? 8.19 : 4.47) + portrait * 0.51
         height = (P.mode ? 3.448 : 1.89) + (quad ? 0.328 : 0)
         targetY = (quad ? 0.983 : 0.658) - portrait * 0.197
-      } else if (car.spec.height > 2.03 || car.spec.halfWidth > 1.29) {
+      } else if (car.spec.height > 2.03 || car.spec.halfWidth > 1.29 || car.spec.halfLength > 3.19) {
         const extra = Math.max(0, car.spec.height - 1.825)
         length += Math.max(0, car.spec.halfLength - 2.34) * 1.18 + extra * 1.273 + portrait * 0.522
         height += extra * (P.mode ? 1.409 : 0.521)
@@ -2410,6 +2421,13 @@ function loop(now) {
     return
   }
   garageButton.hidden = !!(state.ride || state.job || state.work || state.live?.active)
+  const available = !!(P.spec?.blues && !state.ride && !P.walk && !state.shop && !state.job)
+  if (beaconButton.hidden === available) beaconButton.hidden = !available
+  if (available) {
+    const next = String(!!state.beacons)
+    if (beaconButton.getAttribute('aria-pressed') !== next) beaconButton.setAttribute('aria-pressed', next)
+  }
+  signal(car.root, available && state.beacons, state.time)
   if (mobile && last !== null && now - last < 31) return
   // The first RAF timestamp may predate the work of building the city.
   const dt = last === null ? 1 / 60 : clamp((now - last) * 0.001, 0, 0.08)
@@ -2519,7 +2537,7 @@ function loop(now) {
     if (trial) trials.start(trial)
     const slideCourse = driftCourses.find((c) => c.id === key)
     if (slideCourse) drifting.start(slideCourse)
-    const work = shifts.find((s) => s.id === key)
+    const work = [...shifts, ...dispatches].find((s) => s.id === key)
     if (work) jobs.start(work)
   }
   const walk = ['morleys', 'prowler', 'black-dove', 'souvlaki'].indexOf(key)

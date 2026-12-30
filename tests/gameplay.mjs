@@ -125,10 +125,15 @@ try {
     assert.ok(result.name && result.distance > 0.01 && result.swapped > 1 && result.returned && !result.loss)
   }
   await go('jump')
+  const mix = await page.evaluate(() =>
+    Array.from(new Set(playa.state.traffic.filter((t) => t.lane).map((t) => t.g.userData.i))),
+  )
+  for (const id of [43, 44, 46, 48, 49, 55, 61, 62, 68, 69, 70, 71, 72])
+    assert.ok(mix.includes(id), 'Missing traffic model ' + id)
   const bumps = await page.evaluate(() => {
     const { state, frame, law } = playa
     const { traffic, P, keys, patrol } = state
-    const lane = traffic.find((c) => !c.g.userData.spec.bus)
+    const lane = traffic.find((c) => c.g.userData.type === 'sedan')
     const reset = () => {
       const { x, z, angle } = P
       Object.assign(lane, {

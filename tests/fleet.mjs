@@ -48,7 +48,7 @@ try {
   assert.equal(await selected(), 'gt')
   await open()
   const types = await p.locator('#modelList option').evaluateAll((o) => o.map((e) => e.value))
-  assert.equal(types.length, 64)
+  assert.equal(types.length, 72)
   await p.click('#nextCar')
   await p.click('[data-field="paint"] [aria-label="Cobalt"]')
   await p.click('#nextCar')
@@ -82,6 +82,14 @@ try {
     'bus',
     'rocket',
     'shingle',
+    'unit',
+    'response',
+    'pursuit',
+    'medic',
+    'regent',
+    'forge',
+    'manta',
+    'sakura',
     'skiff',
     'pilot',
     'nightjar',
@@ -104,7 +112,24 @@ try {
     await p.selectOption('#modelList', type)
     await p.click('#applyLook')
     assert.equal(await selected(), type)
-    if (['tender', 'breaker', 'minibus', 'float', 'voyager'].includes(type)) await shot('chase-' + type)
+    if (
+      [
+        'tender',
+        'breaker',
+        'minibus',
+        'float',
+        'voyager',
+        'unit',
+        'response',
+        'pursuit',
+        'medic',
+        'regent',
+        'forge',
+        'manta',
+        'sakura',
+      ].includes(type)
+    )
+      await shot('chase-' + type)
     if (type === 'voyager') {
       for (const mode of [1, 2, 3, 0]) {
         await p.keyboard.press('c')

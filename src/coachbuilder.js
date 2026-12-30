@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { box, mesh, orb, v, label } from './art.js'
+import { blueFleet } from './responseCars.js'
+import { streetCollection } from './streetCollection.js'
 import { sportsCollection } from './sportCollection.js'
 import { classicCollection } from './classicCollection.js'
 import { specialCollection } from './specialCollection.js'
@@ -209,7 +211,9 @@ export function coachbuild(opts) {
     sides,
   }
   if (spec.bike) return motorbike(kit)
-  if (spec.slot >= 56) specialCollection(kit)
+  if (spec.blues) blueFleet(kit)
+  else if (spec.slot >= 69) streetCollection(kit)
+  else if (spec.slot >= 56) specialCollection(kit)
   else if (spec.slot >= 50) classicCollection(kit)
   else if (spec.slot >= 43) sportsCollection(kit)
   else if (['single', 'coach', 'fin', 'sprint', 'tuner', 'hauler'].includes(type)) customs(kit)
@@ -228,6 +232,7 @@ export function coachbuild(opts) {
     'pebble',
     'trident',
     'float',
+    'forge',
   ].includes(type)
   const bare = [
     'sprint',
@@ -240,8 +245,20 @@ export function coachbuild(opts) {
     'shingle',
     'rocket',
     'skiff',
+    'forge',
   ].includes(type)
-  const wide = ['comet', 'rover', 'buggy', 'windsor', 'badger', 'breaker', 'shingle', 'tender'].includes(type)
+  const wide = [
+    'comet',
+    'rover',
+    'buggy',
+    'windsor',
+    'badger',
+    'breaker',
+    'shingle',
+    'tender',
+    'response',
+    'medic',
+  ].includes(type)
   for (const s of sides)
     for (const z of [-axle, axle]) {
       const r = radius / 0.354
@@ -267,9 +284,9 @@ export function coachbuild(opts) {
           root,
           s,
           z,
-          ['tender', 'voyager', 'minibus', 'float'].includes(type)
+          ['tender', 'voyager', 'minibus', 'float', 'medic'].includes(type)
             ? 'truck'
-            : ['trident', 'pilot', 'auk', 'hammer'].includes(type)
+            : ['trident', 'pilot', 'auk', 'hammer', 'sakura', 'pursuit'].includes(type)
               ? 'mesh'
               : ['vector', 'osprey', 'wasp', 'rocket', 'hollingbury'].includes(type)
                 ? 'turbine'
