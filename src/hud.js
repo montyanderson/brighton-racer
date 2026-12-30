@@ -351,6 +351,7 @@ const commands = [
   ['Shift', 'Boost / sprint'],
   ['Space', 'Handbrake'],
   ['W + Space', 'Steer to drift'],
+  ['Z · X · B', 'Roll / flip / 360 on a jump'],
   ['F', 'Exit / enter / steal'],
   ['E', 'Enter shop / interact'],
   ['G', 'Garage · Customise car'],

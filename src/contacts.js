@@ -1,4 +1,4 @@
-import { bounds } from '../worker/vehicles.mjs'
+import { bounds, airBody } from '../worker/vehicles.mjs'
 // XZ rigid bodies. Positive yaw turns local -Z towards +X. Shape dimensions
 // include the bumpers, but mirrors can pass one another in narrow streets.
 const tram = { w: 1.0, l: 4.09, h: 2.77, im: 0, ii: 0 }
@@ -33,7 +33,12 @@ function pair(a, b, onImpact) {
     B = b.shape,
     dx = b.x - a.x,
     dz = b.z - a.z
-  if (Math.abs(dx) > a.ex + b.ex || Math.abs(dz) > a.ez + b.ez || a.y + A.h < b.y || b.y + B.h < a.y)
+  if (
+    Math.abs(dx) > a.ex + b.ex ||
+    Math.abs(dz) > a.ez + b.ez ||
+    a.y + (A.base || 0) + A.h < b.y + (B.base || 0) ||
+    b.y + (B.base || 0) + B.h < a.y + (A.base || 0)
+  )
     return false
   let depth = Infinity,
     nx,
@@ -109,9 +114,10 @@ function pair(a, b, onImpact) {
 
 export function solveTraffic(bodies, isBus, onImpact, walls, couple) {
   for (const t of bodies) {
-    t.shape = vehicle(t, isBus)
-    t.cos = Math.cos(t.angle)
-    t.sin = Math.sin(t.angle)
+    t.shape = airBody(vehicle(t, isBus), t.flip, t.roll)
+    const angle = t.angle + (t.spinTurn || 0)
+    t.cos = Math.cos(angle)
+    t.sin = Math.sin(angle)
     t.ex = extent(t, 1, 0)
     t.ez = extent(t, 0, 1)
   }

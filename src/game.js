@@ -14,6 +14,10 @@ import { nearSea, cityReach, seaReach } from './visibility.js'
 import { watercraft } from './powerboats.js'
 import { pilot, floatHull } from './planing.js'
 import { dimensions } from './contacts.js'
+import { bounds } from '../worker/vehicles.mjs'
+import { airPose } from './airFrame.js'
+import { aerobatics } from './tricks.js'
+import { airPanel } from './airPanel.js'
 import { followCamera } from './chaseView.js'
 import { harbourMirror } from './harbourMirror.js'
 import { marina } from './moorings.js'
@@ -327,12 +331,15 @@ const skidTrails = tyreMarks(scene, playerSurface)
 const populate = suburbs(people)
 const localFleet = neighbourhoodCars(spawn, display)
 const focus = () => (P.walk ? driver.g.position : P)
+const flight = aerobatics(state, playerSurface)
+const tricks = airPanel(state, launchPads)
 const online = multiplayer(scene, state, driver, () => car, draw, playerImpact, announce)
 state.stopTrial = trials.clear
 let slide = 0,
   shoveX = 0,
   shoveZ = 0
 function resetContact() {
+  flight.clear()
   resetBalance(P)
   state.wheelie = null
   releaseDrift()
@@ -802,6 +809,7 @@ function action(code, down) {
     return
   }
   if (state.paused) return
+  if (tricks.navigate(code) || flight.key(code)) return
   if (state.work?.spray && (code === 'KeyC' || code === 'KeyF')) return
   if (state.drift && code === 'KeyR') return drifting.start(state.drift.course)
   if (state.drift && code === 'KeyE') return drifting.leave()
@@ -1122,6 +1130,14 @@ state.coast = ([id, name, x, z, a]) => {
     state.wp = null
     state.camAngle = a
     prepareRun(state, id.includes('jump'))
+    if (id.includes('jump') && flight.eligible()) {
+      const i = launchPads.findIndex((pad) => pad[0] === id)
+      if (i >= 0) {
+        state.airShow.ramp = i
+        document.querySelector('#announce').style.opacity = 0
+        return
+      }
+    }
     if (id === 'jet-ski' || id === 'speedboat') {
       launchBoat(id === 'jet-ski' ? 41 : 42)
       announce(name, 'E  Switch  ·  F  Return to car  ·  C  View')
@@ -1385,7 +1401,8 @@ addEventListener('keydown', (e) => {
     return
   }
   if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) {
-    if (controls[e.code]) e.preventDefault()
+    if (controls[e.code] || (e.code === 'Backspace' && !state.paused && state.airShow.queue.length))
+      e.preventDefault()
     action(e.code, true)
   }
 })
@@ -1499,6 +1516,7 @@ const bits = mats([0x272025, 0xda1717, 0x9fafbb, 0xffc450]),
   dust = mats([0xffdea9, 0xd7ab78, 0xdbc196])
 function crash(speed, x, z) {
   if (speed < 3.4 || impactCD > 0) return
+  flight.hit()
   impactCD = 0.19
   P.shake = Math.min(0.39, speed * 0.012)
   audio.impact(speed)
@@ -1669,6 +1687,7 @@ function drive(dt) {
   }
   if (!car.spec.boat) {
     followSurface(P, car.spec.bus, playerSurface, dt, land)
+    flight.update(dt)
     P.afloat = P.y < -9.07 && !P.air
   }
   if (P.afloat && !afloat && !P.walk) {
@@ -1806,6 +1825,7 @@ try {
   if (n > 0 && n < 1500) state.best = n
 } catch {}
 function land(seconds, metres, impact) {
+  flight.land(metres)
   P.shake = Math.min(0.23, impact * 0.016)
   if (P.walk || metres < 3) return
   if (P.y >= -8.8) audio.impact(Math.min(9, impact * 0.57))
@@ -1915,10 +1935,12 @@ function cameraUpdate(dt) {
   const tip = bike ? P.tip || 0 : 0
   const roll = bike ? P.balance || 0 : 0
   car.root.position.set(P.x, P.y + (bike ? P.nose || 0 : 0), P.z)
-  car.root.rotation.set(P.pitch + tip, -P.angle, (P.bank || 0) + roll, 'YXZ')
+  const shownHeading = P.angle + P.spinTurn
+  car.root.rotation.set(P.pitch + tip, -shownHeading, (P.bank || 0) + roll, 'YXZ')
+  airPose(car.root, bounds(car.spec), P.pitch + tip, shownHeading, (P.bank || 0) + roll, P.flip, P.roll, bike)
   car.shadowMesh.visible = !P.afloat && P.y - (P.ground ?? P.y) < 5
   car.shadowMesh.position.set(P.x, (P.ground ?? P.y) + 0.03, P.z)
-  car.shadowMesh.rotation.set(P.groundPitch || 0, -P.angle, P.groundBank || 0, 'YXZ')
+  car.shadowMesh.rotation.set(P.groundPitch || 0, -shownHeading, P.groundBank || 0, 'YXZ')
   car.body.rotation.z = bike ? 0 : P.lean
   car.body.rotation.x = P.dive
   car.body.position.y = (P.spring || 0) + Math.sin(P.dist * 2.1) * 0.003
@@ -1972,7 +1994,8 @@ function cameraUpdate(dt) {
   const shoulder = P.walk && market
   const closeView = shoulder ? P.marketEye || y > 0.2 || traderAt(x, z) : P.walk && P.eye
   if (P.walk) driver.g.visible = !closeView
-  const cockpit = !P.walk && P.mode >= 2 && !keys.rear
+  const displayTrick = state.airShow.fade
+  const cockpit = !P.walk && P.mode >= 2 && !keys.rear && !displayTrick
   const deck = cockpit && car.spec.openDeck && P.mode === 2
   clocks(car, P, cockpit && bike)
   cabin(cockpit && !car.spec.boat && !bike && !quad && !deck, P)
@@ -2053,6 +2076,12 @@ function cameraUpdate(dt) {
       }
     }
     let ahead = 3.64
+    if (displayTrick) {
+      length += displayTrick * (P.mode ? 0.08 : 1.387)
+      height += displayTrick * 0.623
+      targetY += displayTrick * 0.348
+      ahead -= displayTrick * 2.712
+    }
     if (state.tow && !P.walk) {
       const reach = state.tow.hooked ? 1 : clamp((61 - near(P, state.tow)) / 43, 0, 1)
       length += (8.63 - portrait * 0.66) * reach
@@ -2389,6 +2418,7 @@ function loop(now) {
   trials.draw(raining)
   jobs.draw(dt, raining)
   hud(state)
+  tricks.draw()
   if (!indoors && !state.ride?.golf) harbourImage(focus())
   render(raining)
   if (firstFrame) {

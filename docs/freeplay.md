@@ -38,7 +38,7 @@ Press **L** or tap the flag while online, or [open the live races](https://brigh
 | [Coast to Coast](https://brightonracer.com/?start=city-enduro&light=sunset) | A 16.7 km point-to-point race from Southwick towards the eastern edge of the map. |
 | [Breakwater run](https://brightonracer.com/?start=breakwater) | Follow the gates along the bends of the marina’s eastern sea wall. |
 | [Dodgems](https://brightonracer.com/?start=dodgems) | Press E to board. Steer with WASD. Score points for hits, with a bonus for faster impacts. |
-| [Marine Drive](https://brightonracer.com/?start=jump) | Hold W and Shift together. Aim for the chevrons and stay straight over the crest. |
+| [Marine Drive](https://brightonracer.com/?start=jump) | Press Z then X. Hold W and Shift together to launch a barrel roll and backflip. |
 | [Saltdean](https://brightonracer.com/?start=cliff-jump) | Drive straight off the cliff. Once afloat, steer back to the beach or press R to recover. |
 | [Brighton Beach](https://brightonracer.com/?start=sea) | Follow the waves, circle the pier, then reverse onto the shingle. |
 | [The Level](https://brightonracer.com/?start=skate) | Try the bowls at low speed before jumping the banks. |
@@ -49,6 +49,23 @@ Press **L** or tap the flag while online, or [open the live races](https://brigh
 | [Clifftop sprint](https://brightonracer.com/?start=cliff-run) | Accelerate to start the clock. Pass the yellow gates in order. Press R to restart or E to quit. |
 
 During timed events, local traffic clears the route. Freeplay traffic resumes when the run ends. Other online players can still drive through.
+
+## Stunt jumps
+
+Open **M → Play → Jumps** to line up at any of the 20 ramps or drive up to one in freeplay. There are 60 stars to collect. Each ramp awards one for a clean landing of more than eight metres, one for clearing its own distance target and one for completing a trick. The stars can be earned across separate runs. A clean water landing counts at the Marina.
+
+| Action | Keyboard | Touch |
+| --- | --- | --- |
+| Barrel roll | Z | Roll |
+| Backflip | X | Flip |
+| Spin through 360° | B | 360 |
+| Undo the last move on approach | Backspace | ↶ |
+| Accelerate and boost | W + Shift | ↑ and Boost together |
+| Retry a scored jump or go to the next ramp | R or Enter | Retry or Next ramp |
+
+Queue up to three moves before the crest or add a move in the air. The game checks the space available above the ground and the size of the vehicle. A short flight might fit one roll. A longer one allows combinations, with each successive move worth more. Try [the pier](https://brightonracer.com/?start=pier-jump) for a single 360 and [the breakwater](https://brightonracer.com/?start=marina-jump) for three rolls.
+
+Other players can see the rotation in multiplayer. Scores and stars stay in your browser. Buses, watercraft and structured races and shifts keep their normal controls. The game still measures ordinary jumps without a trick.
 
 ## Driving jobs
 
@@ -142,6 +159,7 @@ Patrols respond to taking someone else’s vehicle, striking a pedestrian or dri
 
 ## Working on the simulation
 
+- `src/tricks.js` samples the upcoming driving surface along the trajectory from `src/chassis.js`. The car turns around its centre of mass. `airBody` in `worker/vehicles.mjs` projects the rotating box for local collisions and the multiplayer room. Rolls and flips add two bounded angles to a position update. A 360 uses heading. Tow loads keep their separate packet layout.
 - `src/chassis.js` samples four tyre contacts on the same surface as the road, skateparks and jump meshes. It tracks pitch, bank, twist, vertical speed, suspension and landings. Keep the visual geometry and the driving profiles in agreement.
 - `src/terracePlan.js` positions the three levels of [Madeira Terrace](https://historicengland.org.uk/listing/the-list/list-entry/1381696) and [the lift](https://www.mybrightonandhove.org.uk/places/placesea/madeira-drive/madeira-drive-5) from mapped lines and elevation samples. The ironwork, stairs and lift cabin are stylised. The game lets you use the full terrace regardless of construction work.
 - The [Sea Lanes pool](https://www.sealanesbrighton.co.uk/about/), [business directory](https://www.sealanesbrighton.co.uk/community/), [Bison](https://www.bisonbeer.co.uk/beachbar) and [Concorde 2](https://www.concorde2.co.uk/venue-hire) informed the models. Interiors, signs and furniture are interpretations. Swimmers are simulated locally and the fastest time stays on your device. The original instrumental loop in `src/breakwater.mp3` was generated with Sound for the venue and only loads on entry.
@@ -166,6 +184,8 @@ Start the development server with `npm run dev -- --port 4179 --strictPort`. Fol
 
 ```sh
 node tests/gameplay.mjs
+node tests/air-control.mjs
+node tests/air-control.mjs http://127.0.0.1:4179/ safe
 node tests/volley.mjs
 node tests/volley.mjs http://127.0.0.1:4179/ safe
 node tests/gameplay.mjs http://127.0.0.1:4179/ safe
@@ -210,6 +230,8 @@ The gameplay test drives on land and water, boards each ride, changes camera and
 The drifting test visits all nine sites and plays a full round at The Bridge. The touch test presses the throttle and drift button at once, then steers and checks that lifting off the throttle releases the handbrake.
 
 The bridges test checks every span and tunnel in both directions, including the actual streamed collision walls and terrain. The decks test steers through each entrance and walks the footbridge. It removes moving traffic for a repeatable clearance test and keeps parked cars in place. Both accept `desktop` and `safe` profiles.
+
+To check airborne rotations from a second driver's camera, run `node tests/air-live.mjs` against `node tests/runtime.mjs --dev`.
 
 To test the recovery rig in multiplayer, run `node tests/runtime.mjs --dev` in place of the usual local multiplayer server. In a second terminal run `node tests/tow-live.mjs`. The isolated test bundle in `checks/gameplay/devdist` exposes driver controls for the setup. The release directory stays separate. The test uses two browser clients to hook up, strike and release the car. The server derives the load position from the truck pose and a bounded hitch angle.
 

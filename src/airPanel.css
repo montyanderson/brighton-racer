@@ -1,0 +1,202 @@
+#airPanel {
+  position: absolute;
+  top: max(19px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: clamp(320px, 25vw, 400px);
+  display: grid;
+  justify-items: center;
+  filter: drop-shadow(0 3px 10px #030d2340);
+  text-shadow: none;
+  font:
+    800 13px/1 Barlow,
+    sans-serif;
+  color: var(--ivory);
+  font-variant-numeric: tabular-nums;
+}
+#airPanel[hidden],
+#airPanel [hidden] {
+  display: none;
+}
+.aRibbon,
+.aNow,
+.aGoals,
+.aButtons,
+.aFinish {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.aRibbon {
+  width: 92%;
+  color: var(--ink);
+  background: var(--sun);
+  padding: 6px 14px;
+  border-radius: 9px 9px 0 0;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.aRibbon span {
+  font-weight: 800;
+}
+.aBody {
+  width: 100%;
+  padding: 10px 12px;
+  background: #081521ed;
+  border-radius: 11px;
+}
+.aNow strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--title);
+  font-size: 21px;
+  text-transform: uppercase;
+}
+.aNow i {
+  font-style: normal;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--sun);
+}
+.aGoals {
+  justify-content: flex-start;
+  font-size: 12px;
+  margin: 7px 0;
+  color: #afbcca;
+  text-transform: uppercase;
+}
+.aGoals span:not(:last-child) {
+  margin-right: 7px;
+}
+.aGoals span::before {
+  content: '★';
+  color: #ffffff55;
+  font-size: 13px;
+  margin-right: 4px;
+}
+.aGoals span.won,
+.aGoals span.won::before {
+  color: var(--sun);
+}
+.aGoals span.new,
+.aGoals span.new::before {
+  color: var(--mint);
+}
+.aProgress {
+  height: 3px;
+  margin: 7px 0;
+  background: #ffffff26;
+}
+.aProgress i {
+  display: block;
+  background: var(--sun);
+  height: 100%;
+  transform-origin: left;
+}
+.aFinish button,
+.aButtons button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 6px;
+  flex: 1;
+  padding: 7px 4px;
+  background: #ffffff14;
+  color: var(--ivory);
+  cursor: pointer;
+  pointer-events: auto;
+  font:
+    800 14px/1 Barlow,
+    sans-serif;
+}
+#airPanel button:active,
+#airPanel button:hover {
+  background: var(--sun);
+  color: var(--ink);
+}
+#airPanel button:active kbd,
+#airPanel button:hover kbd {
+  color: var(--ink);
+}
+#airPanel kbd {
+  color: var(--sun);
+  font: var(--title);
+  font-size: 17px;
+}
+#airPanel button[data-air='Backspace'] {
+  max-width: 42px;
+  font-size: 20px;
+  padding: 5px;
+}
+.aFinish button:last-child {
+  background: var(--mint);
+  color: var(--ink);
+}
+.aFinish button:last-child kbd {
+  color: inherit;
+}
+@media (pointer: coarse), (max-width: 800px) {
+  #airPanel {
+    top: max(9px, env(safe-area-inset-top));
+    width: 285px;
+  }
+  #airPanel kbd {
+    display: none;
+  }
+  .aRibbon {
+    font-size: 11px;
+    padding: 5px 10px;
+  }
+  .aBody {
+    padding: 8px;
+  }
+  .aNow strong {
+    font-size: 18px;
+  }
+  .aNow i {
+    font-size: 12px;
+  }
+  .aButtons button,
+  .aFinish button {
+    height: 41px;
+  }
+}
+@media (max-width: 680px) {
+  #airPanel {
+    top: max(87px, calc(env(safe-area-inset-top) + 73px));
+    width: min(76vw, 289px);
+  }
+}
+@media (max-height: 515px) {
+  #airPanel {
+    top: max(8px, env(safe-area-inset-top));
+    width: 253px;
+  }
+  .aGoals:not([hidden]) {
+    display: none;
+  }
+  .result .aGoals:not([hidden]) {
+    display: flex;
+  }
+  .aBody {
+    padding: 6px 8px;
+  }
+  .aNow strong {
+    font-size: 16px;
+  }
+  .aNow i {
+    font-size: 11px;
+  }
+  .aProgress {
+    margin: 5px 0;
+  }
+  .aButtons button,
+  .aFinish button {
+    height: 35px;
+  }
+}

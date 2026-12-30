@@ -27,6 +27,18 @@ try {
   await p.goto(base + '/asphalt.jpg')
   for (const bad of ['[0]', '{}', '[-9000,0,0,0,0,0,1]', '[1,2,3,0,0,0,99]', 'x'.repeat(150)])
     assert.equal(await trySocket(bad), 1008)
+  const trick = [1, 2, 3, 0, 0.13, 0, 40, 3, 0, -3.05, 0]
+  assert.equal(await trySocket(JSON.stringify(trick)), 1000)
+  for (const [i, val] of [
+    [6, 41],
+    [6, -2],
+    [9, -3.2],
+    [10, 0.59],
+  ]) {
+    const bad = [...trick]
+    bad[i] = val
+    assert.equal(await trySocket(JSON.stringify(bad)), 1008)
+  }
   const load = [1, 2, 3, 0, 0, 0, 16, 1, 0, 54, 0.84, 0.34, 0.21, 0.04]
   assert.equal(await trySocket(JSON.stringify(load)), 1000)
   for (const [i, val] of [
@@ -124,6 +136,11 @@ try {
       light: await pair(car(6), car(3.67), car(0, 0, 22)),
       miss: await pair(car(6, 2.15), car(2, 2.15), car(0)),
       away: await pair(car(4.4), car(6), car(0)),
+      // Nose-down in midair can catch a roof at 2.4 m. With level
+      // wheels the same trajectory clears it. A side-on roll narrows it.
+      nose: await pair(car(6), car(2.95), [...car(0, 0, 40, 0, 1, 2.4), 0, 1.57, 0]),
+      level: await pair(car(6), car(2.95), car(0, 0, 40, 0, 1, 2.4)),
+      roll: await pair(car(6, 1.937), car(3, 1.937), [...car(0), 0, 0, 1.57]),
       above: await pair(car(6), car(4.45), car(0, 0, 40, 0, 1, 4)),
       reset: await pair(car(6), car(4.45, 0, 40, 0, 2), car(0)),
       warp: await pair(car(100), car(0), car(0)),
@@ -134,6 +151,7 @@ try {
   })
   for (const [name, [a, b]] of Object.entries(results)) {
     const expected = [
+      'nose',
       'loaded',
       'backing',
       'both',

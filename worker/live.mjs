@@ -1,5 +1,13 @@
 import { Grids } from './grids.mjs'
-import { networkBody, lastVehicle, recoveryTruck, loadSlots, hingeStop, loadPosition } from './vehicles.mjs'
+import {
+  airBody,
+  networkBody,
+  lastVehicle,
+  recoveryTruck,
+  loadSlots,
+  hingeStop,
+  loadPosition,
+} from './vehicles.mjs'
 import { DurableObject } from 'cloudflare:workers'
 
 // All players on this version of the Brighton map share one freeplay room.
@@ -15,9 +23,26 @@ export default {
   },
 }
 function valid(p) {
-  if (!Array.isArray(p) || p.length < 7 || (p.length > 9 && p.length !== 14) || !p.every(Number.isFinite))
+  if (
+    !Array.isArray(p) ||
+    p.length < 7 ||
+    (p.length > 9 && p.length !== 11 && p.length !== 14) ||
+    !p.every(Number.isFinite)
+  )
     return false
   if (p.length >= 8 && (!Number.isSafeInteger(p[7]) || p[7] < -1)) return false
+  // A road vehicle may report the relative rotation of one trick.
+  // Its world trajectory and ordinary pitch/bank still use the same fields.
+  if (
+    p.length === 11 &&
+    (p[6] < -1 ||
+      p[6] === 41 ||
+      p[6] === 42 ||
+      Math.abs(p[9]) > 3.15 ||
+      Math.abs(p[10]) > 3.15 ||
+      (p[9] && p[10]))
+  )
+    return false
   // Optional packed colour and four finish indices. See src/finish.js.
   if (
     p.length === 14 &&
@@ -54,12 +79,20 @@ function body(pos) {
   const [x, , z, angle, , , kind] = pos
   const s = Math.sin(angle),
     c = Math.cos(angle)
-  const { w: width, l: length, h: height, mass } = networkBody(kind)
+  const spec = networkBody(kind)
+  const {
+    w: width,
+    l: length,
+    h: height,
+    mass,
+    base = 0,
+  } = pos.length === 10 ? airBody(spec, pos[8], pos[9]) : spec
   return {
     x,
     z,
     mass,
     length,
+    base,
     height,
     axes: [
       [c, s],
@@ -108,7 +141,7 @@ function contact(prev, a, b, now) {
   if (enter < 0) [nx, nz] = overlap
   const t = Math.max(0, enter)
   const y = prev[1] + (a.pos[1] - prev[1]) * t
-  if (y + A.height < b.pos[1] || b.pos[1] + B.height < y) return
+  if (y + A.base + A.height < b.pos[1] + B.base || b.pos[1] + B.base + B.height < y + A.base) return
   const closing = (now - b.updated < 240 ? b.vx * nx + b.vz * nz : 0) - a.vx * nx - a.vz * nz
   if (closing < 0.55) return
   const push = (Math.min(76, closing) * 1.38) / (1 / A.mass + 1 / B.mass)

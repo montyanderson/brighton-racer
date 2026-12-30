@@ -8,6 +8,7 @@ import { shifts, priorShift, pounds } from './workPlan.js'
 import { aquariumGate, zipGate, approach, landing } from './esplanadePlan.js'
 import { excursions } from './excursionPlan.js'
 import { races } from './rivals.js'
+import { targets, badgeCount } from './tricks.js'
 import { courses, launchPads, formatTime, record } from './trials.js'
 import { fairStops } from './fairground.js'
 import { stops } from './coast.js'
@@ -208,7 +209,14 @@ export function activities(state, item, draw) {
   ])
   for (const s of [terraceStops[0], ...excursions, ...fairStops])
     make(4, s[1], s[5], () => state.coast(s), 'Ride', [s.slice(2, 4)])
-  for (const s of launchPads) make(5, s[1], s[5], () => state.coast(s), 'Jump', [s.slice(2, 4)])
+  for (const [index, s] of launchPads.entries()) {
+    const mark = state.jumpBook[index]
+    const info =
+      (mark.best ? 'Best ' + mark.best.toFixed(1) + ' m' : s[5]) + ' · Target ' + targets[index] + ' m'
+    make(5, s[1], info, () => state.coast(s), mark.badges ? badgeCount(mark.badges) + '/3 ★' : 'Jump', [
+      s.slice(2, 4),
+    ])
+  }
   for (const s of stops)
     if (drives.has(s[0])) make(6, s[1], s[5], () => state.coast(s), 'Visit', [s.slice(2, 4)])
   for (const s of bikeStarts) make(6, s[1], s[5], () => state.coast(s), 'Ride', [s.slice(2, 4)])

@@ -993,3 +993,18 @@ export function loadPosition(x, z, a, pitch, slot, hinge, rake) {
     z: z + reach * Math.cos(a) + axle * Math.cos(a + hinge),
   }
 }
+
+// Project the box about its centre of mass during a trick. A nose-down
+// car has a smaller footprint, but can now catch a roof below it. Both
+// the local collision solver and the multiplayer room use this projection.
+export function airBody(shape, flip, roll) {
+  if (!(flip || roll)) return shape
+  const h = shape.h * 0.5
+  const sf = Math.abs(Math.sin(flip)),
+    cf = Math.abs(Math.cos(flip))
+  const sr = Math.abs(Math.sin(roll)),
+    cr = Math.abs(Math.cos(roll))
+  const y = h * cr + shape.w * sr
+  const half = y * cf + shape.l * sf
+  return { ...shape, w: shape.w * cr + h * sr, l: shape.l * cf + y * sf, h: 2 * half, base: h - half }
+}
