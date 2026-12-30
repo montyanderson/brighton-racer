@@ -1,0 +1,398 @@
+.football :is(#heat, #announce, #nav, #gauges, #cockpit, #touch [data-key='KeyF']) {
+  display: none !important;
+}
+#carball {
+  --home: #5fe4f3;
+  --away: #ff7846;
+  --deck: #091728;
+  --ink: #fffaf0;
+  --inset: max(20px, env(safe-area-inset-bottom));
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: var(--ink);
+  font:
+    800 14px Barlow,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-shadow: none;
+}
+#carball [hidden] {
+  display: none;
+}
+.cbHeader,
+.cbPower,
+.cbCall {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.cbHeader {
+  top: max(3vh, env(safe-area-inset-top));
+  text-align: center;
+}
+.cbTime {
+  display: flex;
+  align-items: stretch;
+  font: var(--title);
+  font-size: 25px;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 9px #0003;
+  background: var(--deck);
+}
+.cbTime > * {
+  display: grid;
+  place-items: center;
+}
+.cbTime span {
+  color: var(--home);
+  width: 70px;
+  letter-spacing: 0.035em;
+}
+.cbTime span:last-child {
+  color: var(--away);
+}
+.cbTime time {
+  width: 91px;
+  font-size: 32px;
+  letter-spacing: 0.02em;
+}
+.cbTime b {
+  font-weight: 900;
+  color: var(--deck);
+  background: var(--home);
+  width: 49px;
+  height: 49px;
+  font-size: 38px;
+}
+.cbTime time + b {
+  background: var(--away);
+}
+.cbTitle {
+  color: #f5f8ff;
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.105em;
+  display: inline-block;
+  border-radius: 0 0 10px 10px;
+  background: #0b1527e0;
+  padding: 4px 18px 6px;
+}
+.cbGuide {
+  position: absolute;
+  left: var(--pad);
+  bottom: var(--inset);
+  text-align: center;
+}
+.cbGuide canvas {
+  display: block;
+  width: clamp(134px, 14vw, 202px);
+}
+.cbGuide small {
+  display: inline-block;
+  margin-top: 4px;
+  color: var(--ink);
+  background: #102130ce;
+  border-radius: 6px;
+  padding: 4px 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cbPower {
+  bottom: calc(var(--inset) + 2px);
+  display: flex;
+  align-items: center;
+  font: var(--title);
+  font-size: 19px;
+  gap: 12px;
+  background: #07172adf;
+  padding: 9px 18px;
+  border-radius: 10px;
+}
+.cbPower b {
+  color: #ffd349;
+  width: 30px;
+  font-weight: 900;
+  text-align: right;
+}
+.cbPower i {
+  height: 9px;
+  width: 121px;
+  transform: skewX(-14deg);
+  background: linear-gradient(to right, #ffdb55 var(--fill), #ffffff27 var(--fill));
+}
+.cbCall {
+  top: 21%;
+  text-align: center;
+  width: max-content;
+  max-width: 96%;
+}
+.cbCall strong,
+.cbEnd strong {
+  display: block;
+  font: var(--title);
+  font-size: clamp(54px, 6.4vw, 110px);
+  text-transform: uppercase;
+  font-style: italic;
+  color: #fffdf4;
+  letter-spacing: -0.023em;
+  -webkit-text-stroke: 0.076em var(--deck);
+  paint-order: stroke fill;
+  text-shadow:
+    0 0.075em var(--deck),
+    0 0.08em 0.24em #0005;
+}
+.cbCall[data-phase='ready'] strong {
+  font-size: clamp(38px, 4vw, 74px);
+}
+.cbCall[data-phase='play'] strong {
+  font-size: clamp(44px, 4vw, 60px);
+}
+.cbCall small {
+  display: inline-block;
+  margin-top: 13px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 16px;
+  line-height: 1.1;
+  color: var(--ink);
+  background: #071626ed;
+}
+.cbCall small:empty {
+  display: none;
+}
+.cbEnd {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #03102052;
+}
+.cbEnd article {
+  text-align: center;
+  border-radius: 18px;
+  padding: 30px;
+  color: var(--ink);
+  background: #061630fa;
+  border: 1px solid #ffffff42;
+  box-shadow: 0 10px 24px #040e243f;
+}
+.cbEnd span {
+  font-size: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--home);
+}
+.cbEnd strong {
+  font-size: 64px;
+  margin-top: 10px;
+}
+.cbEnd p {
+  margin: 9px 0 22px;
+  font-size: 16px;
+}
+.cbEnd article div {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+.cbEnd button {
+  width: auto;
+  font: var(--title);
+  text-transform: uppercase;
+  font-size: 23px;
+  padding: 0 20px;
+  border-radius: 8px;
+  min-height: 47px;
+  cursor: pointer;
+  pointer-events: auto;
+  color: var(--ink);
+  background: #ffffff18;
+}
+.cbEnd button:last-child {
+  background: var(--home);
+  color: var(--deck);
+}
+.football #help:not(:empty) {
+  bottom: calc(72px + env(safe-area-inset-bottom));
+}
+@media (pointer: coarse) {
+  .football #help {
+    display: none !important;
+  }
+  .football #touch [data-key='KeyR'],
+  .football #touch [data-key='KeyC'],
+  .football #touch [data-key='KeyE'] {
+    font:
+      900 11px Barlow,
+      sans-serif;
+    letter-spacing: -0.015em;
+  }
+}
+@media (max-width: 920px), (max-height: 540px) {
+  .cbHeader {
+    top: max(10px, env(safe-area-inset-top));
+  }
+  .cbTime {
+    font-size: 19px;
+    border-radius: 8px;
+  }
+  .cbTime span {
+    width: 49px;
+  }
+  .cbTime b {
+    width: 35px;
+    height: 34px;
+    font-size: 27px;
+  }
+  .cbTime time {
+    font-size: 23px;
+    width: 64px;
+  }
+  .cbTitle {
+    font-size: 10px;
+    padding: 3px 10px;
+  }
+  .cbGuide {
+    top: max(16px, env(safe-area-inset-top));
+    bottom: auto;
+  }
+  .cbGuide canvas {
+    width: 121px;
+  }
+  .cbGuide small {
+    font-size: 9px;
+  }
+  .football #brand {
+    visibility: hidden;
+  }
+  .cbPower {
+    font-size: 15px;
+    gap: 6px;
+    padding: 6px 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .cbPower i {
+    width: 70px;
+    height: 7px;
+  }
+  .cbPower b {
+    width: 21px;
+  }
+  .cbEnd article {
+    padding: 21px;
+  }
+  .cbEnd strong {
+    font-size: 48px;
+  }
+  .cbEnd p,
+  .cbEnd span {
+    font-size: 13px;
+  }
+  .cbEnd button {
+    font-size: 19px;
+    min-height: 39px;
+  }
+  .cbCall strong {
+    font-size: 36px !important;
+  }
+  .cbCall small {
+    font-size: 13px;
+    padding: 5px 9px;
+    margin-top: 7px;
+  }
+}
+@media (max-width: 620px) {
+  .football #online,
+  .football .top button:not([data-key='KeyM']) {
+    display: none;
+  }
+  .cbTime span {
+    display: none;
+  }
+  .cbTitle {
+    font-size: 9px;
+    max-width: 133px;
+    white-space: nowrap;
+  }
+  .cbGuide canvas {
+    width: 98px;
+  }
+  .cbGuide small {
+    font-size: 8px;
+  }
+  .cbCall {
+    top: 22%;
+  }
+  .cbPower {
+    top: calc(max(10px, env(safe-area-inset-top)) + 61px);
+    bottom: auto;
+    font-size: 13px;
+  }
+  .cbEnd article {
+    padding: 18px;
+  }
+}
+@media (max-width: 370px) {
+  .cbGuide canvas {
+    width: 77px;
+  }
+  .cbGuide small {
+    display: none;
+  }
+}
+
+@media (max-height: 485px) and (orientation: landscape) {
+  .cbCall[data-phase='ready'] {
+    top: 17.5%;
+  }
+  .cbCall[data-phase='ready'] strong {
+    font-size: 27px !important;
+  }
+  .cbCall small {
+    margin-top: 5px;
+    font-size: 12px;
+  }
+  .cbEnd article {
+    padding: 15px;
+  }
+}
+@media (max-height: 350px) {
+  .cbCall[data-phase='ready'] strong {
+    display: none;
+  }
+}
+@media (max-width: 540px) and (pointer: coarse) {
+  .football #touch {
+    align-items: flex-end;
+  }
+  .football #touch div {
+    display: grid;
+    gap: 1.45vw;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .football #touch div:last-child {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .football #touch i {
+    height: clamp(44px, 12.6vw, 58px);
+    width: clamp(44px, 12.6vw, 58px);
+  }
+  .football #touch [data-key='KeyS'] {
+    grid-column: 2;
+  }
+  .football #touch [data-key='KeyA'],
+  .football #touch [data-key='KeyD'] {
+    grid-row: 2;
+  }
+  .football #touch [data-key='KeyR'],
+  .football #touch [data-key='KeyC'],
+  .football #touch [data-key='KeyE'] {
+    font-size: 10px;
+  }
+  .football #touch [data-key='ShiftLeft'],
+  .football #touch [data-key='Space'] {
+    font-size: 10px;
+  }
+}

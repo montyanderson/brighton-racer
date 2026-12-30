@@ -1,3 +1,4 @@
+import { carBallStart } from './marinePlan.js'
 import { swim, fika, bison } from './lanesPlan.js'
 import { terraceStops, concordeStart } from './terracePlan.js'
 import { plazaStops } from './leisurePlan.js'
@@ -114,6 +115,7 @@ export const stops = [
   ...garageStops,
   ...beachVisits,
   ...matches,
+  carBallStart,
 ]
 export const labels = [
   ['PORTSLADE', -5310, -1100],

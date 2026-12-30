@@ -48,7 +48,9 @@ export function relief(x, z) {
     k = j * xs.length + i
   const u = fraction(xs, i, x),
     v = fraction(zs, j, z)
-  const patch = x > 142 && x < 1405 && z > 685 && z < 1250 && terrainCells.get(k)
+  const patch =
+    ((x > 142 && x < 1405 && z > 685 && z < 1250) || (x >= 3040 && x <= 5424 && z >= 1400 && z < 2650)) &&
+    terrainCells.get(k)
   return patch ? refinedHeight(patch, u, v) : triHeight(h, xs.length, k, u, v)
 }
 export function roadGrid(material) {
@@ -129,7 +131,10 @@ export function roadGrid(material) {
         }
       }
     if (xs[i] <= 176 && xs[i + nx] >= 144 && zs[j] <= -496 && zs[j + nz] >= -528) cutTile(g, nx, nz)
-    if (xs[i] < 1405 && xs[i + nx] > 142 && zs[j] < 1250 && zs[j + nz] > 685)
+    if (
+      (xs[i] < 1405 && xs[i + nx] > 142 && zs[j] < 1250 && zs[j + nz] > 685) ||
+      (xs[i] <= 5424 && xs[i + nx] >= 3040 && zs[j] < 2650 && zs[j + nz] >= 1400)
+    )
       refineTile(g, terrainCells, xs.length, i, j, nx, nz)
     const tile = new T.Mesh(g, material)
     tile.receiveShadow = true

@@ -16,6 +16,9 @@ import { atStation } from './stationPlan.js'
 import { mobile, far } from './device.js'
 import gardens from './gardens.json'
 import rawFeatures from './places.json?raw'
+import { paintSquare } from './downland.js'
+import { cricket, courtBanks } from './marinePlan.js'
+import { paintField } from './playingField.js'
 import { plant, woodland } from './grove.js'
 import planting from './canopy.json'
 import { outside, meadow } from './outdoors.js'
@@ -128,7 +131,9 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
     if (name === 'Gardner Street') continue
     for (let j = 1; j < pts.length; j++) kerbs(addKerb, ...pts[j - 1], ...pts[j], w)
   }
-  for (const [, w, pts] of outer.roads)
+  at(cricket.x, cricket.z).square = cricket
+  for (const f of courtBanks) (at(f.x, f.z).pitches ??= []).push(f)
+  for (const [name, w, pts] of outer.roads)
     for (let i = 1; i < pts.length; i++) {
       const [x, z] = pts[i - 1],
         [X, Z] = pts[i]
@@ -136,7 +141,14 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
       for (let n = 0; n < steps; n++) {
         const a = x + ((X - x) * n) / steps,
           b = z + ((Z - z) * n) / steps
-        at(a, b).roads.push([a, b, a + (X - x) / steps, b + (Z - z) / steps, w])
+        at(a, b).roads.push([
+          a,
+          b,
+          a + (X - x) / steps,
+          b + (Z - z) / steps,
+          w,
+          name === 'Marine Drive' && x > 2970 && x < 5410,
+        ])
       }
     }
   // Store large fields in district-sized pieces. Subdivide to the finer
@@ -244,7 +256,9 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
     for (const polygon of block.shore || []) surf.flat(colors.beach, polygon, 0.026, 3)
     for (const [kind, pts] of block.land)
       surf.flat(colors[kind], pts, kind === 'water' ? 0.061 : kind === 'beach' ? 0.054 : 0.042, 3)
-    for (const [x, z, X, Z, w] of block.roads) {
+    if (block.square) paintSquare(surf, block.square)
+    for (const field of block.pitches || []) paintField(surf, field)
+    for (const [x, z, X, Z, w, marine] of block.roads) {
       const L = Math.hypot(X - x, Z - z),
         c = (X - x) / L,
         s = (Z - z) / L
@@ -279,6 +293,13 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
               v = Z - c * 1.41 * side
             lantern(u, v, relief(u, v), h - 0.096)
           }
+        }
+      }
+      if (marine && w >= 7) {
+        for (const side of [-1, 1]) {
+          const v = side * (w * 0.5 - 0.313)
+          const edge = (u, f) => [x + c * u - s * (v + f), z + s * u + c * (v + f)]
+          surf.flat(line, [edge(0, -0.068), edge(L, -0.068), edge(L, 0.068), edge(0, 0.068)], 0.105, 1)
         }
       }
       if (w >= 7) for (let u = 1; u < L - 2; u += 6) band(line, 0.104, 0.065, 0, u, u + 2.2)

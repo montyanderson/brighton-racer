@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import { trimCoast } from '../src/cliffPlan.js'
 import { terrainDetail, triHeight, refineTile, refinedHeight } from '../src/terrainDetail.js'
 import terrain from '../src/terrain.json' with { type: 'json' }
 import {
@@ -18,9 +19,10 @@ import {
   bayCount,
 } from '../src/terracePlan.js'
 const { xs, zs, values: h } = terrain
+trimCoast(xs, zs, h)
 const patches = terrainDetail(xs, zs, h)
 const close = (a, b, tol = 0.00012) => assert.ok(Math.abs(a - b) < tol, a + ' vs ' + b)
-assert.ok(patches.size > 800 && patches.size < 1800)
+assert.ok(patches.size > 2060 && patches.size < 3370)
 const samples = [0.051, 0.379, 0.547, 0.921]
 for (const [k, p] of patches) {
   const right = patches.get(k + 1),
@@ -42,7 +44,11 @@ for (let j = 0; j < zs.length - 40; j += 40)
   for (let i = 0; i < xs.length - 32; i += 32) {
     const nx = 32,
       nz = 40
-    if (xs[i] > 1405 || xs[i + nx] < 142 || zs[j] > 1250 || zs[j + nz] < 685) continue
+    if (
+      (xs[i] > 1405 || xs[i + nx] < 142 || zs[j] > 1250 || zs[j + nz] < 685) &&
+      (xs[i] > 5424 || xs[i + nx] < 3040 || zs[j] > 2650 || zs[j + nz] < 1400)
+    )
+      continue
     const g = new T.PlaneGeometry(1, 1, nx, nz)
     for (let b = 0; b <= nz; b++)
       for (let a = 0; a <= nx; a++) {

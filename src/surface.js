@@ -1,3 +1,4 @@
+import { campusFloor } from './marinePlan.js'
 import { serviceYard } from './workshopPlan.js'
 import { sportsFloor } from './volleyPlan.js'
 import { inHall } from './firePlan.js'
@@ -41,6 +42,8 @@ export function shingleAt(x, z) {
 // Terrain is the road surface in the centre. Paving and the road ribbons in
 // the outer districts are raised above the triangulated landscape.
 export function grade(x, z) {
+  const campus = campusFloor(x, z, relief)
+  if (campus != null) return campus
   const club = sportsFloor(x, z)
   if (club != null) return club
   const lip = upperLip(x, z)

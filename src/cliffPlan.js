@@ -1,3 +1,4 @@
+import { crestWidth } from './marinePlan.js'
 import coast from './foreshore.json' with { type: 'json' }
 
 export const { start, step, rows } = coast
@@ -38,9 +39,11 @@ export function cliffHeight(x, z, relief) {
   const [centre, low, run, high] = at(x)
   const d = z - centre
   if (d < -40 || d > 13) return
+  const width = crestWidth(x, centre)
+  if (d < -width) return
   if (d > 4.45) return blend(low, relief(x, centre + 13), (d - 4.45) / 8.55)
   if (d >= -6) return low
   if (d >= -run) return blend(high, low, (d + run) / (run - 6))
-  const base = relief(x, centre - 40)
-  return Math.max(relief(x, z), blend(base, high, (d + 40) / (40 - run)))
+  const base = relief(x, centre - width)
+  return Math.max(relief(x, z), blend(base, high, (d + width) / (width - run)))
 }

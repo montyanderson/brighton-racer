@@ -27,6 +27,7 @@ export const sights = [
   ['centre', 'Brighton Centre', -765, 603, -0.19, 'King’s Road · Concert hall'],
   ['pavilion', 'Royal Pavilion', -99, 456, -1.041, 'Pavilion Gardens · Eastern lawn'],
   ['dome', 'Brighton Dome', -208, 252.8, 2.294, 'Church Street · Concert hall'],
+  ['roedean', 'Roedean School', 3553.15, 1561.6, 0.474, 'Marine Drive · Clock tower court'],
   ['viaduct', 'Railway viaduct', -397, -984, -0.824, 'Preston Road · Railway arches'],
   ['terrace', 'Madeira Terrace', 623, 919, 2 * Math.PI - 1.07, 'Madeira Drive · Iron arches'],
   ['peters', 'St Peter’s Church', 38, -156, 0.035, 'Valley Gardens'],

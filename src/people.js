@@ -1,3 +1,4 @@
+import { campusFloor } from './marinePlan.js'
 import { sportsFloor } from './volleyPlan.js'
 import { poolFloor } from './lanesPlan.js'
 import { terraceFloor } from './terracePlan.js'
@@ -30,6 +31,8 @@ import { terrain } from './hills.js'
 // change direction continuously without reversing the model in a single tick.
 
 export function floorAt(x, z, prior) {
+  const campus = campusFloor(x, z, relief)
+  if (campus != null) return campus
   const club = sportsFloor(x, z)
   if (club != null) return club
   const pool = poolFloor(x, z)
@@ -63,6 +66,9 @@ export function floorAt(x, z, prior) {
     if (v > 4 && v < 145 && u < 6) return terrain(x, z) + (u > 2.67 ? 0.132 : 0.008)
   }
   const r = nearest(x, z)
+  const outer = x < -2250 || x > 2670 || z < -897 || z > 1590
+  if (outer && r.distance < r.width / 2 + 1.75)
+    return terrain(x, z) + (r.distance > r.width * 0.5 ? 0.074 : 0.099)
   return terrain(x, z) + (r.distance > r.width * 0.5 ? 0.1 : 0.008)
 }
 const ball = new T.SphereGeometry(0.5, 10, 7),

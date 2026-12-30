@@ -1,3 +1,4 @@
+import { carBallStart } from './marinePlan.js'
 import { swim } from './lanesPlan.js'
 import { terraceStops, concordeStart } from './terracePlan.js'
 import { bikeStarts } from './balance.js'
@@ -220,6 +221,9 @@ export function activities(state, item, draw) {
   for (const s of stops)
     if (drives.has(s[0])) make(6, s[1], s[5], () => state.coast(s), 'Visit', [s.slice(2, 4)])
   for (const s of bikeStarts) make(6, s[1], s[5], () => state.coast(s), 'Ride', [s.slice(2, 4)])
+  make(7, carBallStart[1], carBallStart[5], () => state.coast(carBallStart), 'Cup', [
+    carBallStart.slice(2, 4),
+  ])
   make(7, aquariumGate[1], aquariumGate[5], () => state.coast(aquariumGate), 'Explore', [
     aquariumGate.slice(2, 4),
   ])

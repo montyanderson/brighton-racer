@@ -1,3 +1,7 @@
+import { cricket, downland, flintWall, flintWalls } from './downland.js'
+import { roedean, practice, campusWalls } from './roedean.js'
+import { school, pavilion as fieldHouse, courtBanks, roadsides } from './marinePlan.js'
+import { playingField, fieldWalls } from './playingField.js'
 import { clubSites } from './volleyPlan.js'
 import { beachSports, sportWalls } from './beachSports.js'
 import { yellowCafe, yellowHove, beachHouse, clubWalls } from './beachCafe.js'
@@ -34,6 +38,12 @@ import { grand, metropole, centre, waterfrontHotel } from './kingsRoad.js'
 import { pavilion, concertHall, church } from './heritage.js'
 
 const builders = {
+  roedean,
+  practice,
+  playingField,
+  cricket,
+  downland,
+  flintWall,
   beachSports,
   yellowCafe,
   yellowHove,
@@ -82,6 +92,9 @@ const builders = {
   peters: church,
 }
 export function landmarkStream(scene) {
+  flintWalls()
+  campusWalls()
+  fieldWalls()
   sportWalls()
   clubWalls()
   garageWalls()
@@ -107,6 +120,10 @@ export function landmarkStream(scene) {
     ...buildings,
     ...sites,
     ...clubSites,
+    ...courtBanks,
+    school,
+    fieldHouse,
+    ...roadsides,
     falmer,
     ...wrought,
     ...galleries,
@@ -126,11 +143,7 @@ export function landmarkStream(scene) {
     for (const site of plans) {
       const { x, z, id, a, w } = site
       const r = site.level
-        ? safe
-          ? 202
-          : mobile
-            ? 275
-            : 752
+        ? (site.extent || 0) + (safe ? 202 : mobile ? 275 : 752)
         : (safe ? 129 : mobile ? 195 : id === 'chalk' ? 650 : 396) + w * 0.7
       const distance = Math.hypot(x - p.x, z - p.z)
       const art = live.get(site)

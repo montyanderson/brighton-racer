@@ -38,6 +38,7 @@ Press **L** or tap the flag while online, or [open the live races](https://brigh
 | [Coast to Coast](https://brightonracer.com/?start=city-enduro&light=sunset) | A 16.7 km point-to-point race from Southwick towards the eastern edge of the map. |
 | [Breakwater run](https://brightonracer.com/?start=breakwater) | Follow the gates along the bends of the marina’s eastern sea wall. |
 | [Dodgems](https://brightonracer.com/?start=dodgems) | Press E to board. Steer with WASD. Score points for hits, with a bonus for faster impacts. |
+| [Car Football](https://brightonracer.com/?start=carball) | Score in orange and defend blue. Hold W and Shift to kick off, jump with Space and press C to follow the ball, the car or the pitch. |
 | [Marine Drive](https://brightonracer.com/?start=jump) | Press Z then X. Hold W and Shift together to launch a barrel roll and backflip. |
 | [Saltdean](https://brightonracer.com/?start=cliff-jump) | Drive straight off the cliff. Once afloat, steer back to the beach or press R to recover. |
 | [Brighton Beach](https://brightonracer.com/?start=sea) | Follow the waves, circle the pier, then reverse onto the shingle. |
@@ -236,3 +237,14 @@ To check airborne rotations from a second driver's camera, run `node tests/air-l
 To test the recovery rig in multiplayer, run `node tests/runtime.mjs --dev` in place of the usual local multiplayer server. In a second terminal run `node tests/tow-live.mjs`. The isolated test bundle in `checks/gameplay/devdist` exposes driver controls for the setup. The release directory stays separate. The test uses two browser clients to hook up, strike and release the car. The server derives the load position from the truck pose and a bounded hitch angle.
 
 The drive-shift test steers the entire CSS route using throttle, steering and brakes, including the Clock Tower bend, Freshfield Road and the turning circle at the Marina. It clears ambient traffic for this check. Pass `fire`, `hove-watch` or `coast-watch` as the second argument to test leaving each station, driving to the fires and aiming the hose with steering keys. The watch test projects targets through the game camera and aims via pointer events. The work test moves the vehicle to each of the 64 stops and checks the stop sequence, score and saved record. The supper test drives through the two windows and on to each delivery using steering and pedals. The alley and putting tests play a full game, check saved records and return to driving. The daylight, excursion and marina tests exercise the cameras, sky, boat geometry, boarding points and sea wall. Pass `http://127.0.0.1:4179/ safe` to those tests to repeat them in the mobile WebKit profile.
+
+## Car Football
+
+Start from **M → Play → Games** or enter the hockey pitch at Roedean and press E. You keep your car and any paint or wheel choices. For bikes, buses and oversized vehicles you borrow a Kestrel S6 for the match. Your previous model returns after you leave.
+
+- Steer with A and D. Use W for acceleration and S to brake or reverse. Hold Shift while driving forward to use boost. Drive over yellow diamonds for a refill.
+- Hit the ball with the front or side of the car. A quick turn on contact bends the shot. Jump with Space to intercept a high ball. The radar shows both cars, goals, the ball and the active boost pads.
+- Press C to switch between ball, chase and tactical cameras. R restarts this round. E leaves through the south side of the pitch. Phones have the same controls on screen.
+- First to three goals wins. After two minutes the lead wins, with a golden goal in a tie. Win the opening match, semi-final and cup final to lift the cup. Your progress saves on this browser at full time.
+
+The opponent is computer controlled. The temporary boards and goals are local to the match. Return to free roam to see the public room again.

@@ -1,3 +1,4 @@
+import { campusFootprint } from './marinePlan.js'
 import { nearSea, cityReach, seaReach } from './visibility.js'
 import { pigment } from './roofs.js'
 import * as T from 'three'
@@ -100,7 +101,7 @@ function district(block, material) {
   }
   const entries = block.packed ? block.houses.concat(unpack(block.packed)) : block.houses
   for (const [id, [floors, style, pts, venue, finish]] of entries) {
-    if (pts.length < 3) continue
+    if (pts.length < 3 || campusFootprint(pts[0])) continue
     let area = 0,
       cx = 0,
       cz = 0

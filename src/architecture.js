@@ -57,6 +57,7 @@ export function surface(type) {
   // Keep the weathering in facade space and the courses in metre UVs.
   // This adds ground stains without darkening soffits on the upper floors.
   if (type !== 'roof') {
+    material.userData.courses = 3.8
     material.onBeforeCompile = (shader) => {
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <map_fragment>',

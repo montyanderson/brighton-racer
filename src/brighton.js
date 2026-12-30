@@ -1,3 +1,4 @@
+import { campusFootprint } from './marinePlan.js'
 import { lanesBuilding } from './lanesPlan.js'
 import { madeirafront } from './terracePlan.js'
 import { leisureSite } from './leisurePlan.js'
@@ -73,6 +74,7 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
   const tint = new T.Color()
   for (const [index, [n, style, pts, venue, spec]] of entries) {
     if (
+      campusFootprint(pts[0]) ||
       lanesBuilding(pts[0]) ||
       madeirafront(pts[0]) ||
       leisureSite(pts[0]) ||

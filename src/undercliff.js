@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { crestWidth } from './marinePlan.js'
 import survey from './foreshore.json' with { type: 'json' }
 import { mobile, safe } from './device.js'
 import { canvas, pole } from './art.js'
@@ -114,7 +115,8 @@ export function chalk(f, node, site) {
     node.add(mesh)
   }
   strip(meadow, 10, (i, j, x, z, y, d, h) => {
-    const Z = z - 40 + ((40 - d) * j) / 9
+    const width = crestWidth(x, z)
+    const Z = z - width + ((width - d) * j) / 9
     const Y = cliffHeight(x, Z, relief) ?? relief(x, Z)
     return [Z, (j === 9 ? h : Y) + 0.037, x / 3, Z / 3]
   })

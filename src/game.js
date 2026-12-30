@@ -40,6 +40,9 @@ import { landmarkStream } from './landmarks.js'
 import { relief } from './grade.js'
 import { atBay, serviceStop, garageStops } from './workshopPlan.js'
 import { beachVisits, matches, volleyAt } from './volleyPlan.js'
+import { carFootball } from './carFootball.js'
+import { onTurf } from './carPitch.js'
+import { carBallStart } from './marinePlan.js'
 import { beachMatch } from './volleyGame.js'
 import { sights } from './landmarkPlan.js'
 import { courses, launchPads, timeTrials } from './trials.js'
@@ -761,8 +764,51 @@ function playVolley(court) {
   state.ride = beachMatch(scene, court, driver.g.position)
   document.querySelector('#announce').style.opacity = 0
 }
+function playFootball() {
+  if (state.shop) shopToggle()
+  if (state.paused) togglePause()
+  reset()
+  const prior = car.root.userData.i
+  const loan = P.spec.bus || P.spec.bike || P.spec.quad || P.spec.height > 2 || P.spec.halfLength > 2.71
+  if (loan) state.replaceVehicle(restoreLook(trafficCar(scene, 40, false, true)), false)
+  const [, , x, z, angle] = carBallStart
+  Object.assign(P, { x, z, angle, cam: angle, y: roadLevel(x, z), mode: 0, rpm: 0, dist: 0 })
+  state.focus = P
+  state.camAngle = angle
+  state.wp = null
+  state.ride = carFootball(scene, P.spec, leaveTrain)
+  if (loan) state.ride.returnId = prior
+  document.querySelector('#announce').style.opacity = 0
+}
 function leaveTrain() {
   sit(null)
+  if (state.ride.carball) {
+    const { returnId } = state.ride
+    state.ride.leave()
+    state.ride = null
+    if (returnId != null) state.replaceVehicle(restoreLook(trafficCar(scene, returnId, false, true)), false)
+    resetContact()
+    Object.assign(P, {
+      x: 3726.58,
+      z: 1689.36,
+      angle: 3.081,
+      cam: 3.081,
+      vx: 0,
+      vz: 0,
+      vy: 0,
+      steer: 0,
+      air: 0,
+      yaw: 0,
+      speed: 0,
+      rpm: 0.18,
+      dist: 0,
+    })
+    P.y = roadLevel(P.x, P.z)
+    suspension(P)
+    resetChassis(P)
+    announce('Roedean', 'Free roam')
+    return
+  }
   stationStep(...state.ride.leave())
   state.ride = null
 }
@@ -849,6 +895,7 @@ function action(code, down) {
   if (code === 'KeyF' && car.spec.boat) return
   if (code === 'KeyF') enter()
   if (code === 'KeyE') {
+    if (!state.job && onTurf(focus())) return playFootball()
     const court = P.walk && !state.job && volleyAt(focus())
     if (court) return playVolley(court)
     if (P.walk && !state.job && atSwim(focus())) {
@@ -981,6 +1028,7 @@ function travel(index) {
 state.travel = travel
 state.coast = ([id, name, x, z, a]) => {
   if (state.job) return
+  if (id === carBallStart[0]) return playFootball()
   if (id === concordeStart[0]) {
     state.visitGarden([name, x, z, a, 887.4, 996.84])
     P.eye = false
@@ -1040,15 +1088,17 @@ state.coast = ([id, name, x, z, a]) => {
     state.visitGarden([name, x, z, a])
     P.eye = true
     P.tilt =
-      id === 'lido'
-        ? -0.08
-        : id === 'peters'
-          ? -0.35
-          : id === 'pavilion'
-            ? -0.144
-            : id === 'pitch'
-              ? -0.05
-              : -0.248
+      id === 'roedean'
+        ? -0.281
+        : id === 'lido'
+          ? -0.08
+          : id === 'peters'
+            ? -0.35
+            : id === 'pavilion'
+              ? -0.144
+              : id === 'pitch'
+                ? -0.05
+                : -0.248
     document.querySelector('#announce').style.opacity = 0
     return
   }
@@ -1391,7 +1441,7 @@ addEventListener('keydown', (e) => {
   if (state.garage) return workshop.key(e)
   if (
     e.target.tagName === 'INPUT' &&
-    !e.target.closest('#bowl,#volley') &&
+    !e.target.closest('#bowl,#volley,#carball') &&
     e.target.getClientRects().length &&
     e.code !== 'Escape'
   )
@@ -2201,27 +2251,29 @@ function cameraUpdate(dt) {
     ? null
     : state.ride
       ? state.rideHint
-      : P.walk && !state.job && volleyAt(f)
-        ? 'E  Play beach doubles'
-        : P.walk && !state.job && atSwim(f)
-          ? 'E  Swim  ·  50 m freestyle'
-          : P.walk && !state.job && atGolf(f)
-            ? 'E  Play crazy golf  ·  12 holes'
-            : food === 'collect'
-              ? orderTime == null
-                ? 'Order at the intercom first'
-                : menuPrompts.collect
-              : orderTime != null
-                ? 'Follow the arrows to the collection window'
-                : food
-                  ? menuPrompts[food]
-                  : lane != null
-                    ? 'E  Bowl  ·  Lane ' + (lane + 1)
-                    : P.walk && atBowl(f)
-                      ? 'Walk up to a lane to bowl'
-                      : ticket
-                        ? 'E  Ride ' + (terraceStops.includes(ticket) ? 'Madeira Lift' : ticket[1])
-                        : !state.job && stationAction(f, P.walk)?.[1]
+      : !state.job && onTurf(f)
+        ? 'E  Play Car Football'
+        : P.walk && !state.job && volleyAt(f)
+          ? 'E  Play beach doubles'
+          : P.walk && !state.job && atSwim(f)
+            ? 'E  Swim  ·  50 m freestyle'
+            : P.walk && !state.job && atGolf(f)
+              ? 'E  Play crazy golf  ·  12 holes'
+              : food === 'collect'
+                ? orderTime == null
+                  ? 'Order at the intercom first'
+                  : menuPrompts.collect
+                : orderTime != null
+                  ? 'Follow the arrows to the collection window'
+                  : food
+                    ? menuPrompts[food]
+                    : lane != null
+                      ? 'E  Bowl  ·  Lane ' + (lane + 1)
+                      : P.walk && atBowl(f)
+                        ? 'Walk up to a lane to bowl'
+                        : ticket
+                          ? 'E  Ride ' + (terraceStops.includes(ticket) ? 'Madeira Lift' : ticket[1])
+                          : !state.job && stationAction(f, P.walk)?.[1]
   state.district =
     P.afloat && !P.walk
       ? 'English Channel'
@@ -2229,33 +2281,37 @@ function cameraUpdate(dt) {
         ? state.ride.name || 'West Coastway'
         : Math.hypot(x + 2450, z + 992) < 77
           ? 'Hove Station'
-          : atStation(x, z) || Math.hypot(x + 409.35, z + 234.4) < 21
-            ? 'Brighton Station'
-            : state.inMarket
-              ? y > 3.97
-                ? 'Open Market · Studios'
-                : plazaName
-              : onPier(x, z) || Math.hypot(x + 68, z - 774) < 19
-                ? 'Brighton Palace Pier'
-                : Math.hypot(x + 709.6, z - 299.4) < 19
-                  ? 'Churchill Square'
-                  : Math.hypot(x + 1359, z - 434) < 17
-                    ? 'Brighton Bandstand'
-                    : x > 2020 && x < 2980 && z > 1430 && z < 2060
-                      ? 'Brighton Marina'
-                      : Math.hypot(x + 4454, z + 110) < 145
-                        ? 'Hove Lagoon'
-                        : x < -2080 && x > -4570 && Math.abs(z - 0.176 * x - 716) < 88
-                          ? 'Hove Seafront'
-                          : x > 4380 && z > 2120 && y < 1
-                            ? x > 6100
-                              ? 'Saltdean Beach'
-                              : x > 5100
-                                ? 'Rottingdean Beach'
-                                : 'Undercliff Walk'
-                            : y < -5.5 && z > 560 && x > -1490 && x < 1350
-                              ? 'Brighton Beach'
-                              : gardenName(x, z) || nearest(x, z).name
+          : Math.hypot(x - 3565.2, z - 1535.35) < 117
+            ? 'Roedean School'
+            : onTurf(f)
+              ? 'Roedean · Hockey pitch'
+              : atStation(x, z) || Math.hypot(x + 409.35, z + 234.4) < 21
+                ? 'Brighton Station'
+                : state.inMarket
+                  ? y > 3.97
+                    ? 'Open Market · Studios'
+                    : plazaName
+                  : onPier(x, z) || Math.hypot(x + 68, z - 774) < 19
+                    ? 'Brighton Palace Pier'
+                    : Math.hypot(x + 709.6, z - 299.4) < 19
+                      ? 'Churchill Square'
+                      : Math.hypot(x + 1359, z - 434) < 17
+                        ? 'Brighton Bandstand'
+                        : x > 2020 && x < 2980 && z > 1430 && z < 2060
+                          ? 'Brighton Marina'
+                          : Math.hypot(x + 4454, z + 110) < 145
+                            ? 'Hove Lagoon'
+                            : x < -2080 && x > -4570 && Math.abs(z - 0.176 * x - 716) < 88
+                              ? 'Hove Seafront'
+                              : x > 4380 && z > 2120 && y < 1
+                                ? x > 6100
+                                  ? 'Saltdean Beach'
+                                  : x > 5100
+                                    ? 'Rottingdean Beach'
+                                    : 'Undercliff Walk'
+                                : y < -5.5 && z > 560 && x > -1490 && x < 1350
+                                  ? 'Brighton Beach'
+                                  : gardenName(x, z) || nearest(x, z).name
 }
 // Refresh reflections after changing neighbourhood, car or weather.
 // Keep a single target and exclude the road mirror during all six passes.

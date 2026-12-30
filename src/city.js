@@ -1,3 +1,4 @@
+import { footing } from './terrainDetail.js'
 import { plaza } from './leisurePlan.js'
 import { inTunnel } from './viaductPlan.js'
 import { illuminated, lantern } from './illumination.js'
@@ -41,8 +42,13 @@ function panels(scene) {
     let a = batch(m, x, z),
       i = a.pos.length / 3
     const base = api.datum ?? relief((x + X) / 2, (z + Z) / 2)
+    let depth = y === 0 ? 4 : 0
+    if (depth && m.userData.courses && !uv) {
+      depth = footing(x, z, X, Z, base, relief)
+      v -= (depth - 4) / m.userData.courses
+    }
     const top = base + y + h,
-      bottom = base + y - (y === 0 ? 4 : 0)
+      bottom = base + y - depth
     a.pos.push(x, bottom, z, X, bottom, Z, X, top, Z, x, top, z)
     if (uv) a.uv.push(...uv)
     else a.uv.push(u, v, U, v, U, V, u, V)

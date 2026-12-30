@@ -1,6 +1,7 @@
-// Refine individual terrain cells around the East Cliff. The tyre contacts,
+// Refine individual terrain cells around the East Cliff and Marine Drive. The tyre contacts,
 // the visible mesh and draped OSM polygons all use the same diagonals.
 import { BufferAttribute } from 'three'
+import { eastAxis, marineProfile, campusProfile } from './marinePlan.js'
 import { lowerRoad, madeiraProfile } from './terracePlan.js'
 
 export function triHeight(data, w, i, u, v) {
@@ -18,21 +19,29 @@ export function terrainDetail(xs, zs, h) {
   for (let i = 0; i < xs.length - 1; i++) {
     const x = xs[i],
       X = xs[i + 1]
-    if (X < 171 || x > 1382) continue
+    const coastal = X >= 3060 && x <= 5400
+    if (!coastal && (X < 171 || x > 1382)) continue
+    const courts = X >= 3690 && x <= 3930,
+      campus = (X >= 3435 && x <= 3680) || courts
+    const north = coastal ? eastAxis(x) - 45 : lowerRoad(x) - 53
+    const south = coastal ? eastAxis(X) + 45 : lowerRoad(X) + 30
     for (let j = 0; j < zs.length - 1; j++) {
       const z = zs[j],
         Z = zs[j + 1]
-      if (Z < lowerRoad(x) - 53 || z > lowerRoad(X) + 30) continue
+      if ((Z < north || z > south) && !(campus && Z >= (courts ? 1590 : 1440) && z < (courts ? 1810 : 1660)))
+        continue
       const k = j * xs.length + i
       const w = 4,
-        d = 8
+        d = coastal ? 4 : 8
       const u = axis(x, X, w),
         v = axis(z, Z, d)
       const data = new Float32Array((w + 1) * (d + 1))
       for (let row = 0; row <= d; row++)
         for (let col = 0; col <= w; col++) {
           const ground = triHeight(h, xs.length, k, col / w, row / d)
-          data[col + row * (w + 1)] = madeiraProfile(u[col], v[row], ground)
+          data[col + row * (w + 1)] = coastal
+            ? marineProfile(u[col], v[row], campus ? campusProfile(u[col], v[row], ground) : ground)
+            : madeiraProfile(u[col], v[row], ground)
         }
       patches.set(k, { u, v, data, w, d })
     }
@@ -121,4 +130,16 @@ export function refineTile(g, patches, columns, i, j, nx, nz) {
   g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3))
   g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2))
   g.setAttribute('normal', new BufferAttribute(new Float32Array(norms), 3))
+}
+
+// Return the local depth required below a building's level floor. Sampling
+// along each face catches hollow lanes and drops between the two corners.
+export function footing(x, z, X, Z, datum, relief) {
+  const n = Math.max(1, Math.ceil(Math.hypot(X - x, Z - z) / 4))
+  let depth = 4
+  for (let i = 0; i <= n; i++) {
+    const t = i / n
+    depth = Math.max(depth, datum - relief(x + (X - x) * t, z + (Z - z) * t) + 0.56)
+  }
+  return depth
 }
