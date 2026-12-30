@@ -1,6 +1,7 @@
 import { lanesBuilding } from './lanesPlan.js'
 import { madeirafront } from './terracePlan.js'
 import { leisureSite } from './leisurePlan.js'
+import { volleyBuilding } from './volleyPlan.js'
 import { replacesFootprint } from './esplanadePlan.js'
 import { specialBuildings } from './excursionPlan.js'
 import { dimensions, measurement, upstairs } from './roofSurvey.js'
@@ -71,7 +72,13 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
   const { brick, plaster, roof, atlas, glass } = library
   const tint = new T.Color()
   for (const [index, [n, style, pts, venue, spec]] of entries) {
-    if (lanesBuilding(pts[0]) || madeirafront(pts[0]) || leisureSite(pts[0]) || replacesFootprint(pts[0]))
+    if (
+      lanesBuilding(pts[0]) ||
+      madeirafront(pts[0]) ||
+      leisureSite(pts[0]) ||
+      replacesFootprint(pts[0]) ||
+      volleyBuilding(pts[0])
+    )
       continue
     if (pts[0][0] === 1983.1 && pts[0][1] === 1479.7) continue // open marina car park
     const subway = pts[0][0] === 1928 && pts[0][1] === 1319.6

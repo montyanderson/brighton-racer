@@ -1,3 +1,4 @@
+import { sportsFloor } from './volleyPlan.js'
 import { poolFloor } from './lanesPlan.js'
 import { terraceFloor } from './terracePlan.js'
 import { parkingArea } from './lotPlan.js'
@@ -29,6 +30,8 @@ import { terrain } from './hills.js'
 // change direction continuously without reversing the model in a single tick.
 
 export function floorAt(x, z, prior) {
+  const club = sportsFloor(x, z)
+  if (club != null) return club
   const pool = poolFloor(x, z)
   if (pool != null) return pool
   const walk = terraceFloor(x, z, prior)
@@ -70,26 +73,30 @@ const colors = [
   0x201f25, 0x364257, 0x7c5944, 0xa45a31, 0x4f6680, 0xd0a493,
 ]
 const matte = new T.MeshLambertMaterial()
-export function character(hero = false) {
+export function character(hero = false, kit = null) {
   const g = new T.Group(),
     hips = group(g, 0, 0.895, 0),
     chest = group(hips),
     head = group(chest, 0, 0.671, 0)
-  const skin = pick([
-    0xbd825d, 0x945b40, 0x683d31, 0xe0a37a, 0xf0b78c, 0xe4b193, 0x8f6048, 0x57332a, 0xc38f64,
-  ])
-  const top = hero ? 0x14273b : pick(colors),
-    pants = hero ? 0x263447 : pick([0x224760, 0x333143, 0x242325, 0xc09465, 0x171820, 0x546989])
-  const hair = pick([0x211a1c, 0x372129, 0x704330, 0x9e6a33]),
-    cap = hero || rand() < 0.26
-  const fit = hero ? 0 : Math.floor(rand() * 6),
+  const skin =
+    kit?.skin ??
+    pick([0xbd825d, 0x945b40, 0x683d31, 0xe0a37a, 0xf0b78c, 0xe4b193, 0x8f6048, 0x57332a, 0xc38f64])
+  const top = kit ? kit.shirt : hero ? 0x14273b : pick(colors),
+    pants = kit
+      ? kit.shorts
+      : hero
+        ? 0x263447
+        : pick([0x224760, 0x333143, 0x242325, 0xc09465, 0x171820, 0x546989])
+  const hair = kit?.hair ?? pick([0x211a1c, 0x372129, 0x704330, 0x9e6a33]),
+    cap = !kit && (hero || rand() < 0.26)
+  const fit = kit ? 3 : hero ? 0 : Math.floor(rand() * 6),
     puffer = fit === 0 || fit === 4
-  const beanie = !cap && rand() < 0.32,
-    braids = !cap && !beanie && rand() < 0.27
-  const accent = hero ? 0xe36430 : pick([0xd9a64b, 0xb45432, 0xf4efe0, 0x203024, 0x242533])
-  const shorts = !hero && fit === 3 && rand() < 0.13,
-    shoes = pick([0x192735, 0xfff6ea, 0x423c43])
-  const scale = hero ? 1.04 : 0.91 + rand() * 0.175
+  const beanie = !kit && !cap && rand() < 0.32,
+    braids = !kit && !cap && !beanie && rand() < 0.27
+  const accent = kit ? kit.trim : hero ? 0xe36430 : pick([0xd9a64b, 0xb45432, 0xf4efe0, 0x203024, 0x242533])
+  const shorts = !!kit || (!hero && fit === 3 && rand() < 0.13),
+    shoes = kit?.skin ?? pick([0x192735, 0xfff6ea, 0x423c43])
+  const scale = kit ? kit.scale : hero ? 1.04 : 0.91 + rand() * 0.175
   g.scale.setScalar(scale)
   const parts = []
   function add(parent, geo, color, x, y, z, w, h, d) {
@@ -117,6 +124,23 @@ export function character(hero = false) {
     for (let j = 0; j < 5; j++) round(chest, 0x422f23, -0.044, 0.375 - j * 0.12, -0.163, 0.022, 0.022, 0.012)
     for (const side of [-1, 1])
       limb(chest, accent, side * 0.068, 0.413, -0.151, 0.091, 0.283, 0.053).rotation.z = -side * 0.472
+  } else if (kit) {
+    for (const s of [-1, 1]) {
+      add(chest, jacket, kit.trim, s * 0.188, 0.26, 0, 0.035, 0.49, 0.277)
+      add(chest, jacket, kit.trim, 0, 0.417, s * 0.133, 0.342, 0.055, 0.031)
+      for (let j = 0; j < kit.number; j++)
+        add(
+          chest,
+          jacket,
+          kit.trim,
+          (j - (kit.number - 1) / 2) * 0.069,
+          0.253,
+          s * 0.134,
+          0.043,
+          0.172,
+          0.029,
+        )
+    }
   } else {
     round(chest, top, 0, 0.494, 0.124, 0.415, 0.261, 0.288)
     round(chest, top, 0, 0.159, -0.131, 0.282, 0.168, 0.067)
@@ -126,7 +150,7 @@ export function character(hero = false) {
     round(chest, 0x252127, 0, 0.28, 0.225, 0.392, 0.53, 0.214)
     round(chest, accent, 0, 0.203, 0.302, 0.32, 0.222, 0.101)
     for (let s of [-1, 1]) limb(chest, 0x252127, s * 0.151, 0.307, -0.147, 0.05, 0.438, 0.033)
-  } else if (fit === 3 || fit === 0) {
+  } else if (!kit && (fit === 3 || fit === 0)) {
     for (let z of [-1, 1])
       limb(chest, 0x17161c, 0, 0.28, z * (puffer ? 0.18 : 0.14), 0.059, 0.708, 0.031).rotation.z = -0.793
     round(chest, 0x161920, -0.174, 0.099, -0.171, 0.273, 0.185, 0.129)
@@ -157,15 +181,15 @@ export function character(hero = false) {
         0.35 + rand() * 0.115,
         0.064,
       ).rotation.x = -0.18
-  } else if (!cap && rand() < 0.4) round(head, hair, 0, 0.145, 0.146, 0.169, 0.17, 0.165)
+  } else if (!cap && (kit ? kit.bun : rand() < 0.4)) round(head, hair, 0, 0.145, 0.146, 0.169, 0.17, 0.165)
   if (cap) {
     round(head, hero ? 0x142338 : top, 0, 0.14, 0.005, 0.3, 0.165, 0.303)
     round(head, hero ? 0xec6041 : top, 0, 0.096, -0.144, 0.283, 0.03, 0.211)
   }
-  const shades = hero || rand() < 0.23,
-    headphones = rand() < 0.21
+  const shades = !kit && (hero || rand() < 0.23),
+    headphones = !kit && rand() < 0.21
   round(head, 0x7e483e, 0, -0.072, -0.117, 0.063, 0.014, 0.017)
-  if (!braids && !beanie && rand() < 0.32) round(head, hair, 0, -0.096, -0.044, 0.192, 0.114, 0.159)
+  if (!kit && !braids && !beanie && rand() < 0.32) round(head, hair, 0, -0.096, -0.044, 0.192, 0.114, 0.159)
   if (headphones) round(head, 0x212328, 0, 0.132, 0.017, 0.298, 0.116, 0.081)
   for (let s of [-1, 1]) {
     if (headphones) round(head, 0x2a2b34, s * 0.143, 0.02, 0.009, 0.072, 0.145, 0.126)
@@ -184,9 +208,9 @@ export function character(hero = false) {
     limb(knee, shorts ? skin : pants, 0, -0.191, 0.01, shorts ? 0.112 : 0.142, 0.505, 0.152)
     round(knee, shorts ? skin : pants, 0, 0, -0.012, 0.142, 0.145, 0.153)
     limb(foot, shoes, 0, -0.005, -0.052, 0.158, 0.297, 0.118).rotation.x = Math.PI / 2
-    round(foot, 0xf7eee3, 0, -0.05, -0.052, 0.16, 0.046, 0.295)
+    if (!kit) round(foot, 0xf7eee3, 0, -0.05, -0.052, 0.16, 0.046, 0.295)
     limb(shoulder, shorts ? skin : top, 0, -0.169, 0, 0.147, 0.347, 0.147)
-    limb(shoulder, top, 0, -0.051, 0, 0.156, 0.249, 0.183)
+    limb(shoulder, top, 0, -0.051, 0, 0.156, kit ? 0.179 : 0.249, 0.183)
     limb(elbow, shorts ? skin : top, 0, -0.115, 0, 0.128, 0.311, 0.143)
     if (!shorts) {
       round(elbow, top, 0, -0.231, 0, 0.129, 0.083, 0.145)
@@ -207,7 +231,7 @@ export function character(hero = false) {
       elbow,
     })
   }
-  let phase = hero ? 0 : rand() * tau,
+  let phase = kit ? kit.number : hero ? 0 : rand() * tau,
     weight = 0,
     sprint = 0
   function animate(distance, dt) {

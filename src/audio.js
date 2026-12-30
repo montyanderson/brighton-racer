@@ -351,3 +351,26 @@ export function raceSignal(green) {
   o.start(t)
   o.stop(end + 0.005)
 }
+
+// Short leather transients and a referee whistle on the existing effects bus.
+export function courtSound(kind) {
+  if (!ctx || !bus || muted) return
+  const whistle = kind === 'score' || kind === 'lost'
+  const sample = ctx.createBuffer(1, Math.ceil((whistle ? 0.283 : 0.16) * ctx.sampleRate), ctx.sampleRate)
+  const data = sample.getChannelData(0)
+  const f = kind === 'spike' ? 113 : kind === 'serve' ? 138 : kind === 'dig' ? 155 : 202
+  for (let i = 0; i < data.length; i++) {
+    const t = i / ctx.sampleRate
+    const noise = Math.random() * 2 - 1
+    if (whistle) {
+      const phase = t * 2 * Math.PI * (kind === 'score' ? 2640 : 2212) + 2.08 * Math.sin(414 * t)
+      const end = kind === 'score' ? 0.239 : 0.161
+      data[i] = Math.max(0, Math.min(t * 62, 1, (end - t) * 18)) * (0.38 * Math.sin(phase) + 0.117 * noise)
+    } else
+      data[i] =
+        0.611 * noise * Math.exp(-t * 144) +
+        Math.sin((f + 71 * Math.exp(-t * 46)) * t * 6.28318) * Math.exp(-t * 31)
+  }
+  const s = play(sample)
+  s.g.setValueAtTime(whistle ? 0.143 : kind === 'toss' ? 0.093 : 0.421, ctx.currentTime)
+}

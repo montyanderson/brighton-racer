@@ -1,3 +1,4 @@
+import { volleyShop } from './volleyPlan.js'
 import { customBay } from './leisurePlan.js'
 // Both survey formats describe a frontage by its centre and outward normal.
 // Keep the source shop IDs stable, including the six bespoke landmark shops.
@@ -15,6 +16,7 @@ export function planShops(shops, districts) {
     const skip =
       type === 'fire_station' ||
       (name === 'Kwik Fit' && street === 'Station Road' && x < -5100 && x > -5200) ||
+      volleyShop(name) ||
       customBay(shop) ||
       (street === 'Gardner Street' && w) ||
       name === 'Brighton Bandstand' ||

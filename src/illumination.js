@@ -50,9 +50,11 @@ function rebuild(x, z, y) {
         const { x, z, y, height, kind } = lamp
         const X = (x - anchor.x) * texels + width * 0.5 - 0.5,
           Z = (z - anchor.z) * texels + width * 0.5 - 0.5
-        const r = texels * (kind === 2 ? 6.1 : kind === 1 ? 10.5 : height * 2.23)
+        // Kind 3 is the wide projected pool of an angled floodlight.
+        // Its bulb is registered separately at the edge of the court.
+        const r = texels * (kind === 3 ? 13.9 : kind === 2 ? 6.1 : kind === 1 ? 10.5 : height * 2.23)
         if (X < -r || Z < -r || X >= width + r || Z >= width + r) continue
-        if (kind !== 2) nearby.push(lamp)
+        if (kind < 2) nearby.push(lamp)
         const g = T.MathUtils.clamp(Math.round(127 + (y - anchor.y) * 2), 0, 255)
         const limitX = Math.min(width, Math.ceil(X + r)),
           limitZ = Math.min(width, Math.ceil(Z + r))
@@ -69,7 +71,7 @@ function rebuild(x, z, y) {
               pixels[k + 3] = boost * 255
             }
             const idx = kind === 2 ? k + 1 : k
-            pixels[idx] = Math.min(255, pixels[idx] + boost * (kind === 1 ? 191 : 246))
+            pixels[idx] = Math.min(255, pixels[idx] + boost * (kind === 3 ? 119 : kind === 1 ? 191 : 246))
           }
         }
       }

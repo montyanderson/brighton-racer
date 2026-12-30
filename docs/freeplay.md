@@ -16,6 +16,7 @@ Press **L** or tap the flag while online, or [open the live races](https://brigh
 
 | Start | What to try |
 | --- | --- |
+| [Yellowave Brighton](https://brightonracer.com/?start=volley) or [Hove](https://brightonracer.com/?start=hove-volley) | Play doubles. Aim with WASD or drag the target. Press Space or tap Serve. As your teammate sets, hit in the green for a spike. |
 | [Sea Lanes](https://brightonracer.com/?start=swim) | Press E by the pool. Swim 50 m against five opponents by alternating A and D or tapping the indicated side as the dot arrives. C switches views. E leaves. |
 | [Madeira Lift](https://brightonracer.com/?start=lift) | Board at street level with E. Press E at the middle stop for [Madeira Walk](https://brightonracer.com/?start=walk) or stay aboard for [Marine Parade](https://brightonracer.com/?start=east-cliff). When boarding halfway up, hold S to go down. C changes view. |
 | [Concorde 2](https://brightonracer.com/?start=concorde&light=night) | Press E to go in. Walk through the crowd, drag to look around, C changes view and R changes lighting. V mutes the music. Press E to leave. |
@@ -105,6 +106,14 @@ Take [the Boulevard](https://brightonracer.com/?start=boulevard) west from Marin
 - In either game, hold **Shift** for fine adjustments. Phones have an aim slider and a hold button. Select **Exit** or press **E** to walk back into town.
 - Stop at the [drive-through](https://brightonracer.com/?start=drive-thru). Press **E** by the menu, follow the arrows around the building and press **E** at the collection window. The restaurants also have walk-in counters. Orders are part of the game.
 
+## Beach volleyball
+
+Walk onto any of the six Brighton courts or the three Hove courts and press E. Orange is your team. WASD or the arrow keys move the landing target. On a phone, drag the dot in the small court on the left. The deeper you aim, the less space you have for a missed shot.
+
+Press Space or tap Serve. Your team moves and digs automatically. On your set, time a new press when the marker reaches the green part of the bar. Early contact or holding the button gives you a softer lob. Hove has the quicker defence. Aim deep behind the opponent who just spiked.
+
+First to five, win by two. At six all the next point wins. R restarts, E leaves. Wins and the longest rally for each club stay in this browser. Matches use computer-controlled opponents.
+
 ## Exploring the seafront
 
 Drive off [Brighton Beach](https://brightonracer.com/?start=sea) and press **E** once you’re afloat to change to a [jet ski](https://brightonracer.com/?start=jet-ski). Press it again for a [speedboat](https://brightonracer.com/?start=speedboat). The next press returns you to the original car with its finish and damage intact. **F** takes you straight back to the car. Beaching a boat also returns you to the car, which can drive up the shingle. **C** cycles between chase, wide and helm views. In a race, **E** leaves the event first.
@@ -157,6 +166,8 @@ Start the development server with `npm run dev -- --port 4179 --strictPort`. Fol
 
 ```sh
 node tests/gameplay.mjs
+node tests/volley.mjs
+node tests/volley.mjs http://127.0.0.1:4179/ safe
 node tests/gameplay.mjs http://127.0.0.1:4179/ safe
 node tests/bridges.mjs http://127.0.0.1:4179/ desktop
 node tests/decks.mjs http://127.0.0.1:4179/ safe

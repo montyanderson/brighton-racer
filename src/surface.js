@@ -1,4 +1,5 @@
 import { serviceYard } from './workshopPlan.js'
+import { sportsFloor } from './volleyPlan.js'
 import { inHall } from './firePlan.js'
 import { upperLip } from './terracePlan.js'
 import { parkingArea } from './lotPlan.js'
@@ -40,6 +41,8 @@ export function shingleAt(x, z) {
 // Terrain is the road surface in the centre. Paving and the road ribbons in
 // the outer districts are raised above the triangulated landscape.
 export function grade(x, z) {
+  const club = sportsFloor(x, z)
+  if (club != null) return club
   const lip = upperLip(x, z)
   if (lip != null) return lip
   const deckY = esplanadeHeight(x, z)

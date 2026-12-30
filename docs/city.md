@@ -6,7 +6,7 @@ The [Gardner Street study](gardner.md) supplied the first shop interiors, painte
 
 The central survey stores a shop’s position, orientation and frontage width together. The outer survey keeps premises and frontage measurements separately. `src/shopPlan.js` joins them and indexes the positions in 16 m cells. The six bespoke shop IDs stay stable. Public facilities are excluded from the display system. Motorcycle parking and cycle hire use their original point coordinates to find the kerb.
 
-The renderer checks the distance, alignment and fit of each storefront against a surveyed building edge. Each match opens an interval below its own lintel, leaving the collision edge, roof and adjoining masonry in place. Identical overlapping survey edges both need the same cut. The current survey gives 3,784 fitted displays and 47 independent shells. Those counts exclude the hand-built fronts. The test in `tests/shop-plan.mjs` scans both datasets and checks the bay dimensions and overlapping cuts.
+The renderer checks the distance, alignment and fit of each storefront against a surveyed building edge. Each match opens an interval below its own lintel, leaving the collision edge, roof and adjoining masonry in place. Identical overlapping survey edges both need the same cut. The current survey gives 3,782 fitted displays and 47 independent shells. Those counts exclude the hand-built fronts. The test in `tests/shop-plan.mjs` scans both datasets and checks the bay dimensions and overlapping cuts.
 
 Use `src/shopfront.js` for the display box and glazing, `src/frontage.js` for both sheets of sign artwork, and `src/streetDetail.js` for the contents of the windows. Name and business type come from the existing survey. Where the local artwork has no matching logo the game typesets a sign. Shop fittings, planting and unclassified ground are interpretations. Use a dedicated model for a specific, documented interior.
 
@@ -85,6 +85,12 @@ The [visitor map](https://www.brightonmarina.co.uk/wp-content/uploads/2024/06/Br
 `src/putting.js` supplies the same outlines, obstacles and slope functions to both the physics and mesh builder. `src/tenpin.js` simulates one active rack. The remaining lanes share instance buffers. The two fixed game cameras have separate rendering layers so scenery beyond the play area does not consume draw calls. Exit and fast travel restore the main camera.
 
 The west basin uses OpenStreetMap footprints, EA first-return heights in TQ3000 and [views of Sirius and Orion](https://www.tpsb.co.uk/developments/sirius-and-orion/). The upper floors, projecting balconies, cladding and vacant restaurant bays are modelled by hand. The two ramps to the square and the [West Breakwater](https://commons.wikimedia.org/wiki/File:Brighton_Marina_at_120m_from_Black_Rock.jpg) entrance are adapted for driving. The long ramp follows the coach park and the short one follows the seaward side of the pub. The car and walking surface share the same plan as the visible slabs in `src/quayPlan.js` and `src/bankPlan.js`.
+
+### Beach sports
+
+The six Brighton sand courts follow OpenStreetMap ways 794493585 to 794493590. The [architect's photographs](https://rhpartnership.co.uk/projects/yellowave-beach-sports-centre) and the [Beach Café](https://brighton.yellowave.co.uk/beach-cafe/) informed the sloping ends, timber cladding, decking and separate Beach House. [Yellowave Hove](https://hove.yellowave.co.uk/) is a separate build with arched windows and a low hipped roof. Its three courts are an approximate layout on the former green. The buildings, furnishings and signs are modelled locally, with no third-party photographs loaded by the game.
+
+The court dimensions, playable surface, perimeter collision segments and stepped approaches share one plan. The visible ball and its contact shadow follow a fixed 120 Hz trajectory. The same logic drives a nearby pickup game when approaching on foot. The four player rigs share geometry and instance buffers.
 
 ### Seafront, light and traffic
 

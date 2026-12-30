@@ -35,6 +35,8 @@ import { seatedDriver } from './passenger.js'
 import { landmarkStream } from './landmarks.js'
 import { relief } from './grade.js'
 import { atBay, serviceStop, garageStops } from './workshopPlan.js'
+import { beachVisits, matches, volleyAt } from './volleyPlan.js'
+import { beachMatch } from './volleyGame.js'
 import { sights } from './landmarkPlan.js'
 import { courses, launchPads, timeTrials } from './trials.js'
 import { neighbourhoodCars } from './neighbourhoodCars.js'
@@ -746,6 +748,12 @@ function stationStep(x, z, a, prior) {
   state.wp = null
   document.querySelector('#announce').style.opacity = 0
 }
+function playVolley(court) {
+  resetContact()
+  P.eye = true
+  state.ride = beachMatch(scene, court, driver.g.position)
+  document.querySelector('#announce').style.opacity = 0
+}
 function leaveTrain() {
   sit(null)
   stationStep(...state.ride.leave())
@@ -833,6 +841,8 @@ function action(code, down) {
   if (code === 'KeyF' && car.spec.boat) return
   if (code === 'KeyF') enter()
   if (code === 'KeyE') {
+    const court = P.walk && !state.job && volleyAt(focus())
+    if (court) return playVolley(court)
     if (P.walk && !state.job && atSwim(focus())) {
       resetContact()
       P.eye = true
@@ -990,6 +1000,17 @@ state.coast = ([id, name, x, z, a]) => {
     stationStep(x, z, a, liftFloors[landing])
     P.eye = landing === 2
     P.tilt = landing === 1 ? -0.368 : landing === 0 ? -0.425 : -0.28
+    return
+  }
+  if (matches.some(([key]) => key === id)) {
+    state.visitGarden([name, x, z, a])
+    return playVolley(volleyAt(focus()))
+  }
+  if (beachVisits.some(([key]) => key === id)) {
+    state.visitGarden([name, x, z, a])
+    P.eye = true
+    P.tilt = -0.127
+    document.querySelector('#announce').style.opacity = 0
     return
   }
   const bikes = bikeStarts.find((b) => b[0] === id)
@@ -1354,7 +1375,7 @@ addEventListener('keydown', (e) => {
   if (state.garage) return workshop.key(e)
   if (
     e.target.tagName === 'INPUT' &&
-    !e.target.closest('#bowl') &&
+    !e.target.closest('#bowl,#volley') &&
     e.target.getClientRects().length &&
     e.code !== 'Escape'
   )
@@ -2151,25 +2172,27 @@ function cameraUpdate(dt) {
     ? null
     : state.ride
       ? state.rideHint
-      : P.walk && !state.job && atSwim(f)
-        ? 'E  Swim  ·  50 m freestyle'
-        : P.walk && !state.job && atGolf(f)
-          ? 'E  Play crazy golf  ·  12 holes'
-          : food === 'collect'
-            ? orderTime == null
-              ? 'Order at the intercom first'
-              : menuPrompts.collect
-            : orderTime != null
-              ? 'Follow the arrows to the collection window'
-              : food
-                ? menuPrompts[food]
-                : lane != null
-                  ? 'E  Bowl  ·  Lane ' + (lane + 1)
-                  : P.walk && atBowl(f)
-                    ? 'Walk up to a lane to bowl'
-                    : ticket
-                      ? 'E  Ride ' + (terraceStops.includes(ticket) ? 'Madeira Lift' : ticket[1])
-                      : !state.job && stationAction(f, P.walk)?.[1]
+      : P.walk && !state.job && volleyAt(f)
+        ? 'E  Play beach doubles'
+        : P.walk && !state.job && atSwim(f)
+          ? 'E  Swim  ·  50 m freestyle'
+          : P.walk && !state.job && atGolf(f)
+            ? 'E  Play crazy golf  ·  12 holes'
+            : food === 'collect'
+              ? orderTime == null
+                ? 'Order at the intercom first'
+                : menuPrompts.collect
+              : orderTime != null
+                ? 'Follow the arrows to the collection window'
+                : food
+                  ? menuPrompts[food]
+                  : lane != null
+                    ? 'E  Bowl  ·  Lane ' + (lane + 1)
+                    : P.walk && atBowl(f)
+                      ? 'Walk up to a lane to bowl'
+                      : ticket
+                        ? 'E  Ride ' + (terraceStops.includes(ticket) ? 'Madeira Lift' : ticket[1])
+                        : !state.job && stationAction(f, P.walk)?.[1]
   state.district =
     P.afloat && !P.walk
       ? 'English Channel'

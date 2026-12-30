@@ -2,6 +2,7 @@ import { swim } from './lanesPlan.js'
 import { terraceStops, concordeStart } from './terracePlan.js'
 import { bikeStarts } from './balance.js'
 import { driftCourses, priorDrift } from './drift.js'
+import { matches } from './volleyPlan.js'
 import { bowlStart, golfStart } from './leisurePlan.js'
 import { shifts, priorShift, pounds } from './workPlan.js'
 import { aquariumGate, zipGate, approach, landing } from './esplanadePlan.js'
@@ -219,6 +220,7 @@ export function activities(state, item, draw) {
   ])
   make(7, swim[1], swim[5], () => state.coast(swim), 'Swim', [swim.slice(2, 4)])
   make(7, bowlStart[1], bowlStart[5], () => state.coast(bowlStart), 'Bowl', [bowlStart.slice(2, 4)])
+  for (const stop of matches) make(7, stop[1], stop[5], () => state.coast(stop), 'Volley', [stop.slice(2, 4)])
   make(7, golfStart[1], golfStart[5], () => state.coast(golfStart), 'Putt', [golfStart.slice(2, 4)])
   for (const c of driftCourses) {
     const best = priorDrift(c)

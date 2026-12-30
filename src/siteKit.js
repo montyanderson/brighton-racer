@@ -66,27 +66,28 @@ export function kit(group) {
     for (const a of [0.045, 0.959]) put(pole, c, x, y + a * h, z, d * 1.36, 0.094, d * 1.36)
     if (!mobile) for (const a of [0.014, 0.987]) put(pole, c, x, y + a * h, z, d * 1.61, 0.122, d * 1.61)
   }
-  function window(x, y, z, w, h, c = cream, arch = false) {
+  function window(x, y, z, w, h, c = cream, arch = false, face = 1) {
     const height = arch ? h - w * 0.5 : h
     const trim = Math.min(0.14, w * 0.106)
     b(glazing(), x, y + height * 0.5, z, w, height, 0.084)
-    for (const s of sides) b(c, x + s * w * 0.5, y + height * 0.5, z + 0.065, trim, height + 0.05, 0.181)
-    b(c, x, y + height, z + 0.06, w + trim, 0.111, 0.205)
-    b(c, x, y - 0.045, z + 0.077, w + trim * 3, 0.145, 0.337)
+    for (const s of sides)
+      b(c, x + s * w * 0.5, y + height * 0.5, z + face * 0.065, trim, height + 0.05, 0.181)
+    b(c, x, y + height, z + face * 0.06, w + trim, 0.111, 0.205)
+    b(c, x, y - 0.045, z + face * 0.077, w + trim * 3, 0.145, 0.337)
     if (!safe) {
-      b(c, x, y + height * 0.5, z + 0.094, 0.061, height, 0.081)
-      b(c, x, y + height * 0.52, z + 0.094, w, 0.059, 0.081)
+      b(c, x, y + height * 0.5, z + face * 0.094, 0.061, height, 0.081)
+      b(c, x, y + height * 0.52, z + face * 0.094, w, 0.059, 0.081)
     }
     if (arch) {
-      put(fan, 0x3b4750, x, y + height, z + 0.044, w, w, 1)
-      put(curve, c, x, y + height, z + 0.078, w, w, 1.8)
+      put(fan, 0x3b4750, x, y + height, z + face * 0.044, w, w, 1)
+      put(curve, c, x, y + height, z + face * 0.078, w, w, 1.8)
       if (!mobile)
         for (const d of [-0.84, 0, 0.84])
           b(
             c,
             x + Math.sin(d) * w * 0.24,
             y + height + Math.cos(d) * w * 0.24,
-            z + 0.082,
+            z + face * 0.082,
             0.061,
             w * 0.51,
             0.051,

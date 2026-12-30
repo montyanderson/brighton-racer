@@ -1,3 +1,6 @@
+import { clubSites } from './volleyPlan.js'
+import { beachSports, sportWalls } from './beachSports.js'
+import { yellowCafe, yellowHove, beachHouse, clubWalls } from './beachCafe.js'
 import { seaVillage, villageWalls, hotHut, beachLockers } from './seaVillage.js'
 import { pool, club, lockers, sauna, beachStore } from './lanesPlan.js'
 import { lanes, poolWalls } from './seaLanes.js'
@@ -31,6 +34,10 @@ import { grand, metropole, centre, waterfrontHotel } from './kingsRoad.js'
 import { pavilion, concertHall, church } from './heritage.js'
 
 const builders = {
+  beachSports,
+  yellowCafe,
+  yellowHove,
+  beachHouse,
   marineGarage,
   madeiraGarage,
   tyreCentre,
@@ -75,6 +82,8 @@ const builders = {
   peters: church,
 }
 export function landmarkStream(scene) {
+  sportWalls()
+  clubWalls()
   garageWalls()
   terraceWalls()
   villageWalls()
@@ -97,6 +106,7 @@ export function landmarkStream(scene) {
     ...shoreSites,
     ...buildings,
     ...sites,
+    ...clubSites,
     falmer,
     ...wrought,
     ...galleries,
