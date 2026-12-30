@@ -1,7 +1,9 @@
 // Race Hill. Dimensions in the local axes of the stand, elevations in
 // world space. The rake, steps and barriers share the plan used on foot.
 import * as T from 'three'
-import { pole, cube, orb } from './art.js'
+import { thoroughbred } from './thoroughbred.js'
+import { tempo } from './stride.js'
+import { pole, cube, orb, shadow } from './art.js'
 import { visitor } from './leisureArt.js'
 import { safe, mobile } from './device.js'
 import {
@@ -405,7 +407,62 @@ function ring(f) {
   }
 }
 const sod = new T.MeshLambertMaterial({ vertexColors: true })
+function paradeHorses(node) {
+  // Arc-length samples keep the walking speed constant at the squared ends.
+  const circuit = [{ s: 0, p: ringPoint(0, -2) }]
+  for (let i = 1; i <= 200; i++) {
+    const p = ringPoint(i / 5, -2),
+      prev = circuit.at(-1)
+    circuit.push({ p, s: prev.s + Math.hypot(p[0] - prev.p[0], p[1] - prev.p[1]) })
+  }
+  const length = circuit.at(-1).s
+  function at(d) {
+    const t = (d + length) % length
+    let lo = 0,
+      hi = circuit.length - 1
+    while (hi - lo > 1) {
+      const i = (lo + hi) >> 1
+      if (circuit[i].s <= t) lo = i
+      else hi = i
+    }
+    const a = circuit[lo],
+      b = circuit[hi],
+      f = (t - a.s) / (b.s - a.s)
+    return a.p.map((v, k) => v + f * (b.p[k] - v))
+  }
+  const horses = (safe ? [1, 2] : [1, 2, 4, 6]).map((i, k) => {
+    const horse = thoroughbred(i, true, true)
+    const shade = shadow(node, 1.64, 3.75)
+    node.add(horse)
+    return { horse, shade, d: (k * length) / (safe ? 2 : 4) }
+  })
+  const [x, z] = point(stand, ...parade)
+  let last = -1
+  node.userData.update = (f) => {
+    const time = performance.now() * 0.001
+    const dist = Math.hypot(f.x - x, f.z - z)
+    if (dist > 94 && time - last < 0.125) return
+    last = time
+    for (const { horse, shade, d } of horses) {
+      horse.visible = shade.visible = dist < (mobile ? 96 : 221)
+      if (!horse.visible) continue
+      const speed = 1.741,
+        s = d + time * speed
+      const [x, z] = at(s),
+        [a, b] = at(s - 0.744),
+        [c, e] = at(s + 0.744)
+      horse.position.set(x, level(x, z) - node.position.y + 0.142, z)
+      horse.rotation.set(Math.atan2(level(c, e) - level(a, b), 1.488), -Math.atan2(c - a, b - e), 0, 'YXZ')
+      shade.position.copy(horse.position)
+      shade.position.y += 0.014
+      shade.rotation.copy(horse.rotation)
+      horse.stride((time / tempo(speed) + d * 0.397) % 1, speed, time)
+    }
+  }
+  node.userData.update({ x, z })
+}
 export function paddock(batch, node) {
+  paradeHorses(node)
   const f = frame(batch, 0, 0, 0, -node.position.y)
   sheds(f)
   yard(f)

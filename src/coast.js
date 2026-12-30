@@ -1,3 +1,4 @@
+import { stable } from './horsePlan.js'
 import { raceHill, viewStand } from './turfPlan.js'
 import { hangar } from './flightPlan.js'
 import { carBallStart } from './marinePlan.js'
@@ -120,6 +121,7 @@ export const stops = [
   ...matches,
   carBallStart,
   raceHill,
+  stable,
   viewStand,
 ]
 export const labels = [

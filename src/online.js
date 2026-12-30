@@ -1,3 +1,5 @@
+import { thoroughbred } from './thoroughbred.js'
+import { tempo } from './stride.js'
 import { rescueCraft } from './airRescue.js'
 import { deck } from './rotor.js'
 import { spectacle } from './towRig.js'
@@ -79,6 +81,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
     p.look?.dispose()
     p.look = null
     p.applied = 0
+    p.root?.release?.()
     p.root?.removeFromParent()
     p.sprite?.removeFromParent()
     p.legs = null
@@ -100,9 +103,10 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
   }
   function position() {
     const { P, shop } = state
-    const pilot = state.ride?.flight?.p
+    const riding = state.ride?.riding?.p
+    const pilot = riding ?? state.ride?.flight?.p
     // A typed variant of the existing ride packet. Older tabs hide the
-    // aircraft exactly as they do a train passenger or a rider at the fair.
+    // aircraft and racehorses just like passengers or riders at the fair.
     if (pilot)
       return [
         round(pilot.x),
@@ -113,7 +117,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
         round(pilot.bank),
         -3,
         state.paused ? -1 : state.epoch,
-        1,
+        riding ? 2 + riding.style : 1,
       ]
     const f = P.walk ? driver.g.position : P
     const id = getCar().root.userData.i
@@ -171,7 +175,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
     }
     if (!pos) return
     const [x, y, z, a, pitch, bank, model] = pos
-    const kind = model === -3 && pos[7] === 1 ? -4 : model
+    const kind = model === -3 && pos[7] >= 1 && pos[7] <= 9 ? -3 - pos[7] : model
     const [flip, roll] = pos.length === 10 ? pos.slice(8) : [0, 0]
     if (p.kind !== kind || Math.hypot(x - p.x, z - p.z) > 18 || !p.target) {
       if (p.kind !== kind) remove(p)
@@ -284,7 +288,11 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
   }, 500)
 
   function make(p) {
-    if (p.kind === -4) {
+    if (p.kind <= -5) {
+      p.root = thoroughbred(-p.kind - 5, true, true)
+      p.phase = p.pace = 0
+      scene.add(p.root)
+    } else if (p.kind === -4) {
       p.root = rescueCraft()
       p.gear = 1
       scene.add(p.root)
@@ -363,6 +371,12 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
         p.gear += (gear - p.gear) * (1 - Math.exp(-dt * 2.21))
         p.root.fly(state.time * 31.71, p.gear, state.time)
       }
+      if (p.kind <= -5) {
+        const speed = Math.min(21, Math.hypot(p.x - oldX, p.z - oldZ) / Math.max(0.001, dt))
+        p.pace += (speed - p.pace) * (1 - Math.exp(-dt * 5.882))
+        p.phase = (p.phase + (dt * Math.min(1, p.pace)) / tempo(p.pace)) % 1
+        if (p.root.visible) p.root.stride(p.phase, p.pace, state.time, Math.max(0, p.pace - 16) / 5)
+      }
       signal(p.root, p.beacons, state.time)
       p.root.rotation.set(p.pitch, -p.a, p.bank, 'YXZ')
       if (p.kind >= -1)
@@ -378,7 +392,11 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
           j.knee.rotation.x = Math.max(0, -swing)
         }
       }
-      p.sprite.position.set(p.x, p.y + (p.kind === -4 ? 6.588 : p.kind === -1 ? 5.2 : 2.52), p.z)
+      p.sprite.position.set(
+        p.x,
+        p.y + (p.kind === -4 ? 6.588 : p.kind <= -5 ? 3.156 : p.kind === -1 ? 5.2 : 2.52),
+        p.z,
+      )
       const w = rival
         ? Math.max(0.94, dist * (mobile ? 0.137 : 0.105))
         : Math.max(1.6, dist * (mobile ? 0.19 : 0.14))

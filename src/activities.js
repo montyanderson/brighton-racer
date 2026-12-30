@@ -1,3 +1,4 @@
+import { meetings, season, watch } from './horsePlan.js'
 import { flights, flightRecord, clock } from './flightPlan.js'
 import { carBallStart } from './marinePlan.js'
 import { swim } from './lanesPlan.js'
@@ -17,8 +18,19 @@ import { fairStops } from './fairground.js'
 import { stops } from './coast.js'
 import { chart, locate, resizeMap } from './atlas.js'
 
-const types = ['All', 'Races', 'Shifts', 'Timed', 'Rides', 'Jumps', 'Drives', 'Games', 'Air']
-const marks = ['', '#ffd148', '#6af3d3', '#ff9a65', '#ffadb1', '#acceff', '#fff8de', '#a3ccff', '#6ce4ec']
+const types = ['All', 'Races', 'Shifts', 'Timed', 'Rides', 'Jumps', 'Drives', 'Games', 'Air', 'Turf']
+const marks = [
+  '',
+  '#ffd148',
+  '#6af3d3',
+  '#ff9a65',
+  '#ffadb1',
+  '#acceff',
+  '#fff8de',
+  '#a3ccff',
+  '#6ce4ec',
+  '#a2ef94',
+]
 const drives = new Set([
   'racecourse',
   'grandstand',
@@ -264,6 +276,17 @@ export function activities(state, item, draw) {
       () => state.startFlight(f),
       best ? clock(best) : f.mode === 'rescue' ? 'Rescue' : f.mode === 'free' ? 'Fly' : 'Timed',
       f.points,
+    )
+  }
+  for (const plan of meetings) {
+    const result = season(plan)
+    make(
+      9,
+      plan.name,
+      plan.info + (result.first ? ' · Won' : ''),
+      () => state.startRide(plan),
+      result.best ? watch(result.best) : plan.length ? 'Race' : 'Ride',
+      plan.points,
     )
   }
   function filter(k) {

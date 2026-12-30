@@ -58,9 +58,9 @@ function valid(p) {
     return false
   if (
     p.length >= 9 &&
-    // Ride 1 is the rescue helicopter. Its position is visible, with no
-    // ground contact sweep, and old ride observers ignore the new field.
-    !(p.length === 9 && p[6] === -3 && p[8] === 1) &&
+    // Ride 1 is the rescue helicopter, 2–9 are horse silks. These actors
+    // are visible, with no vehicle sweep. Older tabs ignore the variant.
+    !(p.length === 9 && p[6] === -3 && Number.isInteger(p[8]) && p[8] >= 1 && p[8] <= 9) &&
     (!Number.isSafeInteger(p[8]) || p[8] < 0 || p[8] >= lightFlag * (hasBeacons(p[6]) ? 2 : 1) || p[6] < -1)
   )
     return false

@@ -1,3 +1,5 @@
+import { raceDay } from './raceDay.js'
+import { meetings, onMount } from './horsePlan.js'
 import { airMission } from './airMission.js'
 import { flights, hangar } from './flightPlan.js'
 import { bayCeiling, hospitalLift } from './hospitalPlan.js'
@@ -805,6 +807,28 @@ function playFootball() {
 }
 const atHospitalLift = (f) =>
   P.walk && !f.flying && Math.hypot(f.x - hospitalLift[0], f.z - hospitalLift[1]) < 5.6
+function ridingContact(p, s, c) {
+  // Check the chest and hindquarters as well as the rider's centre line.
+  // A jump can cross the low rails, while buildings stay solid.
+  for (const offset of [0, 0.71, -0.61]) {
+    const point = { x: p.x + s * offset, z: p.z - c * offset, y: p.ground + p.lift }
+    separateFromCar(point, P)
+    for (const car of state.nearbyCars ?? []) if (!car.detour) separateFromCar(point, car)
+    if (p.lift > 0.527) point.y += 0.745
+    resolveWorld(point, 0.482)
+    p.x = point.x - offset * s
+    p.z = point.z + offset * c
+  }
+}
+state.startRide = (plan = meetings[0]) => {
+  if (state.job) return
+  state.visitGarden([plan.name, ...plan.start, 1543.9, -302.7])
+  state.ride = raceDay(scene, state, driver, plan, floorAt, ridingContact)
+  state.camAngle = plan.start[2]
+  state.wp = null
+  state.serviceHelp = null
+  document.querySelector('#announce').style.opacity = 0
+}
 state.startFlight = (plan = flights[0]) => {
   if (state.job) return
   state.visitGarden([plan.name, ...hospitalLift])
@@ -935,6 +959,7 @@ function action(code, down) {
   if (code === 'KeyF' && car.spec.boat) return
   if (code === 'KeyF') enter()
   if (code === 'KeyE') {
+    if (!state.job && onMount(focus())) return state.startRide()
     if (!state.job && atHospitalLift(focus())) return state.startFlight()
     if (!state.job && onTurf(focus())) return playFootball()
     const court = P.walk && !state.job && volleyAt(focus())
@@ -1076,6 +1101,7 @@ state.coast = ([id, name, x, z, a]) => {
     document.querySelector('#announce').style.opacity = 0
     return
   }
+  if (id === meetings[0].id) return state.startRide()
   if (id === hangar[0]) return state.startFlight()
   if (id === carBallStart[0]) return playFootball()
   if (id === concordeStart[0]) {
@@ -2323,7 +2349,7 @@ function cameraUpdate(dt) {
   state.target = P.walk ? nearbyVehicle() : null
   state.vehicle = car.spec.name
   state.facing = -driver.g.rotation.y
-  state.camAngle = state.ride?.flight?.p.angle ?? camAngle
+  state.camAngle = state.ride?.flight?.p.angle ?? state.ride?.riding?.p.angle ?? camAngle
   state.moved = moved
   state.focus = f
   const lane = P.walk && !state.job ? laneAt(f) : null
@@ -2338,31 +2364,33 @@ function cameraUpdate(dt) {
     ? null
     : state.ride
       ? state.rideHint
-      : !state.job && atHospitalLift(f)
-        ? 'E  Lift to helipad  ·  Fly helicopter'
-        : !state.job && onTurf(f)
-          ? 'E  Play Car Football'
-          : P.walk && !state.job && volleyAt(f)
-            ? 'E  Play beach doubles'
-            : P.walk && !state.job && atSwim(f)
-              ? 'E  Swim  ·  50 m freestyle'
-              : P.walk && !state.job && atGolf(f)
-                ? 'E  Play crazy golf  ·  12 holes'
-                : food === 'collect'
-                  ? orderTime == null
-                    ? 'Order at the intercom first'
-                    : menuPrompts.collect
-                  : orderTime != null
-                    ? 'Follow the arrows to the collection window'
-                    : food
-                      ? menuPrompts[food]
-                      : lane != null
-                        ? 'E  Bowl  ·  Lane ' + (lane + 1)
-                        : P.walk && atBowl(f)
-                          ? 'Walk up to a lane to bowl'
-                          : ticket
-                            ? 'E  Ride ' + (terraceStops.includes(ticket) ? 'Madeira Lift' : ticket[1])
-                            : !state.job && stationAction(f, P.walk)?.[1]
+      : !state.job && onMount(f)
+        ? 'E  Ride a horse'
+        : !state.job && atHospitalLift(f)
+          ? 'E  Lift to helipad  ·  Fly helicopter'
+          : !state.job && onTurf(f)
+            ? 'E  Play Car Football'
+            : P.walk && !state.job && volleyAt(f)
+              ? 'E  Play beach doubles'
+              : P.walk && !state.job && atSwim(f)
+                ? 'E  Swim  ·  50 m freestyle'
+                : P.walk && !state.job && atGolf(f)
+                  ? 'E  Play crazy golf  ·  12 holes'
+                  : food === 'collect'
+                    ? orderTime == null
+                      ? 'Order at the intercom first'
+                      : menuPrompts.collect
+                    : orderTime != null
+                      ? 'Follow the arrows to the collection window'
+                      : food
+                        ? menuPrompts[food]
+                        : lane != null
+                          ? 'E  Bowl  ·  Lane ' + (lane + 1)
+                          : P.walk && atBowl(f)
+                            ? 'Walk up to a lane to bowl'
+                            : ticket
+                              ? 'E  Ride ' + (terraceStops.includes(ticket) ? 'Madeira Lift' : ticket[1])
+                              : !state.job && stationAction(f, P.walk)?.[1]
   state.district =
     P.afloat && !P.walk
       ? 'English Channel'
@@ -2525,8 +2553,8 @@ function loop(now) {
   localFleet(focus(), state)
   const count = Math.ceil(dt / 0.013)
   if (!state.ride) for (let i = 0; i < count; i++) frame(dt / count)
-  else if (state.ride.flight) {
-    // Aerial freeplay is in the street scene. Keep the traffic running.
+  else if (state.ride.flight || state.ride.riding) {
+    // These activities share the street scene. Keep the traffic running.
     const parts = Math.ceil(dt / 0.029)
     for (let i = 0; i < parts; i++) cars(dt / parts, focus())
     crowd.step(dt, P, focus(), state.nearbyCars ?? traffic, car.spec.bus)
@@ -2609,6 +2637,8 @@ function loop(now) {
     if (work) jobs.start(work)
     const flightPlan = flights.find((f) => f.id === key)
     if (flightPlan) state.startFlight(flightPlan)
+    const meeting = meetings.find((c) => c.id === key)
+    if (meeting) state.startRide(meeting)
   }
   const walk = ['morleys', 'prowler', 'black-dove', 'souvlaki'].indexOf(key)
   if (walk >= 0) state.visitFront(data.shops[walk])

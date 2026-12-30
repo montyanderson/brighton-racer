@@ -207,6 +207,7 @@ export function landmarkStream(scene) {
         scene.remove(art)
         art.traverse((o) => {
           if (o.isInstancedMesh) o.dispose()
+          if (o.isSkinnedMesh) o.skeleton.dispose()
           if (o.material?.userData.local) {
             o.material.map?.dispose()
             o.material.dispose()

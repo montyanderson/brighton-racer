@@ -29,8 +29,12 @@ try {
     assert.equal(await trySocket(bad), 1008)
   const flying = [1343.69, 108.16, 718.9, -1.85, 0.084, -0.217, -3, 3, 1]
   assert.equal(await trySocket(JSON.stringify(flying)), 1000)
+  for (const variant of [2, 5, 9])
+    assert.equal(await trySocket(JSON.stringify(flying.with(8, variant))), 1000)
   for (const [i, v] of [
-    [8, 2],
+    [8, 0],
+    [8, 2.5],
+    [8, 10],
     [6, -2],
     [8, 1.01],
     [4, 2.01],

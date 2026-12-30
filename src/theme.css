@@ -757,7 +757,7 @@ kbd {
 
 #activityTypes:not([hidden]) {
   display: grid;
-  grid-template-columns: 0.74fr repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   width: 100%;
   flex: none;
   gap: 2px;
@@ -765,10 +765,6 @@ kbd {
   padding: 3px;
   margin-bottom: 6px;
   border-radius: 7px;
-}
-#activityTypes button:first-child {
-  grid-row: span 2;
-  height: auto;
 }
 #activityTypes button {
   padding: 0 2px;

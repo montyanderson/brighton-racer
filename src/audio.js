@@ -411,3 +411,27 @@ function rotorNoise(p, t) {
   rotorLoop.g.setTargetAtTime(p ? p.rotor * (0.386 + p.collective * 0.27) : 0, t, 0.13)
   if (p) rotorLoop.s.playbackRate.setTargetAtTime(p.rotor * (0.99 + 0.04 * p.collective), t, 0.086)
 }
+
+// Short pairs of filtered impact transients, triggered by hoof contact.
+// Cache the samples across races and share the master mute switch.
+const hoofbeats = []
+export function hoofbeat(leg, pace, volume) {
+  if (!ctx || !bus || muted || ctx.state !== 'running' || volume < 0.02) return
+  if (!hoofbeats[leg]) {
+    const sound = ctx.createBuffer(1, Math.ceil(0.143 * ctx.sampleRate), ctx.sampleRate)
+    const data = sound.getChannelData(0)
+    let sand = 0
+    for (let i = 0; i < data.length; i++) {
+      const t = i / ctx.sampleRate
+      sand = sand * 0.788 + (Math.random() - 0.5) * 0.457
+      const tap = Math.sin(t * (1218 + 34 * leg - 3946 * t)) * 0.541 * Math.exp(-47 * t)
+      const thud = Math.sin(t * (642 + leg * 14 - 810 * t)) * 0.646 * Math.exp(-25 * t)
+      const air = sand * (1.172 * Math.exp(-54 * t) + 0.29 * Math.exp(-18 * t))
+      data[i] = (tap + thud + air) * Math.min(1, t / 0.0017, (0.143 - t) / 0.027) * 0.63
+    }
+    hoofbeats[leg] = sound
+  }
+  const { s, g } = play(hoofbeats[leg])
+  s.playbackRate.value = 0.983 + 0.112 * Math.random() + 0.066 * pace
+  g.value = volume * (0.155 + 0.193 * pace)
+}

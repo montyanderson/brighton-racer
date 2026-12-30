@@ -1,6 +1,6 @@
 # Freeplay
 
-The game starts on St James’s Street. Press **M** or tap the map and choose **Play**. Choose **Races**, **Shifts**, **Timed**, **Rides**, **Jumps**, **Drives**, **Games** or **Air** to narrow the list. Hover over an entry or tap its map pin to preview the route and stops. Select the name to start. Every activity is optional. A link with a `start` parameter opens directly at that activity.
+The game starts on St James’s Street. Press **M** or tap the map and choose **Play**. Choose **Races**, **Shifts**, **Timed**, **Rides**, **Jumps**, **Drives**, **Games**, **Air** or **Turf** to narrow the list. Hover over an entry or tap its map pin to preview the route and stops. Select the name to start. Every activity is optional. A link with a `start` parameter opens directly at that activity.
 
 ## Race online
 
@@ -53,6 +53,21 @@ Press **L** or tap the flag while online, or [open the live races](https://brigh
 | [Clifftop sprint](https://brightonracer.com/?start=cliff-run) | Accelerate to start the clock. Pass the yellow gates in order. Press R to restart or E to quit. |
 
 During timed events, local traffic clears the route. Freeplay traffic resumes when the run ends. Other online players can still drive through.
+
+## Riding at Race Hill
+
+[![The last furlong at Race Hill](race-hill.jpg)](https://brightonracer.com/?start=brush-run)
+
+Choose **M → Play → Turf** or press **E** at the parade ring to [ride out](https://brightonracer.com/?start=ride). The gaps in the white rail connect the track to the streets. Ride toward the winning post, then stay right for the paddock or carry on downhill toward Manor Hill.
+
+- In free riding, **W** sets off. **A** and **D** turn, **S** slows you down, **Shift** gallops and **Space** jumps. Press **F** to change silks.
+- Race against seven computer jockeys in the [Golden Furlong](https://brightonracer.com/?start=golden-furlong), [Brighton Mile](https://brightonracer.com/?start=brighton-mile) or [Race Hill Cup](https://brightonracer.com/?start=race-hill-cup). The races start 1,006 m, 1,609 m and 2,412 m from the post.
+- Change runner with **A** or **D** in the stalls. Hold **W** to break and keep pace. The horse follows the bends. Move across with **A** and **D** to find cover behind a runner, then pick a gap to pass. **Shift** consumes the stamina bar. Come off it to recover and save enough for the last furlong.
+- For [Downs Hurdles](https://brightonracer.com/?start=brush-run), jump six brush fences with **Space** when the marker turns green. A clip costs speed. The fences are temporary props for this arcade race.
+- **C** switches between chase, riding and trackside views. **Q** looks back. **R** resets, **E** dismounts. On a phone use the arrows, **Kick**, **Silk** and **Jump**. Your silks, best times and wins stay in this browser.
+- Horse races run locally. Other people in the room can see your rider in the same streets. Ride packets use subtype 1 for the rescue helicopter and 2–9 for the runners. These subtypes are excluded from vehicle impacts.
+
+The original articulated model shares one geometry per detail level and rider configuration. A four-beat gallop follows the sequence in [Muybridge’s 1878 motion study](https://commons.wikimedia.org/wiki/File:The_Horse_in_Motion.jpg). Stance durations at 9 and 17 m/s use [field measurements of racehorses at gallop](https://pubmed.ncbi.nlm.nih.gov/17050854/). The joint poses, interpolated gaits, jockey movements and fictional race programme are game approximations.
 
 ## Flying over Brighton
 
@@ -221,6 +236,8 @@ Patrols respond to taking someone else’s vehicle, striking a pedestrian or dri
 To refresh the gallery after changing a car or reordering the catalogue, run `npm run showroom` with Playwright Chromium installed. It renders the existing Three.js models in the same studio used by the garage. Both image sizes are checked into `src` so builds work without a browser.
 
 ## Browser tests
+
+`node tests/horses.mjs` checks joint lengths, hoof contact, stamina, overtaking and all four events. With the development server running, use `node tests/riding.mjs http://127.0.0.1:4179/ desktop`. Replace `desktop` with `safe` or `portrait` for WebKit with phone controls. Use `node tests/riding-live.mjs` against `node tests/runtime.mjs --dev` to check the remote rider and dismount.
 
 Start the development server with `npm run dev -- --port 4179 --strictPort`. Follow the [browser setup](../CONTRIBUTING.md#browser-checks). These tests use the development-only simulation hooks.
 

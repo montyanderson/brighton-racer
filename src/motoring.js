@@ -12,7 +12,7 @@ const angleGap = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b))
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const damp = (v, goal, k, dt) => goal + (v - goal) * Math.exp(-k * dt)
 
-function advance(t, dt, active, walker, bus, launch, view, priority) {
+function advance(t, dt, active, walker, bus, launch, view, priority, racing) {
   let desired = 0,
     turn = 0
   const s = Math.sin(t.angle),
@@ -129,6 +129,14 @@ function advance(t, dt, active, walker, bus, launch, view, priority) {
         )
           desired = 0
       }
+      // Close Wilson Avenue at both rails while a field is using it.
+      if (racing) {
+        const x = 2482.14 - t.x,
+          z = -927.47 - t.z
+        const d = x * s - z * c
+        if (d > 0 && d < 85 && Math.abs(x * c + z * s) < 14)
+          desired = Math.min(desired, Math.max(0, (d - nose - 19) * 0.72))
+      }
       if (walker) {
         const dx = walker.x - t.x,
           dz = walker.z - t.z,
@@ -174,7 +182,8 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
       const range = distance(t, focus)
       const closed =
         !t.rig &&
-        (onStrip(state.trial?.course ?? state.drift?.course ?? state.work?.chase?.course, t) ||
+        ((state.ride?.riding?.race && (t.x - 2482.14) ** 2 + (t.z + 927.47) ** 2 < 17 ** 2) ||
+          onStrip(state.trial?.course ?? state.drift?.course ?? state.work?.chase?.course, t) ||
           (t.lane && !t.hit && inRun(state.launch, t)) ||
           (t.detour && range < 65))
       if (closed && !t.detour) {
@@ -336,7 +345,9 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
         project(t)
       } else if (!moving && !t.shifted) continue
       t.shifted = false
-      advance(t, dt, cars, P.walk && !state.ride ? focus : null, bus, state.launch, view, priority)
+      const mounted = state.ride?.riding
+      const walker = P.walk && (!state.ride || (mounted && !mounted.race)) ? focus : null
+      advance(t, dt, cars, walker, bus, state.launch, view, priority, mounted?.race)
       project(t)
       if (t.boat) {
         floatHull(t, t.g.userData.spec, seaLevel, dt)
