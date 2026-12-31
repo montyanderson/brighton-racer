@@ -1,3 +1,4 @@
+import { concourse } from './stationPlan.js'
 import { storageVisit } from './freshfield/plan.js'
 import { stable } from './horsePlan.js'
 import { raceHill, viewStand } from './turfPlan.js'
@@ -50,7 +51,7 @@ export const stops = [
   ['komedia', 'Komedia', -278.58, 141.19, 1.8513, 'Gardner Street · Cinema and comedy'],
   ['jubilee', 'Jubilee Clock Tower', -559, 289, -0.809, 'Queen’s Road · North Street'],
   ['station', 'Brighton Station', -409.35, -234.4, 0.14, 'Queen’s Road · Walk to platforms 1–8'],
-  ['concourse', 'Station concourse', -399.85, -291.7, 0.09, 'Departure boards · Trains'],
+  ['concourse', 'Station concourse', ...concourse, 'Departure boards · Trains'],
   ['train', 'Platform 2', -419.1, -332.42, 1.32, 'Brighton Station · Board for Hove'],
   ['hove-station', 'Hove Station', -2421.46, -978.17, 0.19, 'Platform 3 · Return to Brighton'],
   ['pier', 'Brighton Palace Pier', -67.8, 771.6, Math.PI - 0.003, 'Entrance · Walk out over the Channel'],

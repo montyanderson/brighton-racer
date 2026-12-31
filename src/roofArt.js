@@ -2,6 +2,7 @@ import * as T from 'three'
 import { canvas, pole } from './art.js'
 import { mobile } from './device.js'
 import { profile } from './jumps.js'
+import { vaultJump } from './trainShedPlan.js'
 import { roofRamp } from './rampArt.js'
 import { fixedWall } from './streets.js'
 
@@ -229,5 +230,39 @@ export function landingRoof(target, pts, surf, along, put, h, register, skin) {
     surf.roofs?.add(slot, rim, base + 1.325)
     if (register)
       for (let n = 0; n < 4; n++) fixedWall(rim[n], rim[(n + 1) % 4], base - 0.12, base + 1.325).plot = slot
+  }
+}
+
+// The Queen's Road launch sits on the existing high street footprint.
+// Keep the unbroken path underneath available to cars and pedestrians.
+export function stationTakeoff(pts, surf, along, h) {
+  const j = vaultJump
+  const deck = surf.flat(felt(), pts, h, 8.62)
+  if (deck) deck.ramp = j
+  roofRamp(surf, j, surf.datum + h)
+  const line = along(j.x, j.z, j.angle)
+  for (const k of [-1, 1]) {
+    line(0xe5dec0, 3.23 * k, h + 0.027, 19.44, 0.1, 0.03, 19.3)
+    for (let i = 0; i < 7; i++) line(0xf9a216, k * 3, h + 0.034, 12.242 + i * 2.354, 0.276, 0.036, 1.116)
+    for (let i = -9; i <= 9; i += 2)
+      line(beacon, k * 1.65, h + profile(j, k * 1.65, i) + 0.047, i, 0.082, 0.081, 0.214)
+    for (let i = 0; i < 3; i++) {
+      line(0x1c2324, k * 3.14, h + 0.642, 8.712 + i * 5, 0.17, 1.268, 0.145)
+      line(beacon, k * 3.14, h + 1.29, 8.712 + i * 5, 0.185, 0.181, 0.149)
+    }
+    for (let i = 0; i < 2; i++) {
+      const v = 15.5 + i * 3.7,
+        u = k * 0.798
+      const chevron = along(j.x + u * j.c - v * j.s, j.z + u * j.s + v * j.c, j.angle + k * 0.48)
+      chevron(0xf6bd2b, 0, h + 0.034, 0, 1.936, 0.042, 0.34)
+    }
+  }
+  line(0xf5edce, 0, h + 0.026, 26.14, 6.386, 0.022, 0.164)
+  for (let i = 0; i < pts.length; i++) {
+    const [x, z] = pts[i],
+      [X, Z] = pts[(i + 1) % pts.length]
+    const w = Math.hypot(X - x, Z - z),
+      edge = along((x + X) * 0.5, (z + Z) * 0.5, Math.atan2(Z - z, X - x))
+    edge(0xbdbcb0, 0, h - 0.092, 0, w, 0.251, 0.18)
   }
 }

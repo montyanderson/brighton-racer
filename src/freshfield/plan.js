@@ -38,6 +38,12 @@ export function yard(x, z) {
   const [u, v] = portal.local(x, z)
   return u >= -47 && u <= 7 && v >= 0.41 && v < streetEnd
 }
+export function yardPlace(x, z, y) {
+  if (!yard(x, z) || y > level + 9) return
+  const [u, v] = portal.local(x, z)
+  if (u > -6 && v < 20) return 'Kemp Town Tunnel'
+  if (v < 74) return y > level + 6 ? 'Freshfield · Roof' : 'Freshfield Industrial Estate'
+}
 export function storageCeiling(x, z, y) {
   if (y > level + clearance || x < 865 || x > 937 || z < 278 || z > 357) return
   const [u, v] = storage.local(x, z)

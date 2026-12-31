@@ -1,6 +1,5 @@
 import { moves, targets, totalBadges } from './tricks.js'
-import { doubleJump } from './roofRuns.js'
-import { jumps } from './jumps.js'
+import { doubleJump, stuntRamps as jumps } from './roofRuns.js'
 import './airPanel.css'
 
 const text = (n, s) => {
@@ -91,7 +90,8 @@ export function airPanel(state, starts) {
       !state.garage &&
       !state.live?.active
     const near =
-      (i >= 0 && (P.speed > 8 || state.launch || P.air || r)) || !!(f && P.air > 0.11 && P.vy > 3.16)
+      (i >= 0 && (P.speed > 8 || jumps[i]?.high || state.launch || P.air || r)) ||
+      !!(f && P.air > 0.11 && P.vy > 3.16)
     root.hidden = !available || P.heat > 0 || (!near && !free)
     if (root.hidden) return
     root.classList.toggle('result', !!r)
@@ -123,13 +123,15 @@ export function airPanel(state, starts) {
     }
     bar.style.transform = 'scaleX(' + Math.min(1, distance / (target || 75)) + ')'
     if (r) {
-      const landed = !r.clean
-        ? 'Rough landing'
-        : r.linked
-          ? 'Roof to roof'
-          : transfer != null
-            ? 'Missed roof'
-            : r.short || (r.rooftop ? 'Roof landing' : 'Clean landing')
+      const landed = r.missed
+        ? 'Missed roof'
+        : !r.clean
+          ? 'Rough landing'
+          : r.linked
+            ? 'Roof to roof'
+            : transfer != null
+              ? 'Missed roof'
+              : r.short || (r.rooftop ? 'Roof landing' : 'Clean landing')
       const stat = r.next ? 'Keep going ↑' : r.record ? 'New best' : cap(r.score) + ' pts'
       text(line, landed)
       text(sub, stat + ' · ' + distance.toFixed(1) + ' m')

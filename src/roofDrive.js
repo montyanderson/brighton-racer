@@ -54,6 +54,7 @@ export function roofHeight(r, x, z) {
       dz = z - j.z
     return r.y + profile(j, dx * j.c + dz * j.s, dx * j.s - dz * j.c)
   }
+  if (r.contour) return r.contour(x, z)
   const p = r.planes
   if (!p) return r.y
   x -= r.x
@@ -118,7 +119,7 @@ export function roofField() {
         r !== own &&
         y > ceiling &&
         !(
-          (r.planes || r.ramp) &&
+          (r.planes || r.ramp || r.contour) &&
           prevX != null &&
           covers(r, prevX, prevZ) &&
           roofHeight(r, prevX, prevZ) <= ceiling

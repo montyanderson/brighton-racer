@@ -113,6 +113,16 @@ With the TQ3000 terrain tile in place, run `python3 ops/freshfield.py` to recrea
 
 Against a running dev server, run `node tests/freshfield.mjs http://127.0.0.1:4179/ desktop` and repeat with `safe`. These tests steer the car from the road through both bays, check the camera and rain cover, and record the gates and interior. The `centre-walk` and `roof-links` browser tests accept `storage` and `freshfield` respectively after the device argument.
 
+### Brighton Station
+
+[Start on Queen’s Road](https://brightonracer.com/?start=jump-vault) to jump onto the station or [walk into the concourse](https://brightonracer.com/?start=concourse). The station uses its own grid. The origin is at the forebuilding, positive x points towards Trafalgar Street and negative z follows the platforms inland.
+
+[Historic England](https://historicengland.org.uk/listing/the-list/list-entry/1380797) describes two main spans of 21 bays, the shorter eastern aisle and the western screen wall. [Station photographs](https://www.chiark.greenend.org.uk/~owend/interests/rail/stnpages/brighton.html), the [heritage report](https://docs.planning.org.uk/20221208/59/RLOURBDMMVF00/pgfn103ecmmytdr6.pdf#page=16) and [the mapped outline](https://www.openstreetmap.org/way/40671061) informed the end screens, returning wings and track curve. Compare the surface and terrain rasters for TQ3000 and TQ3005. Glass often returns a point on the platform. The metal ridges give more reliable heights, about 22.6 m above the main platform. The measured rises are relative to the game’s existing platform level.
+
+The roof geometry and tyre contacts both use `src/trainShedPlan.js`. Each bay has three sections along its length so the glazing follows the curve. Run `node tests/train-shed.mjs` to compare the two at triangle centres and check the landing at different simulation rates on wet and dry surfaces. The Queen’s Road ramp, accessible glass and landing rules are fictional.
+
+For the hall, compare the [National Rail plan](https://assets.nationalrail.co.uk/e8xgegruud3g/5e24U6arXVWXukWe9TaFnn/b31f6285a127e7af9ce08d4d1c5ddac3/Brighton_SME.pdf#page=1), [departure boards and coffee kiosk](https://commons.wikimedia.org/wiki/File:Train_departure_board_in_the_concourse_of_Brighton_railway_station_2026-05-16.jpg), [station clock](https://commons.wikimedia.org/wiki/File:Clock_in_Brighton_railway_station_concourse_2025-03-19.jpg), [piano](https://commons.wikimedia.org/wiki/File:Piano_in_Brighton_station_2023-06-19.jpg) and [Seven Cellars project](https://www.materialiseinteriors.com/seven-cellars). The clock faces use local time in Brighton. The departure times and destinations are scenery. Only the Hove service is playable. The concourse shops are individually modelled displays. Tenants, stock and distances are approximate, with extra space for the walking routes and gates.
+
 ### Marine Drive and Roedean
 
 The clifftop A259 from the Marina to Saltdean uses a 3.94 km east–west elevation profile. `src/marinePlan.js` samples the Environment Agency ground model every 12 metres, with a smoothed crown and wider shoulders at the junctions. `src/terrainDetail.js` shares the new triangles between rendering and tyre contacts. `src/cliffPlan.js` keeps the top of the cliff clear of the road.

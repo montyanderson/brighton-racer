@@ -1,3 +1,4 @@
+import { aboveStation } from './trainShedPlan.js'
 import { isStorage } from './freshfield/plan.js'
 import { mainShop, storage } from './centre/plan.js'
 import { peters, roofs, onSite, towerLength } from './valley/plan.js'
@@ -165,6 +166,8 @@ export function altimeter(ground = relief) {
       const [u, v] = inStand(x, z)
       if (u > -60 && u < 57 && v > -37 && v < 13) h = u < -16 ? 138 : 135
     }
+    const cap = aboveStation(x, z)
+    if (cap > h) h = cap
     for (const [u, v, r, y] of specials) if (h < y && (u - x) ** 2 + (v - z) ** 2 < r * r) h = y
     const rows = index.get(key(x, z))
     if (rows)

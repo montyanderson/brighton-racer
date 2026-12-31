@@ -18,7 +18,7 @@ Press **C** twice in a car to see its bonnet, steering wheel and working instrum
 
 **[Race other players](https://brightonracer.com/?start=live)** with the chequered flag or **L**. Start a public grid and copy the invite link, or join one that’s filling up. The Madeira quarter mile takes two players. The other eleven courses take up to four, including the jet ski and speedboat races.
 
-**Press M and choose Play** for 186 activities including ten drag heats, five riding options, 14 flight options, 12 races against computer drivers, 15 time trials, 27 driving jobs, 25 jump starts, 13 pier rides, Brighton Zip, SEA LIFE, Sea Lanes, Madeira Lift, Concorde 2, Car Football, beach volleyball in Brighton and Hove, nine drift challenges and two games at the Marina. **G → Browse** opens the collection. Search by vehicle, filter by category or star your favourites. **N** switches between day, sunset and night.
+**Press M and choose Play** for 187 activities including ten drag heats, five riding options, 14 flight options, 12 races against computer drivers, 15 time trials, 27 driving jobs, 26 jump starts, 13 pier rides, Brighton Zip, SEA LIFE, Sea Lanes, Madeira Lift, Concorde 2, Car Football, beach volleyball in Brighton and Hove, nine drift challenges and two games at the Marina. **G → Browse** opens the collection. Search by vehicle, filter by category or star your favourites. **N** switches between day, sunset and night.
 
 **[Fly the Kestrel 07 seaplane](https://brightonracer.com/?start=seaplane)** off Brighton Beach. Hold W to take off, bank with A and D, pitch with Shift and Space and hold S over open water to land. Try the [Two Piers Run](https://brightonracer.com/?start=two-piers) for 14 airborne gates and a splashdown between the buoys. In [Air Mail](https://brightonracer.com/?start=air-mail), press F on green and hold it to watch the parcel float down. [Fly between eight beach stops](docs/freeplay.md#seaplane) in freeplay.
 
@@ -34,7 +34,9 @@ Press **C** twice in a car to see its bonnet, steering wheel and working instrum
 
 **[Play Car Football](https://brightonracer.com/?start=carball)** at Roedean. Drive into the ball with W and Shift, jump with Space and aim for the orange goal. Win three matches for the cup. Press C for a tactical view and E to return to free roam.
 
-**[Jump onto a roof at Brighton Station](https://brightonracer.com/?start=jump-roofs)** from Stroudley Road. Hold W or ↑, release it in the air and brake with S or ↓ as you touch down. Drive around on top, park and press F to get out, or take another jump off the edge. There are [four more marked rooftops](docs/freeplay.md#rooftop-driving) and you can land on ordinary buildings too.
+**[Land on Brighton Station’s glass roof](https://brightonracer.com/?start=jump-vault)** from Queen’s Road. Hold W or ↑ to take off, release it in the air and brake on the glass. Add Shift or Boost to clear the 80 m mark. Press F to get out, look down through the trusses and get back in. Visit the [concourse](https://brightonracer.com/?start=concourse) to take the train to Hove.
+
+**[Jump onto a roof north of Brighton Station](https://brightonracer.com/?start=jump-roofs)** from Stroudley Road. Hold W or ↑, release it in the air and brake with S or ↓ as you touch down. Drive around on top, park and press F to get out, or take another jump off the edge. There are [four more marked rooftops](docs/freeplay.md#rooftop-driving) and you can land on ordinary buildings too.
 
 **[Jump from roof to roof](https://brightonracer.com/?start=jump-lewes)** on Lewes Road. Keep holding W or ↑ after the first landing to reach the second ramp. For the long jump to the yellow building hold Shift or Boost all the way from the street. Try [Basin Road South](https://brightonracer.com/?start=jump-basin) and [Freshfield Road](https://brightonracer.com/?start=jump-freshfield) too.
 

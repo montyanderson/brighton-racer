@@ -44,6 +44,9 @@ export function gradeStation(xs, zs, h) {
       }
     }
 }
+// The walk-in corridor between the newsagent and the pretzel shop
+// continues to the gate line. Spawn clear of both shop thresholds.
+export const concourse = [...point(-8.1, -19.5), angle - 0.03]
 export const footpaths = [
   [
     [-9, 21],
@@ -53,18 +56,18 @@ export const footpaths = [
     [-6, -29],
   ],
   [
-    [-27, -16],
-    [-12, -16],
-    [1, -16],
-    [17, -16],
-    [29, -16],
+    [-26, -20.2],
+    [-12, -20.2],
+    [1, -20.2],
+    [17, -20.2],
+    [29, -20.2],
   ],
   [
-    [-27, -24],
-    [-12, -24],
-    [4, -24],
-    [18, -24],
-    [31, -24],
+    [-26, -29.3],
+    [-12, -29.3],
+    [4, -29.3],
+    [18, -29.3],
+    [31, -29.3],
   ],
   ...[-28, -9, 7, 26].map((u) => [-38, -49, -64, -80, -95, -114].map((v) => [u + bend(v), v])),
 ].map((path) => path.map((p) => point(...p)))

@@ -1,5 +1,5 @@
 import { bounds } from '../worker/vehicles.mjs'
-import { jumps } from './jumps.js'
+import { stuntRamps as jumps } from './roofRuns.js'
 
 export const moves = [
   { key: 'KeyZ', name: 'Barrel roll', short: 'Roll', axis: 'roll', minimum: 0.576, points: 650 },
@@ -9,17 +9,19 @@ export const moves = [
 // Distances in metres, set from boosted stock-car runs at the individual
 // sites. A short deck and a jump over open water have very different arcs.
 export const targets = [
-  60, 52, 52, 44, 48, 44, 53, 52, 43, 52, 58, 63, 49, 55, 52, 47, 50, 59, 73, 23, 43, 44, 44, 43, 52,
+  60, 52, 52, 44, 48, 44, 53, 52, 43, 52, 58, 63, 49, 55, 52, 47, 50, 59, 73, 23, 43, 44, 44, 43, 52, 80,
 ]
 const tau = Math.PI * 2
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 export const badgeCount = (n) => (n & 1) + ((n >> 1) & 1) + ((n >> 2) & 1)
 export function rampAt(p, approach = false) {
-  if (approach && p.roof) return -1
+  const from = approach ? p.roof : p.departed
+  if (from && !from.ramp?.high) return -1
   for (let i = 0; i < jumps.length; i++) {
     const j = jumps[i],
       dx = p.x - j.x,
       dz = p.z - j.z
+    if (j.high ? from?.ramp !== j : from) continue
     if (Math.abs(dx) > 104 || Math.abs(dz) > 104) continue
     const u = dx * j.c + dz * j.s
     const v = dx * j.s - dz * j.c
@@ -259,7 +261,7 @@ export function aerobatics(state, surface) {
       const ramp = P.departed?.ramp
       // Driving off an unmarked edge is a free jump. Only the raised
       // ramp can start the second part of a named run.
-      const transfer = ramp && Math.hypot(P.x - ramp.x, P.z - ramp.z) < 4 ? ramp.index : null
+      const transfer = ramp && !ramp.high && Math.hypot(P.x - ramp.x, P.z - ramp.z) < 4 ? ramp.index : null
       state.flight = { index, transfer, origin: P.departed?.id, finished: [], plan: [], hit: false }
       if (index >= 0) art.ramp = index
       art.refused = false
@@ -301,10 +303,15 @@ export function aerobatics(state, surface) {
     const across = !!deck && f.origin != null && f.origin !== deck.id && metres > 4
     if (f.index >= 0 || f.transfer != null || across || f.finished.length || f.plan.length || art.refused) {
       const normal = !f.hit && !f.plan.length
-      const result = trickResult(f, metres, normal)
+      const high = jumps[f.index]?.high
+      const goal = jumps[high ? f.index : f.transfer]?.roof
+      const linked = across && (!goal || deck.finish === goal)
+      const missed = !!high && !linked
+      const result = trickResult(f, metres, normal && !missed)
       result.rooftop = !!deck
       result.transfer = f.transfer
-      result.linked = across && (f.transfer == null || deck.finish === jumps[f.transfer].roof)
+      result.linked = linked
+      result.missed = missed
       result.next = deck?.ramp?.index === f.index && f.index >= 0
       result.gained = recordResult(book, result)
       result.until = state.time + 4.99

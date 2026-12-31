@@ -38,11 +38,14 @@ try {
   const shot = async (name) => p.screenshot({ path: dir + '/' + name + '.jpg', quality: 92 })
   const tapF = () => (phone ? p.locator('i[data-key=KeyF]').tap({ timeout: 4100 }) : p.keyboard.press('f'))
   const launches = await p.evaluate(async () => {
-    const { jumps } = await import('/src/jumps.js')
+    const { stuntRamps: jumps } = await import('/src/roofRuns.js')
     const { launchPads } = await import('/src/trials.js')
     return jumps.flatMap((j, i) => (j.roof ? [[j.roof, i, launchPads[i]]] : []))
   })
-  assert.equal(launches.length, 5)
+  assert.deepEqual(
+    launches.map(([name]) => name),
+    ['roofs', 'lewes', 'fonthill', 'freshfield', 'basin', 'vault'],
+  )
   for (const [name, i, start] of launches) {
     if (only.length && !only.includes(name)) continue
     for (const boost of [false, true]) {
@@ -53,7 +56,7 @@ try {
         async ([i, boost]) => {
           const { P, keys } = playa.state
           const { frame, state, roofscape } = playa
-          const { jumps } = await import('/src/jumps.js')
+          const { stuntRamps: jumps } = await import('/src/roofRuns.js')
           const { roofHeight } = await import('/src/roofDrive.js')
           const j = jumps[i]
           const distance = () => (P.x - j.x) * j.s - (P.z - j.z) * j.c
@@ -112,13 +115,22 @@ try {
       await shot(name + (boost ? '-fast' : '-parked'))
       assert.deepEqual(errors, [])
     }
-    if (name === 'roofs' || name === 'basin') {
+    if (name === 'roofs' || name === 'basin' || name === 'vault') {
       await tapF()
       await frames(7)
       assert(
-        await p.evaluate(() => {
-          const { state, driver } = playa
-          return state.P.walk && !state.door && Math.abs(driver.g.position.y - state.P.y) < 0.18
+        await p.evaluate(async () => {
+          const { state, driver, roofscape } = playa
+          const { x, y, z } = driver.g.position
+          const { roofHeight } = await import('/src/roofDrive.js')
+          const patch = roofscape.at(x, z, y + 0.06)
+          return (
+            state.P.walk &&
+            !state.door &&
+            !state.railHelp &&
+            patch &&
+            Math.abs(y - roofHeight(patch, x, z)) < 0.06
+          )
         }),
         'stepping out dropped below the roof',
       )
@@ -140,7 +152,7 @@ try {
           if (Math.abs(P.angle - origin) > 1.25) keys.a = false
           const y = P.y
           frame(0.01)
-          if (!P.roof && P.air && !off) off = { speed: P.speed, y: P.y, jump: y - P.y }
+          if (!P.roof && P.air && !off) off = { speed: P.speed, y: P.y, jump: y - P.y, vy: P.vy }
           if (!off) moved += P.speed * 0.01
           if (off) {
             air = Math.max(P.air, air)
@@ -154,7 +166,12 @@ try {
         return { start, off, moved, land, air, end: P.y, v: P.speed, damage: P.damage }
       })
       console.log('edge', name, exit)
-      assert(exit.off && exit.off.speed > 3 && Math.abs(exit.off.jump) < 0.11 && exit.moved > 3)
+      assert(
+        exit.off &&
+          exit.off.speed > 3 &&
+          Math.abs(exit.off.jump + (exit.off.vy + 0.075) * 0.01) < 1e-6 &&
+          exit.moved > 3,
+      )
       assert(exit.land && exit.air > 0.26 && exit.end < exit.start - 1.3)
       await frames(4)
       await shot(name + '-down')

@@ -1,4 +1,9 @@
 import { jumps } from './jumps.js'
+import { vaultJump } from './trainShedPlan.js'
+
+// A roof-mounted ramp is a scored activity without any street-level
+// geometry, tyre contact, or traffic exclusion beneath it.
+export const stuntRamps = [...jumps, vaultJump]
 
 // Stunt markings are fictional. Anchor them to footprint vertices, never
 // the array positions that change when a survey is updated or unpacked.

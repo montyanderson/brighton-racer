@@ -1,7 +1,8 @@
+import { isTakeoff } from './trainShedPlan.js'
 import { isStorage } from './freshfield/plan.js'
 import { freshfield } from './freshfield/warehouse.js'
 import { landingAt } from './roofRuns.js'
-import { landingRoof, felt } from './roofArt.js'
+import { landingRoof, stationTakeoff, felt } from './roofArt.js'
 import { mainShop } from './centre/plan.js'
 import { centreBuilding, chocolateEdge } from './centre/streetscape.js'
 import { valleyGround } from './valley/square.js'
@@ -226,7 +227,8 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
       pitch(surf, pts, profile, H, roof, masonry ? brick : plaster, tint, roofColor)
     } else {
       const landing = landingAt(pts[0])
-      if (landing) landingRoof(landing, pts, surf, along, put, H, register)
+      if (isTakeoff(pts[0])) stationTakeoff(pts, surf, along, H)
+      else if (landing) landingRoof(landing, pts, surf, along, put, H, register)
       else if (kind === 'industrial' || kind === 'warehouse') surf.flat(felt(), pts, H, 8.9)
       else surf.flat(roof, pts, H, 3.8)
     }

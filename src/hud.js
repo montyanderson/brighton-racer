@@ -3,7 +3,7 @@ import { visiblePortraits } from './showroom.js'
 import { mapMenu } from './mapMenu.js'
 import { airScale, flightChart } from './flightChart.js'
 import { activities, dismissPreview, previewRoute, previewPoints, fitPreview } from './activities.js'
-import { jumps } from './jumps.js'
+import { stuntRamps as jumps } from './roofRuns.js'
 import { listings, plazaName } from './marketPlan.js'
 import { stops } from './coast.js'
 import { stores, leavingShop } from './interiors.js'
@@ -589,7 +589,7 @@ export function draw(state, big) {
   if (flight) flightChart(g, flight, scale, a, !big, marker)
   if (big || !flight)
     for (const j of jumps) {
-      if (!big && Math.hypot(j.x - x, j.z - z) > 120) continue
+      if (!big && ((j.high && !state.P.roof && !state.P.air) || Math.hypot(j.x - x, j.z - z) > 120)) continue
       const r = big ? 6 / view.scale : 5.5
       g.save()
       g.translate(j.x, j.z)

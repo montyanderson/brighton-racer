@@ -1,7 +1,13 @@
 import * as T from 'three'
-import { scenery, canvas, label, pole, orb } from './art.js'
+import { scenery, canvas, label, pole, orb, blob, tile as patch } from './art.js'
 import { angle, bend, point, level } from './stationPlan.js'
-import { wall } from './streets.js'
+import { stabledTrains } from './stabledTrains.js'
+import { stationHall } from './stationHall.js'
+import { railApron, tracks } from './railApron.js'
+import { trainShed } from './trainShed.js'
+import { stationRoofs } from './trainShedPlan.js'
+import { roofscape } from './roofDrive.js'
+import { fixedWall } from './streets.js'
 import { mobile } from './device.js'
 import { relief } from './grade.js'
 
@@ -34,7 +40,15 @@ function scrolls(g, w, h) {
     }
   }
 }
+const time = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/London',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
 function clock(g, w, h) {
+  g.save()
+  g.clearRect(0, 0, w, h)
   g.translate(w / 2, h / 2)
   for (const [r, color] of [
     [255, '#1c2a3b'],
@@ -56,49 +70,122 @@ function clock(g, w, h) {
     g.fillRect(-2, -217, 4, 12)
     g.rotate(Math.PI / 30)
   }
-  g.rotate(1.05)
-  g.fillRect(-6, -199, 12, 225)
-  g.rotate(-2)
-  g.fillRect(-10, -144, 20, 175)
+  const [hour, minute] = time.format(new Date()).split(':').map(Number)
+  const m = (minute * Math.PI) / 30
+  g.rotate(m)
+  g.fillRect(-5, -202, 10, 226)
+  g.rotate(((hour + minute / 60) * Math.PI) / 6 - m)
+  g.fillRect(-9, -153, 18, 169)
+  g.beginPath()
+  g.arc(0, 0, 14, 0, 2 * Math.PI)
+  g.fill()
+  g.restore()
 }
 function departures(g, w, h) {
-  g.fillStyle = '#10171d'
+  // The concourse has a long bank of narrow amber displays. Only
+  // the second platform has a playable departure.
+  const routes = [
+    ['Portsmouth Hbr', 'West Worthing', 'Littlehampton'],
+    ['Hove', 'Hove', 'Hove'],
+    ['Southampton', 'Worthing', 'Fareham'],
+    ['Gatwick Airport', 'Three Bridges', 'Redhill'],
+    ['Cambridge', 'Farringdon', 'Peterborough'],
+    ['Bedford', 'St Pancras', 'Luton'],
+    ['Lewes', 'Seaford', 'Ore'],
+    ['Eastbourne', 'Hastings', 'Eastbourne'],
+  ]
+  const minutes = [10, 14, 20, 23, 28, 35, 40, 47]
+  g.save()
+  g.fillStyle = '#091117'
   g.fillRect(0, 0, w, h)
-  g.fillStyle = 'white'
-  g.font = 'bold 59px Arial'
-  g.fillText('Departures', 32, 72)
-  g.font = '44px Arial'
-  g.fillText('Platform', 834, 70)
-  ;[
-    'Portsmouth Harbour',
-    'Hove   •   Boarding',
-    'Southampton Central',
-    'Gatwick Airport',
-    'Cambridge',
-    'Bedford',
-    'Lewes',
-    'Eastbourne',
-  ].forEach((n, i) => {
-    g.fillStyle = i % 2 ? '#172127' : '#22292a'
-    g.fillRect(5, 96 + 58 * i, w - 10, 55)
-    g.fillStyle = '#ffb741'
-    g.font = 'bold 38px monospace'
-    g.fillText('10:' + String(12 + 5 * i).padStart(2, '0'), 32, 136 + i * 58)
-    g.fillText(n, 210, 136 + i * 58)
-    g.fillText(i + 1, 925, 136 + i * 58)
-  })
+  const col = w / 8
+  for (const [i, stops] of routes.entries()) {
+    g.save()
+    g.translate(i * col, 0)
+    g.fillStyle = '#303137'
+    g.fillRect(3, 3, col - 6, h - 6)
+    g.fillStyle = '#17181c'
+    g.fillRect(7, 7, col - 14, h - 14)
+    g.fillStyle = i === 1 ? '#48e2bd' : '#ffd27a'
+    g.font = 'bold 23px monospace'
+    g.fillText('PLATFORM   ' + (i + 1), 16, 40, col - 30)
+    g.fillRect(16, 51, col - 32, 2)
+    for (let k = 0; k < 3; k++) {
+      const y = 89 + k * 91,
+        m = minutes[i] + 20 * k
+      g.fillStyle = i === 1 && k === 0 ? '#80ead5' : '#ffb94c'
+      g.font = 'bold 21px monospace'
+      g.fillText(String(10 + Math.floor(m / 60)) + ':' + String(m % 60).padStart(2, '0'), 16, y)
+      g.font = 'bold 15px monospace'
+      g.fillText(i === 1 && k === 0 ? 'Board now' : 'On time', 91, y, col - 108)
+      g.font = 'bold 22px Arial'
+      g.fillText(stops[k], 16, y + 29, col - 30)
+      g.fillStyle = '#675339'
+      g.fillRect(16, y + 48, col - 32, 1.25)
+    }
+    g.font = 'bold 15px monospace'
+    g.fillStyle = '#ffbe5d'
+    g.fillText(i === 1 ? 'E   Train to Hove' : 'Departures', 16, h - 22, col - 30)
+    g.restore()
+  }
+  g.restore()
+}
+// Pierced metal scrolls are drawn once and reused on all four faces.
+function gilt(g, w, h) {
+  for (const d of [-1, 1]) {
+    g.save()
+    g.translate(w / 2, h - 9)
+    g.scale(d, 1)
+    for (const [width, color] of [
+      [15, '#0f2230'],
+      [5, '#e1ae58'],
+    ]) {
+      g.lineWidth = width
+      g.strokeStyle = color
+      g.beginPath()
+      g.moveTo(0, 0)
+      g.bezierCurveTo(15, -168, 211, -127, 187, -52)
+      g.bezierCurveTo(165, 6, 82, -26, 124, -56)
+      g.bezierCurveTo(131, -63, 155, -61, 147, -44)
+      g.stroke()
+      g.beginPath()
+      g.moveTo(0, -12)
+      g.bezierCurveTo(26, -49, 54, -36, 134, -11)
+      g.bezierCurveTo(235, 10, 292, -106, 221, -116)
+      g.bezierCurveTo(178, -121, 190, -69, 218, -86)
+      g.stroke()
+      g.beginPath()
+      g.moveTo(0, -14)
+      g.bezierCurveTo(17, -102, 74, -120, 89, -149)
+      g.bezierCurveTo(123, -215, 2, -176, 47, -147)
+      g.stroke()
+      g.beginPath()
+      g.moveTo(0, 0)
+      g.lineTo(0, -201)
+      g.stroke()
+      for (let i = 0; i < 5; i++) {
+        g.beginPath()
+        g.arc(12 + i * 18, -13 - i * 2.38, 7, 0, Math.PI * 2)
+        g.stroke()
+      }
+    }
+    g.restore()
+  }
 }
 function build(scene) {
   const root = new T.Group()
   root.rotation.y = -angle
   root.position.set(-396, level, -279)
   scene.add(root)
+  stationRoofs(roofscape.district())
   const { b, put, finish } = scenery(root)
-  const barrier = (x, z, X, Z, h = 5, vehicle = false) => wall(point(x, z), point(X, Z), h, false, 0, vehicle)
+  const barrier = (x, z, X, Z, h = 5, vehicle = false) =>
+    fixedWall(point(x, z), point(X, Z), level - 2, level + h, vehicle)
   const sign = (name, x, y, z, w, h, bg = '#102743', color = '#fff') =>
     b(label(name, bg, color, 'bold 73px Arial'), x, y, z, w, h, 0.09)
   const dial = board(512, 512, clock, true),
-    lace = board(1024, 192, scrolls, true)
+    lace = board(1024, 192, scrolls, true),
+    crown = board(512, 216, gilt, true)
   const pillar = (x, v, h) => {
     put(pole, blue, x, h / 2, v, 0.27, h, 0.27)
     for (let [y, w, d] of [
@@ -110,23 +197,60 @@ function build(scene) {
     ])
       put(pole, y === 1.14 ? brass : blue, x, y, v, w, d, w)
     for (let side of [-1, 1]) b(blue, x + side * 0.76, h - 0.89, v, 2.36, 0.15, 0.2, 0, side * 0.78)
-    barrier(x - 0.16, v, x + 0.16, v, h)
+    if (v >= -41) put(patch, blob, x, 0.021, v, 2.037, 1, 2.037, 0, 0, 0, false)
+    barrier(x - 0.16, v, x + 0.16, v, h - 0.18)
   }
   // The western entrance and the central through passage stay open.
-  const tile = canvas(256, 256, (g, w, h) => {
-    g.fillStyle = '#797970'
+  const tile = canvas(512, 512, (g, w, h) => {
+    let seed = 276
+    const r = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+    g.fillStyle = '#7f7e74'
     g.fillRect(0, 0, w, h)
-    for (let i = 0; i < 4; i++)
-      for (let j = 0; j < 4; j++) {
-        g.fillStyle = ['#b7b4ad', '#b6b0a7', '#bfbdb4'][(i * i + j * 7) % 3]
-        g.fillRect(i * 64, j * 64, 63, 63)
+    for (let i = 0; i < 8; i++)
+      for (let j = 0; j < 8; j++) {
+        const x = i * 64,
+          z = j * 64
+        g.fillStyle = ['#bab6ab', '#c4bcae', '#bbb7ae', '#c6bfb1'][Math.floor(r() * 4)]
+        g.fillRect(x, z, 63, 63)
+        g.fillStyle = '#ffffff47'
+        g.fillRect(x, z, 63, 0.91)
+        g.fillRect(x, z, 0.97, 63)
+        g.fillStyle = '#4d453f29'
+        g.fillRect(x + 62, z, 1, 62)
       }
+    for (let i = 0; i < 12057; i++) {
+      g.fillStyle = i % 2 ? '#4b443b1c' : '#faf3df54'
+      g.fillRect(w * r(), h * r(), 0.73 + r() * 1.8, 0.6 + r() * 1.51)
+    }
   })
   tile.wrapS = tile.wrapT = T.RepeatWrapping
-  tile.repeat.set(30, 22)
-  const paving = new T.MeshLambertMaterial({ map: tile })
-  b(paving, 5, -0.26, -20.6, 82, 0.52, 41.4)
-  b(paving, -9, -0.27, 8, 54, 0.54, 16.1)
+  const paving = new T.MeshStandardMaterial({
+    map: tile,
+    bumpMap: mobile ? null : tile,
+    bumpScale: 0.023,
+    roughness: 0.65,
+    metalness: 0.09,
+  })
+  function pave(geo) {
+    const { position, uv } = geo.attributes
+    for (let i = 0; i < position.count; i++) uv.setXY(i, position.getX(i) / 5.53, position.getZ(i) / 5.53)
+    const floor = new T.Mesh(geo, paving)
+    floor.receiveShadow = true
+    root.add(floor)
+  }
+  for (const [x, z, w, d] of [
+    [5, -20.45, 82, 41.1],
+    [-9, 8.05, 54, 15.9],
+  ]) {
+    b(stone, x, -0.296, z, w, 0.563, d)
+    pave(new T.PlaneGeometry(w, d).rotateX(-Math.PI * 0.5).translate(x, 0, z))
+  }
+  // Shallow drains and studs across the pedestrian thresholds.
+  for (const v of [15.197, 0.043, -16.81]) {
+    b(0x555556, -7, 0.016, v, 10.34, 0.027, 0.238)
+    for (let i = 0; i < (mobile ? 31 : 83); i++)
+      b(0x989891, -12.04 + i * (mobile ? 0.332 : 0.123), 0.044, v, 0.036, 0.023, 0.21)
+  }
   // Approach follows the hillside to the south, meeting the raised concourse.
   const geo = new T.PlaneGeometry(54, 14, 36, 14).rotateX(-Math.PI / 2).translate(-9, 0, 23)
   const pos = geo.attributes.position
@@ -136,7 +260,7 @@ function build(scene) {
     pos.setY(i, ((relief(...point(u, v)) + 0.135 - level) * (v - 16)) / 14)
   }
   geo.computeVertexNormals()
-  root.add(new T.Mesh(geo, new T.MeshLambertMaterial({ color: 0xbdb8af, side: T.DoubleSide })))
+  pave(geo)
   b(stone, 5, 8.1, -4.5, 82, 4.5, 9)
   b(ivory, 5, 10.53, -4.5, 82.7, 0.48, 9.68)
   b(ivory, 5, 6, -4.5, 82.5, 0.46, 9.6)
@@ -169,17 +293,8 @@ function build(scene) {
     }
   }
 
-  for (const x of [-15, 25]) {
-    for (let i = -18; i <= 18; i++) {
-      const h = 8.5 - Math.abs(i) * 0.44
-      b(0x74909b, x + i, 10.5 + h / 2, -9, 1, h, 0.36)
-      b(blue, x + i, 10.5 + h / 2, -8.77, 0.1, h, 0.12)
-    }
-    for (const side of [-1, 1]) {
-      b(ivory, x + side * 9.6, 15, -9, 21.1, 0.63, 1.53, 0, -side * 0.41)
-      b(ink, x + side * 9.6, 15.45, -9, 21.1, 0.23, 1.9, 0, -side * 0.41)
-    }
-  }
+  // The concourse is a lower, flat extension of the forebuilding.
+  b(0x968f83, 5, 10.55, -16.435, 82.32, 0.44, 15.337)
   for (const side of [-1, 1]) {
     const x = side < 0 ? -24 : 8
     for (let k = 0; k < 52; k++) b(blue, x + k * 0.22, 0.55, 15.75, 0.05, 1.12, 0.05)
@@ -189,10 +304,16 @@ function build(scene) {
   const cx = -7
   b(ivory, cx, 11.84, -0.12, 5, 4.1, 1.24)
   put(pole, ivory, cx, 13.8, -0.12, 4.9, 1.23, 4.9, 0, 0, Math.PI / 2)
+  for (const d of [-1, 1]) {
+    b(crown, cx + d * 2.692, 12.876, 0.518, 2.985, 1.38, 0.062)
+    b(ivory, cx + d * 3.728, 12.055, -0.05, 2.482, 0.353, 1.207)
+    b(ivory, cx + d * 4.644, 12.386, 0.09, 0.341, 0.73, 0.624)
+    put(orb, brass, cx + d * 4.644, 12.811, 0.09, 0.331, 0.311, 0.331)
+  }
   b(dial, cx, 13.55, 0.54, 3.47, 3.47, 0.04)
   put(orb, brass, cx, 16.35, 0, 0.41, 0.55, 0.41)
   sign('Brighton', cx, 8.38, 0.3, 10.4, 1.95)
-  sign('M&S SIMPLY FOOD', -30, 5.21, 0.28, 10, 1.01, '#253d35')
+
   // Fluted valance and paired trusses spanning the drop-off canopy.
   for (let i = 0; i <= 6; i++) {
     const x = -34 + 8 * i
@@ -241,172 +362,77 @@ function build(scene) {
   b(ink, 1, 2.88, 16, 0.18, 5.76, 0.18)
   b(arrow, 1, 5, 16, 1.86, 1.48, 0.22)
   sign('Brighton', 1, 3.88, 16, 2.65, 0.69, 'white', '#171e33')
-  // Two glazed vaults. The steel frames follow the westward curve of the tracks.
-  const roof = new T.MeshBasicMaterial({
-    color: 0xbcdbea,
-    transparent: true,
-    opacity: 0.36,
-    depthWrite: false,
-    side: T.DoubleSide,
-  })
-  for (let j = 0; j < 14; j++) {
-    const z = -10 - 12 * j,
-      mid = z - 6,
-      offset = bend(mid),
-      yaw = Math.atan((bend(z) - bend(z - 12)) / 12)
-    for (const x of [-35, 4.8, 45]) {
-      pillar(x + bend(z), z, 10)
-      if (x === 4.8) continue
-      b(0x805943, x + offset, 1.7, mid, 0.7, 12, 12.9, yaw)
-      for (let k = -4; k <= 4; k += 4) {
-        b(ivory, x + offset + Math.tan(yaw) * k, 4.5, mid + k, 0.96, 6.4, 3.45, yaw)
-        for (let m = -1; m <= 1; m++)
-          b(0x677986, x + offset + Math.tan(yaw) * (k + m), 4.64, mid + k + m, 1.03, 4.35, 0.9, yaw)
-      }
-      b(ink, x + offset, 8.8, mid, 0.19, 2.15, 12.9, yaw)
-      for (let k = -5; k < 6; k += 2)
-        b(0x96b1bf, x + offset + Math.tan(yaw) * k, 8.74, mid + k, 0.86, 1.98, 1.84)
-      barrier(x + bend(z), z, x + bend(z - 12), z - 12, 14)
-    }
-    for (let centre of [-15, 25]) {
-      const span = 20,
-        steps = 12
-      for (let i = 0; i < steps; i++) {
-        const a = (Math.PI * i) / steps,
-          q = a + Math.PI / steps
-        const x1 = span * Math.cos(a),
-          y1 = 10 + 9 * Math.sin(a),
-          x2 = span * Math.cos(q),
-          y2 = 10 + 9 * Math.sin(q)
-        const w = Math.hypot(x2 - x1, y2 - y1),
-          r = Math.atan2(y1 - y2, x1 - x2),
-          x = centre + (x1 + x2) / 2,
-          y = (y1 + y2) / 2
-        b(blue, x + bend(z), y, z, w + 0.12, 0.38, 0.27, 0, r)
-        b(
-          i < 2 || i > 9 || i === 5 || i === 6 ? 0x9b9c94 : roof,
-          x + offset,
-          y + 0.14,
-          mid,
-          w + 0.16,
-          0.085,
-          12.26 / Math.cos(yaw),
-          yaw,
-          r,
-        )
-        b(ink, centre + x1 + offset, y1, mid, 0.14, 0.19, 12.35 / Math.cos(yaw), yaw)
-        if (!mobile)
-          for (let k = 1; k < 4; k++) b(ink, x + bend(z - k * 3), y, z - 3 * k, w + 0.06, 0.075, 0.088, 0, r)
-      }
-      b(blue, centre + bend(z), 11, z, 39, 0.11, 0.13)
-      for (let side of [-1, 1])
-        b(blue, centre + side * 14.68 + bend(z), 12.6, z, 12, 0.24, 0.23, 0, -side * 0.67)
-    }
-  }
+  trainShed(root, b, put, pillar)
   barrier(-36 + bend(-176), -176, 46 + bend(-176), -176, 9)
   // Island platforms, track beds, buffer stops, tactile margins and trains.
-  const rails = [-33.45, -23, -15.8, -1.8, 2, 12, 16, 38]
-  for (let j = 0; j < 17; j++) {
-    const v = -45 - 8 * j,
-      shift = bend(v),
-      yaw = Math.atan((bend(v + 4) - bend(v - 4)) / 8),
-      len = 8.12 / Math.cos(yaw)
-    b(0x594e46, 5 + shift, -0.81, v, 82, 0.35, len, yaw)
-    for (const [l, r] of [
-      [-31.4, -25],
-      [-13.8, -3.8],
-      [4, 10],
-      [18, 36],
-    ]) {
-      b(0xaaa7a0, shift + (l + r) / 2, -0.44, v, r - l, 0.88, len, yaw)
-      for (const edge of [l, r]) {
-        const x = edge + (edge === l ? 0.35 : -0.35)
-        b(0xf4d15a, x + shift, 0.018, v, 0.18, 0.035, len, yaw)
-        barrier(edge + bend(v + 4), v + 4, edge + bend(v - 4), v - 4, 1)
-      }
-    }
-    for (const x of rails)
-      for (let d of [-0.72, 0.72]) b(0x9c9c99, x + d + shift, -0.46, v, 0.14, 0.26, len, yaw)
-  }
-  rails.forEach((x, i) => {
+  railApron(root, b)
+  const train = stabledTrains(b, put)
+  tracks.forEach((x, i) => {
     const side = i % 2 ? -1 : 1
     const X = x + side * 2.55 + bend(-42)
     b(0x991f1e, x + bend(-42), 0.4, -42, 2.59, 0.3, 0.3)
     barrier(x - 2 + bend(-41), -41, x + 2 + bend(-41), -41, 1)
     b(ink, X, 5.48, -42, 0.055, 6, 0.055)
     b(label(String(i + 1), '#152638', 'white', 'bold 180px Arial', 256, 256), X, 3.64, -42, 1.53, 1.6, 0.12)
-    if (![0, 2, 4, 7].includes(i)) return
-    for (let j = 0; j < 4; j++) {
-      const v = -56 - 19 * j,
-        rot = Math.atan((bend(v + 9) - bend(v - 9)) / 18),
-        u = x + bend(v)
-      const add = (col, y, z, w, h, d, dx = 0) =>
-        b(
-          col,
-          u + z * Math.sin(rot) + dx * Math.cos(rot),
-          y,
-          v + z * Math.cos(rot) - dx * Math.sin(rot),
-          w,
-          h,
-          d,
-          rot,
-        )
-      add(0xeeeeea, 1.5, 0, 2.91, 3.32, 18.65)
-      add(ink, 0.21, 0, 2.94, 0.31, 18.7)
-      add(0x858d8f, 3.21, 0, 2.7, 0.26, 18.56)
-      for (const d of [-1, 1]) {
-        add(0x126260, 1.99, 0, 0.05, 1.35, 18.63, d * 1.461)
-        for (let k = -3; k <= 3; k++)
-          add(
-            Math.abs(k) === 2 ? 0x68b051 : glass,
-            Math.abs(k) === 2 ? 1.36 : 2,
-            k * 2.45,
-            0.07,
-            Math.abs(k) === 2 ? 2.71 : 1.08,
-            2.13,
-            1.48 * d,
-          )
-      }
-      if (j === 0) {
-        add(0xf6bc21, 1.51, 9.37, 2.84, 3.18, 0.28)
-        add(0x0e272e, 2.18, 9.53, 2.73, 1.54, 0.12)
-        add(0x065148, 1.64, 9.61, 0.7, 2.89, 0.08)
-        for (let d of [-1, 1]) add(0xfff6d9, 0.84, 9.56, 0.45, 0.2, 0.14, d * 0.95)
-      }
-    }
+    if ([0, 2, 4, 7].includes(i)) train(x)
   })
-  const info = board(1024, 576, departures)
-  b(blue, -6, 7, -27, 12.7, 7.2, 0.55)
-  b(info, -6, 7, -26.67, 12, 6.75, 0.14)
-  for (const u of [-11, -1]) b(ink, u, 13.32, -27, 0.14, 7.2, 0.16)
-  b(ink, 7, 10, -30, 0.12, 5.8, 0.12)
-  b(dial, 7, 7, -30, 2.67, 2.67, 0.14)
+  const info = board(1536, 358, departures)
+  b(ink, -6, 6.393, -30, 15.344, 3.929, 0.55)
+  b(info, -6, 6.393, -29.67, 15, 3.622, 0.14)
+  b(info, -6, 6.393, -30.33, 15, 3.622, 0.14, Math.PI)
+  for (const u of [-11, -1]) b(ink, u, 12.556, -30, 0.14, 8.661, 0.16)
+  // Four projecting dials on the suspended iron clock case. Each
+  // direction has its own dial so the numerals face the viewer.
+  const size = 2.57
+  b(ink, 7, 12.85, -30, 0.096, 9.16, 0.105)
+  b(ink, 7, 7, -30, size, size, size)
+  for (const h of [5.69, 8.31]) {
+    b(brass, 7, h, -30, 2.694, 0.105, 2.694)
+    b(ink, 7, h + (h < 7 ? -0.116 : 0.116), -30, 2.852, 0.136, 2.852)
+  }
+  for (let k = 0; k < 4; k++) {
+    const a = Math.PI * 0.5 * k,
+      s = Math.sin(a),
+      c = Math.cos(a)
+    for (const d of [-1, 1])
+      b(crown, 7 + 1.337 * s, 7 + d * 2.024, -30 + 1.337 * c, 2.789, 1.166, 0.045, a, d > 0 ? 0 : Math.PI)
+    b(dial, 7 + 1.31 * s, 7, -30 + 1.31 * c, 2.433, 2.433, 0.039, a)
+    for (const y of [5.484, 8.516])
+      put(orb, brass, 7 + 1.31 * (s + c), y, -30 + 1.31 * (c - s), 0.16, 0.219, 0.16)
+    b(brass, 7 + 1.291 * (s + c), 7, -30 + 1.291 * (c - s), 0.07, 2.59, 0.07)
+    b(blue, 7 + 0.64 * s, 9.18, -30 + 0.64 * c, 2.03, 0.072, 0.082, -Math.PI * 0.5 + a, -0.864)
+  }
+  put(orb, brass, 7, 5.33, -30, 0.346, 0.422, 0.346)
   for (let x = -31; x < 37; x += 1.93) {
-    if (Math.abs(x + 8) < 2.45 || Math.abs(x - 7) < 2.45) continue
+    if (Math.abs(x - 28) < 3.2 || Math.abs(x + 8) < 2.45 || Math.abs(x - 7) < 2.45) continue
+    put(patch, blob, x, 0.018, -34, 2.2, 1, 3.3, 0, 0, 0, false)
     b(blue, x, 0.48, -34, 0.42, 0.96, 1.58)
     b(0xb9b8b3, x, 0.99, -34, 0.46, 0.12, 1.65)
     b(0xffcb17, x, 1.06, -33.51, 0.25, 0.055, 0.34)
     b(0x41df87, x, 0.73, -33.19, 0.25, 0.19, 0.09)
     barrier(x - 0.21, -34, x + 0.21, -34, 1.1)
   }
-  for (const [u, name, bg] of [
-    [-29, 'WHSmith', '#15477b'],
-    [17, 'Pret A Manger', '#792535'],
-    [32, 'FCB Coffee', '#20312c'],
-  ]) {
-    b(glass, u, 2, -10, 11.4, 4, 1.95)
-    b(0x705444, u, 0.54, -11.2, 11.35, 1.08, 0.59)
-    sign(name, u, 3.94, -11.17, 11, 1.36, bg)
-    barrier(u - 5.8, -11.5, u + 5.8, -11.5)
-  }
+  stationHall(root, b, put)
   finish()
-  return root
+  return {
+    root,
+    updateClock() {
+      clock(dial.map.image.getContext('2d'), 512, 512)
+      dial.map.needsUpdate = true
+    },
+  }
 }
 export function station(scene) {
-  let hall
+  let hall, lastMinute
   return ({ x, z }) => {
     const near = Math.hypot(x + 403, z + 364) < (mobile ? 398 : 754)
     if (near && !hall) hall = build(scene)
-    if (hall) hall.visible = near
+    if (!hall) return
+    hall.root.visible = near
+    if (near) {
+      const minute = Math.floor(Date.now() / 60000)
+      if (lastMinute != null && minute !== lastMinute) hall.updateClock()
+      lastMinute = minute
+    }
   }
 }

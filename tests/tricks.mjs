@@ -12,6 +12,7 @@ import {
   totalBadges,
   targets,
 } from '../src/tricks.js'
+import { stuntRamps } from '../src/roofRuns.js'
 import { jumpHeight, jumps, runUp } from '../src/jumps.js'
 import { airBody, bounds, models } from '../worker/vehicles.mjs'
 import { solveTraffic } from '../src/contacts.js'
@@ -83,8 +84,8 @@ assert.equal(queue.airShow.result.clean, false)
 
 const book = readBadges()
 assert.equal(totalBadges(book), 0)
-assert.equal(targets.length, jumps.length)
-for (let i = 0; i < jumps.length; i++) {
+assert.equal(targets.length, stuntRamps.length)
+for (let i = 0; i < stuntRamps.length; i++) {
   const a = { index: i, finished: [moves[0]] }
   assert.equal(recordResult(book, trickResult(a, 100, false)), 0)
   assert.equal(recordResult(book, trickResult(a, 9, true)), 5)
@@ -93,7 +94,7 @@ for (let i = 0; i < jumps.length; i++) {
   assert.equal(recordResult(book, trickResult({ ...a, finished: [] }, targets[i], true)), 2)
   assert.equal(book[i].best, targets[i])
 }
-assert.equal(totalBadges(book), jumps.length * 3)
+assert.equal(totalBadges(book), stuntRamps.length * 3)
 
 let checks = 0
 for (let i = 0; i < jumps.length; i++) {

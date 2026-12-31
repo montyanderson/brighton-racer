@@ -4,7 +4,8 @@ import { airMission } from './airMission.js'
 import { beachFlights } from './seaFlight.js'
 import { ports, boardingPort, homePort } from './seaports.js'
 import { flights, hangar, seaplane } from './flightPlan.js'
-import { storageCeiling } from './freshfield/plan.js'
+import { vaultJump } from './trainShedPlan.js'
+import { storageCeiling, yardPlace } from './freshfield/plan.js'
 import { bayCeiling, hospitalLift } from './hospitalPlan.js'
 import { signal } from './beacons.js'
 import { sprint } from './freestyle.js'
@@ -84,7 +85,7 @@ import { multiplayer } from './online.js'
 import { draw } from './hud.js'
 import { station } from './station.js'
 import { railway, stationAction } from './railway.js'
-import { atStation } from './stationPlan.js'
+import { atStation, concourse } from './stationPlan.js'
 import { mobile, safe, far, haze } from './device.js'
 import smallSky from './phone/sky.jpg?no-inline'
 import { waterfront } from './waterfront.js'
@@ -1112,7 +1113,7 @@ function action(code, down) {
         enter()
         if (!P.walk) return
       }
-      if (rail[0] === 'enter') placeOnFoot(-399.85, -291.7, 0.09)
+      if (rail[0] === 'enter') placeOnFoot(...concourse)
       else if (rail[0] === 'platform') placeOnFoot(-419.1, -332.42, 1.32)
       else {
         resetContact()
@@ -1364,7 +1365,16 @@ state.coast = ([id, name, x, z, a]) => {
     state.focus = P
     state.wp = null
     state.camAngle = a
-    prepareRun(state, id.includes('jump'))
+    if (id === 'jump-vault') {
+      // A distant roof may still be packed on a phone. Load the same
+      // district that draws the launch before the first physics tick.
+      updateRoad(raining, P)
+      const deck = roofscape.at(x, z)
+      if (deck?.ramp === vaultJump) {
+        P.roof = deck
+        P.ground = P.y = roofHeight(deck, x, z)
+      }
+    } else prepareRun(state, id.includes('jump'))
     if (id.includes('jump') && flight.eligible()) {
       const i = launchPads.findIndex((pad) => pad[0] === id)
       if (i >= 0) {
@@ -2608,80 +2618,86 @@ function cameraUpdate(dt) {
     orderTime = null
   const cabinet = P.walk && !state.job && atMachine(f)
   const ticket = !P.afloat && !state.job && (gate(f) || excursionAt(f) || zipAt(f) || liftAt(f))
-  state.railHelp = state.trial
-    ? null
-    : state.ride
-      ? state.rideHint
-      : cabinet
-        ? 'E  Play ' + cabinet.name
-        : !state.job && onMount(f)
-          ? 'E  Ride a horse'
-          : !state.job && atHospitalLift(f)
-            ? 'E  Lift to helipad  ·  Fly helicopter'
-            : !state.job && onTurf(f)
-              ? 'E  Play Car Football'
-              : P.walk && !state.job && volleyAt(f)
-                ? 'E  Play beach doubles'
-                : P.walk && !state.job && atSwim(f)
-                  ? 'E  Swim  ·  50 m freestyle'
-                  : P.walk && !state.job && atGolf(f)
-                    ? 'E  Play crazy golf  ·  12 holes'
-                    : food === 'collect'
-                      ? orderTime == null
-                        ? 'Order at the intercom first'
-                        : menuPrompts.collect
-                      : orderTime != null
-                        ? 'Follow the arrows to the collection window'
-                        : food
-                          ? menuPrompts[food]
-                          : lane != null
-                            ? 'E  Bowl  ·  Lane ' + (lane + 1)
-                            : P.walk && atBowl(f)
-                              ? 'Walk up to a lane to bowl'
-                              : ticket
-                                ? 'E  Ride ' + (terraceStops.includes(ticket) ? 'Madeira Lift' : ticket[1])
-                                : !state.job && stationAction(f, P.walk)?.[1]
-  if (bySeaplane(f)) state.railHelp = 'E  Fly seaplane'
-  state.district =
-    P.afloat && !P.walk
-      ? 'English Channel'
+  state.railHelp =
+    state.trial || P.roof || P.air
+      ? null
       : state.ride
-        ? state.ride.name || 'West Coastway'
-        : Math.hypot(x + 2450, z + 992) < 77
-          ? 'Hove Station'
-          : Math.hypot(x - 3565.2, z - 1535.35) < 117
-            ? 'Roedean School'
-            : onTurf(f)
-              ? 'Roedean · Hockey pitch'
-              : atStation(x, z) || Math.hypot(x + 409.35, z + 234.4) < 21
-                ? 'Brighton Station'
-                : state.inMarket
-                  ? y > 3.97
-                    ? 'Open Market · Studios'
-                    : plazaName
-                  : onPier(x, z) || Math.hypot(x + 68, z - 774) < 19
-                    ? 'Brighton Palace Pier'
-                    : Math.hypot(x + 709.6, z - 299.4) < 19
-                      ? 'Churchill Square'
-                      : Math.hypot(x + 1359, z - 434) < 17
-                        ? 'Brighton Bandstand'
-                        : x > 2020 && x < 2980 && z > 1430 && z < 2060
-                          ? 'Brighton Marina'
-                          : Math.hypot(x + 4454, z + 110) < 145
-                            ? 'Hove Lagoon'
-                            : x < -2080 && x > -4570 && Math.abs(z - 0.176 * x - 716) < 88
-                              ? 'Hove Seafront'
-                              : x > 4380 && z > 2120 && y < 1
-                                ? x > 6100
-                                  ? 'Saltdean Beach'
-                                  : x > 5100
-                                    ? 'Rottingdean Beach'
-                                    : 'Undercliff Walk'
-                                : y < -5.5 && z > 560 && x > -1490 && x < 1350
-                                  ? 'Brighton Beach'
-                                  : turfAt(x, z)
-                                    ? 'Brighton Racecourse'
-                                    : valleyPlace(x, z) || gardenName(x, z) || nearest(x, z).name
+        ? state.rideHint
+        : cabinet
+          ? 'E  Play ' + cabinet.name
+          : !state.job && onMount(f)
+            ? 'E  Ride a horse'
+            : !state.job && atHospitalLift(f)
+              ? 'E  Lift to helipad  ·  Fly helicopter'
+              : !state.job && onTurf(f)
+                ? 'E  Play Car Football'
+                : P.walk && !state.job && volleyAt(f)
+                  ? 'E  Play beach doubles'
+                  : P.walk && !state.job && atSwim(f)
+                    ? 'E  Swim  ·  50 m freestyle'
+                    : P.walk && !state.job && atGolf(f)
+                      ? 'E  Play crazy golf  ·  12 holes'
+                      : food === 'collect'
+                        ? orderTime == null
+                          ? 'Order at the intercom first'
+                          : menuPrompts.collect
+                        : orderTime != null
+                          ? 'Follow the arrows to the collection window'
+                          : food
+                            ? menuPrompts[food]
+                            : lane != null
+                              ? 'E  Bowl  ·  Lane ' + (lane + 1)
+                              : P.walk && atBowl(f)
+                                ? 'Walk up to a lane to bowl'
+                                : ticket
+                                  ? 'E  Ride ' + (terraceStops.includes(ticket) ? 'Madeira Lift' : ticket[1])
+                                  : !state.job && stationAction(f, P.walk)?.[1]
+  if (!P.roof && !P.air && bySeaplane(f)) state.railHelp = 'E  Fly seaplane'
+  state.district =
+    P.roof?.finish === 'vault'
+      ? 'Brighton Station · Roof'
+      : P.afloat && !P.walk
+        ? 'English Channel'
+        : state.ride
+          ? state.ride.name || 'West Coastway'
+          : Math.hypot(x + 2450, z + 992) < 77
+            ? 'Hove Station'
+            : Math.hypot(x - 3565.2, z - 1535.35) < 117
+              ? 'Roedean School'
+              : onTurf(f)
+                ? 'Roedean · Hockey pitch'
+                : atStation(x, z) || Math.hypot(x + 409.35, z + 234.4) < 21
+                  ? 'Brighton Station'
+                  : state.inMarket
+                    ? y > 3.97
+                      ? 'Open Market · Studios'
+                      : plazaName
+                    : onPier(x, z) || Math.hypot(x + 68, z - 774) < 19
+                      ? 'Brighton Palace Pier'
+                      : Math.hypot(x + 709.6, z - 299.4) < 19
+                        ? 'Churchill Square'
+                        : Math.hypot(x + 1359, z - 434) < 17
+                          ? 'Brighton Bandstand'
+                          : x > 2020 && x < 2980 && z > 1430 && z < 2060
+                            ? 'Brighton Marina'
+                            : Math.hypot(x + 4454, z + 110) < 145
+                              ? 'Hove Lagoon'
+                              : x < -2080 && x > -4570 && Math.abs(z - 0.176 * x - 716) < 88
+                                ? 'Hove Seafront'
+                                : x > 4380 && z > 2120 && y < 1
+                                  ? x > 6100
+                                    ? 'Saltdean Beach'
+                                    : x > 5100
+                                      ? 'Rottingdean Beach'
+                                      : 'Undercliff Walk'
+                                  : y < -5.5 && z > 560 && x > -1490 && x < 1350
+                                    ? 'Brighton Beach'
+                                    : turfAt(x, z)
+                                      ? 'Brighton Racecourse'
+                                      : yardPlace(x, z, y) ||
+                                        valleyPlace(x, z) ||
+                                        gardenName(x, z) ||
+                                        nearest(x, z).name
 }
 const reflections = mobile ? null : streetReflections(renderer, scene, camera, windows)
 let lost = false,
@@ -2835,7 +2851,7 @@ function loop(now) {
     indoors ||
     !!state.ride ||
     state.inMarket ||
-    atStation(focus().x, focus().z)
+    (!P.roof && !P.air && atStation(focus().x, focus().z))
   if (!rain.layer.hidden)
     rain.draw(
       state.time,
