@@ -60,6 +60,7 @@ import { courses, launchPads, timeTrials } from './trials.js'
 import { neighbourhoodCars } from './neighbourhoodCars.js'
 import { spindrift } from './spindrift.js'
 import { fairground, fairStops, gate } from './fairground.js'
+import { roofscape, roofHeight, clearsEdge, clearOverhang, roofSight } from './roofDrive.js'
 import { followSurface, resetChassis } from './chassis.js'
 import { parkingFleet } from './parkingHouse.js'
 import { parkingCeiling, parkingHeight } from './deckPlan.js'
@@ -383,7 +384,7 @@ const skidTrails = tyreMarks(scene, playerSurface)
 const populate = suburbs(people)
 const localFleet = neighbourhoodCars(spawn, display)
 const focus = () => (P.walk ? driver.g.position : P)
-const flight = aerobatics(state, playerSurface)
+const flight = aerobatics(state, flightClearance)
 const tricks = airPanel(state, launchPads)
 const online = multiplayer(scene, state, driver, () => car, draw, playerImpact, announce)
 state.stopTrial = trials.clear
@@ -711,11 +712,35 @@ function takeStep(dt) {
   }
   if (progress >= 1) claimVehicle(j)
 }
+function safeFooting(x, z, y) {
+  const roof = roofscape.at(x, z, y + 1.27)
+  return roof && Math.abs(roofHeight(roof, x, z) - y) < 1.27 ? roof : null
+}
 function enter() {
   if (state.job) return
   if (!P.walk) {
     if (P.afloat) return announce('Deep water', 'Drive back to shore or recover')
     if (P.speed > 3 || P.air > 0) return announce('Slow down', 'Stop to get out')
+    const s = Math.sin(P.angle),
+      c = Math.cos(P.angle)
+    const pos = driver.g.position
+    // A wall or another car may block the door on the safe side. Only
+    // commit the exit once the resolved position still has a floor.
+    let top
+    for (const offset of [-1.72, 1.72]) {
+      pos.set(P.x + c * offset, P.y, P.z + s * offset)
+      if (P.roof && !safeFooting(pos.x, pos.z, P.y)) continue
+      resolveWorld(pos, 0.36)
+      if (
+        near(pos, P) <= 1.42 ||
+        traffic.some((t) => !t.detour && Math.abs(t.y - pos.y) < 1.49 && near(pos, t) < 2.42)
+      )
+        continue
+      if (!P.roof) break
+      top = safeFooting(pos.x, pos.z, P.y)
+      if (top) break
+    }
+    if (P.roof && !top) return announce('Too close to the edge', 'Park further onto the roof')
     resetContact()
     P.eye = false
     P.walk = true
@@ -723,19 +748,7 @@ function enter() {
     P.mode = 0
     P.speed = 0
     P.vx = P.vz = 0
-    const s = Math.sin(P.angle),
-      c = Math.cos(P.angle)
-    const pos = driver.g.position
-    for (const offset of [-1.72, 1.72]) {
-      pos.set(P.x + c * offset, P.y, P.z + s * offset)
-      resolveWorld(pos, 0.36)
-      if (
-        near(pos, P) > 1.42 &&
-        !traffic.some((t) => !t.detour && Math.abs(t.y - pos.y) < 1.49 && near(pos, t) < 2.42)
-      )
-        break
-    }
-    pos.y = floorAt(pos.x, pos.z, pos.y)
+    pos.y = top ? roofHeight(top, pos.x, pos.z) + 0.017 : floorAt(pos.x, pos.z, pos.y)
     driver.g.rotation.y = -P.angle
     driver.g.visible = true
   } else {
@@ -1006,6 +1019,7 @@ function action(code, down) {
     return
   }
   if (code === 'KeyE') {
+    if (P.roof || P.air) return
     const port = bySeaplane(focus())
     if (port) return state.startFlight(seaplane, port)
   }
@@ -1579,7 +1593,11 @@ state.replaceVehicle = (incoming, remember = true) => {
   scene.add(car.root, car.shadowMesh)
   P.damage = P.bag = 0
   suspension(P)
-  if (!P.air) resetChassis(P)
+  if (!P.air) {
+    const roof = P.roof
+    resetChassis(P)
+    P.roof = roof
+  }
   state.target = null
 }
 workshop = garage(renderer, state, () => car, announce, menu)
@@ -1844,6 +1862,7 @@ function resolveWorld(obj, r, carHit = false) {
   const under = obj.y < -5.3 && onPier(startX, startZ)
   const shape = vehicle ? (bus ? busSegments : (spec?.segments ?? carSegments)) : personSegments
   const reach = r + Math.max(Math.abs(shape[0]), Math.abs(shape[shape.length - 1]))
+  const elevated = (obj === P && (P.air || P.roof)) || (obj === driver.g.position && P.roof)
   const walls = localWalls(obj)
   let candidates = under ? [] : contactWalls(walls, startX, startZ, reach)
   const base = candidates.length ? terrain(startX, startZ) : 0
@@ -1851,12 +1870,13 @@ function resolveWorld(obj, r, carHit = false) {
     c = Math.cos(obj.angle || 0)
   for (let index = 0; index < candidates.length; index++) {
     const l = candidates[index]
+    const cover = elevated && l.plot != null && roofscape.plot(l.plot)
     if (
       l.cameraOnly ||
       (vehicle && obj.y > l.capY) ||
       (!vehicle && l.vehicleOnly) ||
       obj.y < l.min + (l.fixed ? 0 : base) - 0.05 ||
-      obj.y > l.h + (l.fixed ? 0 : base)
+      (!cover && obj.y > l.h + (l.fixed ? 0 : base))
     )
       continue
     for (const u of shape) {
@@ -1867,6 +1887,7 @@ function resolveWorld(obj, r, carHit = false) {
         Z = l.z + t * l.s
       const d2 = (x - X) ** 2 + (z - Z) ** 2
       if (d2 >= r * r || d2 < 1e-10) continue
+      if (cover && clearsEdge(obj, cover, X, Z)) continue
       const d = Math.sqrt(d2)
       const nx = (x - X) / d,
         nz = (z - Z) / d
@@ -1949,7 +1970,7 @@ function drive(dt) {
   const s = Math.sin(P.angle),
     c = Math.cos(P.angle),
     gas = +!!keys.w - !!keys.s
-  const sand = (P.loose = looseGround(P, gripLoss)),
+  const sand = (P.loose = P.roof ? 0 : looseGround(P, gripLoss)),
     wet = P.y < -8.96 && !P.air
   const turn = +!!keys.d - !!keys.a
   if (car.spec.boat) pilot(P, keys, dt, raining)
@@ -1973,6 +1994,7 @@ function drive(dt) {
   P.x += P.vx * dt
   P.z += P.vz * dt
   const afloat = P.afloat
+  if (P.departed) clearOverhang(P, dt)
   resolveWorld(P, 1, !P.walk)
   if (car.spec.boat) {
     if (playerSurface(P.x, P.z) > -8.966) {
@@ -1983,7 +2005,7 @@ function drive(dt) {
     } else floatHull(P, car.spec, seaLevel, dt)
   }
   if (!car.spec.boat) {
-    followSurface(P, car.spec.bus, playerSurface, dt, land)
+    followSurface(P, car.spec.bus, roadBeneath, dt, land, roofscape)
     flight.update(dt)
     P.afloat = P.y < -9.07 && !P.air
   }
@@ -2025,7 +2047,16 @@ function drive(dt) {
     for (const vehicle of state.nearbyCars ?? traffic) if (!vehicle.detour) separateFromCar(p, vehicle)
     for (const vehicle of patrol) if (vehicle.active) separateFromCar(p, vehicle)
     resolveWorld(p, 0.36)
-    p.y = floorAt(p.x, p.z, p.y)
+    if (P.roof) {
+      // Keep a parked driver's feet on the same surface when walking
+      // around the car. An unsupported step must not teleport downstairs.
+      const top = safeFooting(p.x, p.z, p.y)
+      if (top) p.y = roofHeight(top, p.x, p.z) + 0.017
+      else {
+        p.x = x0
+        p.z = z0
+      }
+    } else p.y = floorAt(p.x, p.z, p.y)
     driver.animate(Math.hypot(p.x - x0, p.z - z0), dt)
   }
 }
@@ -2122,8 +2153,8 @@ try {
   const n = Number(localStorage.getItem(jumpKey))
   if (n > 0 && n < 1500) state.best = n
 } catch {}
-function land(seconds, metres, impact) {
-  flight.land(metres)
+function land(seconds, metres, impact, deck) {
+  flight.land(metres, !!deck)
   P.shake = Math.min(0.23, impact * 0.016)
   if (P.walk || metres < 3) return
   if (P.y >= -8.8) audio.impact(Math.min(9, impact * 0.57))
@@ -2134,7 +2165,7 @@ function land(seconds, metres, impact) {
       localStorage.setItem(jumpKey, String(metres))
     } catch {}
   }
-  state.stunt = { seconds, metres, record, until: state.time + 3.25 }
+  state.stunt = { seconds, metres, record, rooftop: !!deck, until: state.time + 3.25 }
   if (impact > 5) burst(P.x, P.y + 0.2, P.z, 7, 3, P.y < -8 ? spray : dust, 0.048)
 }
 function frame(dt) {
@@ -2210,8 +2241,21 @@ function roadLevel(x, z, actor, fresh = false) {
     entering ? actor.angle : undefined,
   )
 }
-function playerSurface(x, z) {
+function roadBeneath(x, z) {
   return drivingSurface(x, z, state.time, raining, P.y < -5.3, P.y)
+}
+// A requested rotation needs clear air over the entire predicted arc.
+// Include walls above the car here, unlike a tyre's search for support.
+function flightClearance(x, z) {
+  const top = roofscape.at(x, z)
+  const base = roadBeneath(x, z)
+  return top ? Math.max(base, roofHeight(top, x, z)) : base
+}
+function playerSurface(x, z) {
+  const base = roadBeneath(x, z)
+  if (!P.roof && !P.air) return base
+  const top = roofscape.at(x, z, P.y + 0.35, P.roof)
+  return top ? Math.max(base, roofHeight(top, x, z)) : base
 }
 // Let the boom retract immediately at a wall. Ease back out so a gap
 // between adjacent shopfronts doesn't make the chase camera jump.
@@ -2223,6 +2267,7 @@ let boom = 1,
 let viewYaw = 0,
   viewTilt = 0,
   viewHeight = 0,
+  roofRise = 0,
   crewView = 0,
   crewDistance = 0
 function cameraUpdate(dt) {
@@ -2430,6 +2475,7 @@ function cameraUpdate(dt) {
     const level = terrain(x, z)
     for (const l of localWalls(f)) {
       const cross = ax * l.s - az * l.c
+      if (P.roof && l.plot === P.roof.id) continue
       if (
         l.vehicleOnly ||
         y > l.capY ||
@@ -2442,6 +2488,15 @@ function cameraUpdate(dt) {
         b = ((l.x - x) * az - (l.z - z) * ax) / cross
       if (a > 0 && a < t && b >= 0 && b <= l.length) t = Math.max(0.04, a - 0.18 / length)
     }
+    let ridge = 0
+    if (P.roof || P.air) {
+      const sight = roofSight(roofscape, f, ax, az, t, height + length * Math.sin(viewTilt))
+      t = sight.boom
+      ridge = sight.rise
+    }
+    roofRise = cut ? ridge : Math.max(ridge, roofRise * Math.exp(-dt * 4.5))
+    height += roofRise
+    ahead -= Math.min(2.3, roofRise * 0.74)
     boom = cut || t <= boom ? t : t + (boom - t) * Math.exp(-dt * 5.5)
     const clearance = clearCamera(f, ax, az, height + length * Math.sin(viewTilt), targetY, boom, dt, cut)
     height += clearance
@@ -2523,11 +2578,13 @@ function cameraUpdate(dt) {
   state.inMarket = inMarket(x, z)
   state.trader = state.inMarket && P.walk && y < 1 ? traderAt(x, z) : null
   state.door =
-    !P.walk && mallApproach(P)
-      ? mallDoor
-      : P.walk && !state.job && !state.trader
-        ? atDoor(driver.g.position, viewYaw)
-        : null
+    P.roof || P.air
+      ? null
+      : !P.walk && mallApproach(P)
+        ? mallDoor
+        : P.walk && !state.job && !state.trader
+          ? atDoor(driver.g.position, viewYaw)
+          : null
   state.target = P.walk ? nearbyVehicle() : null
   state.vehicle = car.spec.name
   state.facing = -driver.g.rotation.y
@@ -2716,7 +2773,7 @@ function loop(now) {
   beachAircraft(focus(), raining)
   seaSpray(P, dt)
   tyreCloud(P, dt, state.epoch, raining)
-  if (P.walk && !state.ride && !state.job) {
+  if (P.walk && !P.roof && !state.ride && !state.job) {
     const p = focus(),
       [x, z, a] = mallDoor
     const distance = Math.hypot(p.x - x, p.z - z)
@@ -2841,6 +2898,7 @@ if (import.meta.env.DEV)
     crowd,
     law,
     roadLevel,
+    roofscape,
     crossings: { bridges, tunnels, ceiling, terrain, drivingSurface },
     camera,
   }

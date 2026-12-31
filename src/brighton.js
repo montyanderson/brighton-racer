@@ -1,3 +1,4 @@
+import { landingAt, landingRoof, felt } from './roofArt.js'
 import { mainShop } from './centre/plan.js'
 import { centreBuilding, chocolateEdge } from './centre/streetscape.js'
 import { valleyGround } from './valley/square.js'
@@ -72,11 +73,13 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
       roof = surface('roof'),
       atlas = apertures()
     const glass = new T.MeshStandardMaterial({ color: 0x34424b, roughness: 0.31, metalness: 0.36 })
+    roof.userData.rooftop = true
     library = { brick, plaster, roof, atlas, glass }
   }
   const { brick, plaster, roof, atlas, glass } = library
   const tint = new T.Color()
   for (const [index, [n, style, pts, venue, spec]] of entries) {
+    surf.plot = index
     const hall = mainShop(pts[0])
     if (hall) {
       centreBuilding(hall, pts, surf, along, put, roof, register)
@@ -211,8 +214,15 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
       stationShell(site, site.outline ?? pts, surf, brick, roof, tint, register)
       continue
     }
-    if (profile) pitch(surf, pts, profile, H, roof, masonry ? brick : plaster, tint, roofColor)
-    else surf.flat(roof, pts, H, 3.8)
+    if (profile) {
+      surf.roofs?.add(index, pts, surf.datum + H, profile)
+      pitch(surf, pts, profile, H, roof, masonry ? brick : plaster, tint, roofColor)
+    } else {
+      const landing = landingAt(pts[0])
+      if (landing) landingRoof(landing, pts, surf, along, put, H, register)
+      else if (kind === 'industrial' || kind === 'warehouse') surf.flat(felt(), pts, H, 8.9)
+      else surf.flat(roof, pts, H, 3.8)
+    }
     if (arts) {
       // The southern end of Arts C spans Arts Road. Continue its floors
       // above the carriageway, with a recessed passage below.
@@ -251,7 +261,7 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
       }
       if (register) {
         if (subway) fixedWall(A, B, 5.2, surf.datum + H)
-        else wall(A, B, H)
+        else wall(A, B, H).plot = index
       }
       if (cutsShop(plan, A, B)) {
         surf.quad(

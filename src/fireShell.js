@@ -27,7 +27,7 @@ export function stationShell(site, pts, surf, finish, roof, tint, register) {
     const segment = (a, b, u, v, y = 0) => {
       if (register) {
         if (y > 0) fixedWall(a, b, surf.datum + y, surf.datum + rise)
-        else wall(a, b, rise)
+        else wall(a, b, rise).plot = surf.plot
       }
       surf.quad(finish, ...a, ...b, y, rise - y, u / 3.8, (y || -4) / 3.8, v / 3.8, rise / 3.8, tint)
     }

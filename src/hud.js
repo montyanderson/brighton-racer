@@ -789,12 +789,14 @@ export function hud(state) {
     hint = 'Wheelie  ·  ' + P.stunt.toFixed(1) + ' m'
   } else if (!P.walk && state.stunt?.until > state.time) {
     hint =
-      (state.stunt.record ? 'New best  ' : 'Jump  ') +
+      (state.stunt.rooftop ? 'Roof landing  ' : state.stunt.record ? 'New best  ' : 'Jump  ') +
       state.stunt.metres.toFixed(1) +
       ' m  ·  ' +
       state.stunt.seconds.toFixed(2) +
       ' s' +
       (state.stunt.record ? '' : '  ·  Best ' + state.best.toFixed(1) + ' m')
+  } else if (!P.walk && P.roof) {
+    hint = P.speed < 2.9 ? 'Rooftop  ·  F  Get out' : 'Rooftop'
   } else if (!P.walk && P.spec?.bike && state.wheelie?.until > state.time && !P.afloat && !state.trial) {
     const r = state.wheelie
     hint =

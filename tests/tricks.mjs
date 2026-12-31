@@ -17,6 +17,14 @@ import { airBody, bounds, models } from '../worker/vehicles.mjs'
 import { solveTraffic } from '../src/contacts.js'
 import { followSurface } from '../src/chassis.js'
 
+const station = jumps.find((j) => j.roof === 'roofs')
+const lookingBack = {
+  x: station.x + station.s * 44,
+  z: station.z - station.c * 44,
+  angle: station.angle + Math.PI,
+}
+assert.equal(rampAt(lookingBack, true), jumps.indexOf(station))
+assert.equal(rampAt({ ...lookingBack, roof: {} }, true), -1, 'no street ramp prompts above the street')
 const half = Math.PI / 2
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, a + ' ≠ ' + b)
 for (let i = 0; i <= 100; i++) near(rotation(i / 100) + rotation(1 - i / 100), 2 * Math.PI)
@@ -85,7 +93,7 @@ for (let i = 0; i < jumps.length; i++) {
   assert.equal(recordResult(book, trickResult({ ...a, finished: [] }, targets[i], true)), 2)
   assert.equal(book[i].best, targets[i])
 }
-assert.equal(totalBadges(book), 60)
+assert.equal(totalBadges(book), jumps.length * 3)
 
 let checks = 0
 for (let i = 0; i < jumps.length; i++) {

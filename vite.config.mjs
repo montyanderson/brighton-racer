@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
+import { districtSize, remoteBounds } from './src/cityGrid.js'
 export default defineConfig({
   plugins: [
     {
@@ -47,16 +48,19 @@ export default defineConfig({
         const groups = new Map()
         data.buildings.forEach((building, i) => {
           const [x, z] = building[2][0]
-          const key = [Math.floor(x / 192), Math.floor(z / 192)].join()
+          const key = [Math.floor(x / districtSize), Math.floor(z / districtSize)].join()
           if (!groups.has(key)) groups.set(key, [])
           groups.get(key).push([i, building])
         })
         data.buildings = []
         data.trees = []
-        data.packed = Array.from(groups, ([key, rows]) => [
-          ...key.split(',').map(Number),
-          JSON.stringify(rows),
-        ])
+        data.packed = Array.from(groups, ([key, rows]) => {
+          const [i, j] = key.split(',').map(Number)
+          const bounds = remoteBounds(i, j, rows)
+          const record = [i, j, JSON.stringify(rows)]
+          if (bounds) record.push(bounds)
+          return record
+        })
         return 'export default ' + JSON.stringify(JSON.stringify(data))
       },
     },

@@ -28,8 +28,16 @@ export const jumps = [
     Math.PI + 0.092,
     1.74,
   ],
-].map(([name, x, z, angle, height]) => ({
+  // These run-ups face long roofs. The opposite direction remains open.
+  ['Stroudley Road', -434.03, -682.564, 2.70098, 3.23, 'roofs'],
+  ['Lewes Road', 883.359, -1333.8, 0.35373, 3.88, 'lewes'],
+  ['Fonthill Road', -2634.765, -1014.703, -1.45355, 4.062, 'fonthill', 38],
+  ['Freshfield Road', 790.71, 424.597, 0.65684, 2.55, 'freshfield'],
+  ['Basin Road South', -5395.103, -143.121, -1.26303, 4.48, 'basin', 58],
+].map(([name, x, z, angle, height, roof, runup = 47]) => ({
   name,
+  roof,
+  runup,
   x,
   z,
   angle,
@@ -37,6 +45,7 @@ export const jumps = [
   s: Math.sin(angle),
   c: Math.cos(angle),
 }))
+export const pierRamp = jumps.find((j) => j.name === 'Palace Pier')
 // Reserve the take-off, landing and braking distance only for an explicit
 // jump start. An oncoming driver can cover 60 m during a five-second run.
 export const runway = 232
@@ -65,6 +74,6 @@ export function jumpHeight(x, z) {
   z -= j.z
   return profile(j, x * j.c + z * j.s, x * j.s - z * j.c)
 }
-export function runUp(j, d = 47) {
+export function runUp(j, d = j.runup) {
   return [j.x - j.s * d, j.z + j.c * d, j.angle]
 }

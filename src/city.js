@@ -72,6 +72,7 @@ function panels(scene) {
   function flat(m, outer, y, scale = 3, holes = [], cut = true, project = null) {
     const pts = holes.length ? outer.concat(...holes) : outer
     const ground = y < 0.3
+    if (!ground && m.userData.rooftop) api.roofs?.add(api.plot, outer, (api.datum ?? 0) + y, null, holes)
     if (ground && cut) {
       const triangles =
         pts.length === 3

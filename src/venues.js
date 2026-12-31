@@ -15,7 +15,7 @@ const brands = ['Poundland', "McDonald's"]
 const entries = data.shops.filter((s) => s[6] === 'A23' && brands.includes(s[4]))
 const doors = entries.map(driveOrigin)
 export function forecourt(p, automatic) {
-  if (p.walk || p.air > 0) return
+  if (p.walk || p.air > 0 || p.roof) return
   return entries.find((_, i) => canDriveIn(p, doors[i], automatic))
 }
 export function customShop(shop) {

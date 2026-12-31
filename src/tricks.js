@@ -8,11 +8,14 @@ export const moves = [
 ]
 // Distances in metres, set from boosted stock-car runs at the individual
 // sites. A short deck and a jump over open water have very different arcs.
-export const targets = [60, 52, 52, 44, 48, 44, 53, 52, 43, 52, 58, 63, 49, 55, 52, 47, 50, 59, 73, 23]
+export const targets = [
+  60, 52, 52, 44, 48, 44, 53, 52, 43, 52, 58, 63, 49, 55, 52, 47, 50, 59, 73, 23, 43, 44, 44, 43, 52,
+]
 const tau = Math.PI * 2
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 export const badgeCount = (n) => (n & 1) + ((n >> 1) & 1) + ((n >> 2) & 1)
 export function rampAt(p, approach = false) {
+  if (approach && p.roof) return -1
   for (let i = 0; i < jumps.length; i++) {
     const j = jumps[i],
       dx = p.x - j.x,
@@ -278,13 +281,14 @@ export function aerobatics(state, surface) {
   function hit() {
     if (state.flight) state.flight.hit = true
   }
-  function land(metres) {
+  function land(metres, rooftop = false) {
     const f = state.flight
     if (!f) return
     // Ignore short incidental hops on pavements or the lip before a ramp.
     if (f.index >= 0 || f.finished.length || f.plan.length || art.refused) {
       const normal = !f.hit && !f.plan.length
       const result = trickResult(f, metres, normal)
+      result.rooftop = rooftop
       result.gained = recordResult(book, result)
       result.until = state.time + 4.99
       result.refused = art.refused

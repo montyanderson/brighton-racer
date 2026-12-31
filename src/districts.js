@@ -11,6 +11,7 @@ import { flyovers } from './flyovers.js'
 import { kerbIndex } from './kerbPlan.js'
 import { ambulancePaving } from './hospitalPlan.js'
 import { markStreet } from './roadPaint.js'
+import { roofscape } from './roofDrive.js'
 import { registerAirspace } from './airspace.js'
 import { horizon } from './skyline.js'
 import { groundCover } from './landCover.js'
@@ -38,7 +39,7 @@ import { districtParts } from './terrainCuts.js'
 import { replacesShop } from './esplanadePlan.js'
 import { brightonBuildings } from './brighton.js'
 import { signPage } from './frontage.js'
-import { districtSize as size, districtKey } from './cityGrid.js'
+import { districtSize as size, districtKey, districtDistance } from './cityGrid.js'
 import { data, outer, shops, nearest, wallBatch, houseBlocks, unpack } from './streets.js'
 
 export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
@@ -114,10 +115,11 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
       !(row[0] === 'bench' && Math.hypot(row[1] + 406, row[2] + 254) < 12)
     )
       at(row[1], row[2]).features.push(row)
-  for (const { i, j, houses, packed } of houseBlocks.values()) {
+  for (const { i, j, houses, packed, extent } of houseBlocks.values()) {
     const group = block(i, j)
     group.houses = houses
     group.packed = packed
+    group.extent = extent
   }
   for (const [i, j, payload] of planting) block(i, j).grove = payload
   function kerbs(add, x, z, X, Z, w) {
@@ -236,6 +238,8 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
       return (col, u, y, v, w, h, d, az = 0, rx = 0) =>
         put(cube, col, x + u * c - v * s, y, z + u * s + v * c, w, h, d, -a, az, rx)
     }
+    surf.roofs = roofscape.district()
+    group.userData.releaseRoofs = surf.roofs.release
     surf.paving = paving
     surf.close = detailCells(group)
     for (const row of block.kerbs || []) surf.close(row)
@@ -370,7 +374,6 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
   let job,
     queue = []
   const visible = []
-  const distance = (b, p) => Math.hypot((b.i + 0.5) * size - p.x, (b.j + 0.5) * size - p.z)
 
   function begin(block) {
     const tasks = make(block)
@@ -401,8 +404,9 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
       lastX = p.x
       lastZ = p.z
       for (const [b, g] of active)
-        if (distance(b, p) > unloadRadius) {
+        if (districtDistance(b, p) > unloadRadius) {
           scene.remove(g)
+          g.userData.releaseRoofs()
           g.userData.disposeSigns?.()
           for (const o of g.children)
             if (o.isInstancedMesh) o.dispose()
@@ -421,9 +425,9 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
       for (let i = x - 4; i <= x + 4; i++)
         for (let j = z - 4; j <= z + 4; j++) {
           const b = blocks.get(i * 1000 + j)
-          if (b && b !== job?.block && !active.has(b) && distance(b, p) < loadRadius) queue.push(b)
+          if (b && b !== job?.block && !active.has(b) && districtDistance(b, p) < loadRadius) queue.push(b)
         }
-      queue.sort((a, b) => distance(b, p) - distance(a, p))
+      queue.sort((a, b) => districtDistance(b, p) - districtDistance(a, p))
     }
     if (!job && !queue.length) return changed
     const deadline = performance.now() + (mobile ? 2.6 : 1.7)

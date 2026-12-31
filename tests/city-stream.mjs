@@ -79,6 +79,8 @@ for (const profile of profiles.length ? profiles : ['desktop', 'phone', 'safe'])
         const positions = new Set(shops.outer.map((s) => s.slice(0, 5).join()))
         return {
           stale,
+          roofs: window.playa.roofscape.size,
+          buckets: window.playa.roofscape.cells,
           pixels: images.reduce((n, c) => n + c.width * c.height, 0),
           longest: Math.max(...images.map((c) => Math.max(c.width, c.height))),
           count: ids.length,
@@ -100,6 +102,7 @@ for (const profile of profiles.length ? profiles : ['desktop', 'phone', 'safe'])
     for (const id of ['shop', 'patcham', 'marina', 'preston-park', 'portslade', 'shop', 'james']) {
       const sample = await visit(id)
       max = Math.max(max, sample.count)
+      assert.ok(sample.roofs > 0 && sample.buckets > 0)
       assert.equal(sample.wet, 1)
       assert.equal(sample.lost, false)
       assert.equal(sample.stale, 0)
@@ -117,6 +120,8 @@ for (const profile of profiles.length ? profiles : ['desktop', 'phone', 'safe'])
       }
       if (id === 'james') {
         assert.equal(sample.walls, first.walls)
+        assert.equal(sample.roofs, first.roofs)
+        assert.equal(sample.buckets, first.buckets)
         assert.equal(sample.count, first.count)
       }
       assert.deepEqual(errors, [])

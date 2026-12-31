@@ -17,7 +17,7 @@ import * as T from 'three'
 import { canvas, group, mesh, pole, cube } from './art.js'
 import { data, outer, polyline } from './streets.js'
 import { drivingSurface } from './surface.js'
-import { jumps, runUp } from './jumps.js'
+import { jumps, pierRamp, runUp } from './jumps.js'
 import { pierPoint } from './pierPlan.js'
 
 const road = (name) => data.lanes.find((row) => row[2] === name)[1]
@@ -155,15 +155,19 @@ export const courses = [
   ),
 }))
 export const launchPads = jumps.map((j, i) => [
-  i === 0 ? 'jump' : j.name === 'West Breakwater' ? 'marina-jump' : 'jump-' + i,
-  j.name + ' jump',
+  j.roof ? 'jump-' + j.roof : i === 0 ? 'jump' : j.name === 'West Breakwater' ? 'marina-jump' : 'jump-' + i,
+  j.name + (j.roof ? ' roof jump' : ' jump'),
   ...runUp(j),
-  j.name === 'West Breakwater' ? 'Launch into the outer harbour' : 'Hold boost to launch',
+  j.roof
+    ? 'Boost to the roof, then brake'
+    : j.name === 'West Breakwater'
+      ? 'Launch into the outer harbour'
+      : 'Hold boost to launch',
 ])
-launchPads[launchPads.length - 1] = [
+launchPads[jumps.indexOf(pierRamp)] = [
   'pier-jump',
   'Palace Pier jump',
-  ...runUp(jumps.at(-1), -23).slice(0, 2),
+  ...runUp(pierRamp, -23).slice(0, 2),
   0.092,
   'Launch towards the shore',
 ]

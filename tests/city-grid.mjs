@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { buildingGrid, districtSize, nearbyFootprints, mapLayer } from '../src/cityGrid.js'
+import {
+  buildingGrid,
+  districtSize,
+  districtDistance,
+  remoteBounds,
+  nearbyFootprints,
+  mapLayer,
+} from '../src/cityGrid.js'
 const buildings = ['brighton', 'districts'].flatMap(
   (name) => JSON.parse(readFileSync('src/' + name + '.json', 'utf8')).buildings,
 )
@@ -16,6 +23,20 @@ for (const { i, j, houses } of grid.values()) {
   }
 }
 assert.equal(total, buildings.length)
+for (const b of grid.values()) {
+  const phoneBox = remoteBounds(b.i, b.j, b.houses)
+  assert.deepEqual(b.extent, phoneBox)
+  for (const [, row] of b.houses)
+    for (const p of row[2]) {
+      assert(districtDistance(b, { x: p[0], z: p[1] }) <= 168.001, 'distant corner of a loaded building')
+    }
+}
+const quay = grid.get(-30 * 1000 - 2)
+const approach = { x: -5340, z: -125 }
+assert(districtDistance({ ...quay, extent: null }, approach) > 330)
+assert(districtDistance(quay, approach) < 330)
+const compressed = buildingGrid([], [[quay.i, quay.j, 'packed', quay.extent]])
+assert.equal(districtDistance(compressed.get(-30002), approach), districtDistance(quay, approach))
 for (const [x, z, r] of [
   [8, 581, 469],
   [-409, -234, 469],

@@ -86,7 +86,10 @@ try {
     else await p.keyboard.press('Enter')
     await p.waitForTimeout(473)
     const next = await p.locator('#airPanel .aRibbon b').textContent()
-    assert.equal(next, id === 'jump' ? 'Marine Parade' : id === 'pier-jump' ? 'Marine Drive' : 'Palace Pier')
+    assert.equal(
+      next,
+      id === 'jump' ? 'Marine Parade' : id === 'pier-jump' ? 'Stroudley Road' : 'Palace Pier',
+    )
     assert.ok(await p.evaluate(() => playa.state.P.speed < 1))
     if (phone && id === 'jump') await p.setViewportSize({ width: 844, height: 390 })
   }

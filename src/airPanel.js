@@ -110,11 +110,11 @@ export function airPanel(state, starts) {
     }
     bar.style.transform = 'scaleX(' + Math.min(1, distance / (target || 75)) + ')'
     if (r) {
-      text(line, !r.clean ? 'Rough landing' : r.short || 'Clean landing')
+      text(line, !r.clean ? 'Rough landing' : r.short || (r.rooftop ? 'Roof landing' : 'Clean landing'))
       text(sub, cap(r.score) + ' pts · ' + distance.toFixed(1) + ' m')
     } else {
       const names = describe([...(f?.finished || []), ...(f?.plan.map((q) => q.move) || []), ...show.queue])
-      text(line, names || (f ? 'In the air' : 'Choose a trick'))
+      text(line, names || (f ? 'In the air' : jumps[i]?.roof ? 'Aim for the roof' : 'Choose a trick'))
       text(
         sub,
         show.refused
@@ -123,7 +123,9 @@ export function airPanel(state, starts) {
             ? distance.toFixed(1) + ' m'
             : show.queue.length
               ? 'Ready to launch'
-              : 'Boost to launch',
+              : jumps[i]?.roof
+                ? 'Brake on landing'
+                : 'Boost to launch',
       )
     }
   }

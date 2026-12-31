@@ -18,7 +18,7 @@ import { restaurant, bar } from './palmPlan.js'
 import { machines } from './arcadePlan.js'
 import { pierDoor, arcadeWalk, hallDrive } from './palacePlan.js'
 import { fairStops, pierPoint } from './pierPlan.js'
-import { jumps, runUp } from './jumps.js'
+import { jumps, pierRamp, runUp } from './jumps.js'
 // Positions in the same metre grid as all streets. Headings are clockwise from north.
 export const mallDoor = [
   -709.6,
@@ -102,7 +102,7 @@ export const stops = [
   [
     'pier-jump',
     'Palace Pier jump',
-    ...runUp(jumps.at(-1), -23).slice(0, 2),
+    ...runUp(pierRamp, -23).slice(0, 2),
     0.092,
     'Deck ramp · Race towards the shore',
   ],

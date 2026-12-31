@@ -4,6 +4,41 @@ export const districtSize = 192
 const cell = (x) => Math.floor(x / districtSize)
 export const districtKey = (i, j) => i * 1000 + j
 
+// A warehouse can extend across several streets from its first vertex.
+// Store bounds only for outliers beyond the normal streaming margin. The
+// build computes these for packed districts, so a phone need not open them.
+export function remoteBounds(i, j, houses, box = null) {
+  const u = (i + 0.5) * districtSize,
+    v = (j + 0.5) * districtSize
+  for (const [, row] of houses) {
+    const pts = row[2]
+    let far = false
+    for (const p of pts)
+      if ((p[0] - u) ** 2 + (p[1] - v) ** 2 > 168 ** 2) {
+        far = true
+        break
+      }
+    if (!far) continue
+    box ??= [Infinity, Infinity, -Infinity, -Infinity]
+    for (const [x, z] of pts) {
+      box[0] = Math.min(x, box[0])
+      box[1] = Math.min(z, box[1])
+      box[2] = Math.max(x, box[2])
+      box[3] = Math.max(z, box[3])
+    }
+  }
+  return box
+}
+
+export function districtDistance(b, p) {
+  const dx = (b.i + 0.5) * districtSize - p.x,
+    dz = (b.j + 0.5) * districtSize - p.z
+  const distance = Math.hypot(dx, dz)
+  if (!b.extent || distance <= 168) return distance
+  const [x, z, X, Z] = b.extent
+  return Math.min(distance, 168 + Math.hypot(Math.max(0, x - p.x, p.x - X), Math.max(0, z - p.z, p.z - Z)))
+}
+
 export function buildingGrid(buildings, packed) {
   const grid = new Map()
   function at(i, j) {
@@ -12,10 +47,17 @@ export function buildingGrid(buildings, packed) {
     if (!block) grid.set(key, (block = { i, j, houses: [] }))
     return block
   }
-  for (const [i, j, text] of packed) at(i, j).packed = text
+  for (const [i, j, text, extent] of packed) {
+    const b = at(i, j)
+    b.packed = text
+    if (extent) b.extent = extent
+  }
   for (const [index, b] of buildings.entries()) {
     const [x, z] = b[2][0]
     at(cell(x), cell(z)).houses.push([index, b])
+  }
+  for (const b of grid.values()) {
+    if (b.houses.length) b.extent = remoteBounds(b.i, b.j, b.houses, b.extent)
   }
   return grid
 }

@@ -155,7 +155,7 @@ Choose **M → Play → Air**, follow the [free flight link](https://brightonrac
 
 ## Stunt jumps
 
-Open **M → Play → Jumps** to line up at any of the 20 ramps or drive up to one in freeplay. There are 60 stars to collect. Each ramp awards one for a clean landing of more than eight metres, one for clearing its own distance target and one for completing a trick. The stars can be earned across separate runs. A clean water landing counts at the Marina.
+Open **M → Play → Jumps** to line up at any of the 25 ramps or drive up to one in freeplay. There are 75 stars to collect. Each ramp awards one for a clean landing of more than eight metres, one for clearing its own distance target and one for completing a trick. The stars can be earned across separate runs. A clean water landing counts at the Marina.
 
 | Action | Keyboard | Touch |
 | --- | --- | --- |
@@ -169,6 +169,16 @@ Open **M → Play → Jumps** to line up at any of the 20 ramps or drive up to o
 Queue up to three moves before the crest or add a move in the air. The game checks the space available above the ground and the size of the vehicle. A short flight might fit one roll. A longer one allows combinations, with each successive move worth more. Try [the pier](https://brightonracer.com/?start=pier-jump) for a single 360 and [the breakwater](https://brightonracer.com/?start=marina-jump) for three rolls.
 
 Other players can see the rotation in multiplayer. Scores and stars stay in your browser. Buses, watercraft and structured races and shifts keep their normal controls. The game still measures ordinary jumps without a trick.
+
+### Rooftop driving
+
+![A Kestrel S6 on a waterfront roof after the Basin Road South jump](roof-jump.jpg)
+
+Try [Stroudley Road](https://brightonracer.com/?start=jump-roofs) by Brighton Station. With the Kestrel S6, hold **W** or ↑ all the way up the ramp, let go in the air and hold **S** or ↓ as you land. Release the brake when you stop. Add Shift or Boost on the run-up for a longer jump.
+
+The gold lines mark a clear path past the vents. Drive around freely, stop and press **F** to walk on the roof, or drive off any open edge. Aim for a lower roof to keep going. The other marked runs are [Lewes Road](https://brightonracer.com/?start=jump-lewes), [Fonthill Road](https://brightonracer.com/?start=jump-fonthill), [Freshfield Road](https://brightonracer.com/?start=jump-freshfield) and [Basin Road South](https://brightonracer.com/?start=jump-basin).
+
+You can land on ordinary buildings across town too. The chassis follows the modelled slopes, so watch for ridges and gaps. You have to clear the edge in the air. The stunt ramps and markings are fictional. Some custom landmarks and small roof decorations have simpler collision surfaces.
 
 ## Driving jobs
 
@@ -309,7 +319,8 @@ Patrols respond to taking someone else’s vehicle, striking a pedestrian or dri
 - The [Royal Sussex](https://brightonracer.com/?start=hospital) complex uses OpenStreetMap and Environment Agency elevation data. References include the [hospital maps](https://www.uhsussex.nhs.uk/hospitals/royal-sussex-county-hospital/maps/), [Louisa Martindale gallery](https://www.uhsussex.nhs.uk/about/trust/improvement-projects/lmb/image-gallery/), [McBains](https://mcbains.co.uk/projects/louisa-martindale-building-3ts), [Royal Alexandra](https://www.studiomarc.uk/royal-alexandra-childrens-hospital), [helipad](https://www.uhsussex.nhs.uk/news/landmark-moment-for-sussex-emergency-care-hospital-helipad-ready-to-receive-patients/) and [Macmillan Horizon Centre](https://davidmorleyarchitects.co.uk/projects/macmillan-horizon-centre/). Entrances, façades and the Thomas Kemp Tower landing deck are original models. Calls, scoring and access in the game are fictional.
 - `src/interceptPlan.js` borrows race routes and their steering and braking profiles from `src/rivals.js`. `node tests/intercept.mjs` drives all six pursuits and checks retry, escape and the beacon switch. The WebKit profiles take `http://127.0.0.1:4179/ safe` or `http://127.0.0.1:4179/ portrait`.
 - `src/contacts.js` resolves oriented vehicle bodies, including translation, spin, height separation and class-dependent mass. `src/motoring.js` steers traffic and returns displaced vehicles to their lanes. `src/pursuit.js` handles reports, dispatch, pursuit, escape and arrest.
-- `src/jumps.js` describes the 20 two-way ramps. The positions are fixed so online players can line up for the same jump. `src/trials.js` builds time trials. `src/rivals.js` defines optional races and drives the opposition. `src/fairground.js` animates the 13 boardable pier rides and attaches the cameras to their seats.
+- `src/roofDrive.js` indexes the active districts’ roof polygons, skylights and slopes. Run `node tests/roof-jumps.mjs http://127.0.0.1:4179/ desktop` against the dev server to drive all five jumps. Replace `desktop` with `safe` for mobile WebKit.
+- `src/jumps.js` describes the 25 two-way ramps. The positions are fixed so online players can line up for the same jump. `src/trials.js` builds time trials. `src/rivals.js` defines optional races and drives the opposition. `src/fairground.js` animates the 13 boardable pier rides and attaches the cameras to their seats.
 - `src/planing.js` steers the jet ski and launch. Hulls sample the wave at four points and bank into turns. `src/wash.js` tracks foam from local drivers, rivals and online players in one small single-channel texture. The fragment shader reads this field at the actual moving water surface.
 - Traffic follows 52 directional circuits covering 278 km. The fleet includes 3,610 vehicles on those circuits plus parked cars and shorter local journeys. The browser simulates close vehicles individually and advances distant drivers in larger steps. `src/motoring.js` checks for space and adjusts the initial closing speed when a car joins the local simulation.
 - `worker/vehicles.mjs` assigns stable IDs and dimensions. `src/promenade.js` connects slots 73–100 to their body builders. `src/bodyGeometry.js` keeps indexed triangle buffers and packs the normals of rigid traffic bodies. The drivable car keeps full precision for impacts and repair. The station cab uses a white body and contrasting bonnet and tailgate inspired by the local hackney livery. The Eco Hopper draws on [the electric refuse fleet](https://www.letsrecycle.com/news/brighton-adds-electric-vehicles-to-refuse-fleet/).

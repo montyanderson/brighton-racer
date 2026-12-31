@@ -1,15 +1,17 @@
+import { roofHeight } from './roofDrive.js'
 import { dimensions } from './contacts.js'
 // Four contact patches, in wheel build order (left front, left rear, right front, right rear).
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi))
 export function resetChassis(p) {
   p.ground = undefined
+  p.roof = p.departed = p.eave = null
   p.vy = p.air = p.bank = p.pitch = p.spring = p.springSpeed = p.twist = p.lift = 0
   p.groundPitch = p.groundBank = 0
 }
 
 // Vertical travel is integrated independently of the drivetrain. Keep the uphill
 // velocity at a convex break in grade so the chassis can leave the surface.
-export function followSurface(p, bus, surface, dt, land) {
+export function followSurface(p, bus, surface, dt, land, roofs) {
   if (p.spring == null) resetChassis(p)
   const s = Math.sin(p.angle),
     c = Math.cos(p.angle)
@@ -20,11 +22,17 @@ export function followSurface(p, bus, surface, dt, land) {
     zf = -c * axle,
     xr = c * track,
     zr = s * track
-  const lf = surface(p.x + xf - xr, p.z + zf - zr)
-  const lr = surface(p.x - xf - xr, p.z - zf - zr)
-  const rf = surface(p.x + xf + xr, p.z + zf + zr)
-  const rr = surface(p.x - xf + xr, p.z - zf + zr)
-  const ground = (lf + lr + rf + rr) / 4
+  // Pick one supporting layer at the chassis centre. An axle hanging
+  // past a parapet must not average a roof with the road ten metres below.
+  let deck = roofs?.support(p, dt)
+  const level = deck ? roofHeight(deck, p.x, p.z) : -Infinity
+  if (deck && level < surface(p.x, p.z)) deck = null
+  const lf = deck ? roofHeight(deck, p.x + xf - xr, p.z + zf - zr) : surface(p.x + xf - xr, p.z + zf - zr)
+  const lr = deck ? roofHeight(deck, p.x - xf - xr, p.z - zf - zr) : surface(p.x - xf - xr, p.z - zf - zr)
+  const rf = deck ? roofHeight(deck, p.x + xf + xr, p.z + zf + zr) : surface(p.x + xf + xr, p.z + zf + zr)
+  const rr = deck ? roofHeight(deck, p.x - xf + xr, p.z - zf + zr) : surface(p.x - xf + xr, p.z - zf + zr)
+  // The centre of a ridge can be higher than all four tyres.
+  const ground = Math.max(deck ? level - 0.041 : -Infinity, (lf + lr + rf + rr) / 4)
   const pitch = Math.atan(clamp((lf + rf - lr - rr) / (4 * axle), -0.56, 0.56))
   const bank = Math.atan(clamp((rf + rr - lf - lr) / (4 * track), -0.45, 0.45))
   const previous = p.ground
@@ -33,7 +41,7 @@ export function followSurface(p, bus, surface, dt, land) {
   p.groundBank = bank
   const forward = s * p.vx - c * p.vz
   const climb = Math.tan(pitch) * forward
-  if (previous == null || (!p.air && ground - previous > 2.8)) {
+  if (!p.air && (previous == null || ground - previous > 2.8)) {
     p.air = p.vy = p.lift = p.springSpeed = p.spring = 0
   } else if (!p.air) {
     const rate = (ground - previous) / dt
@@ -41,9 +49,12 @@ export function followSurface(p, bus, surface, dt, land) {
     // At a drop (cliff edge, pier side) there is no upward ramp to
     // supply launch speed. Carry momentum through the edge under gravity.
     const drop =
-      previous - ground > 0.43 || (rate < -6 && rate < p.vy - 2.4 && rate < -Math.abs(forward) * 0.42)
+      (!deck || deck !== p.roof) &&
+      (previous - ground > 0.43 || (rate < -6 && rate < p.vy - 2.4 && rate < -Math.abs(forward) * 0.42))
     const crest = Math.abs(forward) > 10 && p.lift > 2.3 && p.lift - rate > 1.35 && p.lift - climb > 0.24
     if (drop || crest) {
+      p.eave = null
+      p.departed = p.roof
       p.air = 0.0001
       p.vy = drop && !crest ? Math.max(-3, p.vy) : p.lift
       p.takeoffX = p.x
@@ -67,12 +78,14 @@ export function followSurface(p, bus, surface, dt, land) {
     p.twist = 0
     if (p.y <= ground) {
       const impact = Math.max(0, climb - p.vy)
-      if (p.air > 0.21) land?.(p.air, Math.hypot(p.x - p.takeoffX, p.z - p.takeoffZ), impact)
+      if (p.air > 0.21) land?.(p.air, Math.hypot(p.x - p.takeoffX, p.z - p.takeoffZ), impact, deck)
       p.springSpeed = -Math.min(3.9, impact * 0.51)
       p.air = p.vy = p.lift = 0
     }
   }
+  p.roof = p.air ? null : (deck ?? null)
   if (!p.air) {
+    p.departed = p.eave = null
     p.y = ground
     p.pitch = pitch
     p.bank = bank

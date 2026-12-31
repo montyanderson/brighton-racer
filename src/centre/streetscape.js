@@ -33,6 +33,12 @@ export function centreBuilding(site, pts, surf, along, put, roof, register) {
   const previous = surf.datum
   const level = relief(...site.point(site.door))
   surf.datum = level
-  build(frame(site, { surf, put, along, level, roof, block: register ? wall : () => {} }), pts)
+  const block = (...args) => {
+    if (!register) return
+    const edge = wall(...args)
+    if (pts && args[2] >= 5) edge.plot = surf.plot
+    return edge
+  }
+  build(frame(site, { surf, put, along, level, roof, block }), pts)
   surf.datum = previous
 }
