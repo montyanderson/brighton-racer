@@ -103,6 +103,16 @@ The [Historic England listing](https://historicengland.org.uk/listing/the-list/l
 
 The approach loads the detailed model over a small silhouette. Each model uses its own buffers. The closer one frees both textures when the site leaves the active area. Run `node tests/peters.mjs` for the collision checks. To render the four walking views, run `node tests/landmarks.mjs http://127.0.0.1:5173/ review desktop peters peters-door peters-side peters-hall`, then repeat with `safe` for WebKit.
 
+### Freshfield and the Kemp Town branch
+
+[Loading Bay 1](https://brightonracer.com/?start=storage), the office entrance and the [second stunt landing](https://brightonracer.com/?start=jump-freshfield) occupy one streamed footprint. The route through the building, the second shutter, unit numbers and roof markings are game designs. The [branch photographs](https://www.storage-mart.com/en-gb/storage-units/brighton/unit-9-freshfield-industrial-est) informed the open loading bay, canopy, tiled office, green lift rail, carts and corrugated walls. See the [industrial estate aerial, page 3](https://www.hargreaves.co.uk/wp-content/uploads/2025/10/6B-Freshfield-Industrial-Estate-brochure.pdf) for the roof lights and the bank.
+
+The [closed portal](https://brightonracer.com/?start=cutting) combines the stepped brickwork in [this archive photograph](https://www.mybrightonandhove.org.uk/places/placetrans-2/kemp-town-branch/kemp-town-railway) with the foliage and gates in [the more recent view](https://www.brightonandhovenews.org/2018/04/04/10-real-facts-about-the-kemp-town-railway-plagiarists-welcome/). Its orientation comes from the [old track alignment](https://www.openstreetmap.org/way/117345347). The [warehouse](https://www.openstreetmap.org/way/234077520) and the track follow slightly different axes. Keep their two local coordinate systems separate when editing the scene.
+
+With the TQ3000 terrain tile in place, run `python3 ops/freshfield.py` to recreate the two-metre terrain correction. The yard floor is levelled and the cutting blended into the surrounding hills, which have steeper slopes in the game. Each visible triangle shares its height samples and diagonal with the suspension. The apron falls to the road over three metres.
+
+Against a running dev server, run `node tests/freshfield.mjs http://127.0.0.1:4179/ desktop` and repeat with `safe`. These tests steer the car from the road through both bays, check the camera and rain cover, and record the gates and interior. The `centre-walk` and `roof-links` browser tests accept `storage` and `freshfield` respectively after the device argument.
+
 ### Marine Drive and Roedean
 
 The clifftop A259 from the Marina to Saltdean uses a 3.94 km east–west elevation profile. `src/marinePlan.js` samples the Environment Agency ground model every 12 metres, with a smoothed crown and wider shoulders at the junctions. `src/terrainDetail.js` shares the new triangles between rendering and tyre contacts. `src/cliffPlan.js` keeps the top of the cliff clear of the road.

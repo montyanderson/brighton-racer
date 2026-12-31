@@ -4,6 +4,7 @@ import { airMission } from './airMission.js'
 import { beachFlights } from './seaFlight.js'
 import { ports, boardingPort, homePort } from './seaports.js'
 import { flights, hangar, seaplane } from './flightPlan.js'
+import { storageCeiling } from './freshfield/plan.js'
 import { bayCeiling, hospitalLift } from './hospitalPlan.js'
 import { signal } from './beacons.js'
 import { sprint } from './freestyle.js'
@@ -1351,6 +1352,7 @@ state.coast = ([id, name, x, z, a]) => {
       'skate',
       'racecourse',
       'lagoon-park',
+      'storage',
     ].includes(id) ||
     garageStops.some(([key]) => key === id) ||
     id.startsWith('jump-')
@@ -1374,6 +1376,10 @@ state.coast = ([id, name, x, z, a]) => {
     if (id === 'jet-ski' || id === 'speedboat') {
       launchBoat(id === 'jet-ski' ? 41 : 42)
       announce(name, 'E  Switch  ·  F  Return to car  ·  C  View')
+      return
+    }
+    if (id === 'storage') {
+      announce(name, 'Enter Loading Bay 1 · Use the left bay to leave')
       return
     }
     if (id === 'clock' || id === 'arcade-drive') {
@@ -2522,6 +2528,8 @@ function cameraUpdate(dt) {
       underGlass(x, z, y) ??
       pierRoof(camera.position.x, camera.position.z, y) ??
       pierRoof(x, z, y) ??
+      storageCeiling(x, z, y) ??
+      storageCeiling(camera.position.x, camera.position.z, y) ??
       bayCeiling(x, z, y) ??
       bayCeiling(camera.position.x, camera.position.z, y) ??
       ceiling(camera.position.x, camera.position.z, y)
@@ -2821,6 +2829,7 @@ function loop(now) {
     )
   rain.layer.hidden =
     !raining ||
+    storageCeiling(focus().x, focus().z, focus().y) != null ||
     underGlass(focus().x, focus().z, focus().y) != null ||
     pierRoof(focus().x, focus().z, focus().y) != null ||
     indoors ||
@@ -2899,6 +2908,6 @@ if (import.meta.env.DEV)
     law,
     roadLevel,
     roofscape,
-    crossings: { bridges, tunnels, ceiling, terrain, drivingSurface },
+    crossings: { bridges, tunnels, ceiling, terrain, drivingSurface, relief, nearest },
     camera,
   }

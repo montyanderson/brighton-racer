@@ -4,6 +4,7 @@ import { hospitalStops } from './hospitalPlan.js'
 import { workshops } from './workshopPlan.js'
 import { halls, visits } from './firePlan.js'
 import { lidoCentre } from './lidoPlan.js'
+import { tunnelVisit } from './freshfield/plan.js'
 import { stadiumPoint, falmer } from './falmerPlan.js'
 // Match stable survey coordinates, not a transient index in the phone tiles.
 // (Anchor, front centre, rotation of street edge, eaves, visible width, finish.)
@@ -38,6 +39,7 @@ export const sights = [
   ['roedean', 'Roedean School', 3553.15, 1561.6, 0.474, 'Marine Drive · Clock tower court'],
   ['viaduct', 'Railway viaduct', -397, -984, -0.824, 'Preston Road · Railway arches'],
   ['terrace', 'Madeira Terrace', 623, 919, 2 * Math.PI - 1.07, 'Madeira Drive · Iron arches'],
+  tunnelVisit,
   ['peters', 'St Peter’s Church', 35.91, -164, 0.039, 'Valley Gardens'],
   ['lido', 'Saltdean Lido', 6570, 2791, 0.25, 'Saltdean · Art Deco pool'],
   ['amex', 'Amex Stadium', ...stadiumPoint(0, 108), falmer.a, 'Falmer · West stand'],

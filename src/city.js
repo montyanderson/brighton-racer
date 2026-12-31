@@ -71,7 +71,8 @@ function panels(scene) {
   }
   function flat(m, outer, y, scale = 3, holes = [], cut = true, project = null) {
     const pts = holes.length ? outer.concat(...holes) : outer
-    const ground = y < 0.3
+    const varying = typeof y === 'function'
+    const ground = varying || y < 0.3
     const top =
       !ground && m.userData.rooftop && api.roofs?.add(api.plot, outer, (api.datum ?? 0) + y, null, holes)
     if (ground && cut) {
@@ -90,7 +91,7 @@ function panels(scene) {
     const a = batch(m, ...pts[0]),
       start = a.pos.length / 3
     for (let [x, z] of pts) {
-      a.pos.push(x, y + (ground ? relief(x, z) : (api.datum ?? 0)), z)
+      a.pos.push(x, (varying ? y(x, z) : y) + (ground ? relief(x, z) : (api.datum ?? 0)), z)
       if (project) a.uv.push(...project(x, z))
       else if (m.userData.groundUV) a.uv.push(...m.userData.groundUV(x, z))
       else a.uv.push(x / scale, z / scale)

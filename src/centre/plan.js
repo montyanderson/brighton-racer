@@ -93,8 +93,20 @@ export const engraving = {
   id: 'inscriptions',
   h: 12.45,
 }
+// Freshfield Unit 9 sits behind the full-width loading canopy.
+export const storage = {
+  ...edge([882.1, 336.7], [906.2, 347.1]),
+  id: 'storage',
+  name: 'StorageMart',
+  street: 'Stevenson Road',
+  number: 'Unit 9',
+  door: 13.4,
+  gap: 2.28,
+  h: 7.45,
+}
 const anchors = new Map()
 const tenants = new Map([
+  ['Stevenson Road|StorageMart', storage],
   ['Market Street|Knoops Chocolate', chocolate],
   ['Market Street|Inscriptions', engraving],
 ])

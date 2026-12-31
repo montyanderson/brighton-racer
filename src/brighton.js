@@ -1,3 +1,5 @@
+import { isStorage } from './freshfield/plan.js'
+import { freshfield } from './freshfield/warehouse.js'
 import { landingAt } from './roofRuns.js'
 import { landingRoof, felt } from './roofArt.js'
 import { mainShop } from './centre/plan.js'
@@ -81,6 +83,10 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
   const tint = new T.Color()
   for (const [index, [n, style, pts, venue, spec]] of entries) {
     surf.plot = index
+    if (isStorage(pts[0])) {
+      freshfield(pts, surf, along, put, register, brick)
+      continue
+    }
     const hall = mainShop(pts[0])
     if (hall) {
       centreBuilding(hall, pts, surf, along, put, roof, register)

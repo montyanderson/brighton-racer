@@ -1,3 +1,4 @@
+import { storageVisit } from './freshfield/plan.js'
 import { stable } from './horsePlan.js'
 import { raceHill, viewStand } from './turfPlan.js'
 import { portStops } from './seaports.js'
@@ -122,6 +123,7 @@ export const stops = [
   ...fairStops,
   ...sights,
   ...garageStops,
+  storageVisit,
   ...beachVisits,
   ...matches,
   carBallStart,

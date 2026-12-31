@@ -15,6 +15,7 @@ import {
   northTenants,
   portal,
   readingColumns,
+  storage,
   west,
 } from '../src/centre/plan.js'
 const close = (a, b, epsilon = 0.001) => assert(Math.abs(a - b) < epsilon, [a, b].join(' vs '))
@@ -52,6 +53,7 @@ assert.equal(new Set(readingColumns.map((p) => p[0])).size, 2)
 for (const [, z] of readingColumns) for (const v of libraryRows) assert(Math.abs(z - v) > 1.48)
 const doors = [
   halls.presuming,
+  storage,
   halls.library,
   halls.pizzeria,
   halls.books,

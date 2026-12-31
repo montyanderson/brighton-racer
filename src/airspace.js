@@ -1,4 +1,5 @@
-import { mainShop } from './centre/plan.js'
+import { isStorage } from './freshfield/plan.js'
+import { mainShop, storage } from './centre/plan.js'
 import { peters, roofs, onSite, towerLength } from './valley/plan.js'
 import { relief } from './grade.js'
 import { readTrees } from './canopyData.js'
@@ -71,7 +72,7 @@ function prepare(block, ground) {
       profile: sample,
       domestic: /^(house|residential|terrace|semidetached_house|bungalow|detached|apartments)$/.test(kind),
     })
-    const site = mainShop(pts[0])
+    const site = isStorage(pts[0]) ? storage : mainShop(pts[0])
     const peak = site
       ? ground(...site.point(site.door)) + site.h + 2.65
       : ground(x, z) + H + Math.max(2.65, (sample?.rise || 0) + 0.69)

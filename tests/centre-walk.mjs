@@ -2,7 +2,16 @@ import { chromium, webkit, devices } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { muteTestPage } from './quiet.mjs'
-import { chocolate, engraving, centreStops, halls, northTenants, west, bookDoor } from '../src/centre/plan.js'
+import {
+  storage,
+  chocolate,
+  engraving,
+  centreStops,
+  halls,
+  northTenants,
+  west,
+  bookDoor,
+} from '../src/centre/plan.js'
 
 const [base = 'http://127.0.0.1:4179/', mode = 'desktop', ...only] = process.argv.slice(2)
 assert.equal(new URL(base).hostname, '127.0.0.1')
@@ -62,6 +71,7 @@ try {
   }
   const entrances = [
     halls.presuming,
+    storage,
     halls['market-inn'],
     engraving,
     chocolate,

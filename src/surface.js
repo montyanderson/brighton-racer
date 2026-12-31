@@ -1,3 +1,4 @@
+import { yard, rise } from './freshfield/plan.js'
 import { turfAt } from './turfPlan.js'
 import { campusFloor } from './marinePlan.js'
 import { inBay } from './hospitalPlan.js'
@@ -45,6 +46,7 @@ export function shingleAt(x, z) {
 // Terrain is the road surface in the centre. Paving and the road ribbons in
 // the outer districts are raised above the triangulated landscape.
 export function grade(x, z) {
+  if (yard(x, z)) return relief(x, z) + rise(x, z)
   const campus = campusFloor(x, z, relief)
   if (campus != null) return campus
   const club = sportsFloor(x, z)

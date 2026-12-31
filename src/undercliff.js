@@ -70,6 +70,10 @@ function geology(concrete = false) {
     roughness: 0.92,
   })
 }
+// Shared by the sea cliffs and inland chalk cuttings.
+export function chalkFace() {
+  return (cliffs ??= geology())
+}
 export function chalkWalls() {
   // The foot of the cliff blocks uphill traffic. A driver can still jump
   // off the top and land on the promenade or in the Channel.
@@ -82,7 +86,7 @@ export function chalkWalls() {
   }
 }
 export function chalk(f, node, site) {
-  cliffs ??= geology()
+  chalkFace()
   pavement ??= geology(true)
   const { first, last } = site
   // Stitch all rings by their original survey index, including the far edge

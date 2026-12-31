@@ -1,5 +1,6 @@
-// Refine individual terrain cells around the East Cliff and Marine Drive. The tyre contacts,
+// Refine individual terrain cells in the surveyed areas. The tyre contacts,
 // the visible mesh and draped OSM polygons all use the same diagonals.
+import cutting from './freshfield/cutting.json' with { type: 'json' }
 import { bayGrade } from './hospitalPlan.js'
 import downs from './racecourse.json' with { type: 'json' }
 import inserts from './downland.json' with { type: 'json' }
@@ -80,6 +81,32 @@ export function terrainDetail(xs, zs, h) {
       patches.set(k, { u, v, data, w, d })
     }
   }
+  // Retain the level service yard below the chalk bank. The public
+  // road, paint, shadows and suspension all use the same triangles.
+  const { left, right, top, bottom, values } = cutting
+  const columns = (right - left) / 2 + 1
+  for (let i = xs.indexOf(left); i >= 0 && xs[i + 1] <= right; i++) {
+    for (let j = zs.indexOf(top); j >= 0 && zs[j + 1] <= bottom; j++) {
+      const w = (xs[i + 1] - xs[i]) / 2,
+        d = (zs[j + 1] - zs[j]) / 2
+      const k = j * xs.length + i
+      const u = axis(xs[i], xs[i + 1], w),
+        v = axis(zs[j], zs[j + 1], d)
+      const data = new Float32Array((w + 1) * (d + 1))
+      let changed = false
+      for (let row = 0; row <= d; row++)
+        for (let col = 0; col <= w; col++) {
+          const sample = values[((v[row] - top) / 2) * columns + (u[col] - left) / 2]
+          let y = triHeight(h, xs.length, k, col / w, row / d)
+          if (sample & 255) {
+            y += (((sample >>> 8) * 0.01 - y) * (sample & 255)) / 255
+            changed = true
+          }
+          data[row * (w + 1) + col] = y
+        }
+      if (changed) patches.set(k, { u, v, w, d, data })
+    }
+  }
   return patches
 }
 export function refinedHeight(p, u, v) {
@@ -92,12 +119,15 @@ export function refinedHeight(p, u, v) {
 // Include adjacent patches when estimating edge slopes, even across
 // streaming tile boundaries. Both tiles then light the join identically.
 function gradient(patches, columns, key, a, b) {
-  const { w, d } = patches.get(key)
+  let { w, d } = patches.get(key)
   // Four cells can meet at a corner. Pick the same available neighbour
   // regardless of load order at the edge of the refined region.
   if ((a === 0 || a === d) && (b === 0 || b === w)) {
     const nw = key - (a === 0 ? columns : 0) - (b === 0 ? 1 : 0)
     key = [nw, nw + 1, nw + columns, nw + columns + 1].find((k) => patches.has(k))
+    // The neighbouring tile may use shorter cells at the grid transition.
+    w = patches.get(key).w
+    d = patches.get(key).d
     a = key - nw < columns ? d : 0
     b = (key - nw) % columns === 0 ? w : 0
   }

@@ -109,13 +109,21 @@ function markings() {
 }
 
 const beacon = new T.MeshBasicMaterial({ color: 0xff6e25 })
-export function landingRoof(target, pts, surf, along, put, h, register) {
+export function landingRoof(target, pts, surf, along, put, h, register, skin) {
   const { j, start, end, index, plant, ramp, finish } = target
   const { x, z, s, c, angle } = j
   const base = surf.datum + h
   const p = (u, v) => [x + u * c + v * s, z + u * s - v * c]
   const local = (X, Z) => [(X - x) * c + (Z - z) * s, (X - x) * s - (Z - z) * c]
-  const deck = surf.flat(felt(), pts, h, 1, [], true, (x, z) => local(x, z).map((n) => n / 8.9))
+  const deck = surf.flat(
+    skin?.sheet ?? felt(),
+    pts,
+    h,
+    1,
+    [],
+    true,
+    skin?.project ?? ((x, z) => local(x, z).map((n) => n / 8.9)),
+  )
   if (deck) {
     if (ramp) deck.ramp = ramp
     if (finish) deck.finish = j.roof
@@ -169,8 +177,8 @@ export function landingRoof(target, pts, surf, along, put, h, register) {
     const w = Math.hypot(X - x, Z - z)
     if (w < 0.27) continue
     const trim = along((x + X) / 2, (z + Z) / 2, Math.atan2(Z - z, X - x))
-    trim(0x424343, 0, h - 0.019, 0, w, 0.195, 0.176)
-    trim(0xb1b1a5, 0, h + 0.079, -0.025, w + 0.021, 0.036, 0.241)
+    trim(skin?.trim ?? 0x424343, 0, h - 0.019, 0, w, 0.195, 0.176)
+    trim(skin?.cap ?? 0xb1b1a5, 0, h + 0.079, -0.025, w + 0.021, 0.036, 0.241)
     const n = Math.max(1, Math.round(w / 14.1))
     for (let j = 0; j < n; j++) {
       const u = w * (j / n - 0.5)
