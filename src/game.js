@@ -2154,7 +2154,7 @@ try {
   if (n > 0 && n < 1500) state.best = n
 } catch {}
 function land(seconds, metres, impact, deck) {
-  flight.land(metres, !!deck)
+  flight.land(metres, deck)
   P.shake = Math.min(0.23, impact * 0.016)
   if (P.walk || metres < 3) return
   if (P.y >= -8.8) audio.impact(Math.min(9, impact * 0.57))

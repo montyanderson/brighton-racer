@@ -136,18 +136,27 @@ export function readBadges() {
     const v = saved?.[name]
     return {
       badges: Number.isInteger(v?.badges) ? v.badges & 7 : 0,
+      gap: Number.isFinite(v?.gap) ? clamp(v.gap, 0, 1500) : 0,
       best: Number.isFinite(v?.best) ? clamp(v.best, 0, 1500) : 0,
       score: Number.isInteger(v?.score) ? clamp(v.score, 0, 99999) : 0,
     }
   })
 }
 export function recordResult(book, result) {
-  const last = book[result.index]
-  if (!last || !result.earned) return 0
-  const earned = result.earned & ~last.badges
-  last.badges |= result.earned
-  last.best = Math.max(last.best, result.metres)
-  last.score = Math.max(last.score, result.score)
+  const last = book[result.transfer ?? result.index]
+  if (!last) return 0
+  let earned = 0
+  if (result.transfer != null) {
+    if (!result.clean || !result.linked || result.metres <= last.gap) return 0
+    last.gap = result.metres
+    result.record = true
+  } else {
+    if (!result.earned) return 0
+    earned = result.earned & ~last.badges
+    last.badges |= result.earned
+    last.best = Math.max(last.best, result.metres)
+    last.score = Math.max(last.score, result.score)
+  }
   try {
     const values = Object.fromEntries(jumps.map(({ name }, i) => [name, book[i]]))
     window.localStorage.setItem(scoreKey, JSON.stringify(values))
@@ -247,7 +256,11 @@ export function aerobatics(state, surface) {
     }
     if (!state.flight) {
       const index = rampAt(P)
-      state.flight = { index, finished: [], plan: [], hit: false }
+      const ramp = P.departed?.ramp
+      // Driving off an unmarked edge is a free jump. Only the raised
+      // ramp can start the second part of a named run.
+      const transfer = ramp && Math.hypot(P.x - ramp.x, P.z - ramp.z) < 4 ? ramp.index : null
+      state.flight = { index, transfer, origin: P.departed?.id, finished: [], plan: [], hit: false }
       if (index >= 0) art.ramp = index
       art.refused = false
       if (P.vy > 1.8 || requested) art.result = null
@@ -281,14 +294,18 @@ export function aerobatics(state, surface) {
   function hit() {
     if (state.flight) state.flight.hit = true
   }
-  function land(metres, rooftop = false) {
+  function land(metres, deck = null) {
     const f = state.flight
     if (!f) return
     // Ignore short incidental hops on pavements or the lip before a ramp.
-    if (f.index >= 0 || f.finished.length || f.plan.length || art.refused) {
+    const across = !!deck && f.origin != null && f.origin !== deck.id && metres > 4
+    if (f.index >= 0 || f.transfer != null || across || f.finished.length || f.plan.length || art.refused) {
       const normal = !f.hit && !f.plan.length
       const result = trickResult(f, metres, normal)
-      result.rooftop = rooftop
+      result.rooftop = !!deck
+      result.transfer = f.transfer
+      result.linked = across && (f.transfer == null || deck.finish === jumps[f.transfer].roof)
+      result.next = deck?.ramp?.index === f.index && f.index >= 0
       result.gained = recordResult(book, result)
       result.until = state.time + 4.99
       result.refused = art.refused

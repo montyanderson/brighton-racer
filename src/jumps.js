@@ -30,9 +30,9 @@ export const jumps = [
   ],
   // These run-ups face long roofs. The opposite direction remains open.
   ['Stroudley Road', -434.03, -682.564, 2.70098, 3.23, 'roofs'],
-  ['Lewes Road', 883.359, -1333.8, 0.35373, 3.88, 'lewes'],
+  ['Lewes Road', 883.359, -1333.8, 0.36373, 3.88, 'lewes'],
   ['Fonthill Road', -2634.765, -1014.703, -1.45355, 4.062, 'fonthill', 38],
-  ['Freshfield Road', 790.71, 424.597, 0.65684, 2.55, 'freshfield'],
+  ['Freshfield Road', 790.71, 424.597, 0.66684, 2.55, 'freshfield'],
   ['Basin Road South', -5395.103, -143.121, -1.26303, 4.48, 'basin', 58],
 ].map(([name, x, z, angle, height, roof, runup = 47]) => ({
   name,

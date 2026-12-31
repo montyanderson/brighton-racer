@@ -72,7 +72,8 @@ function panels(scene) {
   function flat(m, outer, y, scale = 3, holes = [], cut = true, project = null) {
     const pts = holes.length ? outer.concat(...holes) : outer
     const ground = y < 0.3
-    if (!ground && m.userData.rooftop) api.roofs?.add(api.plot, outer, (api.datum ?? 0) + y, null, holes)
+    const top =
+      !ground && m.userData.rooftop && api.roofs?.add(api.plot, outer, (api.datum ?? 0) + y, null, holes)
     if (ground && cut) {
       const triangles =
         pts.length === 3
@@ -115,6 +116,7 @@ function panels(scene) {
       if ((X - x) * (v - z) > (Z - z) * (u - x)) a.indices.push(start + k, start + j, start + i)
       else a.indices.push(start + i, start + j, start + k)
     }
+    return top
   }
   function finish() {
     for (const { pos, uv, indices, tint, m, rooms } of batches.values()) {

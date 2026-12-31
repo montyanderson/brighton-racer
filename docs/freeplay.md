@@ -178,6 +178,10 @@ Try [Stroudley Road](https://brightonracer.com/?start=jump-roofs) by Brighton St
 
 The gold lines mark a clear path past the vents. Drive around freely, stop and press **F** to walk on the roof, or drive off any open edge. Aim for a lower roof to keep going. The other marked runs are [Lewes Road](https://brightonracer.com/?start=jump-lewes), [Fonthill Road](https://brightonracer.com/?start=jump-fonthill), [Freshfield Road](https://brightonracer.com/?start=jump-freshfield) and [Basin Road South](https://brightonracer.com/?start=jump-basin).
 
+To jump **from one roof to another**, try Lewes Road, Freshfield Road or Basin Road South in the Kestrel S6. Keep holding **W** or ↑ through the first landing. Aim down the gold lines at the second ramp. Look for the chequered stripe on the next roof. On Lewes Road you can reach a third building beyond it by holding Shift or Boost with the accelerator from the very start.
+
+Your best clean crossing on each route is saved in this browser, separately from the first jump's stars and distance. Press **R** or tap **Retry** while the result is visible to try again. Other cars have different speeds and take-off angles.
+
 You can land on ordinary buildings across town too. The chassis follows the modelled slopes, so watch for ridges and gaps. You have to clear the edge in the air. The stunt ramps and markings are fictional. Some custom landmarks and small roof decorations have simpler collision surfaces.
 
 ## Driving jobs

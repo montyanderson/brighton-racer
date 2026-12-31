@@ -1,78 +1,9 @@
 import * as T from 'three'
 import { canvas, pole } from './art.js'
 import { mobile } from './device.js'
-import { jumps } from './jumps.js'
+import { profile } from './jumps.js'
+import { roofRamp } from './rampArt.js'
 import { fixedWall } from './streets.js'
-
-// Stunt markings are fictional. Anchor them to footprint vertices, never
-// the array positions that change when a survey is updated or unpacked.
-const runs = [
-  [
-    'roofs',
-    -374.9,
-    -506.5,
-    28,
-    178,
-    [
-      [14, 56],
-      [14, 80],
-      [9, 156],
-    ],
-  ],
-  [
-    'lewes',
-    869,
-    -1374.6,
-    33,
-    166,
-    [
-      [-15, 49],
-      [-11, 72],
-      [12, 138],
-    ],
-  ],
-  [
-    'fonthill',
-    -2670.8,
-    -987.8,
-    28,
-    117,
-    [
-      [8, 51],
-      [9, 94],
-    ],
-  ],
-  [
-    'freshfield',
-    798.8,
-    406.3,
-    23,
-    110,
-    [
-      [9, 34],
-      [-11, 108],
-    ],
-  ],
-  [
-    'basin',
-    -5573.4,
-    -209.9,
-    35,
-    180,
-    [
-      [19, 51],
-      [14, 77],
-      [-13, 154],
-    ],
-  ],
-]
-const landings = new Map(
-  runs.map(([id, x, z, start, end, plant], index) => [
-    x * 1e6 + z,
-    { j: jumps.find((v) => v.roof === id), start, end, index, plant },
-  ]),
-)
-export const landingAt = ([x, z]) => landings.get(x * 1e6 + z)
 
 function dice(n) {
   return () => (n = (Math.imul(n, 1664525) + 1013904223) >>> 0) / 4294967296
@@ -179,12 +110,17 @@ function markings() {
 
 const beacon = new T.MeshBasicMaterial({ color: 0xff6e25 })
 export function landingRoof(target, pts, surf, along, put, h, register) {
-  const { j, start, end, index, plant } = target
+  const { j, start, end, index, plant, ramp, finish } = target
   const { x, z, s, c, angle } = j
   const base = surf.datum + h
   const p = (u, v) => [x + u * c + v * s, z + u * s - v * c]
   const local = (X, Z) => [(X - x) * c + (Z - z) * s, (X - x) * s - (Z - z) * c]
-  surf.flat(felt(), pts, h, 1, [], true, (x, z) => local(x, z).map((n) => n / 8.9))
+  const deck = surf.flat(felt(), pts, h, 1, [], true, (x, z) => local(x, z).map((n) => n / 8.9))
+  if (deck) {
+    if (ramp) deck.ramp = ramp
+    if (finish) deck.finish = j.roof
+  }
+  if (ramp) roofRamp(surf, ramp, base)
   const line = along(x, z, angle)
   const b = (col, u, y, v, w, H, d) => line(col, u, h + y, -v, w, H, d)
   const drum = (col, u, y, v, d, H) => {
@@ -201,9 +137,31 @@ export function landingRoof(target, pts, surf, along, put, h, register) {
       ]
     })
   }
-  stamp(index, start + 9, 6.71, 6.71)
-  stamp(5, start + 17.1, 4.07, 3.64)
-  stamp(5, end - 8.27, 4.07, 3.64)
+  if (finish) {
+    // A chequered stripe marks the bonus landing. Keep the roof edges open.
+    for (let i = 0; i < 3; i++)
+      for (let k = 0; k < 12; k++)
+        b(
+          (k + i) % 2 ? 0x222222 : 0xe9e8d6,
+          (k - 5.5) * 0.477,
+          0.017,
+          start + 3.5 + i * 0.477,
+          0.477,
+          0.018,
+          0.477,
+        )
+    stamp(5, start + 9.85, 4.07, 3.64)
+  } else {
+    stamp(index, start + 9, 6.71, 6.71)
+    stamp(5, start + 17.1, 4.07, 3.64)
+  }
+  if (!ramp) stamp(5, end - 8.27, 4.07, 3.64)
+  else {
+    stamp(5, ramp.distance - 14.1, 4.07, 3.64)
+    for (const k of [-1, 1])
+      for (let i = -9; i <= 9; i += 2)
+        b(beacon, k * 1.728, profile(ramp, k * 1.728, i) + 0.071, ramp.distance + i, 0.081, 0.076, 0.212)
+  }
   // Low roof flashings leave the edges open to a second jump.
   for (let k = 0; k < pts.length; k++) {
     const [x, z] = pts[k],
@@ -227,9 +185,10 @@ export function landingRoof(target, pts, surf, along, put, h, register) {
     for (let i = 0; i < 10; i++) {
       b(yellow, k * 3.012, 0.014, start + (i + 0.5) * lead, 0.18, 0.021, lead * 0.39)
     }
-    for (let i = 0; i < 4; i++) {
-      b(yellow, k * (2.77 - 0.104 * i), 0.018, end - 5.48 + 1.043 * i, 1.112 + 0.208 * i, 0.025, 0.318)
-    }
+    if (!ramp)
+      for (let i = 0; i < 4; i++) {
+        b(yellow, k * (2.77 - 0.104 * i), 0.018, end - 5.48 + 1.043 * i, 1.112 + 0.208 * i, 0.025, 0.318)
+      }
   }
   // Pairs of ducted condensers. The pad and each unit have one physical
   // top and solid sides. Keep the main landing strip free end to end.

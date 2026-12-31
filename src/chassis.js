@@ -31,8 +31,9 @@ export function followSurface(p, bus, surface, dt, land, roofs) {
   const lr = deck ? roofHeight(deck, p.x - xf - xr, p.z - zf - zr) : surface(p.x - xf - xr, p.z - zf - zr)
   const rf = deck ? roofHeight(deck, p.x + xf + xr, p.z + zf + zr) : surface(p.x + xf + xr, p.z + zf + zr)
   const rr = deck ? roofHeight(deck, p.x - xf + xr, p.z - zf + zr) : surface(p.x - xf + xr, p.z - zf + zr)
-  // The centre of a ridge can be higher than all four tyres.
-  const ground = Math.max(deck ? level - 0.041 : -Infinity, (lf + lr + rf + rr) / 4)
+  // A ridge can be higher than all four tyres. Purpose-built jumps use
+  // the same wheel contacts on a roof as they do on the street.
+  const ground = Math.max(deck && !deck.ramp ? level - 0.041 : -Infinity, (lf + lr + rf + rr) / 4)
   const pitch = Math.atan(clamp((lf + rf - lr - rr) / (4 * axle), -0.56, 0.56))
   const bank = Math.atan(clamp((rf + rr - lf - lr) / (4 * track), -0.45, 0.45))
   const previous = p.ground

@@ -1,6 +1,7 @@
 // The roof mesh, the wall contacts and the moving chassis share world
 // coordinates. Keep only the live districts in this index. In particular,
 // dropping a phone tile must release the decoded outline and the slopes.
+import { profile } from './jumps.js'
 const cell = (x) => Math.floor(x / 24)
 const key = (i, j) => i * 1000 + j
 
@@ -47,6 +48,12 @@ export function roofPatch(id, outline, y, profile, holes) {
 }
 
 export function roofHeight(r, x, z) {
+  const j = r.ramp
+  if (j) {
+    const dx = x - j.x,
+      dz = z - j.z
+    return r.y + profile(j, dx * j.c + dz * j.s, dx * j.s - dz * j.c)
+  }
   const p = r.planes
   if (!p) return r.y
   x -= r.x
@@ -110,7 +117,12 @@ export function roofField() {
       if (
         r !== own &&
         y > ceiling &&
-        !(r.planes && prevX != null && covers(r, prevX, prevZ) && roofHeight(r, prevX, prevZ) <= ceiling)
+        !(
+          (r.planes || r.ramp) &&
+          prevX != null &&
+          covers(r, prevX, prevZ) &&
+          roofHeight(r, prevX, prevZ) <= ceiling
+        )
       )
         continue
       if (y > level) {

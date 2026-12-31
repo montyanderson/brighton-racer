@@ -4,7 +4,9 @@ import { jumps, profile, width, run } from './jumps.js'
 
 // Both the mesh and suspension use the same ramp profile. Keep the paint
 // in one shared texture and a separate bounding sphere for each location.
-export function buildJumps(scene, grade) {
+let steel
+function material() {
+  if (steel) return steel
   const map = canvas(512, 1024, (g, w, h) => {
     g.fillStyle = '#354252'
     g.fillRect(0, 0, w, h)
@@ -54,27 +56,45 @@ export function buildJumps(scene, grade) {
     g.fillRect(0, 0, w, 10)
     g.fillRect(0, h - 15, w, 15)
   })
-  const mat = new T.MeshStandardMaterial({ map, metalness: 0.34, roughness: 0.54 })
+  return (steel = new T.MeshStandardMaterial({ map, metalness: 0.34, roughness: 0.54 }))
+}
+
+// Street jumps own a mesh. Roof jumps share the district's batches and
+// are discarded with the building. Both use exactly the same tyre surface.
+function meshRamp(j, grade, p, uv, idx, tint) {
+  const point = (u, v) => {
+    const x = j.x + j.c * u + j.s * v,
+      z = j.z + j.s * u - j.c * v
+    return [x, grade(x, z) + profile(j, u, v) + 0.017, z]
+  }
+  const offset = p.length / 3
+  for (let v = -run; v <= run; v += 0.5) {
+    for (const u of [-width, -1.65, 1.65, width]) {
+      const n = p.length / 3
+      p.push(...point(u, v))
+      uv.push(u / (2 * width) + 0.5, 1 - Math.abs(v) / run)
+      if (tint) tint.push(1, 1, 1)
+      if (n >= offset + 4 && (n - offset) % 4) idx.push(n - 5, n - 4, n, n - 5, n, n - 1)
+    }
+  }
+  return point
+}
+
+export function roofRamp(surf, j, level) {
+  const { pos, uv, indices, tint } = surf.batch(material(), j.x, j.z)
+  meshRamp(j, () => level, pos, uv, indices, tint)
+}
+
+export function buildJumps(scene, grade) {
+  const mat = material()
   const studs = new T.MeshBasicMaterial({ color: 0xffca45 })
   const lamp = new T.BoxGeometry(0.086, 0.059, 0.39)
   for (const j of jumps) {
     const p = [],
       uv = [],
       idx = []
-    const point = (u, v) => {
-      const x = j.x + j.c * u + j.s * v,
-        z = j.z + j.s * u - j.c * v
-      return [x, grade(x, z) + profile(j, u, v) + 0.017, z]
-    }
+    const point = meshRamp(j, grade, p, uv, idx)
     const geo = new T.BufferGeometry()
-    for (let v = -run; v <= run; v += 0.5) {
-      for (const u of [-width, -1.65, 1.65, width]) {
-        const n = p.length / 3
-        p.push(...point(u, v))
-        uv.push(u / (2 * width) + 0.5, 1 - Math.abs(v) / run)
-        if (n >= 4 && n % 4) idx.push(n - 5, n - 4, n, n - 5, n, n - 1)
-      }
-    }
     geo.setAttribute('position', new T.Float32BufferAttribute(p, 3))
     geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
     geo.setIndex(idx)

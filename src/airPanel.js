@@ -1,4 +1,5 @@
 import { moves, targets, totalBadges } from './tricks.js'
+import { doubleJump } from './roofRuns.js'
 import { jumps } from './jumps.js'
 import './airPanel.css'
 
@@ -63,7 +64,8 @@ export function airPanel(state, starts) {
       P.heat
     )
       return false
-    const { index, until } = show.result
+    const { until } = show.result
+    const index = show.result.transfer ?? show.result.index
     if (index < 0 || until < state.time || !['KeyR', 'Enter'].includes(code)) return false
     state.coast(starts[code === 'Enter' ? (index + 1) % starts.length : index])
     return true
@@ -72,7 +74,10 @@ export function airPanel(state, starts) {
     const f = state.flight,
       r = show.result && show.result.until > state.time ? show.result : null
     const i = r?.index ?? f?.index ?? show.ramp
-    const free = show.queue.length || f?.plan.length || f?.finished.length || show.refused || r
+    const transfer = (r || f)?.transfer
+    const retry = transfer ?? i
+    const free =
+      transfer != null || show.queue.length || f?.plan.length || f?.finished.length || show.refused || r
     const available =
       !P.walk &&
       !P.spec.boat &&
@@ -93,11 +98,19 @@ export function airPanel(state, starts) {
     root.classList.toggle('up', !!f)
     const target = targets[i]
     const earned = book[i]?.badges || 0
-    text(title, i >= 0 ? jumps[i].name : 'Free ride')
-    text(total, '★ ' + totalBadges(book) + ' / ' + jumps.length * 3)
+    text(title, retry >= 0 ? jumps[retry].name : 'Free ride')
+    const gap = book[transfer]?.gap
+    text(
+      total,
+      transfer != null
+        ? gap
+          ? 'Best ' + gap.toFixed(1) + ' m'
+          : 'Bonus jump'
+        : '★ ' + totalBadges(book) + ' / ' + jumps.length * 3,
+    )
     goals.hidden = i < 0
     buttons.hidden = !!r
-    finish.hidden = !r || i < 0
+    finish.hidden = !r || retry < 0
     undo.hidden = !show.queue.length
     const distance = f ? Math.hypot(P.x - P.takeoffX, P.z - P.takeoffZ) : r?.metres || 0
     if (i >= 0) {
@@ -110,11 +123,29 @@ export function airPanel(state, starts) {
     }
     bar.style.transform = 'scaleX(' + Math.min(1, distance / (target || 75)) + ')'
     if (r) {
-      text(line, !r.clean ? 'Rough landing' : r.short || (r.rooftop ? 'Roof landing' : 'Clean landing'))
-      text(sub, cap(r.score) + ' pts · ' + distance.toFixed(1) + ' m')
+      const landed = !r.clean
+        ? 'Rough landing'
+        : r.linked
+          ? 'Roof to roof'
+          : transfer != null
+            ? 'Missed roof'
+            : r.short || (r.rooftop ? 'Roof landing' : 'Clean landing')
+      const stat = r.next ? 'Keep going ↑' : r.record ? 'New best' : cap(r.score) + ' pts'
+      text(line, landed)
+      text(sub, stat + ' · ' + distance.toFixed(1) + ' m')
     } else {
       const names = describe([...(f?.finished || []), ...(f?.plan.map((q) => q.move) || []), ...show.queue])
-      text(line, names || (f ? 'In the air' : jumps[i]?.roof ? 'Aim for the roof' : 'Choose a trick'))
+      text(
+        line,
+        names ||
+          (transfer != null
+            ? 'Roof to roof'
+            : f
+              ? 'In the air'
+              : jumps[i]?.roof
+                ? 'Aim for the roof'
+                : 'Choose a trick'),
+      )
       text(
         sub,
         show.refused
@@ -123,9 +154,11 @@ export function airPanel(state, starts) {
             ? distance.toFixed(1) + ' m'
             : show.queue.length
               ? 'Ready to launch'
-              : jumps[i]?.roof
-                ? 'Brake on landing'
-                : 'Boost to launch',
+              : jumps[i] && doubleJump(jumps[i])
+                ? 'Hold ↑ for two roofs'
+                : jumps[i]?.roof
+                  ? 'Brake on landing'
+                  : 'Boost to launch',
       )
     }
   }
