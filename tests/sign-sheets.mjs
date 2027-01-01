@@ -47,8 +47,7 @@ try {
   for (let i = 0; i < units.length; i += n) {
     const result = await page.evaluate(
       async (rows) => {
-        const { signPage } = await import('/src/frontage.js')
-        const { libraryState, shopMark } = await import('/src/signLibrary.js')
+        const { signPage, libraryState, shopMark } = await import('/tests/sign-pages.js')
         const signs = signPage(rows.length, true)
         const signsDrawn = rows.map(signs.paint)
         const start = performance.now()
@@ -100,7 +99,35 @@ try {
     assert(result.released)
     assert.deepEqual(errors, [])
   }
-  console.log(mode, units.length, 'signs painted and disposed')
+  // A distant shop paints its lettering without starting a request. As we
+  // approach, the same canvas must end up identical to an immediate paint.
+  const arrived = await page.evaluate(async (rows) => {
+    const { signPage, libraryState, shopMark } = await import('/tests/sign-pages.js')
+    const unit = rows.find(({ shop }) => {
+      const page = shopMark(shop)?.source
+      return page?.url && !page.image && !page.loading
+    })
+    const [x, z] = unit.shop
+    const distant = signPage(1, false, true)
+    const sheet = distant.paint(unit).material.map.image
+    const before = sheet.toDataURL()
+    distant.approach({ x: x + 600, z })
+    if (libraryState().active || libraryState().waiting) throw Error('Distant sheet requested too soon')
+    distant.approach({ x, z })
+    const start = performance.now()
+    while (libraryState().active) {
+      if (performance.now() - start > 10000) throw Error('Approaching shop lost artwork')
+      await new Promise((resolve) => setTimeout(resolve, 12))
+    }
+    const immediate = signPage(1)
+    const after = sheet.toDataURL()
+    const matches = immediate.paint(unit).material.map.image.toDataURL() === after
+    distant.dispose()
+    immediate.dispose()
+    return before !== after && matches && sheet.width === 1
+  }, units.filter(group).slice(0, 250))
+  assert(arrived, 'Deferred artwork should match a fresh view of the same shop')
+  console.log(mode, units.length, 'signs painted and disposed, approach verified')
 } finally {
   await browser.close()
 }

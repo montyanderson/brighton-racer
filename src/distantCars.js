@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { shadow, blob } from './art.js'
+import { readPart, trafficShell } from './trafficShells.js'
 
 // Collapse vertices on the already baked traffic model. Adjacent faces use
 // the same cluster centroid, keeping the outlines of the real body, cabin,
@@ -18,7 +19,7 @@ const shells = new T.MeshStandardMaterial({
   metalness: 0.31,
   side: T.DoubleSide,
 })
-function rebuild(root) {
+export function buildShell(root) {
   const grid = new Map(),
     x = [],
     y = [],
@@ -43,7 +44,7 @@ function rebuild(root) {
     const shell = m.userData.coat === 'body'
     const data = shell ? paint : other
     const {
-      attributes: { position },
+      attributes: { position, trimIndex },
       index,
     } = m.geometry
     part.multiplyMatrices(local, m.matrixWorld)
@@ -80,7 +81,19 @@ function rebuild(root) {
       }
       data.faces.push(keys.get(key))
     }
+    // A shared trim mesh still has separate original colours. Do not
+    // weld across a change of finish in the distant representation.
+    let previous = -1
     for (let j = 0; j < count; j += 3) {
+      if (trimIndex) {
+        const slot = trimIndex.getX(index.getX(j))
+        if (slot !== previous) {
+          col.copy(m.material.trim[slot].color)
+          keys.clear()
+          faces.clear()
+          previous = slot
+        }
+      }
       const a = add(j),
         b = add(j + 1),
         c = add(j + 2)
@@ -114,17 +127,49 @@ function rebuild(root) {
   }
   return { paint: finish(paint), trim: finish(other), w, d }
 }
+function readGeometry(data, coloured) {
+  const { position, color, index } = readPart(data, coloured)
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.BufferAttribute(position, 3))
+  if (color) g.setAttribute('color', new T.BufferAttribute(color, 3, true))
+  g.setIndex(new T.BufferAttribute(index, 1))
+  g.computeVertexNormals()
+  g.computeBoundingSphere()
+  return g
+}
+
+export function preparedCar(info, material) {
+  const { type } = info
+  if (!templates.has(type)) {
+    const packed = trafficShell(type)
+    if (!packed) return
+    try {
+      const [w, d, paint, trim] = packed
+      if (!(w > 0 && w <= 10 && d > 0 && d <= 25)) return
+      templates.set(type, { w, d, paint: readGeometry(paint, false), trim: readGeometry(trim, true) })
+    } catch {
+      // A stale or incomplete pack should use the same live builder as an offline tab.
+      return
+    }
+  }
+  return assemble(info, material)
+}
+
 export function distantCar(prototype) {
+  const { type } = prototype.userData
+  if (!templates.has(type)) templates.set(type, buildShell(prototype))
+  let material
+  prototype.traverse((o) => {
+    if (o.userData.coat === 'body') material = o.userData.factory || o.material
+  })
+  return assemble(prototype.userData, material)
+}
+
+function assemble(info, material) {
   const root = new T.Group()
-  root.userData = { ...prototype.userData, distant: true }
-  const type = root.userData.type
-  if (!templates.has(type)) templates.set(type, rebuild(prototype))
-  const t = templates.get(type)
+  root.userData = { ...info, distant: true }
+  const t = templates.get(info.type)
   if (t.paint) {
-    let material
-    prototype.traverse((o) => {
-      if (o.userData.coat === 'body') material = o.userData.factory || o.material
-    })
     const shell = new T.Mesh(t.paint, material || shells)
     shell.userData.coat = 'body'
     root.add(shell)

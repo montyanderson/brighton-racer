@@ -85,6 +85,7 @@ export function tyreSmoke(scene) {
   const mesh = new T.Mesh(geo, mat)
   mesh.frustumCulled = mesh.visible = false
   mesh.renderOrder = 6
+  mesh.userData.drivingEffect = true
   scene.add(mesh)
   const cloud = Array.from({ length: cap }, () => ({ left: 0 }))
   let acc = 0,

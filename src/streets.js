@@ -202,8 +202,16 @@ export function polyline(points, offset = 0) {
     length += l.length
     lines.push(l)
   }
+  // The crowd and lane traffic sample these same polylines at every
+  // physics tick. Find the next segment without walking the entire street.
   function at(d, out) {
-    const l = lines.find((l) => l.from + l.length > d) || lines.at(-1)
+    let lo = 0, hi = lines.length - 1
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1
+      if (lines[mid].from + lines[mid].length > d) hi = mid
+      else lo = mid + 1
+    }
+    const l = lines[lo]
     const t = Math.min(l.length, Math.max(0, d - l.from))
     out.x = l.x + t * l.c + offset * l.s
     out.z = l.z + t * l.s - offset * l.c

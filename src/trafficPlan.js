@@ -13,6 +13,7 @@ export function circuit(name, points) {
   const start = new Float64Array(n + 1),
     u = new Float32Array(n),
     v = new Float32Array(n),
+    heading = new Float64Array(n),
     cap = new Float32Array(n)
   for (let j = 0; j < n; j++) {
     const [x, z] = points[j],
@@ -21,6 +22,7 @@ export function circuit(name, points) {
     start[j + 1] = start[j] + d
     u[j] = (a - x) / d
     v[j] = (b - z) / d
+    heading[j] = Math.atan2(u[j], -v[j])
   }
   const length = start[n]
   for (let j = 0; j < n; j++) {
@@ -33,21 +35,24 @@ export function circuit(name, points) {
     const next = cap[(k + 1) % n]
     cap[k] = Math.min(cap[k], Math.sqrt(next * next + 8 * (start[k + 1] - start[k])))
   }
+  // Index distance along this route in 16 m spans. Cars sharing the
+  // route can jump straight to a nearby segment, even across the seam.
+  const segment = new Uint32Array(Math.ceil(length / 16))
+  for (let i = 0, a = 0; i < segment.length; i++) {
+    while (start[a + 1] <= i * 16) a++
+    segment[i] = a
+  }
   function at(d, out) {
     if (d >= length || d < 0) d = ((d % length) + length) % length
-    let a = 0,
-      b = n
-    while (a + 1 < b) {
-      const j = (a + b) >>> 1
-      if (start[j] > d) b = j
-      else a = j
-    }
+    let a = segment[Math.floor(d / 16)]
+    while (start[a + 1] <= d) a++
     out.x = points[a][0] + (d - start[a]) * u[a]
     out.z = points[a][1] + (d - start[a]) * v[a]
     out.dx = u[a]
     out.dz = v[a]
+    out.heading = heading[a]
     const next = cap[(a + 1) % n]
-    out.limit = Math.min(maximum, cap[a] + 1.36 * (d - start[a]), Math.sqrt(next * next + 8 * (start[b] - d)))
+    out.limit = Math.min(maximum, cap[a] + 1.36 * (d - start[a]), Math.sqrt(next * next + 8 * (start[a + 1] - d)))
     return out
   }
   return { name, loop: true, length, at }

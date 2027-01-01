@@ -10,7 +10,11 @@ export default defineConfig({
       transformIndexHtml: {
         order: 'post',
         handler(_, { bundle }) {
-          const files = Object.keys(bundle).filter((p) => /^assets\/[\w-]+\.(js|css)$/.test(p))
+          // Missing traffic models can be rebuilt in the browser. Recovery
+          // should only block on the modules needed to start the game.
+          const files = Object.keys(bundle).filter(
+            (p) => /^assets\/[\w-]+\.(js|css)$/.test(p) && !p.startsWith('assets/trafficShells-'),
+          )
           return [
             {
               tag: 'meta',

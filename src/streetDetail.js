@@ -534,11 +534,11 @@ export function closeStreets(scene, panels, active) {
   function* build(cell, signs) {
     const group = new T.Group()
     group.name = 'Street detail'
-    const { put, finish } = scenery(group, true)
+    const { put, assemble } = scenery(group, true)
     const surf = panels(group)
     let count = 0
     for (const row of cell.rows) {
-      if (++count % 4 === 0) yield
+      if (++count % 2 === 0) yield
       surf.datum = null
       if (row.kind === 'kerb') {
         edging(surf, row)
@@ -566,8 +566,8 @@ export function closeStreets(scene, panels, active) {
     // No mesh enters the scene before the whole cell is ready. If
     // the player travels away mid-build, only CPU data is discarded.
     yield
-    finish()
-    surf.finish()
+    yield* assemble()
+    yield* surf.assemble()
     fixedScenery(group)
     scene.add(group)
     group.userData.disposeSigns = signs?.dispose

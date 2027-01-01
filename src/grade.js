@@ -139,6 +139,10 @@ export function roadGrid(material) {
     if (xs[i] <= 176 && xs[i + nx] >= 144 && zs[j] <= -496 && zs[j + nz] >= -528) cutTile(g, nx, nz)
     if (detailedTiles.has(i + j * xs.length)) refineTile(g, terrainCells, xs.length, i, j, nx, nz)
     const tile = new T.Mesh(g, material)
+    // The road's rotation is constant. New streamed tiles still need to
+    // inherit it once, even when the parent matrix hasn't changed.
+    tile.matrixAutoUpdate = false
+    tile.matrixWorldNeedsUpdate = true
     tile.receiveShadow = true
     return tile
   }

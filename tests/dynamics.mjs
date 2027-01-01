@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { BoxGeometry } from 'three'
+import { dentNormals } from '../src/bodyGeometry.js'
 import { damageModel, drivetrain, suspension } from '../src/dynamics.js'
 const spec = { power: 1.08, steer: 1.04, grip: 1.08 }
 function spawn(mps = 0) {
@@ -74,6 +76,31 @@ for (const bus of [false, true]) {
   model.shape(buf, base)
   assert.deepEqual(buf, base)
   assert.deepEqual(model.wear, intact)
+}
+// The impact path must preserve the original finish of straight panels
+// and match the full Three.js normal calculation on damaged panels.
+{
+  const model = damageModel()
+  const body = new BoxGeometry(2, 1.3, 4.48, 17, 7, 34).translate(0, 0.8, 0)
+  const { position, normal } = body.attributes
+  const rest = position.array.slice(), factory = normal.array.slice()
+  const rear = new Float32Array([0.8, 0.56, 2.2])
+  for (const [x, z, speed] of [[0.3, -2.24, 21], [-0.94, 0.29, 14], [0.6, 2.24, 28]]) {
+    model.strike(x, z, speed)
+    if (z < 0) assert.equal(model.shape(rear.slice(), rear), false)
+    assert.equal(model.shape(position.array, rest), true)
+    const reference = body.clone()
+    reference.computeVertexNormals()
+    const expected = reference.attributes.normal.array
+    for (let i = 0; i < expected.length; i += 3) {
+      const dx = Math.abs(position.array[i] - rest[i])
+      const dz = Math.abs(position.array[i + 2] - rest[i + 2])
+      const blend = Math.min(1, 7 * (dx + dz))
+      for (let j = i; j < i + 3; j++) expected[j] = factory[j] + (expected[j] - factory[j]) * blend
+    }
+    dentNormals(body, rest, factory)
+    assert.deepEqual(normal.array, expected)
+  }
 }
 console.log(
   '60 mph stopping distance',

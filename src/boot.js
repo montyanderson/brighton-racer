@@ -1,3 +1,5 @@
+import { prepareOutput } from './audioOutput.js'
+import { loadTrafficShells } from './trafficShells.js'
 import { shoreline } from './shoreline.js'
 import { badge } from './mark.js'
 import { hold, mark, mobile, safe } from './device.js'
@@ -41,6 +43,7 @@ if (hold) {
   show('Brighton Racer stopped unexpectedly. Safe mode uses less memory.', true)
 } else {
   mark(true)
+  loadTrafficShells()
   show(safe ? 'Loading Brighton in safe mode…' : 'Loading Brighton…')
   // Only an unclean exit should affect the next visit in this tab. Keep the
   // marker recent during long drives, even after the first frame succeeds.
@@ -74,6 +77,14 @@ if (hold) {
     },
     true,
   )
+  // Keep phone audio entirely behind the first gesture. Desktop can use
+  // the network wait, after the startup screen has had a chance to paint.
+  if (!mobile)
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        if (!document.hidden && !panel.hidden) prepareOutput()
+      }, 0)
+    })
   import('./game.js').catch((error) => {
     if (
       /fetch.*module|importing.*module|load failed|preload CSS|networkerror|error loading.*module/i.test(

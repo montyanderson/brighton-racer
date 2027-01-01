@@ -1,5 +1,5 @@
 import { illuminated } from './illumination.js'
-import { SceneryBatch } from './instances.js'
+import { SceneryBatch, placementBox } from './instances.js'
 import { mobile, safe } from './device.js'
 import * as T from 'three'
 export const v = (...args) => new T.Vector3(...args),
@@ -23,6 +23,18 @@ export function canvas(w, h, draw) {
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = mobile ? 2 : 8
   return map
+}
+// Let large venues upload their newly painted boards one at a time.
+export function* prepareCanvases(root, renderer) {
+  if (!renderer) return
+  const maps = new Set()
+  root.traverse((o) => {
+    if (o.material?.map?.isCanvasTexture) maps.add(o.material.map)
+  })
+  for (const map of maps) {
+    yield
+    renderer.initTexture(map)
+  }
 }
 export const cube = new T.BoxGeometry(),
   pole = new T.CylinderGeometry(0.5, 0.5, 1, 10),
@@ -78,14 +90,7 @@ export const blob = new T.MeshBasicMaterial({
 export function shadow(g, w, d) {
   return mesh(g, tile, blob, 0, 0.025, 0, w, 1, d, false)
 }
-// A finished district has only fixed geometry, expressed in world metres.
-// Resolve each transform once, before it can be rendered or reflected.
-export function fixedScenery(group) {
-  group.updateMatrixWorld(true)
-  group.traverse((o) => {
-    o.matrixAutoUpdate = false
-  })
-}
+export { fixedScenery } from './instances.js'
 // Batch scenery by material and district, with colors per instance.
 const scenicWhite = illuminated(new T.MeshLambertMaterial({ color: 0xffffff }))
 export function scenery(scene, singleCell = false) {
@@ -110,7 +115,7 @@ export function scenery(scene, singleCell = false) {
     obj.updateMatrix()
     last.add(obj.matrix, col.set(m === white ? c : 0xffffff))
   }
-  function finish() {
+  function* assemble() {
     last = null
     for (const batch of batches.values()) {
       const { geo, m } = batch
@@ -118,13 +123,19 @@ export function scenery(scene, singleCell = false) {
       // Positions are baked into the instance buffer in world space.
       if (scene.isScene) b.matrixAutoUpdate = false
       b.computeBoundingSphere()
+      if (!mobile && b.castShadow && b.count >= 32) b.boundingBox = placementBox(b)
       if (geo.userData.range || (geo === cube && m === white)) {
         const { center, radius } = b.boundingSphere
         b.userData.viewRange = { x: center.x, z: center.z, r: radius + (geo.userData.range || 158) }
       }
       scene.add(b)
+      yield
     }
     batches.clear()
   }
-  return { put, b: (...a) => put(cube, ...a), finish }
+  function finish() {
+    const steps = assemble()
+    while (!steps.next().done) {}
+  }
+  return { put, b: (...a) => put(cube, ...a), finish, assemble }
 }

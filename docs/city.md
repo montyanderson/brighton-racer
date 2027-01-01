@@ -23,6 +23,27 @@ Use `src/shopfront.js` for display boxes and glazing, `src/frontage.js` for the 
 - Desktop glazing and paint keep sampling the last complete reflection while the renderer draws a single face of the next cube each frame. The probe skips the window material during capture. Phones and safe mode use an analytic reflection with no new render target. The detailed Gardner Street row has a separate, bounded capture.
 - Paving and kerb strips use the same terrain cuts as the street mesh. The central survey defines pavement polygons over continuous asphalt. The outer survey draws road ribbons over ground cover. New roads outside the centre need an explicit road surface.
 
+### Keeping driving smooth
+
+The radar starts painting a second tile before the current one runs out of margin. Street boards and their textures belong to their district. Distant shop signs carry their names until the logo sheet is needed, while map results and close views request the artwork immediately. The pier rides and Open Market stalls are assembled over the approach. A direct visit completes the build before play resumes.
+
+On desktop the multisampled scene target handles edge smoothing for both the street and garage. The final canvas receives a single image. The shadow pass skips fixed groups whose entire bounding box misses the sunlight camera. Keep moving pieces out of `fixedScenery` so both the camera and shadow pass see their new positions.
+
+### Changing a vehicle
+
+The low-detail traffic models in `src/trafficShells.json` are generated from the same vehicles you can drive. The browser downloads this file in a separate, optional chunk. It opens each model on demand and can build it locally if the download fails. Paint can change independently of the shared shapes. Traffic physics, route progress and collisions continue independently of the visual model.
+
+After changing bodywork, wheel shapes or trim, install the [test browser](../CONTRIBUTING.md#browser-checks) and run these commands from the repository root.
+
+```sh
+npm run traffic:pack
+npm run test:vehicles
+npm run test:trim
+npm run test:finishes
+```
+
+Include the regenerated file in your PR. The geometry test checks the compiled shapes against the live builders, including paint, shadow size and trim. Positions are rounded to the nearest 1/2048 metre. The trim test renders the complete fleet in Chromium and WebKit, comparing individual materials to the grouped version. Each fixed trim vertex selects the original colour, roughness and metalness. Body paint, window tint, wheel finishes and textured plates remain independent.
+
 ## Reproducing the review
 
 Follow the [browser setup](../CONTRIBUTING.md#browser-checks). Run this checkout on port 5173 and the baseline on 5180. Use a baseline with the same development hooks and destinations. Run these commands in the updated checkout.
@@ -30,9 +51,11 @@ Follow the [browser setup](../CONTRIBUTING.md#browser-checks). Run this checkout
 ```sh
 node tests/shop-plan.mjs
 node tests/city-stream.mjs http://127.0.0.1:5173/
+node tests/venue-stream.mjs http://127.0.0.1:5173/
 node tests/city-drive.mjs http://127.0.0.1:5173/
 DRIVE=james-run DRIVE_MS=16000 node tests/city-drive.mjs http://127.0.0.1:5173/ laptop
 DRIVE=coast-run DRIVE_MS=16000 node tests/city-drive.mjs http://127.0.0.1:5173/ laptop
+DRIVE=pier-run DRIVE_MS=16000 node tests/city-drive.mjs http://127.0.0.1:5173/ eco phone safe
 node tests/gardner-stream.mjs http://127.0.0.1:5173/
 for profile in desktop phone safe
 do

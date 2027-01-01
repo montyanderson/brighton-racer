@@ -452,7 +452,7 @@ export function motorbike(o) {
 // an unoccupied machine never has the previous rider sitting on it.
 const riders = new WeakMap(),
   riderData = new Map()
-const gear = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.56 })
+export const riderGear = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.56 })
 function riderGeometry(spec) {
   const {
     bike,
@@ -512,7 +512,7 @@ export function showRider(root, occupied) {
   let rider = riders.get(root)
   if (!rider && occupied && spec?.bike) {
     if (!riderData.has(spec)) riderData.set(spec, riderGeometry(spec))
-    rider = mesh(root, riderData.get(spec), gear, 0, 0, 0)
+    rider = mesh(root, riderData.get(spec), riderGear, 0, 0, 0)
     rider.userData.rider = true
     riders.set(root, rider)
   }

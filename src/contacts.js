@@ -114,12 +114,17 @@ function pair(a, b, onImpact) {
 
 export function solveTraffic(bodies, isBus, onImpact, walls, couple) {
   for (const t of bodies) {
-    t.shape = airBody(vehicle(t, isBus), t.flip, t.roll)
+    const shape = airBody(vehicle(t, isBus), t.flip, t.roll)
     const angle = t.angle + (t.spinTurn || 0)
+    // A parked or straight-running car keeps the same broad-phase
+    // extents. A turn, rollover or new body always invalidates them.
+    if (shape === t.shape && angle === t.bodyAngle) continue
+    t.shape = shape
+    t.bodyAngle = angle
     t.cos = Math.cos(angle)
     t.sin = Math.sin(angle)
-    t.ex = extent(t, 1, 0)
-    t.ez = extent(t, 0, 1)
+    t.ex = Math.abs(t.cos) * shape.w + Math.abs(t.sin) * shape.l
+    t.ez = Math.abs(t.sin) * shape.w + Math.abs(t.cos) * shape.l
   }
   for (let pass = 0; pass < 9; pass++) {
     bodies.sort((a, b) => a.x - a.ex - (b.x - b.ex))

@@ -2,7 +2,7 @@ import { moreRides } from './pierExtra.js'
 import { fairStops, pierPoint } from './pierPlan.js'
 export { fairStops }
 import * as T from 'three'
-import { canvas, group, scenery, orb, pole, tau, clamp, v } from './art.js'
+import { canvas, group, scenery, orb, pole, tau, clamp, v, prepareCanvases } from './art.js'
 import { deckY, onPier } from './pier.js'
 import { wall } from './streets.js'
 import { mobile, safe } from './device.js'
@@ -137,7 +137,7 @@ export function passenger(batch, x, y, z, a, n, hands = false) {
     ball(skin, sign * 0.253, hands ? 0.959 : 0.408, hands ? -0.172 : -0.503, 0.127, 0.161, 0.126)
   }
 }
-function coaster(root, batch) {
+function* coaster(root, batch) {
   // Keep two running lanes stacked vertically over the narrow 44×20 m
   // footprint at the very end of the pier. Nothing runs below the deck.
   const track = [
@@ -233,6 +233,7 @@ function coaster(root, batch) {
     }
   }
   for (let i = 0; i < 3; i++) {
+    yield
     const geo = new T.TubeGeometry(
       new T.CatmullRomCurve3(lines[i], true),
       sections * 2,
@@ -247,6 +248,7 @@ function coaster(root, batch) {
     rail.castShadow = rail.receiveShadow = true
     root.add(rail)
   }
+  yield
   // Enclose the ride and platform, leaving the full central midway open.
   const boundary = [
     [-20, 493],
@@ -627,17 +629,18 @@ function airRace(root, batch) {
   }
 }
 
-export function fairground(scene) {
+export function fairground(scene, renderer) {
   let root,
     rides,
     active = null
-  function build() {
+  function* build() {
     const [x, z] = pierPoint(0, 0)
-    root = group(scene, x, deckY, z)
+    root = new T.Group()
+    root.position.set(x, deckY, z)
     root.rotation.y = -0.092
     const staticArt = scenery(root, true)
-    const basic = { coaster, carousel: gallopers, tower, slide: helter, 'air-race': airRace }
-    const extra = moreRides(root, staticArt, {
+    const basic = { carousel: gallopers, tower, slide: helter, 'air-race': airRace }
+    const extra = yield* moreRides(root, staticArt, {
       bulb,
       gem,
       cap,
@@ -648,18 +651,41 @@ export function fairground(scene) {
       fence,
       beam,
     })
-    rides = fairStops.map(([id]) => basic[id]?.(root, staticArt) || extra[id])
-    staticArt.finish()
+    const built = []
+    for (const [id] of fairStops) {
+      if (id === 'coaster') built.push(yield* coaster(root, staticArt))
+      else built.push(basic[id]?.(root, staticArt) || extra[id])
+      yield
+    }
+    yield* staticArt.assemble()
+    yield* prepareCanvases(root, renderer)
+    rides = built
   }
-  let lastAnimated = -Infinity
+  // Spread the pier's first build across the approach. A direct visit or
+  // boarding a ride must always have the complete fairground immediately.
+  let pending, lastAnimated = -Infinity
+  function prepare(urgent) {
+    pending ??= build()
+    const deadline = performance.now() + 1.6
+    do {
+      if (pending.next().done) {
+        pending = null
+        return
+      }
+    } while (urgent || performance.now() < deadline)
+  }
   function update(t, focus) {
     const range = Math.hypot(focus.x + 107, focus.z - 1227)
-    const close =
-      range < (focus.flying ? (safe ? 548 : mobile ? 755 : 1570) : safe ? 182 : mobile ? 274 : 630)
-    if (!root && !close) return
-    if (!root) build()
-    root.visible = close
-    if (!close) return
+    const reach = focus.flying ? (safe ? 548 : mobile ? 755 : 1570) : safe ? 182 : mobile ? 274 : 630
+    const close = range < reach
+    if (!rides && range < reach + (focus.flying ? 140 : 58)) prepare(close)
+    if (!rides) return
+    // Hidden moving rides would still update their entire transform tree.
+    if (!close) {
+      if (root.parent) root.removeFromParent()
+      return
+    }
+    if (!root.parent) scene.add(root)
     if (focus.flying && range > 310 && t - lastAnimated < 0.068) return
     lastAnimated = t
     for (const ride of rides) {
@@ -669,7 +695,7 @@ export function fairground(scene) {
     }
   }
   function board(entry, position) {
-    if (!root) build()
+    if (!rides) prepare(true)
     const ride = rides[fairStops.indexOf(entry)]
     active = ride
     ride.clock = 0

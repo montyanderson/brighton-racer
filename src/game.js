@@ -121,6 +121,7 @@ import { valleyPlace } from './valley/plan.js'
 import { data, cityTraffic, nearest, localWalls, starts } from './streets.js'
 import { makeCity } from './city.js'
 import { createRenderer } from './render.js'
+import { streetDetails, streetShadows } from './instances.js'
 import { streetReflections } from './reflections.js'
 import { createCrowd, floorAt } from './people.js'
 import { weather } from './weather.js'
@@ -158,7 +159,9 @@ const lowPowerLink = !mobile && new URLSearchParams(location.search).get('power'
 const tryingPowerSaver = lowPowerLink && quality !== 'eco'
 if (lowPowerLink) quality = 'eco'
 const renderer = new T.WebGLRenderer({
-  antialias: !mobile,
+  // Desktop smooths geometry in the HDR target. The canvas only receives
+  // a full-screen image, so a second multisample buffer would resolve it twice.
+  antialias: false,
   powerPreference: mobile ? 'default' : quality === 'eco' ? 'low-power' : 'high-performance',
 })
 document.body.prepend(renderer.domElement)
@@ -240,7 +243,7 @@ promenade(scene)
 const observationTower = observation(scene)
 const zip = skyride(scene)
 const madeiraLift = lift(scene)
-const fair = fairground(scene)
+const fair = fairground(scene, renderer)
 const cabinets = arcadeFloor(scene)
 const amusements = palaceGames(scene, camera, leaveTrain)
 const updateSights = landmarkStream(scene)
@@ -252,8 +255,9 @@ const boulevard = leisure(scene)
 const harbourImage = harbourMirror(renderer, scene, camera)
 const updateStation = station(scene)
 const trains = railway(scene)
-const detailGroups = scene.children.filter((o) => o.userData.viewRange)
-const render = createRenderer(renderer, scene, camera, () => quality === 'eco')
+const showDetails = streetDetails(scene, mobile)
+const clipShadows = mobile ? null : streetShadows(scene)
+const { render, preview } = createRenderer(renderer, scene, camera, () => quality === 'eco')
 const rain = weather(renderer)
 const vehicleKey = 'brighton.garage.vehicle.v1'
 let selectedVehicle
@@ -1616,7 +1620,7 @@ state.replaceVehicle = (incoming, remember = true) => {
   }
   state.target = null
 }
-workshop = garage(renderer, state, () => car, announce, menu)
+workshop = garage(renderer, state, () => car, announce, menu, preview)
 const beaconButton = document.querySelector('#beacons')
 const garageButton = document.getElementById('openGarage')
 state.openGarage = () => {
@@ -2184,7 +2188,7 @@ function land(seconds, metres, impact, deck) {
   state.stunt = { seconds, metres, record, rooftop: !!deck, until: state.time + 3.25 }
   if (impact > 5) burst(P.x, P.y + 0.2, P.z, 7, 3, P.y < -8 ? spray : dust, 0.048)
 }
-function frame(dt) {
+function frame(dt, lastStep) {
   state.time += dt
   P.bag = Math.max(0, P.bag - dt)
   impactCD -= dt
@@ -2195,7 +2199,7 @@ function frame(dt) {
     if (state.work?.spray) P.rpm = 0.22
   }
   law.update(focus(), dt)
-  cars(dt, focus())
+  cars(dt, focus(), lastStep)
   if (car.spec.bike && !state.live?.hold) balance(P, keys, dt, setWheelie)
   trials.step(dt)
   jobs.step(dt)
@@ -2744,6 +2748,7 @@ function loop(now) {
   )
   if (dt === null) return
   last = now
+  const started = performance.now(), nearby = state.nearbyCars
   const hideGarage = !!(state.ride || state.job || state.work || state.live?.active || state.trial?.book)
   if (garageButton.hidden !== hideGarage) garageButton.hidden = hideGarage
   const available = !!(P.spec?.blues && !state.ride && !P.walk && !state.shop && !state.job)
@@ -2786,13 +2791,15 @@ function loop(now) {
   populate?.(focus())
   localFleet(focus(), state)
   const count = Math.ceil(dt / 0.013)
-  if (!state.ride) for (let i = 0; i < count; i++) frame(dt / count)
+  if (!state.ride) for (let i = 0; i < count; i++) frame(dt / count, i === count - 1)
   else if (state.ride.flight || state.ride.riding) {
     // These activities share the street scene. Keep the traffic running.
     const parts = Math.ceil(dt / 0.029)
-    for (let i = 0; i < parts; i++) cars(dt / parts, focus())
+    for (let i = 0; i < parts; i++) cars(dt / parts, focus(), i === parts - 1)
     crowd.step(dt, P, focus(), state.nearbyCars ?? traffic, car.spec.bus)
   }
+  if (nearby && state.nearbyCars === nearby && performance.now() - started < (mobile || quality === 'eco' ? 10 : 4))
+    display.prepare(nearby, focus())
   const shoreDistance = sea?.(raining, focus(), state.time, state.ride?.pod, expanse, state)
   beachAircraft(focus(), raining)
   seaSpray(P, dt)
@@ -2818,11 +2825,8 @@ function loop(now) {
   cameraUpdate(dt)
   treeSight(focus(), !state.ride && !P.eye && P.mode < 2, state.work?.spray && state.work.field)
   eveningLights(state, camera, car, renderer.domElement.height)
-  for (const o of detailGroups) {
-    const { x, z, r } = o.userData.viewRange
-    const radius = state.focus.flying && x >= -225 && x < -15 && z > 765 ? r + (mobile ? 341 : 860) : r
-    o.visible = (state.focus.x - x) ** 2 + (state.focus.z - z) ** 2 < radius * radius
-  }
+  showDetails(state.focus)
+  clipShadows?.(sun)
   online(dt, focus())
   crowd.render(focus(), dt, camera)
   audio.update(

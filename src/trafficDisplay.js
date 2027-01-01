@@ -1,7 +1,7 @@
 import * as T from 'three'
-import { trafficCar, trafficInfo } from './car.js'
+import { trafficCar, trafficInfo, trafficPaint } from './car.js'
 import { showRider } from './motorbikes.js'
-import { distantCar } from './distantCars.js'
+import { distantCar, preparedCar } from './distantCars.js'
 import { mobile, safe } from './device.js'
 
 const coats = new Map()
@@ -33,6 +33,30 @@ export function trafficDisplay(scene) {
     if (!spares.has(i)) spares.set(i, trafficCar({ add() {} }, i))
     return spares.get(i)
   }
+  function shell(i) {
+    const info = trafficInfo(i)
+    return preparedCar(info, trafficPaint(i, info.type)) ?? distantCar(stock(i))
+  }
+  const range = (t) => (t.lot ? (safe ? 23 : mobile ? 29 : 47) : detail)
+  // Build at most one approaching model between traffic updates. Predicting
+  // a little way ahead leaves the actual admission, pose and collisions on
+  // their usual tick. Sudden arrivals still get the full model immediately.
+  function prepare(cars, focus) {
+    let best, nearest = Infinity
+    for (const t of cars) {
+      if (!t.g.userData.distant || !t.g.visible || spares.has(t.g.userData.i)) continue
+      const dx = t.x - focus.x, dz = t.z - focus.z
+      const vx = (focus.vx ?? 0) - t.vx, vz = (focus.vz ?? 0) - t.vz
+      const radius = range(t)
+      if ((dx - vx) ** 2 + (dz - vz) ** 2 > radius * radius) continue
+      const gap = Math.hypot(dx, dz) - radius
+      if (gap < nearest) {
+        best = t
+        nearest = gap
+      }
+    }
+    if (best) stock(best.g.userData.i)
+  }
   function expose(t, visible, distance = 0) {
     if (t.rig) {
       t.g.visible = t.rig.shadowMesh.visible = visible
@@ -40,7 +64,8 @@ export function trafficDisplay(scene) {
     }
     const model = t.g,
       i = model.userData.i
-    const threshold = t.lot ? (safe ? 23 : mobile ? 29 : 47) : detail
+    if (!visible && !model.isObject3D) return
+    const threshold = range(t)
     const distant = distance > threshold + (model.userData.distant ? 0 : t.lot ? 7 : 14)
     const old = !!model.userData.distant
     if (model.isObject3D && (!visible || old !== distant)) {
@@ -51,7 +76,7 @@ export function trafficDisplay(scene) {
     }
     if (visible && !t.g.isObject3D) {
       const key = distant ? 'd' + i : i
-      t.g = spares.get(key) || (distant ? distantCar(stock(i)) : stock(i))
+      t.g = spares.get(key) || (distant ? shell(i) : stock(i))
       spares.delete(key)
       finish(t.g, t.tint)
       if (t.g.userData.spec?.bike) showRider(t.g, t.occupied)
@@ -65,5 +90,5 @@ export function trafficDisplay(scene) {
     finish(model, t.tint)
     return model
   }
-  return { reserve, expose, preview }
+  return { reserve, expose, preview, prepare }
 }

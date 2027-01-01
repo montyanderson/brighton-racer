@@ -119,7 +119,7 @@ function panels(scene) {
     }
     return top
   }
-  function finish() {
+  function* assemble() {
     for (const { pos, uv, indices, tint, m, rooms } of batches.values()) {
       const g = new T.BufferGeometry()
       g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
@@ -129,17 +129,26 @@ function panels(scene) {
       g.setIndex(indices)
       g.computeVertexNormals()
       const o = new T.Mesh(g, m)
+      // Panel coordinates already include their placement within the block.
+      o.matrixAutoUpdate = false
       o.receiveShadow = true
       o.castShadow = !m.userData.floor
       scene.add(o)
+      // Return control to the street's frame budget after each material.
+      yield
     }
     batches.clear()
+  }
+  function finish() {
+    const steps = assemble()
+    while (!steps.next().done) {}
   }
   const api = {
     batch,
     quad,
     flat,
     finish,
+    assemble,
     datum: null,
   }
   return api
@@ -380,9 +389,11 @@ export function makeCity(scene, preview = null, renderer) {
   landmarks(put, b, along, lamp, scene, surf)
   finish()
   surf.finish()
+  const updateMarket = openMarket(scene, panels, renderer)
   const updateGardner = gardner(scene, panels, renderer)
   return blocks
     ? (wet, p) => {
+        updateMarket(p)
         updateGardner(p, wet)
         windows.uniforms.rain.value = wet ? 1 : 0
         updateCover(p)
@@ -395,7 +406,6 @@ function landmarks(put, b, along, lamp, scene, surf) {
   const green = 0x164a37
   const foliage = new T.IcosahedronGeometry(0.5, 1)
   brightonLandmarks(scene, surf, put, b, along)
-  openMarket(scene, surf)
 
   // Flower stalls, bouquets and striped canopies, leaving a clear route through the market.
   const flower = [0xff514f, 0xff85bb, 0xffeffa, 0xffdb3f, 0xeb8aff, 0xed6645]

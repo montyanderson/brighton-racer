@@ -37,7 +37,7 @@ import { fixedScenery, scenery, cube, pole, orb, canvas } from './art.js'
 import { relief } from './grade.js'
 import { districtParts } from './terrainCuts.js'
 import { replacesShop } from './esplanadePlan.js'
-import { brightonBuildings } from './brighton.js'
+import { brightonBuildings, siteBoard } from './brighton.js'
 import { signPage } from './frontage.js'
 import { districtSize as size, districtKey, districtDistance } from './cityGrid.js'
 import { data, outer, shops, nearest, wallBatch, houseBlocks, unpack } from './streets.js'
@@ -55,6 +55,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
     return block(cell(x), cell(z))
   }
   addLots(at)
+  for (const site of data.sites) (at(site[1], site[2]).sites ??= []).push(site)
   for (const { id, shop, skip, fixture } of shops.units) {
     if (skip || id < 6 || lanesBusinesses.has(shop[4]) || shop[4] === 'Concorde 2' || replacesShop(shop))
       continue
@@ -250,16 +251,21 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
     allotments(block, batch)
     for (const t of block.paving || []) surf.flat(paving, t, 0.095, 3.41)
     yield
-    const signs = signPage(block.shops?.length)
+    const signs = signPage(block.shops?.length, false, true)
+    group.userData.approachSigns = signs?.approach
     group.userData.disposeSigns = signs?.dispose
+    for (const site of block.sites || []) {
+      siteBoard(along, site)
+      if (++n % 3 === 0) yield
+    }
     for (const i of block.shops || []) {
       drawShop(i, surf, along, signs, !block.registered, put)
-      if (++n % 6 === 0) yield
+      if (++n % 3 === 0) yield
     }
     surf.datum = null
     const houses = block.packed ? block.houses.concat(unpack(block.packed)) : block.houses
-    for (let i = 0; i < houses.length; i += 6) {
-      brightonBuildings(surf, along, put, houses.slice(i, i + 6), !block.registered)
+    for (let i = 0; i < houses.length; i += 3) {
+      brightonBuildings(surf, along, put, houses.slice(i, i + 3), !block.registered)
       yield
     }
     for (const f of block.features) {
@@ -353,11 +359,11 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
         markStreet(surf, paint.frame(road, lines[p + 1], lines[p + 2]), road < data.coreRoads.length)
       }
     yield
-    batch.finish()
-    yield
-    surf.finish()
+    yield* batch.assemble()
+    yield* surf.assemble()
     block.registered = true
     fixedScenery(group)
+    signs?.approach({ x: lastX, z: lastZ })
     scene.add(group)
     active.set(block, group)
   }
@@ -408,9 +414,15 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
           scene.remove(g)
           g.userData.releaseRoofs()
           g.userData.disposeSigns?.()
-          for (const o of g.children)
+          for (const o of g.children) {
+            if (o.material.userData.signs === 'site') {
+              o.material.map.image.width = o.material.map.image.height = 1
+              o.material.map.dispose()
+              o.material.dispose()
+            }
             if (o.isInstancedMesh) o.dispose()
             else o.geometry.dispose()
+          }
           if (b.release) {
             b.release()
             b.release = null
@@ -418,7 +430,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
           }
           active.delete(b)
           changed = true
-        }
+        } else g.userData.approachSigns?.(p)
       queue = []
       const x = cell(p.x),
         z = cell(p.z)
@@ -448,6 +460,9 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
     garage(p)
     tarmac.color.set(wet ? 0x828896 : 0xc4c5c6)
     tarmac.roughness = wet ? 0.42 : 0.83
+    // Distant scenery shares the street building budget. Close detail
+    // still advances every frame, even on a long run through dense blocks.
+    const horizonDeadline = performance.now() + (mobile ? 2.6 : 2.57)
     const changed = stream(p)
     if (changed) {
       visible.length = 0
@@ -458,7 +473,7 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
       const { x, z, r } = mesh.userData.viewRange
       mesh.visible = (x - p.x) ** 2 + (z - p.z) ** 2 < (r + 48) ** 2
     }
-    skyline(p, changed)
+    skyline(p, changed, horizonDeadline)
     trees(p, changed)
     close(p, changed)
   }

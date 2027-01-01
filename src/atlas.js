@@ -2,6 +2,7 @@ import { arms, docks, berths } from './harbourPlan.js'
 import { data, survey, streets, outer, footprints, nearest } from './streets.js'
 import { mobile, safe } from './device.js'
 import { mapLayer } from './cityGrid.js'
+import { radarTile } from './radarTile.js'
 import { growing } from './growingPlan.js'
 import { courseShape } from './turfPlan.js'
 import { portStops } from './seaports.js'
@@ -18,12 +19,9 @@ export const chart = {
   w: 0,
   h: 0,
 }
-let inset,
-  background,
+let background,
   tile,
-  manipulating = false,
-  miniX = Infinity,
-  miniZ = Infinity
+  manipulating = false
 const pins = []
 const sea = '#206078',
   land = '#121b22',
@@ -166,8 +164,16 @@ function visible(pts, x, z, w, h) {
 const channel = [[-100000, -484], ...outer.shore, [100000, 4804], [100000, 100000], [-100000, 100000]]
 const landIn = mapLayer(survey.land, ([kind, pts]) => extent(kind === 'sea' ? channel : pts))
 const roadsIn = mapLayer(data.roads, (road) => extent(road[2]))
+const walksIn = mapLayer(survey.walks, extent)
 const mainStreets = new Set(streets)
-function paint(canvas, x, z, scale, dpr, small, route, plain = false) {
+
+// The full map and route cards need an immediate result. Only the moving
+// radar yields between layers or batches of nearby buildings.
+function paint(...args) {
+  const layers = paintLayers(...args)
+  while (!layers.next().done) {}
+}
+function* paintLayers(canvas, x, z, scale, dpr, small, route, plain = false) {
   const g = canvas.getContext('2d'),
     W = canvas.width / dpr,
     H = canvas.height / dpr
@@ -201,6 +207,7 @@ function paint(canvas, x, z, scale, dpr, small, route, plain = false) {
   for (const [k, p, r] of landIn(x, z, w + 16, h + 16))
     if (k === 'sea') fill(channel, sea)
     else fill(p, k === 'beach' ? '#b59870' : k === 'water' ? '#2a748f' : '#306153', r)
+  if (small) yield
   for (const [p, ...holes] of growing.fields) if (inView(p)) fill(p, '#385f47', holes)
   if (x + w >= 1515 && x - w < 3192 && z + h >= -1024 && z - h < 116) {
     fill(courseShape, '#669c52')
@@ -232,14 +239,20 @@ function paint(canvas, x, z, scale, dpr, small, route, plain = false) {
   }
   if ((small && scale > 0.21) || scale > 0.26) {
     g.beginPath()
-    for (const pts of footprints(x, z, Math.max(w, h) + 155)) if (inView(pts)) trace(pts, true)
+    if (small) yield
+    let count = 0
+    for (const pts of footprints(x, z, Math.max(w, h) + 155)) {
+      if (inView(pts)) trace(pts, true)
+      if (small && ++count % 96 === 0) yield
+    }
     g.fillStyle = small ? '#303b42' : '#32434d'
     g.fill()
     if (scale > 1.25 && !small) {
       stroke('#15222c', 0.62 / scale)
     }
     g.beginPath()
-    for (const p of survey.walks) if (inView(p)) trace(p)
+    if (small) yield
+    for (const p of walksIn(x, z, w + 16, h + 16)) trace(p)
     stroke(small ? '#65736f' : '#748882', 1.25)
   }
   if (scale > 0.9 && on(20, -588)) {
@@ -264,6 +277,7 @@ function paint(canvas, x, z, scale, dpr, small, route, plain = false) {
       rect(t.u - a, t.v - b, t.u + a, t.v + b, '#e8c174')
     }
   }
+  if (small) yield
   const roadColours = small ? ['#7e8a92', '#ced2cf', '#fffbed'] : ['#6e838e', '#acbcc1', '#f4f0e5']
   const roads = []
   const layers = [new Map(), new Map(), new Map()]
@@ -276,6 +290,7 @@ function paint(canvas, x, z, scale, dpr, small, route, plain = false) {
     if (!layer.has(size)) layer.set(size, [])
     layer.get(size).push(pts)
   }
+  if (small) yield
   // All roads have the same dark casing. Stroke one path per width
   // and class, keeping larger roads on top at junctions.
   for (const outline of [true, false])
@@ -284,6 +299,7 @@ function paint(canvas, x, z, scale, dpr, small, route, plain = false) {
         g.beginPath()
         for (const pts of lines) trace(pts)
         stroke(outline ? ink : roadColours[tier], size + (outline ? 1.36 / scale : 0))
+        if (small) yield
       }
     }
   roads.sort((a, b) => a.tier - b.tier)
@@ -455,22 +471,16 @@ function paint(canvas, x, z, scale, dpr, small, route, plain = false) {
   g.fillStyle = '#fff'
   g.fillRect(17, H - 19, len * scale, 3)
 }
-let insetSpan = 0
+const inset = radarTile(
+  () => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = mobile ? 576 : 832
+    return canvas
+  },
+  (canvas, x, z, span) => paintLayers(canvas, x, z, canvas.width / span, 1, true),
+)
 export function base(g, big, x, z, route, span = 628) {
-  if (!big) {
-    if (insetSpan !== span || Math.hypot(x - miniX, z - miniZ) > span * 0.14) {
-      insetSpan = span
-      if (!inset) {
-        inset = document.createElement('canvas')
-        inset.width = inset.height = mobile ? 576 : 832
-      }
-      paint(inset, x, z, inset.width / span, 1, true)
-      miniX = x
-      miniZ = z
-    }
-    g.drawImage(inset, miniX - span / 2, miniZ - span / 2, span, span)
-    return
-  }
+  if (!big) return inset(g, x, z, span)
   const { w, h, dpr, scale } = chart
   const width = w / (dpr * scale),
     height = h / (dpr * scale)

@@ -198,6 +198,7 @@ function district(block, material) {
     throw Error('Invalid skyline vertex in ' + block.key)
   geom.computeBoundingSphere()
   const mesh = new T.Mesh(geom, material)
+  mesh.matrixAutoUpdate = false
   mesh.name = 'City horizon'
   return mesh
 }
@@ -215,7 +216,7 @@ export function horizon(scene, blocks, active) {
     }
     built.delete(b)
   }
-  return (p, change) => {
+  return (p, change, budget = Infinity) => {
     const reach = nearSea(p) ? seaReach : cityReach
     if (change || reach !== old || Math.abs(p.x - lastX) + Math.abs(p.z - lastZ) > 57) {
       const here = (i, j) => Math.hypot((i + 0.5) * 192 - p.x, (j + 0.5) * 192 - p.z)
@@ -240,8 +241,8 @@ export function horizon(scene, blocks, active) {
       lastX = p.x
       lastZ = p.z
     }
-    if (!pending.length) return
-    const deadline = performance.now() + (mobile ? 1.32 : 2.57)
+    if (!pending.length || performance.now() >= budget) return
+    const deadline = Math.min(budget, performance.now() + (mobile ? 1.32 : 2.57))
     let n = 0
     do {
       const { b } = pending.pop()

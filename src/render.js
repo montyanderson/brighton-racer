@@ -12,7 +12,7 @@ export function createRenderer(renderer, scene, camera, economy = () => false) {
   if (mobile) {
     renderer.toneMapping = T.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.18
-    return (_, world = scene) => renderer.render(world, camera)
+    return { render: (_, world = scene) => renderer.render(world, camera) }
   }
   const hdr = renderer.extensions.has('EXT_color_buffer_float')
   const target = new T.WebGLRenderTarget(1, 1, {
@@ -98,20 +98,47 @@ export function createRenderer(renderer, scene, camera, economy = () => false) {
   })
   const screen = new T.Scene(),
     ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
-  screen.add(new T.Mesh(new T.PlaneGeometry(2, 2), grade))
+  const quad = new T.PlaneGeometry(2, 2)
+  screen.add(new T.Mesh(quad, grade))
   const size = new T.Vector2()
   renderer.info.autoReset = false
+  // Double-sided walls and signs enter the light's view long before the
+  // player sees them. Prepare both depth variants on the same linear target.
+  // The placeholder selects the textured shader without uploading an image.
+  const depth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, side: T.DoubleSide })
+  const mappedDepth = depth.clone()
+  mappedDepth.map = new T.Texture()
+  const casters = new T.Mesh(quad, [depth, mappedDepth])
   let prepared = false
   renderer.domElement.addEventListener('webglcontextrestored', () => {
     prepared = false
   })
-  return function render(wet, world = scene) {
-    renderer.info.reset()
+  function resize() {
     renderer.getDrawingBufferSize(size)
     if (target.width !== size.x || target.height !== size.y) {
       target.setSize(size.x, size.y)
       uniforms.pixel.value.set(1 / size.x, 1 / size.y)
     }
+  }
+  // The garage takes over the game viewport. Use the same multisampled
+  // target for it, with the studio's tone mapping instead of the street grade.
+  let display
+  function preview(studio, view) {
+    if (!hdr) return renderer.render(studio, view)
+    if (!display) {
+      display = new T.Scene()
+      display.background = studio.background
+      display.add(new T.Mesh(quad, new T.MeshBasicMaterial({ map: target.texture, depthTest: false })))
+    }
+    resize()
+    renderer.setRenderTarget(target)
+    renderer.render(studio, view)
+    renderer.setRenderTarget(null)
+    renderer.render(display, ortho)
+  }
+  function render(wet, world = scene) {
+    renderer.info.reset()
+    resize()
     const lens = Math.tan((camera.fov * Math.PI) / 360)
     uniforms.clip.value.set(camera.near, camera.far)
     uniforms.lens.value.set(camera.aspect * lens, lens)
@@ -121,12 +148,26 @@ export function createRenderer(renderer, scene, camera, economy = () => false) {
     if (!prepared && world === scene && scene.environment) {
       // Compile against the actual linear target and street lighting.
       prepareTraffic(renderer, camera, scene)
+      // Shadow draws inherit the lights, but Three submits them without fog.
+      const fog = scene.fog
+      try {
+        scene.fog = null
+        renderer.compile(casters, camera, scene)
+      } finally {
+        scene.fog = fog
+      }
+      for (const o of scene.children)
+        if (o.userData.drivingEffect) renderer.compile(o, camera, scene)
+      // Three links shaders in compile(), but queries their uniforms lazily.
+      // A first query mid-drive can block until earlier GPU work has finished.
+      for (const program of renderer.info.programs) program.getUniforms?.()
       prepared = true
     }
     renderer.render(world, camera)
     renderer.setRenderTarget(null)
     renderer.render(screen, ortho)
   }
+  return { render, preview }
 }
 
 export function roadSurface(scene, asphalt, city = false, graded = false) {
@@ -187,6 +228,8 @@ export function roadSurface(scene, asphalt, city = false, graded = false) {
   const road = roadGrid(material)
   road.rotation.x = -Math.PI / 2
   road.position.x = city ? 0 : -300
+  road.updateMatrix()
+  road.matrixAutoUpdate = false
   road.receiveShadow = true
   scene.add(road)
   if (mobile)

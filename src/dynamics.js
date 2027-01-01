@@ -12,8 +12,10 @@ export function damageModel(bus = false, spec = {}) {
       zones.push({ x: s * width, z: i * length * 0.61, side: true, amount: 0 })
     }
   const wear = { front: 0, rear: 0, left: 0, right: 0, total: 0 }
+  let active = []
   function strike(x, z, speed) {
     if (!speed) {
+      active = []
       for (const q of zones) q.amount = 0
       for (const k in wear) wear[k] = 0
       return
@@ -33,20 +35,20 @@ export function damageModel(bus = false, spec = {}) {
         q.amount + factor * (q.side === side ? 1 : 0.34) * (energy + 0.13 * Math.sqrt(energy)),
       )
     }
+    active = zones.filter((q) => q.amount > 0.001)
   }
   // Always evaluate against the uncrashed mesh. The centre cell, roof,
   // and axle locations stay intact even if one corner is hit repeatedly.
   function shape(array, rest) {
-    const active = zones.filter((q) => q.amount > 0.001)
-    if (!active.length) {
-      array.set(rest)
-      return
-    }
+    array.set(rest)
+    if (!active.length) return false
+    let bent = false
     for (let i = 0; i < rest.length; i += 3) {
       const x = rest[i],
         y = rest[i + 1],
         z = rest[i + 2]
       const belt = clamp((bus ? 2.2 : 1.39) - y, 0, 0.56) / 0.56
+      if (!belt) continue
       let end = 0,
         side = 0
       for (const q of active) {
@@ -57,12 +59,15 @@ export function damageModel(bus = false, spec = {}) {
         if (q.side) side = Math.max(side, push)
         else end = Math.max(end, push)
       }
+      if (!end && !side) continue
+      bent = true
       const axle = Math.abs(Math.abs(z) - (bus ? 3 : (spec.axle ?? 1.42))) < 0.41 && y < 0.72
       array[i] = x - Math.sign(x) * side * (axle ? 0.07 : 0.21)
       array[i + 1] =
         y + (end + 0.45 * side) * (0.11 + 0.059 * Math.sin(14 * z + 4 * x) + 0.022 * Math.sin(19 * x))
       array[i + 2] = z - Math.sign(z) * end * (axle ? 0.18 : 0.44)
     }
+    return bent
   }
   return { wear, strike, shape }
 }

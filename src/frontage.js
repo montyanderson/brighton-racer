@@ -276,7 +276,7 @@ export function venueSign(map, shop, style, x, y, width, height, aspect = width 
 
 // One material per district, filled incrementally as drawShop yields. A much
 // sharper sheet covers just the close streets. Both are freed with their cells.
-export function signPage(count, near = false) {
+export function signPage(count, near = false, defer = false) {
   if (!count) return
   const { width, height, w, h, cols, rows } = sheetPlan(count, near, mobile, safe)
   const c = document.createElement('canvas')
@@ -292,7 +292,19 @@ export function signPage(count, near = false) {
   material.userData.signs = near ? 'near' : 'district'
   material.userData.floor = true
   let slot = 0
-  const waiting = []
+  const waiting = [], distant = []
+  // The skyline is streamed much further than readable shop lettering.
+  // Let the named board stand until we approach it, or the sheet is already
+  // in memory. A map search or a close-up never has to wait for this check.
+  function approach(p) {
+    const radius = safe ? 135 : mobile ? 171 : 242
+    for (let i = distant.length - 1; i >= 0; i--) {
+      const { shop, source, load } = distant[i]
+      if (!source.image && (shop[0] - p.x) ** 2 + (shop[1] - p.z) ** 2 > radius ** 2) continue
+      distant.splice(i, 1)
+      load()
+    }
+  }
   function paint({ id, shop, style, direction = false }) {
     const col = slot % cols,
       row = Math.floor(slot++ / cols)
@@ -316,11 +328,16 @@ export function signPage(count, near = false) {
     }
     if (!mark?.source.image?.complete || !mark.source.image.naturalWidth) draw()
     if (mark) {
-      const cancel = whenReady(mark.source, () => {
-        draw(emblem(mark, base, ink, box))
-        map.needsUpdate = true
-      })
-      if (cancel) waiting.push(cancel)
+      const { source } = mark
+      const load = () => {
+        const cancel = whenReady(source, () => {
+          draw(emblem(mark, base, ink, box))
+          map.needsUpdate = true
+        })
+        if (cancel) waiting.push(cancel)
+      }
+      if (defer && source.url && !source.image) distant.push({ shop, source, load })
+      else load()
     }
     // Reuse the printed region for a perpendicular blade. Its physical
     // dimensions follow the logo, with no extra material or GPU upload.
@@ -342,10 +359,10 @@ export function signPage(count, near = false) {
   }
   function dispose() {
     for (const cancel of waiting) cancel()
-    waiting.length = 0
+    distant.length = waiting.length = 0
     material.dispose()
     map.dispose()
     c.width = c.height = 1
   }
-  return { paint, dispose }
+  return { paint, approach, dispose }
 }

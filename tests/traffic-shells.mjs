@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict'
+import shells from '../src/trafficShells.json' with { type: 'json' }
+import { readPart } from '../src/trafficShells.js'
+import { fleet, roadVehicle } from '../worker/vehicles.mjs'
+
+const expected = new Set(['bus', ...fleet.filter((_, id) => id !== 40 && roadVehicle(id))])
+assert.deepEqual(new Set(Object.keys(shells)), expected)
+const body = Object.values(shells)[0][2]
+for (const invalid of ['', '!', body.slice(0, -1), body + 'A', '__________']) {
+  assert.throws(() => readPart(invalid, false))
+}
+// Three vertices at the origin, followed by three delta-coded indices.
+const triangle = 'GG' + 'A'.repeat(9)
+assert.deepEqual([...readPart(triangle + 'ACC', false).index], [0, 1, 2])
+for (const invalid of ['BAA', 'ACG', 'GAA'])
+  assert.throws(() => readPart(triangle + invalid, false), /vertex index/)
+let bytes = 0
+for (const [type, [w, d, body, trim]] of Object.entries(shells)) {
+  assert(w > 0 && d > 0 && w <= 10 && d <= 25, type)
+  for (const [code, coloured] of [[body, false], [trim, true]]) {
+    assert.match(code, /^[\w-]+$/)
+    const { position, color, index } = readPart(code, coloured)
+    assert(position.length && position.length % 3 === 0, type)
+    assert(position.every((x) => Math.abs(x) < 15), type)
+    assert(index.length && index.length % 3 === 0 && index.every((i) => 3 * i < position.length), type)
+    if (coloured) assert.equal(color.length, position.length)
+    else assert.equal(color, null)
+    bytes += code.length
+  }
+}
+assert(bytes < 2.25 * 1024 * 1024)
+console.log('Checked', expected.size, 'distant traffic models and', bytes, 'bytes of packed geometry')

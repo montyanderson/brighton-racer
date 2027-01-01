@@ -5,7 +5,7 @@ import { axis, world, units, traders, stairs, gallery, studioListings, listings 
 import { venueSign, paintMark } from './frontage.js'
 import { shopMark } from './signLibrary.js'
 import { wall } from './streets.js'
-import { canvas, scenery, cube, orb, pole, blob, tile, label } from './art.js'
+import { canvas, scenery, cube, orb, pole, blob, tile, label, fixedScenery, prepareCanvases } from './art.js'
 import { character } from './people.js'
 import photoSheet from './textures/market/traders.jpg?no-inline'
 import plan from './textures/market/bom-map_orig.png?no-inline'
@@ -48,16 +48,39 @@ function pavers() {
   map.repeat.set(15.3, 15.3)
   return new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 0.013, roughness: 0.7 })
 }
-export function openMarket(scene, surf) {
+// The roof, two entrances and the indoor traders come into view together.
+// Keep just the visibility anchor until we're approaching Marshalls Row.
+export function openMarket(scene, panels, renderer) {
+  const root = new T.Group()
+  root.name = 'Brighton Open Market'
+  const [x, z] = world(42, 1)
+  root.userData.viewRange = { x, z, r: 226 }
+  root.visible = false
+  scene.add(root)
+  let work, ready = false
+  return (p) => {
+    if (ready) return
+    const d2 = (p.x - x) ** 2 + (p.z - z) ** 2
+    if (d2 > 345 ** 2) return
+    work ??= hall(root, panels(root), renderer)
+    const deadline = performance.now() + 1.45
+    do {
+      if (work.next().done) {
+        ready = true
+        work = null
+        return
+      }
+    } while (d2 <= root.userData.viewRange.r ** 2 || performance.now() < deadline)
+  }
+}
+
+function* hall(root, surf, renderer) {
   const group = new T.Group()
-  group.name = 'Brighton Open Market'
   const [x, z] = world(0, 0)
   group.position.set(x, 0, z)
   group.rotation.y = -axis
-  const [cx, cz] = world(42, 1)
-  group.userData.viewRange = { x: cx, z: cz, r: 226 }
-  scene.add(group)
-  const { b, put, finish } = scenery(group)
+  root.add(group)
+  const { b, put, assemble } = scenery(group)
   const glow = new T.MeshBasicMaterial({ color: new T.Color(2.68, 2.37, 1.82) })
   const sky = new T.MeshBasicMaterial({ color: 0xeef6fb })
   const glass = new T.MeshStandardMaterial({ color: 0x485960, roughness: 0.19, metalness: 0.64 })
@@ -135,6 +158,7 @@ export function openMarket(scene, surf) {
   slab(7.45, 0.72, 19.1, 7.7)
   slab(85.73, 1.91, 41.04, 8.06)
   slab(-2.18, 0.46, 1.4, 6.91)
+  yield
   // Blocks follow the chamfered outline on Francis Street, framing the hall.
   function shell(u, v, w, d, h) {
     b(brick, u, h / 2, v, w, h, d)
@@ -196,6 +220,7 @@ export function openMarket(scene, surf) {
   border(20.11, 11.46, 62.11, 11.46, 3.97)
   for (const u of [17.16, 65]) border(u, 4.32, u, 16.11, 9)
   border(17.15, 16, 65, 16, 13)
+  yield
   // Continuous white lattice and roof lights, with a daylight band above the units.
   for (const [u, v, w, d, h] of [
     [8.4, 0.61, 17.9, 7.6, 4.89],
@@ -245,6 +270,7 @@ export function openMarket(scene, surf) {
       poleAt(glow, u, 6.709, v - side * 4.911, 0.682, 0.052)
     }
   }
+  yield
   // Triangular bunting passes right across the hall.
   const triangle = new T.BufferGeometry()
   triangle.setAttribute(
@@ -509,6 +535,7 @@ export function openMarket(scene, surf) {
   }
   // Signs and actual trader photography face the public part of the market.
   for (const t of units) {
+    yield
     if (t.west) {
       court(t)
       continue
@@ -607,6 +634,7 @@ export function openMarket(scene, surf) {
   // Removable pitched stalls. Leave a straight path between the two street entrances.
   for (const [r, v] of [-3.52, 5.46, 7.59].entries()) {
     for (let i = 0; i < 9; i++) {
+      yield
       if (r === 2 && i % 4 === 2) continue
       const u = 23.147 + 4.348 * i,
         d = r === 1 ? -1 : 1,
@@ -694,6 +722,7 @@ export function openMarket(scene, surf) {
       if (r === 0 || (r === 1 && i % 3 === 0)) vendor(u + 0.32, v - 0.96 * d, d > 0 ? Math.PI : 0, k)
     }
   }
+  yield
   // Drinks tables at the wider end of the open arcade.
   for (const u of [88, 91.44, 94.88, 98.32, 101.76]) {
     poleAt(iron, u, 0.489, 4.439, 0.114, 0.777)
@@ -755,6 +784,7 @@ export function openMarket(scene, surf) {
     )
     if (j % 2 === 0) pot(u - 1.516, gallery, 15.174, j)
   }
+  yield
   // Studio directory is alphabetical. Published studio numbers aren't available.
   const list = new T.MeshBasicMaterial({
     map: canvas(768, 864, (g, W, H) => {
@@ -822,5 +852,9 @@ export function openMarket(scene, surf) {
       (-d * Math.PI) / 2,
     )
   }
-  finish()
+  yield
+  yield* assemble()
+  yield* surf.assemble()
+  fixedScenery(root)
+  yield* prepareCanvases(root, renderer)
 }

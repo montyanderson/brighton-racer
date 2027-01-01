@@ -26,7 +26,7 @@ function softboxes() {
   return map
 }
 
-export function studio(renderer, stage) {
+export function studio(renderer, stage, preview) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(24, 1, 0.1, 250)
   scene.background = new T.Color(0x152731)
@@ -154,7 +154,8 @@ export function studio(renderer, stage) {
     renderer.toneMapping = T.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.04
     renderer.setViewport(rect.left, innerHeight - rect.bottom, w, h)
-    renderer.render(scene, camera)
+    if (preview) preview(scene, camera)
+    else renderer.render(scene, camera)
     renderer.setViewport(0, 0, innerWidth, innerHeight)
     renderer.toneMapping = curve
     renderer.toneMappingExposure = exposure

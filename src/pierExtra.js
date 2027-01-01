@@ -559,14 +559,17 @@ function river(root, art, { passenger, marquee, beam, bulb, gem, sideEntry }) {
   }
 }
 
-export function moreRides(root, art, tools) {
+export function* moreRides(root, art, tools) {
   midway(art, tools, enclosure)
-  const rides = {
-    dodgems: dodgems(root, art, tools),
-    'wild-river': river(root, art, tools),
-    pirate: pirate(root, art, tools),
-    'sky-surge': surge(root, art, tools),
+  yield
+  const rides = {}
+  for (const [id, make] of Object.entries({ dodgems, 'wild-river': river, pirate, 'sky-surge': surge })) {
+    rides[id] = make(root, art, tools)
+    yield
   }
-  for (const id of ['cups', 'galaxia', 'twister', 'waltzers']) rides[id] = spinRide(id, root, art, tools)
+  for (const id of ['cups', 'galaxia', 'twister', 'waltzers']) {
+    rides[id] = spinRide(id, root, art, tools)
+    yield
+  }
   return rides
 }

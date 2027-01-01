@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { trimShaders } from './trafficTrim.js'
 import { box, mesh, orb, v, label } from './art.js'
 import { blueFleet } from './responseCars.js'
 import { promenade } from './promenade.js'
@@ -7,7 +8,7 @@ import { sportsCollection } from './sportCollection.js'
 import { classicCollection } from './classicCollection.js'
 import { specialCollection } from './specialCollection.js'
 import { specials } from '../worker/vehicles.mjs'
-import { motorbike } from './motorbikes.js'
+import { motorbike, riderGear } from './motorbikes.js'
 import { customs } from './customs.js'
 import { trackCars } from './trackCars.js'
 import { heritageCars } from './heritageCars.js'
@@ -53,7 +54,7 @@ tint.userData.coat = 'glass'
 // Wheel arches and open windscreens use different shaders from closed
 // cars. Prepare both sides before the first one enters the camera view.
 export function prepareTraffic(renderer, camera, scene) {
-  renderer.compile(new T.Mesh(plane, [well, tint]), camera, scene)
+  renderer.compile(new T.Mesh(plane, [well, tint, riderGear, ...trimShaders]), camera, scene)
 }
 
 export function coachbuild(opts) {

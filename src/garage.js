@@ -31,7 +31,7 @@ const icons = {
   rim: (colour) => '<i class="rim" style="--tone:' + hex(colour || 0x99a4ac) + '"></i>',
   tint: (colour) => '<i class="pane" style="--tone:' + hex(colour || 0x243847) + '"></i>',
 }
-export function garage(renderer, state, getCar, announce, menu) {
+export function garage(renderer, state, getCar, announce, menu, drawPreview) {
   const dialog = document.createElement('dialog')
   dialog.id = 'garage'
   dialog.setAttribute('aria-labelledby', 'garage-title')
@@ -197,7 +197,7 @@ export function garage(renderer, state, getCar, announce, menu) {
     dialog.showModal()
     find('#dismiss').focus({ preventScroll: true })
     find('#options').scrollTop = 0
-    preview ??= studio(renderer, find('#showcar'))
+    preview ??= studio(renderer, find('#showcar'), drawPreview)
     preview.load(car)
     update()
     preview.draw(performance.now())

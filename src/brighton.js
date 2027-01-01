@@ -70,6 +70,7 @@ const paint = [0x985942, 0xf1dbb6, 0xfdf5df, 0x947467, 0xbfb9ab, 0xeabcb2, 0xc8d
 const detail = new Set(streets)
 const anchors = new Map(data.shops.slice(0, 6).map((shop) => [shop[4], streetPlan(shop)]))
 let library
+let charlesStreet
 export function brightonBuildings(surf, along, put, entries = data.buildings.entries(), register = true) {
   if (!library) {
     const brick = surface('brick'),
@@ -368,7 +369,7 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
         )
         const side = along(x, z, Math.atan2(dz, dx))
         side(
-          label('CHARLES STREET', '#eeeae3', '#302c2c', 'bold 52px Arial'),
+          (charlesStreet ??= label('CHARLES STREET', '#eeeae3', '#302c2c', 'bold 52px Arial')),
           L * 0.5 - 1.25,
           3.58,
           0.101,
@@ -607,6 +608,16 @@ function resting(put, b, x, z, a, k) {
   item(cube, 0x795841, -0.548, 0.323, 0.245, 0.286, 0.253, 0.143)
   item(pole, ivory, -0.427, 0.19, 0.745, 0.108, 0.14, 0.108)
 }
+// Keep the name board with its district, including the texture lifetime.
+export function siteBoard(along, [name, x, z]) {
+  if (name.startsWith('Court') || name === 'bowl' || name === 'The Level Skatepark' || name === 'Hove Beach Park')
+    return
+  const add = along(x + 2.9, z - 1.95, 0)
+  const material = label(name, '#184331', '#fffdeb', 'bold 57px Georgia')
+  material.userData.signs = 'site'
+  add(material, 0, 1.69, 0, 1.91, 0.452, 0.076)
+  for (const d of [-1, 1]) add(iron, d * 0.84, 0.964, 0, 0.062, 1.62, 0.078)
+}
 export function brightonLandmarks(scene, surf, put, b, along) {
   squareGardens(put, along, surf)
   surf.datum = relief(mallDoor[0], mallDoor[1])
@@ -639,18 +650,6 @@ export function brightonLandmarks(scene, surf, put, b, along) {
         pts,
         kind === 'grass' ? 0.145 : 0.152,
       )
-  for (const [name, x, z] of data.sites) {
-    if (
-      name.startsWith('Court') ||
-      name === 'bowl' ||
-      name === 'The Level Skatepark' ||
-      name === 'Hove Beach Park'
-    )
-      continue
-    const add = along(x + 2.9, z - 1.95, 0)
-    add(label(name, '#184331', '#fffdeb', 'bold 57px Georgia'), 0, 1.69, 0, 1.91, 0.452, 0.076)
-    for (const d of [-1, 1]) add(iron, d * 0.84, 0.964, 0, 0.062, 1.62, 0.078)
-  }
   for (const [k, i] of [0, 1, 2].entries()) {
     const p = data.shops
       .slice(7)

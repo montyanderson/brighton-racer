@@ -1,4 +1,5 @@
 import { driveProfile } from './drives.js'
+import { startOutput } from './audioOutput.js'
 let ctx, bus, motor, slide, hit, inverter
 // A continuous motor whine for single-speed vehicles. Both components
 // follow wheel speed, including wheelspin when the car is almost stationary.
@@ -52,7 +53,7 @@ export function start() {
     return
   }
   try {
-    ctx = new AudioContext()
+    ctx = startOutput()
   } catch {
     return
   }

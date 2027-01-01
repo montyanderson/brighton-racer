@@ -51,6 +51,7 @@ for (const lane of lanes) {
   for (let d = 0; d < lane.length; d += 0.25) {
     const p = lane.at(d, {})
     assert.ok(Number.isFinite(p.x + p.z + p.dx + p.dz))
+    assert.equal(p.heading, Math.atan2(p.dx, -p.dz))
     assert.ok(p.limit >= 2.4 && p.limit <= (lane.name === 'Bypass' ? 23.1 : 14.1))
     assert.ok(Math.abs(Math.hypot(p.dx, p.dz) - 1) < 1e-5)
   }

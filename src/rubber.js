@@ -26,6 +26,7 @@ export function tyreMarks(scene, level) {
       forceSinglePass: true,
     }),
   )
+  strips.userData.drivingEffect = true
   scene.add(strips)
   strips.frustumCulled = false
   strips.visible = false

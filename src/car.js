@@ -5,7 +5,8 @@ import { coachbuild, factory } from './coachbuilder.js'
 import { details, busDetails } from './coachwork.js'
 import { damageModel } from './dynamics.js'
 import { mobile } from './device.js'
-import { combinePanels } from './bodyGeometry.js'
+import { rigidPanels } from './trafficTrim.js'
+import { combinePanels, dentNormals } from './bodyGeometry.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { canvas, mesh, box, group, pole, orb, shadow, label, v, tau } from './art.js'
@@ -193,11 +194,13 @@ function rod(g, c, a, b, r) {
   m.quaternion.setFromUnitVectors(v(0, 1, 0), d.normalize())
   return m
 }
+// A wheel turns as one rigid unit. Share the original triangles by material,
+// design and side. Leave the brake on the steering hub and retain the
+// separate alloy material so garage changes still affect just this car.
+const rims = new Map()
 function wheel(p, s, z, type = 'gt') {
   const hub = group(p, s * 0.923, 0.354, z),
     rim = group(hub)
-  const disc = (c, x, r, h) => (mesh(rim, rotor, c, s * x, 0, 0, r, h, r).rotation.z = Math.PI / 2)
-  const hoop = (c, x, r) => (mesh(rim, ring, c, s * x, 0, 0, r, r, r).rotation.y = Math.PI / 2)
   const commercial = type === 'truck'
   const count = commercial
     ? 10
@@ -213,6 +216,16 @@ function wheel(p, s, z, type = 'gt') {
               ? 16
               : 8
   const alloy = ['gt', 'rally', 'muscle', 'mesh', 'truck'].includes(type) ? rimChrome : rimGunmetal
+  if (!commercial) mesh(hub, round, brake, 0.164 * s, 0, 0.174, 0.026, 0.198, 0.081)
+  const key = [s, count, alloy.id].join()
+  if (!rims.has(key)) rims.set(key, buildRim(s, type, count, alloy, commercial))
+  for (const [material, geometry] of rims.get(key)) mesh(rim, geometry, material, 0, 0, 0)
+  return { hub, rim }
+}
+function buildRim(s, type, count, alloy, commercial) {
+  const rim = new T.Group()
+  const disc = (c, x, r, h) => (mesh(rim, rotor, c, s * x, 0, 0, r, h, r).rotation.z = Math.PI / 2)
+  const hoop = (c, x, r) => (mesh(rim, ring, c, s * x, 0, 0, r, r, r).rotation.y = Math.PI / 2)
   disc(rubber, 0, 0.712, 0.266)
   for (let x of [0.036, 0.083, 0.124]) hoop(rubberTrim, x, 0.348)
   hoop(rubberTrim, 0.134, 0.309)
@@ -224,7 +237,7 @@ function wheel(p, s, z, type = 'gt') {
     disc(alloy, 0.177, 0.513, 0.038)
     disc(gunmetal, 0.199, 0.336, 0.024)
     disc(alloy, 0.216, 0.247, 0.042)
-  } else mesh(hub, round, brake, 0.164 * s, 0, 0.174, 0.026, 0.198, 0.081)
+  }
   for (let j = 0; j < count; j++) {
     const a = (j * tau) / count
     if (commercial) {
@@ -274,10 +287,7 @@ function wheel(p, s, z, type = 'gt') {
       0.011,
       0.015,
     ).rotation.z = Math.PI / 2
-  return {
-    hub,
-    rim,
-  }
+  return combinePanels(rim.children, true)
 }
 export function sports(scene, remote = false) {
   const root = group(scene),
@@ -463,22 +473,11 @@ function finishCar(root, body, wheels, bags, paint, tail, shadowMesh, spec, priv
     strike(x, z, speed)
     for (const [geo, base, normals] of panels) {
       const { position, normal } = geo.attributes
-      shape(position.array, base)
+      // A bumper hit can leave entire material groups untouched.
+      if (!shape(position.array, base) && speed) continue
       position.needsUpdate = true
       if (!speed) normal.array.set(normals)
-      else {
-        geo.computeVertexNormals()
-        // Preserve smooth bodywork outside the crumple zone.
-        for (let i = 0; i < normal.count; i++) {
-          const j = i * 3
-          const weight = Math.min(
-            1,
-            7 * (Math.abs(position.array[j] - base[j]) + Math.abs(position.array[j + 2] - base[j + 2])),
-          )
-          for (let k = j; k < j + 3; k++)
-            normal.array[k] = normals[k] + (normal.array[k] - normals[k]) * weight
-        }
-      }
+      else dentNormals(geo, base, normals)
       normal.needsUpdate = true
     }
   }
@@ -523,7 +522,7 @@ function bakedPart(parent, geo, material, painted) {
 // Civilian cars share a baked mesh per model and paint. For the driven car
 // the same blueprints retain separate moving wheels, lights and dentable panels.
 function bake(parent, key, paint) {
-  const batches = combinePanels(parent.children, false)
+  const batches = rigidPanels(parent.children, paint)
   parent.clear()
   const list = []
   for (const [material, geo] of batches) {
@@ -695,6 +694,17 @@ const safety = steel(0xec5d2f),
   lemon = steel(0xf2e942)
 const guard = steel(0x38404b, 0.36)
 const surf = steel(0x4eccbf, 0.32)
+// The same factory finishes apply at both traffic detail levels.
+export function trafficPaint(i, type) {
+  if (factory[type]) return factory[type]
+  if (type === 'bus') return busPaint
+  if (type === 'rescue') return lemon
+  if (type === 'trail') return safety
+  if (type === 'patrol' || type === 'van') return warmWhite
+  if (type === 'camper') return surf
+  if (type === 'taxi') return cabCoat
+  return paints[i % 8]
+}
 export function trafficCar(scene, i, police = false, playable = false) {
   if (i === 40) {
     if (playable || !fleetCache.has('kestrel')) return sports(scene, !playable)
@@ -750,19 +760,7 @@ export function trafficCar(scene, i, police = false, playable = false) {
     i,
     type,
   }
-  const coat =
-    factory[type] ??
-    (type === 'rescue'
-      ? lemon
-      : type === 'trail'
-        ? safety
-        : police || van
-          ? warmWhite
-          : camper
-            ? surf
-            : cab
-              ? cabCoat
-              : paints[i % 8])
+  const coat = trafficPaint(i, type)
   const c = playable
     ? new T.MeshPhysicalMaterial({
         color: coat.color,

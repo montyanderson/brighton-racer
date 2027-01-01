@@ -56,6 +56,10 @@ try {
     await p.waitForSelector('#garage[open]')
     assert.equal(await p.textContent('.modelname h2'), 'Kestrel S6')
     assert(await p.locator('#applyLook').isVisible())
+    // The workbench slides in from outside the viewport.
+    await p.locator('#garage .workbench').evaluate((el) =>
+      Promise.all(el.getAnimations().map((animation) => animation.finished)),
+    )
     assert(await p.evaluate(() => document.querySelector('#garage').scrollWidth <= innerWidth + 2))
   }
   const saved = () => p.evaluate(() => localStorage.getItem('brighton.garage.v1.gt'))

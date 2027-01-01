@@ -4,7 +4,8 @@ import { muteTestPage } from './quiet.mjs'
 const [base = 'http://127.0.0.1:5173/', ...profiles] = process.argv.slice(2)
 assert.equal(new URL(base).hostname, '127.0.0.1')
 for (const mode of profiles.length ? profiles : ['desktop', 'phone', 'safe']) {
-  const mobile = mode !== 'desktop' && mode !== 'laptop'
+  const laptop = mode === 'laptop' || mode === 'eco'
+  const mobile = mode !== 'desktop' && !laptop
   const browser = mobile
     ? await webkit.launch()
     : await chromium.launch({
@@ -15,7 +16,7 @@ for (const mode of profiles.length ? profiles : ['desktop', 'phone', 'safe']) {
     const page = await browser.newPage(
       mobile
         ? { ...devices['iPhone 13'], viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 }
-        : mode === 'laptop'
+        : laptop
           ? { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }
           : { viewport: { width: 1280, height: 720 } },
     )
@@ -26,7 +27,8 @@ for (const mode of profiles.length ? profiles : ['desktop', 'phone', 'safe']) {
       if (m.type() === 'error') errors.push(m.text().slice(0, 180))
     })
     const route = process.env.DRIVE || 'james'
-    await page.goto(base + '?start=' + encodeURIComponent(route) + (mode === 'safe' ? '&safe=1' : ''))
+    const profile = mode === 'safe' ? '&safe=1' : mode === 'eco' ? '&power=low' : ''
+    await page.goto(base + '?start=' + encodeURIComponent(route) + profile)
     await page.waitForFunction(() => window.playa && document.querySelector('#startup').hidden, null, {
       timeout: 60000,
     })
@@ -44,7 +46,8 @@ for (const mode of profiles.length ? profiles : ['desktop', 'phone', 'safe']) {
           }
           const angle = Math.atan2(target[0] - P.x, P.z - target[1]) - P.angle - P.yaw * 0.215
           const turn = Math.atan2(Math.sin(angle), Math.cos(angle))
-          const cap = state.trial.course.id === 'coast-run' ? 26 : 15
+          const id = state.trial.course.id
+          const cap = id === 'coast-run' ? 26 : id === 'pier-run' ? 10 : 15
           keys.w = P.speed < cap / (1 + 1.69 * Math.abs(turn))
           keys.a = turn < -0.014
           keys.d = turn > 0.014

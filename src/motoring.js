@@ -178,14 +178,16 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
   function collect(focus) {
     active = [P]
     const arriving = []
+    const course = state.trial?.course ?? state.drift?.course ?? state.work?.chase?.course
+    const racing = state.ride?.riding?.race
     for (const t of traffic) {
-      const range = distance(t, focus)
+      const range2 = (t.x - focus.x) ** 2 + (t.z - focus.z) ** 2
       const closed =
         !t.rig &&
-        ((state.ride?.riding?.race && (t.x - 2482.14) ** 2 + (t.z + 927.47) ** 2 < 17 ** 2) ||
-          onStrip(state.trial?.course ?? state.drift?.course ?? state.work?.chase?.course, t) ||
-          (t.lane && !t.hit && inRun(state.launch, t)) ||
-          (t.detour && range < 65))
+        ((racing && (t.x - 2482.14) ** 2 + (t.z + 927.47) ** 2 < 17 ** 2) ||
+          (course && onStrip(course, t)) ||
+          (state.launch && t.lane && !t.hit && inRun(state.launch, t)) ||
+          (t.detour && range2 < 65 ** 2))
       if (closed && !t.detour) {
         t.hit = t.spin = t.air = 0
         t.ground = undefined
@@ -193,16 +195,17 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
       t.detour = !!closed
       const close =
         !closed &&
-        range < nearLimit &&
-        (!t.carPark || t.hit > 0 || (range < 116 && Math.abs(focus.y - t.y) < 2.2))
+        range2 < nearLimit ** 2 &&
+        (!t.carPark || t.hit > 0 || (range2 < 116 ** 2 && Math.abs(focus.y - t.y) < 2.2))
       const dt = Math.min(0.5, state.time - (t.seenAt ?? state.time))
       t.seenAt = state.time
       if (!close && t.lane && t.speed && !t.hit) {
         t.progress += dt * t.speed
         t.passing = null
         t.pullIn = 0
-        if (t.lane.loop) t.progress %= t.lane.length
-        else if (t.progress >= t.lane.length || t.finished) {
+        if (t.lane.loop) {
+          if (t.progress >= t.lane.length) t.progress %= t.lane.length
+        } else if (t.progress >= t.lane.length || t.finished) {
           if (distance(focus, t.lane.at(0, {})) < nearLimit + 18) {
             t.finished = true
             t.progress = t.lane.length
@@ -214,7 +217,7 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
         const q = t.lane.at(t.progress, (t.here ??= {}))
         t.x = q.x
         t.z = q.z
-        t.angle = Math.atan2(q.dx, -q.dz)
+        t.angle = t.lane.loop ? (q.heading ?? Math.atan2(q.dx, -q.dz)) : Math.atan2(q.dx, -q.dz)
         const speed = t.lane.loop ? Math.min(q.limit, t.speed) : t.speed
         t.vx = q.dx * speed
         t.vz = q.dz * speed
@@ -228,7 +231,7 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
         continue
       }
       t.physical = close
-      expose(t, close, range)
+      expose(t, close, close ? Math.sqrt(range2) : 0)
       if (close || (t.hit > 0 && !closed)) active.push(t)
     }
     for (const t of arriving) {
@@ -282,7 +285,7 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
   }
   let currentCar
   const surface = (x, z) => road(x, z, currentCar)
-  return function tick(dt, focus) {
+  return function tick(dt, focus, lastStep = true) {
     if (epoch !== state.epoch || state.time >= next) collect(focus)
     if (state.launch && (P.walk || distance(state.launch, focus) > runway - 36)) state.launch = null
     const cars = active.slice()
@@ -371,7 +374,8 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
       },
       couple,
     )
-    for (const t of cars) if (t !== P && t !== tow && !t.train && t.g.visible) render(t)
+    // Keep each collision substep, but write the model and shadow only once per displayed frame.
+    if (lastStep) for (const t of cars) if (t !== P && t !== tow && !t.train && t.g.visible) render(t)
   }
 }
 

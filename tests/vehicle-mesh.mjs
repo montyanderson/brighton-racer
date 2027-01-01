@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'vite'
 import { chromium } from 'playwright'
+import { muteTestPage } from './quiet.mjs'
 const server = await createServer({
   server: { host: '127.0.0.1', port: 4197, hmr: false },
   logLevel: 'error',
@@ -8,8 +9,9 @@ const server = await createServer({
 await server.listen()
 let browser
 try {
-  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--mute-audio'] })
   const page = await browser.newPage()
+  await page.addInitScript(muteTestPage)
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => {
@@ -18,9 +20,22 @@ try {
   await page.route('**/favicon.ico', (r) => r.fulfill({ status: 204 }))
   await page.goto(server.resolvedUrls.local[0] + 'asphalt.jpg?safe=1')
   const report = await page.evaluate(async () => {
-    const { trafficCar, catalogue } = await import('/src/car.js')
+    const { trafficCar, catalogue, trafficPaint, trafficInfo } = await import('/src/car.js')
     const { trafficDisplay } = await import('/src/trafficDisplay.js')
-    const { distantCar } = await import('/src/distantCars.js')
+    const { buildShell, preparedCar, distantCar } = await import('/src/distantCars.js')
+    const { units, loadTrafficShells } = await import('/src/trafficShells.js')
+    if (preparedCar(trafficInfo(0))) throw Error('Unexpected preloaded car')
+    await loadTrafficShells()
+    function match(template, part, type) {
+      function check(a, b, epsilon = 0) {
+        if (a.length !== b.length) throw Error('Distant vertex count ' + type)
+        for (let i = 0; i < a.length; i++)
+          if (Math.abs(a[i] - b[i]) > epsilon) throw Error('Stale traffic geometry ' + type)
+      }
+      check(template.index.array, part.index.array)
+      check(template.attributes.position.array, part.attributes.position.array, 0.5 / units)
+      if (template.attributes.color) check(template.attributes.color.array, part.attributes.color.array)
+    }
     const scene = { add() {} }
     const seen = new Set()
     let near = 0,
@@ -58,11 +73,23 @@ try {
       const a = measure(stock, true)
       near += a.bytes
       if (id === 40) continue
-      const b = measure(distantCar(stock), true)
+      const shell = preparedCar(trafficInfo(id), trafficPaint(id, type))
+      if (!shell || shell.userData.type !== type) throw Error('Missing traffic data ' + type)
+      const [body, trim, shadow] = shell.children
+      const template = buildShell(stock)
+      match(template.paint, body.geometry, type)
+      match(template.trim, trim.geometry, type)
+      if (shadow.scale.x !== template.w || shadow.scale.z !== template.d) throw Error('Shadow ' + type)
+      const fallback = distantCar(stock)
+      if (body.material !== fallback.children[0].material) throw Error('Distant paint ' + type)
+      const b = measure(shell, true)
       far += b.bytes
       if (b.parts > 3) throw Error('Distant detail ' + type)
       const car = trafficCar(scene, id, false, true)
       const { bytes, triangles } = measure(car.body)
+      for (const { rim } of car.wheels) {
+        if (rim.children.length > 40) throw Error('Unbatched wheel ' + type)
+      }
       panels = Math.max(panels, bytes)
       cost.push({ type, bytes: a.bytes, total: bytes, triangles })
       if (id >= 73) {
