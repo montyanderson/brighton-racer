@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { paintMark } from './frontage.js'
 import { canvas, cube, pole, orb } from './art.js'
 import { mobile, safe } from './device.js'
 import { cream, iron, sides } from './siteKit.js'
@@ -49,7 +50,7 @@ function paint(name) {
       g.fillText('C O F F E E   +   B R U N C H', w / 2, 275)
     } else if (bison) {
       g.font = '900 159px Barlow,Arial'
-      g.fillText('BISON', w / 2, 155, w * 0.819)
+      g.fillText('BISON', 439, 155, 416)
       g.font = '900 112px Barlow,Arial'
       g.fillText('BEACH BAR', w / 2, 267, w * 0.819)
     } else {
@@ -59,6 +60,7 @@ function paint(name) {
     }
   })
   const mat = new T.MeshBasicMaterial({ map })
+  if (bison) paintMark('Bison Beer Bar @ Sea Lanes', map.image.getContext('2d'), map, '#161e23', 126, 100, 178, 152)
   facings.set(name, mat)
   return mat
 }

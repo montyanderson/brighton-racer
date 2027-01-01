@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { paintMark } from './frontage.js'
 import { pole, orb } from './art.js'
 import { safe } from './device.js'
 
@@ -21,8 +22,15 @@ export function midway(art, { marquee, passenger }, enclose) {
     const yaw = (Math.PI * side) / 2
     const b = (c, u, y, d, w, h, l) => art.b(c, X + side * d, y, Z - side * u, w, h, l, yaw)
     const m = (geo, c, u, y, d, w, h, l) => art.put(geo, c, X + side * d, y, Z - side * u, w, h, l, yaw)
-    function lit(text, tone, y, w, h) {
-      b(marquee(text, tone), 0, y, 0.35, w, h, 0.101)
+    function lit(text, tone, y, w, h, venue) {
+      const material = marquee(text, tone)
+      if (venue) {
+        const map = material.map
+        const { width, height } = map.image
+        paintMark(venue, map.image.getContext('2d'), map, tone, width / 2, height / 2,
+          width - 64, height - 52, (w * (1 - 64 / width)) / (h * (1 - 52 / height)))
+      }
+      b(material, 0, y, 0.35, w, h, 0.101)
       for (const s of sides)
         for (let i = -10; i <= 10; i++)
           m(star, lamp, i * w * 0.047, y + s * (h * 0.5 + 0.071), 0.431, 0.092, 0.092, 0.092)
@@ -38,7 +46,7 @@ export function midway(art, { marquee, passenger }, enclose) {
     b(teal, 0, 6.87, -10.41, 37.8, 0.64, 21.72)
     b(wine, 0, 0.51, 0.204, 37.64, 0.96, 0.444)
     b(navy, 0, 4.42, 0.063, 37.7, 1.44, 0.443)
-    lit('HORATIO’S', '#1a4054', 4.48, 9.6, 1.657)
+    lit('HORATIO’S', '#1a4054', 4.48, 9.6, 1.657, 'Horatio’s')
     for (let j = -6; j <= 6; j++) {
       const u = j * 2.813
       b(pane, u, 2.33, 0.083, 2.54, 2.64, 0.188)

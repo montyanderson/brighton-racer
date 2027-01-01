@@ -24,7 +24,11 @@ function placards(root) {
   let material
   function print(x, y, z, a, w, h, name, base = '#162c43', ink = '#fffdf0', type = 'u', title) {
     const style = { board: base, ink, type, title }
-    const s = page.paint({ shop: [x, z, a, (w * 0.66) / h, name, 'shop'], style })
+    const s = page.paint({
+      shop: [x, z, a, (w * 0.66) / h, name, 'shop'],
+      style,
+      direction: Boolean(title?.includes('←') || title?.includes('↑')),
+    })
     const [u, v, U, V] = s.uv
     material = s.material
     const n = positions.length / 3

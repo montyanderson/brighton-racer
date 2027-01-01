@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { label, orb, pole } from './art.js'
+import { brandLabel } from './frontage.js'
+import { orb, pole } from './art.js'
 import { data } from './streets.js'
 import { contains } from './park.js'
 const ivory = 0xf4ede0,
@@ -24,7 +25,7 @@ export const squares = new Set([
   'Clarence Square',
 ])
 const half = new T.CircleGeometry(0.5, 36, 0, Math.PI)
-const schoolLabel = () => label('BRIGHTON GIRLS', '#183332', '#e8bf76', 'bold 63px Georgia')
+const schoolLabel = () => brandLabel('Brighton Girls', 'BRIGHTON GIRLS', '#183332', '#e8bf76', 'bold 63px Georgia')
 let sign
 // Arcade and mansard of the historic Temple, using the two street elevations.
 export function temple(b, put, x, z, c, s, L, main) {

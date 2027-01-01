@@ -1,7 +1,9 @@
 import { mobile } from './device.js'
 import smallTraders from './phone/traders.jpg?no-inline'
 import * as T from 'three'
-import { axis, world, units, traders, stairs, gallery, studios } from './marketPlan.js'
+import { axis, world, units, traders, stairs, gallery, studioListings, listings } from './marketPlan.js'
+import { venueSign, paintMark } from './frontage.js'
+import { shopMark } from './signLibrary.js'
 import { wall } from './streets.js'
 import { canvas, scenery, cube, orb, pole, blob, tile, label } from './art.js'
 import { character } from './people.js'
@@ -76,6 +78,15 @@ export function openMarket(scene, surf) {
   const shade = (u, v, w, d) => put(tile, blob, u, 0.131, v, w, 1, d, 0, 0, 0, false)
   function fascia(str, bg = '#084743', ink = '#fff5de', font = 'bold 72px Arial') {
     return label(str, bg, ink, font, 768, 128)
+  }
+  function traderSign(t, bg, ink, font) {
+    const shop = listings.find((row) => row[10] === t.n)
+    const mark = shop && shopMark(shop)
+    const width = t.west ? t.w - .132 : t.w - .763
+    const h = t.west ? .591 : .68
+    const material = fascia(t.name, bg, ink, font)
+    if (mark) venueSign(material.map, shop, { board: mark.base, ink }, 0, 0, 768, 128, width / h)
+    return material
   }
   function vendor(u, v, a, k) {
     const rig = character()
@@ -445,7 +456,8 @@ export function openMarket(scene, surf) {
     const { u, v, w, n, name } = t
     b(iron, u, 2.293, v, 0.22, 4.584, w)
     b(0x493627, u - 0.179, 1.622, v, 0.233, 2.521, w - 0.177)
-    b(fascia(n + '  ' + name), u - 0.252, 3.215, v, w - 0.132, 0.591, 0.066, -Math.PI / 2)
+    b(traderSign(t, '#084743', '#fff5de'), u - 0.252, 3.215, v, w - 0.132, 0.591, 0.066, -Math.PI / 2)
+    b(label(String(n), '#008783', '#fff', 'bold 100px Arial', 128, 128), u - 0.3, 2.536, v - w / 2 + 0.33, 0.445, 0.46, 0.069, -Math.PI / 2)
     b(glow, u - 0.382, 3.722, v, 0.23, 0.058, w - 0.212)
     if (n === 23) {
       b(chalk(name, kitchen[n]), u - 0.434, 2.058, v - 0.726, 1.484, 1.441, 0.073, -Math.PI / 2)
@@ -515,12 +527,15 @@ export function openMarket(scene, surf) {
     for (const j of [-1, 1]) box(steel, j * (w / 2 - 0.07), 1.996, 0.263, 0.136, 3.775, 0.276)
     box(cream, 0, 3.689, 0.488, w, 0.159, 0.957)
     box(glow, 0, 3.578, 0.781, w - 0.4, 0.037, 0.064)
+    // Fix boards in front of the north arcade's uprights. One of the
+    // uprights otherwise runs through the first letter on Streets Café.
+    const boardDepth = v === -8.4 ? 0.492 : 0.319
     const bg = ['#134941', '#252926', '#7f2925', '#684329', '#165362', '#263b35'][n % 6]
     box(
-      fascia(name, bg, '#fff1d5', n % 3 === 1 ? 'bold 84px Georgia' : 'bold 77px Arial'),
+      traderSign(t, bg, '#fff1d5', n % 3 === 1 ? 'bold 84px Georgia' : 'bold 77px Arial'),
       d * 0.22,
       3.214,
-      0.319,
+      boardDepth,
       w - 0.763,
       0.68,
       0.069,
@@ -529,7 +544,7 @@ export function openMarket(scene, surf) {
       label(String(n), '#008783', '#fff', 'bold 100px Arial', 128, 128),
       -(w / 2 - 0.367) * d,
       3.21,
-      0.372,
+      boardDepth + 0.053,
       0.474,
       0.49,
       0.079,
@@ -750,8 +765,11 @@ export function openMarket(scene, surf) {
       g.fillText('THE STUDIOS', 56, 92)
       g.fillStyle = '#fff4d9'
       g.font = '41px Arial'
-      studios.forEach((s, j) => g.fillText(s, 56, 172 + 59 * j))
+      studioListings.forEach((row, j) => g.fillText(row[4], 42, 172 + 59 * j, 494))
     }),
+  })
+  studioListings.forEach((shop, j) => {
+    paintMark(shop, list.map.image.getContext('2d'), list.map, '#123b3c', 637, 158 + 59 * j, 166, 47)
   })
   for (const u of [18.99, 63.15]) b(list, u, 5.636, 15.516, 1.578, 1.774, 0.061, Math.PI)
   for (const u of [17.12, 65.089]) {
@@ -766,6 +784,7 @@ export function openMarket(scene, surf) {
     }
   }
   const entry = fascia('BRIGHTON OPEN MARKET', '#00585a', '#fff8e8', '900 68px Arial')
+  venueSign(entry.map, listings[0], { board: '#fffdf6', ink: '#11141b' }, 0, 0, 768, 128, 7.04)
   for (const [u, v, d] of [
     [-1.65, 0.63, -1],
     [106.12, 1.92, 1],

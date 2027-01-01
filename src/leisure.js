@@ -6,6 +6,7 @@ import { windows } from './shopfront.js'
 import { plazaView, plazaSolids, visitor } from './leisureArt.js'
 import { streetFurniture } from './boulevard.js'
 import * as T from 'three'
+import { paintMark } from './frontage.js'
 import { group, canvas, scenery, pole, label, orb, box } from './art.js'
 import { fixedWall } from './streets.js'
 import { mobile, safe } from './device.js'
@@ -66,6 +67,7 @@ function bowlLogo() {
     alphaTest: 0.18,
     toneMapped: false,
   })
+  paintMark('Hollywood Bowl', disk.map.image.getContext('2d'), disk.map, '#8e1b44', 256, 128, 512, 256)
   return [ring, disk]
 }
 function frontage(parent) {

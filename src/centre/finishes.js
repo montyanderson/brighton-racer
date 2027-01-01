@@ -78,17 +78,27 @@ function print() {
       ]
     }
   })
-  const slot = signs.findIndex(([id]) => id === 'maxx')
-  paintMark(
-    'TK Maxx',
-    map.image.getContext('2d'),
-    map,
-    signs[slot][2],
-    (slot % 2) * 512 + 256,
-    Math.floor(slot / 2) * 88 + 44,
-    506,
-    84,
-  )
+  const identities = {
+    maxx: 'TK Maxx',
+    waterstones: 'Waterstones',
+    presuming: "Presuming Ed's",
+    pizza: 'PizzaExpress',
+    moss: 'Moss',
+    knoops: 'Knoops Chocolate',
+    choc: 'Knoops Chocolate',
+    size: 'size?',
+    rudys: "Rudy's Pizza Napoletana",
+    hotel: 'Numa Brighton Pavilion',
+    pub: 'The Market Inn',
+  }
+  for (const [i, [id, , board]] of signs.entries()) {
+    const name = identities[id]
+    if (!name) continue
+    const [u, , end] = coords[id]
+    const x = (i % 2) * 512
+    const y = Math.floor(i / 2) * 88
+    paintMark(name, map.image.getContext('2d'), map, board, x + 256, y + 44, (end - u) * 1024, 78)
+  }
   const letters = new T.MeshBasicMaterial({ map })
   letters.userData.floor = true
   return { coords, letters }

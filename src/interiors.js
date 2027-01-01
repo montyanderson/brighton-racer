@@ -297,8 +297,13 @@ export function visit(shop, sky, scene, renderer) {
   })
   windowLight.shadow.camera.updateProjectionMatrix()
   room.add(windowLight)
-  const mark = logoCard(name)
-  const sign = canvas(1024, 256, (g) => {
+  let sign
+  const mark = logoCard(shop, (card) => {
+    if (!sign) return
+    sign.image.getContext('2d').drawImage(card, 32, 58, 208, 134)
+    sign.needsUpdate = true
+  })
+  sign = canvas(1024, 256, (g) => {
     g.fillStyle = bake ? '#fff5e0' : '#172624'
     g.fillRect(0, 0, 1024, 256)
     g.strokeStyle = '#c9a867'

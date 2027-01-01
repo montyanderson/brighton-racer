@@ -207,7 +207,7 @@ export function makeCity(scene, preview = null, renderer) {
     const i = core ? id : id - data.shops.length
     if (unit.skip || unit.fixture) return
     surf.datum = name === 'BlackRock Subway Studios' ? 5.74 : relief(x, z)
-    const { material, uv, trim } = page.paint(unit)
+    const { material, uv, trim, blade } = page.paint(unit)
     const sign = (a, b, y, h) => surf.quad(material, ...a, ...b, y, h, ...uv)
     if (!w) {
       // Shared shop units get an individual projecting directory sign.
@@ -243,11 +243,21 @@ export function makeCity(scene, preview = null, renderer) {
     if (register) wall(point(-w * 0.5, 0.33), point(w * 0.5, 0.33), 3.48)
     if (register) wall(point(-w * 0.5, 1.3), point(w * 0.5, 1.3), 4.08, true)
     sign(point(-w * 0.49, 0.36), point(w * 0.49, 0.36), 2.572, 0.659)
-    if (isPub || signs.blades.get(name) || i % 4 === 0) {
+    if (blade || isPub || signs.blades.get(name) || i % 4 === 0) {
       add(iron, w * 0.396, 3.914, 0.636, 0.069, 0.079, 1.44)
       for (let side of [-1, 1]) {
         let u = w * 0.396 + 0.032 * side
-        if (signs.blades.get(name)) {
+        if (blade) {
+          const half = blade.width * side * 0.5
+          surf.quad(
+            material,
+            ...point(u, 0.91 + half),
+            ...point(u, 0.91 - half),
+            3.877 - blade.height,
+            blade.height,
+            ...blade.uv,
+          )
+        } else if (signs.blades.get(name)) {
           const [i, j] = signs.blades.get(name)
           surf.quad(
             signs.badges,

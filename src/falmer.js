@@ -2,6 +2,7 @@ import * as T from 'three'
 import { pole, tau } from './art.js'
 import { mobile, safe } from './device.js'
 import { wall } from './streets.js'
+import { brandLabel } from './frontage.js'
 import { stadiumPoint } from './falmerPlan.js'
 import { sides, cream, iron, plaque } from './siteKit.js'
 const blue = 0x145294,
@@ -55,6 +56,10 @@ export function stadiumWalls() {
 }
 export function stadium(kit, node) {
   const { b, put } = kit
+  const nameplate = brandLabel('Amex Stadium', 'AMEX STADIUM', '#145294', '#ffffff', 'bold 70px Arial',
+    540, 232, 11.7 / 5.1)
+  const crest = brandLabel('Brighton & Hove Albion', 'BHAFC', '#ffffff', '#145294', 'bold 65px Arial',
+    288, 288)
   // Colour bands mark the risers even at the lowest geometry tier.
   for (const s of sides) {
     for (const end of [false, true]) {
@@ -129,16 +134,9 @@ export function stadium(kit, node) {
     put(pole, white, s * 41.53, 0.099, 0, 0.294, 0.014, 0.294)
     for (const k of [-1, 1]) b(blue, k * 34, 11.313, s * 75.29, 57.8, 22.44, 1.176)
     b(blue, 0, 14.871, s * 75.29, 14.21, 16.41, 1.176)
-    b(
-      plaque('AMERICAN EXPRESS STADIUM', '#115092', '#ffffff'),
-      0,
-      12.433,
-      s * 76.27,
-      33.47,
-      3.23,
-      0.179,
-      s < 0 ? Math.PI : 0,
-    )
+    const facing = s < 0 ? Math.PI : 0
+    b(nameplate, 0, 13.36, s * 76.27, 11.7, 5.1, 0.179, facing)
+    for (const edge of sides) b(crest, edge * 8.84, 13.36, s * 76.27, 4.32, 4.32, 0.18, facing)
     b(
       plaque('BRIGHTON  &  HOVE  ALBION', '#123466', '#ffffff'),
       0,
@@ -147,7 +145,7 @@ export function stadium(kit, node) {
       18.91,
       1.92,
       0.18,
-      s < 0 ? Math.PI : 0,
+      facing,
     )
     for (let i = 0; i <= 28; i++) {
       const x = (i - 14) * 4.3

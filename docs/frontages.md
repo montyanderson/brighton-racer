@@ -32,10 +32,60 @@ Where the only reference is business artwork, add the key to [lettering-sources.
 
 Check both the close and distant views. Archival images, privately supplied photos and personal contact information do not belong in the repository. Reference photos guide the model and stay out of the game bundle. The [additional mark credits](mark-sources.json) link to files labelled public domain on Wikimedia Commons. The sign sheets use scaled artwork and light variants of monochrome lettering. Trademarks remain with their respective owners. Only add artwork you can share.
 
+## Adding a logo
+
+Run `npm run survey:shops` and filter `checks/shop-logos.csv` by street or business. This report includes the street, directories, both market levels, the shopping centre and standalone landmarks. Count physical frontages separately from indoor and directory listings. The same shop may appear in multiple places. `checks/shop-logo-gaps.csv` lists the rows that need dedicated artwork, including those with an operator emblem.
+
+Use the exact address key from the game. Two businesses with the same name may have different signs. Check the name, unit and street against a local source before sharing artwork across branches. If you can only confirm a parent company, choose `Operator`. A verified sign can still be on an estimated building, as the photo and logo surveys are independent.
+
+| Artwork | What players see |
+| --- | --- |
+| `Wordmark` | The shop's lettering, including any symbol in the original design. |
+| `Symbol` | A business emblem beside the shop name. |
+| `Fascia` | Lettering or an emblem studied from a visible sign. Simplified shapes and colours can differ from the original. |
+| `Operator` | The parent organisation's mark beside the local name. |
+
+Existing city and seafront sheets appear in the audit as `Commons` and `Local`. Some hand-built destinations have their own artwork. Unmatched shops retain their name while a sign is being researched.
+
+### Packing a contribution
+
+Prepare a transparent PNG of the sign with a close crop. Put the PNG and a JSON array in the ignored `checks/` folder. This template shows the fields for an emblem. Replace the example data and URLs with your own verified references.
+
+```json
+[
+  {
+    "keys": ["Street|Unit|Name"],
+    "file": "checks/shop.png",
+    "board": "153332",
+    "ink": "fff9e9",
+    "icon": true,
+    "kind": "Symbol",
+    "source": "https://example.org/brand",
+    "branches": {
+      "Street|Unit|Name": "https://example.org/locations/brighton"
+    }
+  }
+]
+```
+
+- Set `icon` to true for a symbol or operator and false for a wordmark. For a fascia, use true if the artwork needs the shop name beside it.
+- Omit `ink` for full colour. Set it for single-colour shapes that can be repainted for contrast. Use the original plaque colour for `board`.
+- Use a permanent, public HTTPS page for the artwork. Optional `branches` link the individual units when the original artwork and the address come from different places. Keep tracking parameters and personal information out.
+- Choose a new batch name of up to 15 lowercase letters and digits, beginning with a letter. Reusing a name rebuilds its **entire batch**. To update one existing assignment in a new batch, add `"replaces": {"Street|Unit|Name": "currentpage-00"}` using that key's actual page ID from [the catalogue](../src/shopIdentities.json).
+
+```sh
+node ops/sign-atlas.mjs mybatch checks/shop.json
+node tests/identities.mjs
+node tests/sign-cache.mjs
+npm run survey:shops
+```
+
+Commit the generated pairs in [src/signs](../src/signs/), the catalogue and [the source list](identity-sources.json). Keep research photos, working files and the raw downloads out of Git. Group neighbours together in the input so a street needs fewer page requests. Each sheet is at most 1,024 pixels square on desktop and 512 on phones. The client keeps up to five decoded pages on desktop, three on mobile and two in safe mode. The painted canvases can outlive the source page. No third-party site is contacted to display a sign.
+
 ## Testing
 
 Run `node tests/signs.mjs` and `node tests/shop-plan.mjs`. With the development server running, use `node tests/city-stream.mjs http://127.0.0.1:5173/` to test desktop, phone and safe mode.
 
-Run `node tests/sign-sheets.mjs http://127.0.0.1:5173/ desktop` for visual inspection and repeat with `safe`. Look in `checks/signs/` for contact sheets. The test paints every referenced fascia and checks the backing store after disposal.
+Run `node tests/sign-sheets.mjs http://127.0.0.1:5173/ desktop` for visual inspection and repeat with `safe`. Look in `checks/signs/` for contact sheets. The test paints every named street, market and directory sign and checks the backing store after disposal.
 
 Each district owns a sign sheet. A much smaller area around the player gets sharper lettering. The travel test checks that old sheets and materials are disposed and their canvas backing stores released. Please keep the mobile sheet limit at 1,024 pixels per side when editing [the packing logic](../src/signPlan.js).

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { canvas } from '../art.js'
-import { paintMark } from '../frontage.js'
+import { paintMark, venueSign } from '../frontage.js'
 import { safe } from '../device.js'
 
 // These are details on glass, wood and card. They never include a street
@@ -53,7 +53,10 @@ function shopSigns() {
       text('FASHION FOR THE FAMILY', w / 2, 94, 19, '#d3cf42', 345)
     })
     strip('chicken', 0, 240, 416, 168, '#b71912', logo("Morley's"))
-    strip('greek', 416, 240, 608, 168, '#102432', label('SOUVLAKI GREEKERY', '#fffbdd', 'bold Georgia', 133))
+    strip('greek', 416, 240, 608, 168, '#0866b8', (w, h, b, x, y) => {
+      text('SOUVLAKI GREEKERY', w / 2, h * 0.535, 102, '#ffffff', w * 0.95, 'bold Arial')
+      marks.push(['Souvlaki Greekery', b, x + w / 2, y + h / 2, w - 5, h - 5, 3.95 / 0.662])
+    })
     strip('prowler', 0, 408, 512, 103, '#f3f3ed', logo('Prowler'))
     strip('paw', 512, 408, 112, 103, '#2e4867', () => {
       g.fillStyle = white
@@ -158,6 +161,7 @@ function shopSigns() {
     })
   })
   for (const [name, base, ...args] of marks) paintMark(name, map.image.getContext('2d'), map, base, ...args)
+  venueSign(map, 'PureGym', { board: '#191919', ink: '#fffdf1', type: 'm' }, 0, 856, 389, 168, 3.3)
   const letters = new T.MeshBasicMaterial({ map, side: T.DoubleSide })
   letters.userData.floor = true
   return (atlas = { letters, coords })

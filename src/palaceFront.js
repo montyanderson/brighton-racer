@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { brandLabel } from './frontage.js'
 import { canvas, tau } from './art.js'
 import { mobile } from './device.js'
 import { centre, head } from './palacePlan.js'
@@ -164,7 +165,8 @@ function fascia(face, trim) {
       face.b(night, x, 2.957, 0.182, w - 0.033, 0.385, 0.306)
       face.sign(
         i === 0
-          ? lettering('THE  PALACE  OF  FUN', '#087939', '#fff389', 674, 86, 'bold 75px Georgia')
+          ? brandLabel('Palace of Fun', 'THE  PALACE  OF  FUN', '#087939', '#fff389',
+              'bold 75px Georgia', 674, 86, (w - 0.16) / 0.325)
           : lettering(
               'THIS WAY TO THE END OF THE PIER',
               '#cb5916',

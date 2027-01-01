@@ -1,3 +1,4 @@
+import { brandLabel } from './frontage.js'
 import * as T from 'three'
 import { canvas, label, pole, orb } from './art.js'
 import { mobile, safe } from './device.js'
@@ -36,7 +37,7 @@ function reflections() {
 }
 export function lido({ b, put }) {
   water ??= reflections()
-  name ??= label('SALTDEAN  LIDO', '#eee6cd', '#1d2e3a', 'bold 86px Arial', 984, 140)
+  name ??= brandLabel('Saltdean Lido', 'SALTDEAN  LIDO', '#eee6cd', '#1d2e3a', 'bold 86px Arial', 984, 140, 6.46 / 0.873)
   lanes ??= label('S W I M', '#174266', '#faf7ef', '500 64px Arial', 384, 118)
   // Match the return edges and the arc of the mapped wings, in local metres.
   const X = -1.93

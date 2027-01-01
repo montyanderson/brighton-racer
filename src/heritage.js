@@ -1,3 +1,4 @@
+import { brandLabel } from './frontage.js'
 import * as T from 'three'
 import { mobile, safe } from './device.js'
 import { tau, pole, orb } from './art.js'
@@ -206,7 +207,7 @@ export function concertHall(kit) {
     }
   }
   b(iron, 0, 2.69, 0.532, 8.4, 5.596, 0.51)
-  b(plaque('BRIGHTON DOME'), 0, 5.901, 0.854, 9.537, 1.13, 0.221)
+  b(brandLabel('Brighton Dome', 'BRIGHTON DOME', '#1d2d39', '#f7dda5', 'bold 76px Georgia', 1024, 124), 0, 5.901, 0.854, 9.537, 1.13, 0.221)
   for (const x of [-18.173, -5.035, 5.035, 18.173]) {
     put(oct, tan, x, 6.09, 0.659, 1.814, 12.4, 1.849)
     minaret(kit, x, 0.662, 14.119, 0.893)

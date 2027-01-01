@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { paintMark } from './frontage.js'
 import { sirius, orion, quays, pavement } from './quayPlan.js'
 import { leisureY } from './leisurePlan.js'
 import { parkPoint } from './deckPlan.js'
@@ -138,6 +139,7 @@ function seating(base, fine) {
       }
     }),
   })
+  paintMark('Brighton Marina', way.map.image.getContext('2d'), way.map, '#174454', 256, 177, 410, 111)
   for (const [x, z, a] of [
     [296.79, 108.1, Math.PI],
     [250.43, 201.7, Math.PI],

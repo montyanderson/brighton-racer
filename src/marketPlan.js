@@ -161,6 +161,11 @@ export const studios = [
   'Twilight Layat',
 ]
 export const plazaName = 'Brighton Open Market'
+// The gallery directory lists practices alphabetically. Use the published
+// trading name without assigning the business to an unconfirmed door.
+export const studioListings = studios.map((name) => [
+  ...world(19, 13.35), axis + Math.PI, 0, name, 'studio', plazaName, 'Studios',
+])
 export const landmark = [
   ...world(21, 1),
   axis,

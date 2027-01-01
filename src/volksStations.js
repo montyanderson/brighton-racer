@@ -1,4 +1,5 @@
-import { pole, orb, label } from './art.js'
+import { brandLabel } from './frontage.js'
+import { pole, orb } from './art.js'
 import { cream, iron, sides, drum } from './siteKit.js'
 import { safe, mobile } from './device.js'
 import * as T from 'three'
@@ -13,7 +14,7 @@ const pane = new T.MeshStandardMaterial({ color: 0x2d4c59, roughness: 0.23, meta
 const board = new Map()
 function sign(text, dark = '#22242a', light = '#fbf5e3') {
   if (!board.has(text))
-    board.set(text, label(text, dark, light, 'bold 71px Georgia', mobile ? 512 : 1024, 140))
+    board.set(text, brandLabel(text, text, dark, light, 'bold 71px Georgia', mobile ? 512 : 1024, 140, 8.53))
   return board.get(text)
 }
 function gable({ b }, x, z, w, d, h, pitch, c) {

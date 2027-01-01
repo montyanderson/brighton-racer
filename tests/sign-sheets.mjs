@@ -3,15 +3,21 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { chromium, webkit, devices } from 'playwright'
 import assert from 'node:assert/strict'
-import { citySurvey } from '../ops/shop-survey.mjs'
+import { citySurvey, extraSigns } from '../ops/shop-survey.mjs'
 import { addressKey, signStudy } from '../src/signPlan.js'
 import { muteTestPage } from './quiet.mjs'
+import catalogue from '../src/shopIdentities.json' with { type: 'json' }
 
 const [base = 'http://127.0.0.1:4179/', mode = 'desktop'] = process.argv.slice(2)
 assert.equal(new URL(base).hostname, '127.0.0.1')
-const units = citySurvey().filter((u) => !u.fixture && u.shop[3] && (u.style || signStudy(u.shop)))
+const units = citySurvey().filter((u) => !u.fixture && u.shop[4])
+for (const { shop } of extraSigns()) units.push({ id: 5000 + units.length, shop })
+const group = (row) => catalogue[addressKey(row.shop)]?.[0] || ''
 units.sort(
-  (a, b) => Number(!!a.style) - Number(!!b.style) || addressKey(a.shop).localeCompare(addressKey(b.shop)),
+  (a, b) =>
+    group(b).localeCompare(group(a)) ||
+    Number(!!(b.style || signStudy(b.shop))) - Number(!!(a.style || signStudy(a.shop))) ||
+    addressKey(a.shop).localeCompare(addressKey(b.shop)),
 )
 const phone = mode !== 'desktop'
 const dir = 'checks/signs/'
@@ -42,8 +48,21 @@ try {
     const result = await page.evaluate(
       async (rows) => {
         const { signPage } = await import('/src/frontage.js')
+        const { libraryState, shopMark } = await import('/src/signLibrary.js')
         const signs = signPage(rows.length, true)
         const signsDrawn = rows.map(signs.paint)
+        const start = performance.now()
+        while (libraryState().active) {
+          if (performance.now() - start > 10000) throw Error('Waiting for sign artwork')
+          await new Promise((resolve) => setTimeout(resolve, 12))
+        }
+        const { waiting, resident, limit, pixels } = libraryState()
+        if (waiting || resident > limit || pixels > limit * (limit < 5 ? 512 : 1024) ** 2)
+          throw Error('Unbounded sign cache')
+        for (const { shop } of rows) {
+          const source = shopMark(shop)?.source
+          if (source?.retry) throw Error('Missing art on ' + shop[4])
+        }
         const sheet = signsDrawn[0].material.map.image
         const context = sheet.getContext('2d', { willReadFrequently: true })
         const blank = []

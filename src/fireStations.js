@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { venueSign } from './frontage.js'
 import { canvas, cube, pole, orb, label } from './art.js'
 import { mobile, safe } from './device.js'
 import { sides, drum } from './siteKit.js'
@@ -14,7 +15,15 @@ const red = 0xb21529,
   lamp = 0xffecb4
 const signs = new Map()
 const sign = (name, bg, fg) => {
-  if (!signs.has(name)) signs.set(name, label(name, bg, fg, 'bold 81px Arial', 1024, 128))
+  if (!signs.has(name)) {
+    const material = label(name, bg, fg, 'bold 81px Arial', 1024, 128)
+    // The three buildings share one East Sussex Fire & Rescue Service crest.
+    const aspect = name.startsWith('PRESTON') ? 19.51 : name.startsWith('HOVE') ? 11.02 : 12.2
+    venueSign(material.map, 'Preston Circus Fire Station', {
+      board: bg, ink: fg, title: name
+    }, 0, 0, 1024, 128, aspect)
+    signs.set(name, material)
+  }
   return signs.get(name)
 }
 // Local façade axes along a wall. At the circus the front wraps around

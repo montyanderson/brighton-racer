@@ -1,3 +1,4 @@
+import { brandLabel } from './frontage.js'
 import * as T from 'three'
 import { cube, pole, label, scenery, tau } from './art.js'
 import { clubPoint, clubhouse, pontoonLevel } from './harbourPlan.js'
@@ -36,7 +37,7 @@ export function yachtClub(parent) {
   parent.add(g)
   ring ??= new T.TorusGeometry(0.29, 0.045, 6, 22)
   pars ??= new T.CylinderGeometry(0.146, 1.32, 0.45, 9)
-  sign ??= label('BRIGHTON MARINA YACHT CLUB', '#13344f', '#ffefdf', 'bold 49px Georgia', 1060, 103)
+  sign ??= brandLabel('Brighton Marina Yacht Club', 'BRIGHTON MARINA YACHT CLUB', '#fffefa', '#13344f', 'bold 49px Georgia', 1060, 148, 5.9 / 0.677)
   staff ??= label('B M Y C', '#24465a', '#fff7e4', 'bold 72px Georgia', 364, 123)
   b(black, 0, -0.389, 0.1, 18.49, 0.611, 23.76)
   b(rail, 0, -0.132, 0.1, 18.54, 0.18, 23.84)
@@ -75,7 +76,7 @@ export function yachtClub(parent) {
     if (Math.abs(x) < 7.08) b(panel, x, (3.58 + y) / 2, -2.26, 0.265, y - 3.58, 15)
     for (const s of [-1, 1]) b(rail, x, y - 0.088, -2.26 + s * 8.08, 0.31, 0.253, 0.14, 0, slope)
   }
-  b(sign, 0, 2.608, 5.446, 5.9, 0.486, 0.116)
+  b(sign, 0, 2.644, 5.446, 5.9, 0.677, 0.116)
   for (let j = 0; j < 5; j++) {
     const x = (j - 2) * 3.15,
       z = j % 2 ? 8.872 : 8.24

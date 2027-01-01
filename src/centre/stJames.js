@@ -175,9 +175,15 @@ function souvlaki(f) {
     f.upper(u, 7.013, 0.742, 0.972, porcelain, 0.541, 2)
     b(0x3e3934, u, 7.669, 0.131, 1.079, 0.127, 1.21)
   }
-  b(navy, mid, 2.963, 0.144, width, 0.959, 0.459)
-  b(0x324049, mid, 3.439, 0.156, width + 0.095, 0.082, 0.571)
-  print('greek', mid, 2.559, 0.384, width - 0.718, 0.693)
+  // Bright blue channel board below the silver light rail. Retain the
+  // original shop footprint so the door and the kitchen still line up.
+  b(0x0757a2, mid, 2.911, 0.144, width, 0.828, 0.459)
+  b(0x243441, mid, 2.523, 0.176, width, 0.055, 0.459)
+  b(0xadb8be, mid, 3.35, 0.156, width + 0.075, 0.056, 0.571)
+  b(0xf8fbfd, mid, 3.501, 0.454, width + 0.098, 0.029, 0.036)
+  for (const offset of [-1.85, -0.61, 0.61, 1.85])
+    b(0x8998a1, mid + offset, 3.418, 0.452, 0.022, 0.176, 0.022)
+  print('greek', mid, 2.605, 0.384, width - 0.09, 0.662)
   jamb(door, gap, navy)
   leaf(door, gap, ink, f.base(door, 0) + 0.13, 2.479, -0.341)
   photo(greek, mid - 0.174, 0.262, -1.643, 3.353, 2.239, 0.37, 0.157, 0.596, 0.353)

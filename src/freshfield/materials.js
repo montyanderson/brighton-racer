@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { canvas } from '../art.js'
+import { paintMark } from '../frontage.js'
 import { mobile } from '../device.js'
 import { illuminated } from '../illumination.js'
 import { storage } from '../centre/plan.js'
@@ -236,6 +237,7 @@ function wayfinding() {
     },
     { emissive: 0x242423 },
   )
+  paintMark('StorageMart', letters.map.image.getContext('2d'), letters.map, ink, 320, 64, 634, 122)
   letters.emissiveMap = letters.map
   return { letters, coords }
 }

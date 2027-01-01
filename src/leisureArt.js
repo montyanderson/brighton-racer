@@ -1,5 +1,6 @@
 import { windows } from './shopfront.js'
 import * as T from 'three'
+import { brandLabel, paintMark } from './frontage.js'
 import { scenery, group, pole, tile, blob, canvas, label } from './art.js'
 import { safe } from './device.js'
 import { character } from './people.js'
@@ -193,6 +194,7 @@ function cinema({ b, put }) {
     g.font = 'bold 147px Arial'
     g.fillText('cineworld', 222, 84, 764)
   })
+  paintMark('Cineworld', title.map.image.getContext('2d'), title.map, '#142339', 512, 82.5, 1024, 165, 7.7 / 1.131)
   b(title, c, 3.931, 50.28, 7.7, 1.131, 0.213)
   for (const x of [65, 80, 122, 137]) {
     put(pole, 0x202739, x, 3.35, 47.748, 3.151, 0.21, 3.151, 0, 0, Math.PI / 2)
@@ -239,7 +241,7 @@ function club(kit) {
   const { b, put } = kit
   const grey = 0x9e9b91,
     ivory = 0xe6e0d2
-  const sign = label('David Lloyd', '#2a3845', '#fff4e0', 'italic 76px Georgia')
+  const sign = brandLabel('David Lloyd', 'David Lloyd', '#2a3845', '#fff4e0', 'italic 76px Georgia')
   b(grey, 40.21, 3.17, 112.7, 46.49, 7.56, 54.45)
   capRoof(kit, 16.73, 63.63, 85.02, 140.27, 6.86, 3.25, ivory)
   for (const v of [85.41, 140.02]) {
@@ -474,7 +476,7 @@ function chickenShop(kit) {
   b(red, 61.75, 4.231, 60.562, 27.27, 1.758, 0.478)
   b(ice, 61.75, 5.118, 60.52, 27.41, 0.192, 0.644)
   b(burgundy, 61.75, 3.981, 60.131, 6.69, 2.41, 1.192)
-  const sign = label('KFC', '#bd1223', '#ffffee', 'italic 900 116px Georgia', 320, 150)
+  const sign = brandLabel([0, 0, 0, 0, 'KFC', 'fast_food', 'The Waterfront', '49'], 'KFC', '#fcfaf5', '#bd1223', 'italic 900 116px Georgia', 320, 150)
   b(sign, 61.75, 4.118, 59.47, 4.116, 1.971, 0.289)
   b(ice, 61.75, 2.987, 59.722, 6.85, 0.103, 1.936)
   for (const u of [50.144, 73.356]) {

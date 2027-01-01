@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { paintMark } from './frontage.js'
 import { pole, orb, label, cube } from './art.js'
 import { cream, iron, sides } from './siteKit.js'
 import { safe, mobile } from './device.js'
@@ -23,9 +24,23 @@ export const smoked = new T.MeshStandardMaterial({ color: 0x3c5058, metalness: 0
 export const glow = new T.MeshBasicMaterial({ color: 0xffde8d })
 
 const labels = new Map()
+const venues = new Map([
+  ['V O L K S', 'Volks'],
+  ['OFF THE HOOK', 'OFF THE HOOK - Fish and Chips'],
+  ['LUNA   HUT', 'Luna Hut Sea Lanes'],
+  ['LUNA   HUT    /    SAUNA', 'Luna Hut Sea Lanes'],
+  ['BRIGHTON  ZIP', 'Brighton Zip Line'],
+  ['50 m   /   SEA LANES', 'Sea Lanes'],
+  ['BRIGHTON RACECOURSE', 'Brighton Racecourse'],
+])
 export function board(s, bg = '#1e2630', fg = '#fff7e9', font = 'bold 94px Arial', w = 768) {
-  const key = [s, bg, fg, font].join()
-  if (!labels.has(key)) labels.set(key, label(s, bg, fg, font, w, 128))
+  const key = [s, bg, fg, font, w].join()
+  if (!labels.has(key)) {
+    const material = label(s, bg, fg, font, w, 128)
+    const name = venues.get(s)
+    if (name) paintMark(name, material.map.image.getContext('2d'), material.map, bg, w / 2, 64, w - 8, 118)
+    labels.set(key, material)
+  }
   return labels.get(key)
 }
 export function barrier(site, u, d, U, D, h = 2.12, onlyCars = false) {

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { venueSign } from './frontage.js'
 import { scenery, canvas, clamp, label, orb, pole } from './art.js'
 import { worker } from './venues.js'
 const black = 0x222322,
@@ -9,7 +10,8 @@ const black = 0x222322,
 export const shipStreet = (s) => s?.[6] === 'Ship Street' && s[4] === 'Trading Post Coffee Roasters'
 let marks
 function signs() {
-  return (marks ??= [
+  if (marks) return marks
+  marks = [
     label(
       'T R A D I N G  P O S T   C O F F E E  R O A S T E R S',
       '#282621',
@@ -47,7 +49,11 @@ function signs() {
         }
       }),
     }),
-  ])
+  ]
+  venueSign(marks[1].map, 'Trading Post', {
+    board: '#2b2623', ink: '#ffebcb', type: 'o'
+  }, 0, 0, 768, 185, 4.8)
+  return marks
 }
 export function roasteryFront(b) {
   const [name, logo, brunch] = signs()

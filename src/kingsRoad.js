@@ -1,3 +1,4 @@
+import { brandLabel } from './frontage.js'
 import * as T from 'three'
 import { orb, pole, tau } from './art.js'
 import { mobile, safe } from './device.js'
@@ -168,7 +169,7 @@ export function centre({ b, window, put }) {
   }
   for (let k = -4; k <= 4; k++) b(stone, k * 5.542, 1.947, 2.089, 0.238, 4.58, 0.713)
   b(iron, -3, 4.548, 2.374, 33.82, 0.451, 1.679)
-  b(plaque('BRIGHTON CENTRE', '#1c3545', '#fffdf4'), -3, 4.498, 3.231, 12.399, 1.318, 0.157)
+  b(brandLabel('Brighton Centre', 'BRIGHTON CENTRE', '#1c3545', '#fffdf4', 'bold 76px Georgia', 1024, 124, 9.41), -3, 4.498, 3.231, 12.399, 1.318, 0.157)
   for (let k = 0; k < 3; k++) {
     const a = k * 0.6
     b(stone, 26.68 + Math.sin(a) * 5.44, 9.334, -3 + Math.cos(a) * 4.412, 3.945, 20.73, 1.712, a)

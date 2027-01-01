@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { paintMark } from './frontage.js'
 import { pickup } from './beachPlayers.js'
 import { canvas, pole, label, orb, tile } from './art.js'
 import { sides } from './siteKit.js'
@@ -33,14 +34,15 @@ export function wave() {
     g.lineJoin = 'round'
     g.strokeStyle = '#ffda39'
     g.lineWidth = 6
-    g.strokeText('Yellowave', w / 2, 115, 945)
-    g.fillText('Yellowave', w / 2, 115, 945)
+    g.strokeText('Yellowave', 605, 115, 770)
+    g.fillText('Yellowave', 605, 115, 770)
     g.lineCap = 'round'
     g.beginPath()
-    g.moveTo(63, 183)
+    g.moveTo(231, 183)
     g.bezierCurveTo(271, 160, 457, 215, 787, 189)
     g.stroke()
   })
+  paintMark('Yellowave Beach Cafe', map.image.getContext('2d'), map, '#253130', 116, 111, 181, 181)
   board = new T.MeshStandardMaterial({ map, emissive: 0x514d35, emissiveMap: map })
   return board
 }

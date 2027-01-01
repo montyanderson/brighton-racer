@@ -4,7 +4,7 @@ import { mapMenu } from './mapMenu.js'
 import { airScale, flightChart } from './flightChart.js'
 import { activities, dismissPreview, previewRoute, previewPoints, fitPreview } from './activities.js'
 import { stuntRamps as jumps } from './roofRuns.js'
-import { listings, plazaName } from './marketPlan.js'
+import { listings, plazaName, studioListings } from './marketPlan.js'
 import { stops } from './coast.js'
 import { stores, leavingShop } from './interiors.js'
 import { navigation } from './routes.js'
@@ -25,7 +25,7 @@ function directory(state) {
   el('activityTypes').hidden = mode !== 'Play'
   list.replaceChildren()
   list.scrollTop = 0
-  function item(title, detail, fn, tag = '', meter) {
+  function item(title, detail, fn, tag = '', meter, place) {
     const button = document.createElement('button')
     const name = document.createElement('strong'),
       subtitle = document.createElement('small'),
@@ -44,7 +44,7 @@ function directory(state) {
       }
     }
     if (mode === 'Places') {
-      const mark = logoCard(title)
+      const mark = logoCard(place || title)
       if (mark) {
         button.append(mark)
         button.className = 'marked'
@@ -130,6 +130,17 @@ function directory(state) {
     el('count').textContent = found.length + (found.length === 1 ? ' place' : ' places')
     function addResult({ place, distance }) {
       const [x, z, , , name, kind, street, num] = place
+      if (studioListings.includes(place)) {
+        item(
+          name,
+          plazaName + ' · Upstairs studio directory',
+          () => state.visitGarden([name, x, z, place[2], -60.82, -561.51]),
+          'Walk',
+          undefined,
+          place,
+        )
+        return
+      }
       if (listings.includes(place)) {
         const n = place[10]
         item(
@@ -137,6 +148,8 @@ function directory(state) {
           n ? plazaName + ' · ' + num + ' · ' + kind : 'Marshalls Row · Walk through to Ditchling Road',
           () => state.visitMarket(n),
           state.marketStops.has(n) ? 'Visited' : 'Walk',
+          undefined,
+          place,
         )
         return
       }
@@ -169,6 +182,8 @@ function directory(state) {
           el('caption').textContent = name + ' · ' + street
         },
         Math.round(distance) + ' m',
+        undefined,
+        place,
       )
     }
     // Mount a small first page while typing. Keep the complete set

@@ -69,37 +69,16 @@ export function writeSign(g, shop, style, base, ink, drawLogo) {
   g.fillStyle = shadow
   g.fillRect(0, 0, 512, 64)
   g.fillStyle = ink
-  if (name === 'Souvlaki Greekery') {
+  if (name === 'Souvlaki Greekery' && !drawLogo) {
     print(g, 'SOUVLAKI', 't', 1, 256, 22, 476, 37)
     g.fillStyle = '#ffc767'
     print(g, 'GREEKERY', 't', 1, 256, 51, 476, 15)
     return
   }
   if (name === 'Greggs') {
-    const k = Math.min(1.6, stretch)
     g.fillStyle = '#ffac1f'
-    for (let i = 0; i < 4; i++)
-      g.fillRect(256 + k * ((i % 2) * 19 - 130), 12 + Math.floor(i / 2) * 19, 15 * k, 15)
     g.fillRect(0, 56, 512, 6)
-    g.fillStyle = '#fff'
-    print(g, 'GREGGS', 'u', k, 256 + 29 * k, 31, 185 * k, 46)
-    return
-  }
-  if (name === "Sainsbury's Local") {
-    const k = Math.min(1.6, stretch)
-    g.fillStyle = '#f3732c'
-    print(g, 'Sainsbury’s', 'f', k, 256 - 52 * k, 34, 204 * k, 40)
-    g.fillStyle = base === '#f5efdf' ? '#384558' : '#fff'
-    print(g, 'Local', 'n', k, 256 + 105 * k, 34, 96 * k, 36)
-    return
-  }
-  if (name === 'Tesco Express') {
-    g.fillStyle = '#cc262c'
-    print(g, 'TESCO', 's', 1, 152, 26, 209, 38)
-    g.fillStyle = '#1666a0'
-    print(g, 'express', 'g', 1, 376, 36, 209, 37)
-    for (let j = 0; j < 5; j++) g.fillRect(79 + j * 30, 48, 24, 4)
-    return
+    g.fillStyle = ink
   }
   // A wide wordmark is the sign. Narrow emblems sit beside the shop name.
   const reserved =

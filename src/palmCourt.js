@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { brandLabel, paintMark } from './frontage.js'
 import { canvas, tau } from './art.js'
 import { mobile } from './device.js'
 import { lantern, illuminated } from './illumination.js'
@@ -280,12 +281,16 @@ function portico(kit, fine, side) {
     g.textAlign = 'center'
     g.fillText(side < 0 ? 'P A L M  C O U R T' : 'V I C T O R I A ’ S', w / 2, 93, w - 28)
   })
+  if (side > 0)
+    paintMark('Victoria’s Bar', sign.image.getContext('2d'), sign, null, 624, 91, 1248, 182, 6.52 / 0.913)
   f.sign(new T.MeshBasicMaterial({ map: sign, alphaTest: 0.36 }), 0, 4.277, 1.334, 6.52, 0.913)
+  const menuTitle = side < 0 ? 'Palm Court' : 'Victoria’s Bar'
+  const menuHead = brandLabel(menuTitle, menuTitle.toUpperCase(), '#f9f5ed', '#603a32', 'bold 57px Georgia', 406, 114, 0.745 / 0.216)
   for (const s of [-1, 1]) {
     f.b(slate, 4.43 * s, 1.431, 0.239, 0.871, 1.282, 0.093)
     f.b(chalk, 4.43 * s, 1.439, 0.293, 0.802, 1.195, 0.068)
     f.sign(
-      lettering('PALM COURT', '#f9f5ed', '#603a32', 406, 114, 'bold 57px Georgia', false),
+      menuHead,
       4.43 * s,
       1.851,
       0.351,

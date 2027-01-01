@@ -9,6 +9,7 @@ import { relief } from './grade.js'
 import { mobile, safe } from './device.js'
 import { shopStyle } from './signPlan.js'
 import { writeSign } from './signWriting.js'
+import { paintMark, venueSign } from './frontage.js'
 import logoUrl from './gardner/pearls.png?no-inline'
 
 // North Laine. Shop positions and widths come from the street survey.
@@ -20,6 +21,8 @@ const glass = 0x304354
 const styles = {
   'Gelato Gusto': [0xded5c8, 0x5a4e54, 'G E L A T O   G U S T O'],
   'Mammoth Vintage': [0x22242a, ivory, 'MAMMOTH'],
+  'Caccia and Tails': [0xffcb31, 0x111111],
+  'Brød + Wolf': [0x282529, 0xf7e6bb],
   'The Deli': [0x2c3336, 0xe3bd77, 'THE  DELI'],
   Pearls: [red, 0xffffff],
   'Daisy Daisy': [0x82cce0, 0x2e3345, 'Daisy Daisy   too!'],
@@ -54,11 +57,9 @@ const styles = {
   'Bird & Blend Tea Co.': [0xf9fbff, 0x0a468a, 'BIRD & BLEND   /   TEA CO.'],
   Glassworks: [0x29262d, ivory, 'GLASSWORKS'],
   'Lust!': [0xb12460, ivory, 'LUST!'],
-  'Caccia and Tails': [0x9a4437, ivory],
   Komedia: [night, red],
   'Dukes at the Komedia Picturehouse': [night, ivory, 'Duke’s at KOMEDIA'],
   'Gourmet Burger Kitchen': [night, ivory, 'GOURMET BURGER KITCHEN'],
-  'Brød + Wolf': [0x253a33, ivory],
   'Sunshine Crafts': [0xf3a520, night],
   'Happy Maki': [0x103d43, ivory, 'HAPPY MAKI'],
   'Goemon Ramen Bar': [0x28262b, ivory, 'GOEMON  RAMEN'],
@@ -121,6 +122,13 @@ function signs() {
       }
       g.restore()
     })
+  })
+  shops.forEach((shop, i) => {
+    const [, , , w, name] = shop
+    if (name === 'Pearls') return
+    const [bg, fg] = styles[name] || [night, ivory]
+    const style = shopStyle(shop) || { board: css(bg), ink: css(fg), type: 'm' }
+    venueSign(map, shop, style, (i % 4) * 768, Math.floor(i / 4) * 120, 768, 120, (w - 0.05) / 0.765)
   })
   map.anisotropy = mobile ? 2 : 8
   return new T.MeshBasicMaterial({ map, side: T.DoubleSide })
@@ -326,21 +334,13 @@ function build(scene, panels, renderer) {
         : i % 3 === 1 || ['2', '7', '10', '12', '41', '52', '50'].includes(num))
     ) {
       const shade = profile?.cloth ?? (num === '2' ? 0xddd5c9 : num === '7' ? 0x433333 : paint)
-      box(shade, 0, 2.84, 1.02, w - 0.1, 0.062, 1.68, 0, 0, 0.34)
-      box(shade, 0, 2.456, 1.795, w - 0.08, 0.252, 0.057)
-      surf.quad(
-        fascia,
-        ...pt(-half + 0.1, 1.829),
-        ...pt(half - 0.1, 1.829),
-        2.34,
-        0.235,
-        (col + 0.005) / 4,
-        1 - (row + 0.99) / 13,
-        (col + 0.995) / 4,
-        1 - (row + 0.01) / 13,
-      )
+      // Keep the rear rail below the lettering. A second copy of the
+      // whole fascia on the thin front valance crushed the shop marks.
+      box(shade, 0, 2.461, 1.133, w - 0.1, 0.052, 1.413, 0, 0, 0.159)
+      box(shade, 0, 2.256, 1.817, w - 0.08, 0.182, 0.052)
+      box(trim, 0, 2.168, 1.821, w - 0.065, 0.018, 0.063)
       for (let side of [-1, 1])
-        box(0xa6acac, side * (half - 0.18), 2.19, 1.05, 0.042, 0.042, 1.84, 0, 0, -0.53)
+        box(0xa6acac, side * (half - 0.18), 2.173, 1.07, 0.034, 0.034, 1.57, 0, 0, -0.215)
     }
     if (!cinema) {
       const upper = bird
@@ -502,14 +502,16 @@ function decorate(frame, put, b, surf, flag, silk) {
   }
   const [x, z, angle] = theatre
   const { box, shape } = frame(x, z, angle)
-  box(0x303338, 3.1, 6.34, 0.27, 23, 6.43, 0.74)
-  for (let i = 0; i < 80; i++) box(0x212428, -8.18 + i * 0.285, 6.33, 0.722, 0.085, 6.32, 0.167)
-  box(night, 3.3, 3.65, 1.01, 22.85, 0.52, 1.92)
-  box(0x414249, 3.3, 4.21, 1.91, 22.85, 1.27, 0.179)
+  // The cinema spans three ground-floor businesses. Stop the vertical
+  // cladding and canopy above the top edges of all three shop boards.
+  box(0x303338, 3.1, 6.62, 0.27, 23, 5.87, 0.74)
+  for (let i = 0; i < 80; i++) box(0x212428, -8.18 + i * 0.285, 6.61, 0.722, 0.085, 5.76, 0.167)
+  box(night, 3.3, 4.055, 1.01, 22.85, 0.52, 1.92)
+  box(0x414249, 3.3, 4.615, 1.91, 22.85, 1.27, 0.179)
   box(
     label('Duke’s  at   KOMEDIA', '#242629', '#ffedd4', '66px Arial'),
     -3.22,
-    4.47,
+    4.875,
     2.017,
     8.63,
     0.81,
@@ -525,7 +527,7 @@ function decorate(frame, put, b, surf, flag, silk) {
       64,
     ),
     -3.22,
-    3.885,
+    4.29,
     2.017,
     8.63,
     0.298,
@@ -545,6 +547,7 @@ function decorate(frame, put, b, surf, flag, silk) {
       g.strokeText('KOMEDIA', 768, 265, 1480)
     }),
   })
+  paintMark(theatre, billboard.map.image.getContext('2d'), billboard.map, '#28282c', 768, 160, 1536, 320, 13.26 / 3.18)
   box(billboard, 6.96, 6.96, 0.88, 13.26, 3.18, 0.094)
   const vertical = new T.MeshBasicMaterial({
     map: canvas(124, 850, (g) => {

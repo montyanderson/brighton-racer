@@ -2,6 +2,7 @@ import { mobile } from './device.js'
 import smallMarks from './phone/marks.jpg?no-inline'
 import smallViews from './phone/views.jpg?no-inline'
 import * as T from 'three'
+import { paintMark } from './frontage.js'
 import { scenery, label, clamp, pole, orb } from './art.js'
 import shops from './retail.json'
 import marks from './textures/coast/marks.jpg?no-inline'
@@ -43,18 +44,20 @@ export function mallEntrance(along, put, surf) {
   for (let j = -2; j <= 2; j++) b(silver, j * 1.94, 7.9, 0.5, 0.055, 7.22, 0.073)
   b(black, 0, 3.69, 0.69, 10.5, 1.18, 0.56)
   b(black, 0, 4.03, 0.92, 3.9, 1.56, 0.46)
-  for (const [t, y, w, color] of [
-    ['CHURCHILL', 4.2, 3.48, '#fff'],
-    ['SQUARE', 3.69, 2.62, '#ef8296'],
-  ])
-    b(label(t, '#262326', color, 'bold 107px Arial'), 0, y, 1.17, w, 0.667, 0.043)
+  const main = label('CHURCHILL SQUARE', '#262326', '#ffffff', 'bold 62px Arial', 696, 283)
+  paintMark(mallDoor, main.map.image.getContext('2d'), main.map, '#262326', 348, 141.5, 676, 270)
+  b(main, 0, 3.94, 1.17, 3.68, 1.49, 0.043)
+  // The projecting frontage covers bays from 13.8m to 31.3m on the east
+  // return. Line up these signs with the open bays on either side.
   for (const [u, t] of [
-    [13.9, 'URBAN OUTFITTERS'],
-    [-14, 'ZARA'],
-    [29, 'H&M'],
-    [-29, 'UNIQLO'],
+    [8.7, 'Urban Outfitters'],
+    [-13.8, 'Zara'],
+    [34.2, 'H&M'],
+    [-29.1, 'Uniqlo'],
   ]) {
-    b(label(t, '#222222', '#ffffff', 'bold 83px Georgia'), u, 3.94, 0.98, 6.1, 1.12, 0.1)
+    const sign = label(t.toUpperCase(), '#222222', '#ffffff', 'bold 83px Georgia', 640, 128)
+    paintMark(t, sign.map.image.getContext('2d'), sign.map, '#222222', 320, 64, 634, 120)
+    b(sign, u, 3.94, 0.98, 5.6, 1.12, 0.1)
   }
   const [X, Z] = pos(24, 1)
   put(pole, glass, X, 5.3, Z, 11.2, 13, 11.2)

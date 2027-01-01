@@ -1,4 +1,4 @@
-import { listings } from './marketPlan.js'
+import { listings, studioListings } from './marketPlan.js'
 import { stops } from './coast.js'
 import { data, survey, nearest, outer, shops } from './streets.js'
 import { transit } from './streetlife.js'
@@ -24,7 +24,7 @@ function shopIndex() {
   outer.fronts.forEach(([index], j) => {
     district[index] = shops.outer[j]
   })
-  const places = [...listings, ...data.shops, ...district]
+  const places = [...listings, ...studioListings, ...data.shops, ...district]
   for (const [name, x, z] of survey.sites)
     places.push([x, z, 0, 0, name, 'landmark', nearest(x, z).name, '', x, z])
   for (const [, name, x, z, , street] of stops) places.push([x, z, 0, 0, name, 'landmark', street, '', x, z])
