@@ -212,6 +212,16 @@ The structure in `src/westPierPlan.js` has three levels of detail. The game chan
 
 The sea follows the local waterline and reads a strip of seabed heights to place breaking waves. The outer part of the grid stretches beyond the city draw distance. On High and Ultra desktop settings the two piers, the nearest moored seaplane and your watercraft can appear in a single reflected view. That pass shares a target with the marina and skips the town. Phones use the surface shading, foam and hull shadows without allocating a reflection target.
 
+### Groynes and gulls
+
+The [East Street](https://historicengland.org.uk/listing/the-list/list-entry/1389160) and [Albion](https://historicengland.org.uk/listing/the-list/list-entry/1381695) groynes use the mapped footprints, with the curved ends, projecting lower aprons and coping modelled in cross sections. The [Albion repair photographs](https://theflintwallcompany.co.uk/work.php?p=Albion-Groyne) show the masonry. At Medina Terrace a narrower promenade has handrails and a lifering cabinet based on [nearby Hove structures](https://www.geograph.org.uk/photo/6351611). The crossfalls, parapet profiles, heights and signs are approximate.
+
+In `src/groynePlan.js` the same profiles place the surface under each wheel and foot, outline the paths on both maps and anchor the barriers. The 33 wooden defences in `src/seaDefencePlan.js` follow the mapped lines. Their posts and raking braces take cues from [the local timber construction](https://brightonbits.blogspot.com/2011/07/wooden-groynes.html). The eight groynes along the Undercliff use their own geometry.
+
+The [herring gulls](https://www.rspb.org.uk/birds-and-wildlife/herring-gull) roost on the [timbers](https://www.geograph.org.uk/photo/8028450), on the beach and along the piers. Roosts use the same post heights and rail positions as the scenery. The two levels of detail share wing and head animation. Phone safe mode draws up to 24 gulls, including at most eight close models. The client simulates flight locally. The only additional network message is a rate-limited horn tap, addressed to players within 68 metres using their last accepted positions.
+
+Run `node tests/coast-plan.mjs` for the geometry, reactions and landings and `node tests/doorway.mjs` for door clearance. With the Vite server running, use `node tests/promenade.mjs http://127.0.0.1:5173/ desktop` and `node tests/horn-controls.mjs http://127.0.0.1:5173/ desktop`. Substitute `safe` to test the phone controls in WebKit. The audio test measures six voices in offline buffers.
+
 ### Seafront, light and traffic
 
 The [street materials](materials.md) cover masonry, pavements and asphalt. Central streets and the wider districts share the same texture scale. The lane wear texture follows the car, reusing a small fixed buffer. A separate contact shadow under each vehicle follows the wheel positions.

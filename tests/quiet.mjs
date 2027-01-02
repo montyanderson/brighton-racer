@@ -6,7 +6,12 @@ export function muteTestPage() {
     const connect = proto.connect
     const outputs = new WeakMap()
     proto.connect = function (to, ...ports) {
-      if (to !== this.context.destination) return connect.call(this, to, ...ports)
+      // An offline graph renders into an in-memory buffer, never a speaker.
+      if (
+        (globalThis.OfflineAudioContext && this.context instanceof OfflineAudioContext) ||
+        to !== this.context.destination
+      )
+        return connect.call(this, to, ...ports)
       if (!outputs.has(to)) {
         const gain = this.context.createGain()
         gain.gain.value = 0

@@ -7,6 +7,9 @@ import { growing } from './growingPlan.js'
 import { courseShape } from './turfPlan.js'
 import { portStops } from './seaports.js'
 import { stops, labels } from './coast.js'
+import { seaWalks, promenadePoint } from './groynePlan.js'
+import { field } from './seaDefencePlan.js'
+import { westPoint } from './westPierPlan.js'
 import { deck } from './pier.js'
 import { streetObjects, railways, transit } from './streetlife.js'
 import { plazaName, traders, world as market } from './marketPlan.js'
@@ -166,6 +169,31 @@ const landIn = mapLayer(survey.land, ([kind, pts]) => extent(kind === 'sea' ? ch
 const roadsIn = mapLayer(data.roads, (road) => extent(road[2]))
 const walksIn = mapLayer(survey.walks, extent)
 const mainStreets = new Set(streets)
+const stonePaths = seaWalks.map((walk) => {
+  const rows = walk.sections
+  return [
+    ...rows.map(([v, l]) => promenadePoint(walk, l, v)),
+    ...rows
+      .slice()
+      .reverse()
+      .map(([v, , r]) => promenadePoint(walk, r, v)),
+  ]
+})
+const defences = mapLayer(
+  field.filter((q) => q.type === 'wood' || q.type === 'chalk').map((q) => q.line),
+  extent,
+)
+const ironFrames = [
+  [-29.88, -20.12, 34.28],
+  [-11.82, 11.82, 20.8],
+  [20.12, 29.88, 34.28],
+].map(([a, b, l]) => [westPoint(a, -l), westPoint(b, -l), westPoint(b, l), westPoint(a, l)])
+const pierLegs = []
+for (const side of [-1, 1])
+  for (let i = 0; i < 12; i++) {
+    if ((i === 7 && side < 0) || (i === 4 && side > 0)) continue
+    pierLegs.push(westPoint(side * 6.77, -46 - i * 9))
+  }
 
 // The full map and route cards need an immediate result. Only the moving
 // radar yields between layers or batches of nearby buildings.
@@ -214,6 +242,30 @@ function* paintLayers(canvas, x, z, scale, dpr, small, route, plain = false) {
     if (scale > 0.16) stroke('#a9c78a', Math.max(1, 0.8 / scale))
   }
   if (inView(deck)) fill(deck, '#d0b789')
+  for (const path of stonePaths)
+    if (inView(path)) {
+      fill(path, '#ded1b8')
+      stroke('#745e48', 0.64)
+    }
+  if (scale > 0.16 || small) {
+    const lines = defences(x, z, w + 16, h + 16)
+    if (lines.length) {
+      g.beginPath()
+      for (const line of lines) trace(line)
+      stroke('#665644', Math.max(0.78, 0.8 / scale))
+    }
+  }
+  if (x - w < -1100 && x + w > -1220 && z - h < 860 && z + h > 633) {
+    for (const path of ironFrames) {
+      fill(path, '#55433b')
+      stroke('#d0a981', 1.24)
+    }
+    if (small || scale > 0.25) {
+      g.fillStyle = '#eed6ae'
+      const r = Math.max(0.87, 1.017 / scale)
+      for (const [u, v] of pierLegs) g.fillRect(u - r, v - r, 2 * r, 2 * r)
+    }
+  }
   if (x + w >= 1890 && x - w < 3040 && z + h >= 1400 && z - h < 2020) {
     g.beginPath()
     for (const line of arms) trace(line)

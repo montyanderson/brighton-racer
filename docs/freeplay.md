@@ -285,6 +285,8 @@ Press **N** or use **Map → Controls → Time of day**. Rain toggles independen
 
 [![Sunset looking past the West Pier](sunset.jpg)](https://brightonracer.com/?start=sunset)
 
+- Drive out along [East Street Groyne](https://brightonracer.com/?start=east-groyne) or [Albion Groyne](https://brightonracer.com/?start=albion-groyne) beside Palace Pier. Press **K** or tap the horn and watch the gulls take off. Nearby drivers can hear you if they have sound enabled. The birds return once you move away.
+- Walk above the breaking waves at [Medina Terrace](https://brightonracer.com/?start=medina). When you park by a wall, **F** tries both sides of the vehicle. If neither door is clear, move away from the obstruction.
 - Start at the [West Pier](https://brightonracer.com/?start=west-pier) to explore the shore by the i360. Take a [jet ski](https://brightonracer.com/?start=jet-ski) west to thread the gaps between the piles, or try the [Channel circuit](https://brightonracer.com/?start=channel-run) around the pier head.
 - At [Aquarium](https://brightonracer.com/?start=volks), [Halfway](https://brightonracer.com/?start=halfway) or [Black Rock](https://brightonracer.com/?start=black-rock), press **E** to ride Volk’s Electric Railway. Switch cameras with **C**, then press **E** to get off.
 - Take the [i360](https://brightonracer.com/?start=i360) to see the skyline. Press **E** to board, drag or use **A/D** to look round the pod and switch cameras with **C**.

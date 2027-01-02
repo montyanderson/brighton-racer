@@ -35,12 +35,15 @@ for (const [id, name, mean, level, gain, occlusion, rough] of [
   ['concrete_pavement', 'flags', 117, 159, 1.37, 208, 220],
   ['asphalt_04', 'road', 130, 87, 0.92, 246, 238],
   ['clean_pebbles', 'beach', 138, 122, 1.775, 190, 196],
+  ['large_pebbles', 'flint', 59, 101, 2.05, 200, 232],
+  ['wood_planks_grey', 'timber', 68, 131, 1.847, 249, 215],
 ]) {
   const diff = await read(id, 'diff')
   const arm = await read(id, 'arm')
   const detail = await read(id, 'nor_gl')
-  const stones = name === 'beach'
-  const height = stones ? await read(id, 'disp') : null
+  const stones = name === 'beach',
+    flint = name === 'flint'
+  const height = stones || flint ? await read(id, 'disp') : null
   for (let i = 0; i < diff.length; i += 3) {
     const r = diff[i],
       g = diff[i + 1],
@@ -49,12 +52,12 @@ for (const [id, name, mean, level, gain, occlusion, rough] of [
     // Retain the fine colour variation. The facade survey supplies the
     // broader pigment, so don't multiply every brick wall by a red tint.
     const base = level + (y - mean) * gain + (arm[i] - occlusion) * (stones ? 0.491 : 0.26)
-    const tint = stones ? 1.71 : name === 'brick' ? 0.17 : name === 'flags' ? 0.52 : 0.73
+    const tint = flint ? 0.48 : stones ? 1.71 : name === 'brick' ? 0.17 : name === 'flags' ? 0.52 : 0.73
     diff[i] = channel(base + (r - y) * tint)
     diff[i + 1] = channel(base + (g - y) * tint)
     diff[i + 2] = channel(base + (b - y) * tint)
     // One GPU sample for both tangent-space slopes and micro-roughness.
-    // The foreshore uses height in B for parallax. Distance from
+    // The foreshore and flint use height in B for parallax. Distance from
     // the moving waterline controls the roughness of the wet pebbles.
     detail[i + 2] = height ? height[i] : channel(127.5 + 3.1 * (arm[i + 1] - rough))
   }
@@ -64,6 +67,6 @@ for (const [id, name, mean, level, gain, occlusion, rough] of [
       .jpeg({ quality, chromaSubsampling, optimiseCoding: true })
       .toFile(output + '/' + file + '.jpg')
   await save(name, diff, pixels, 88)
-  await save(name + '-small', diff, name === 'flags' ? 320 : 448, 83)
-  await save(name + '-detail', detail, name === 'stucco' ? 512 : pixels, 77, '4:4:4')
+  await save(name + '-small', diff, name === 'flags' || name === 'timber' ? 320 : 448, 83)
+  await save(name + '-detail', detail, name === 'stucco' || name === 'timber' ? 512 : pixels, 77, '4:4:4')
 }

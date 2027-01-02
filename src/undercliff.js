@@ -198,19 +198,22 @@ export function chalk(f, node, site) {
       )
     }
   }
-  for (const [a, b] of survey.groynes) {
-    if (a[0] < start + first * step || a[0] >= start + last * step) continue
-    const dx = b[0] - a[0],
-      dz = b[1] - a[1]
-    f.b(
-      0x7f7971,
-      (a[0] + b[0]) * 0.5 - site.x,
-      -9.106 - Y,
-      (a[1] + b[1]) * 0.5 - site.z,
-      Math.hypot(dx, dz),
-      2.14,
-      0.646,
-      -Math.atan2(dz, dx),
-    )
-  }
+  for (const line of survey.groynes)
+    for (let i = 1; i < line.length; i++) {
+      const a = line[i - 1],
+        b = line[i]
+      if (a[0] < start + first * step || a[0] >= start + last * step) continue
+      const dx = b[0] - a[0],
+        dz = b[1] - a[1]
+      f.b(
+        0x7f7971,
+        (a[0] + b[0]) * 0.5 - site.x,
+        -9.106 - Y,
+        (a[1] + b[1]) * 0.5 - site.z,
+        Math.hypot(dx, dz),
+        2.14,
+        0.646,
+        -Math.atan2(dz, dx),
+      )
+    }
 }

@@ -218,6 +218,11 @@ kbd {
   }
 }
 
+#horn[aria-pressed='true'] {
+  background: #fac34b;
+  color: #1b252f;
+}
+#horn[hidden],
 #beacons[hidden] {
   display: none;
 }

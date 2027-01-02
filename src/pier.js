@@ -1,3 +1,5 @@
+import { timberGroynes } from './seaDefences.js'
+import { stonePromenades } from './flint.js'
 import { palmCourt } from './palmCourt.js'
 import { winterGarden } from './winterGarden.js'
 import { pierKit } from './pierKit.js'
@@ -222,8 +224,10 @@ export function promenade(scene) {
       }
     }
   }
-  for (const [kind, , line] of mariners) {
-    if (!['groyne', 'breakwater', 'quay'].includes(kind)) continue
+  const walks = stonePromenades(scene)
+  timberGroynes({ put })
+  for (const [kind, name, line] of mariners) {
+    if (name === 'Albion Groyne' || !['breakwater', 'quay'].includes(kind)) continue
     for (let j = 1; j < line.length; j++) {
       const [x, z] = line[j - 1],
         [X, Z] = line[j],
@@ -233,29 +237,17 @@ export function promenade(scene) {
       for (let k = 0; k < count; k++) {
         const u = x + ((X - x) * (k + 0.5)) / count,
           v = z + ((Z - z) * (k + 0.5)) / count
-        const stone = kind !== 'groyne'
         const y = Math.max(-9.2, relief(u, v))
         const pitch = Math.atan2(
           relief(u + Math.cos(a), v + Math.sin(a)) - relief(u - Math.cos(a), v - Math.sin(a)),
           2,
         )
-        b(
-          stone ? 0x817b70 : 0x6a4833,
-          u,
-          y - 0.2,
-          v,
-          len / count / Math.cos(pitch) + 0.11,
-          stone ? 3.4 : 1.49,
-          stone ? 3.2 : 0.26,
-          -a,
-          pitch,
-        )
-        if (!stone) put(pole, 0x584034, u, y + 0.48, v, 0.329, 0.74, 0.33)
+        b(0x817b70, u, y - 0.2, v, len / count / Math.cos(pitch) + 0.11, 3.4, 3.2, -a, pitch)
       }
     }
   }
   finish()
-  // Only the deck and piles contribute to the water silhouette.
+  // Keep the reflection pass to the deck, its piles and the stone promenades.
   pier.updateMatrixWorld(true)
-  return [pier, ...scene.children.filter((o) => o.material === iron)]
+  return [pier, ...walks, ...scene.children.filter((o) => o.material === iron)]
 }

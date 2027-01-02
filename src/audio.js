@@ -1,3 +1,4 @@
+import { playHorn } from './horn.js'
 import { driveProfile } from './drives.js'
 import { startOutput } from './audioOutput.js'
 let ctx, bus, motor, slide, hit, inverter
@@ -78,6 +79,10 @@ export function mute() {
   muted = !muted
   if (bus) bus.gain.value = muted ? 0 : 1
   return muted
+}
+export function toot(spec, level = 1, pan = 0, duration) {
+  if (!ctx || muted || !level || document.hidden) return
+  return playHorn(ctx, bus, spec, level, pan, duration)
 }
 export function impact(k) {
   if (hit && !muted) play(hit).g.value = Math.min(0.72, k * 0.025)

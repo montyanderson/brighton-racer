@@ -22,7 +22,7 @@ export function harbourMirror(renderer, scene, camera, ruins, deck) {
   const sight = new T.Frustum(),
     bounds = new T.Sphere(),
     westBounds = new T.Box3(new T.Vector3(-1216, -11, 615), new T.Vector3(-1091, 13, 859)),
-    deckBounds = new T.Box3(new T.Vector3(-170, -11, 780), new T.Vector3(-48, 2, 1312))
+    deckBounds = new T.Box3(new T.Vector3(-276, -11, 777), new T.Vector3(-48, 2, 1312))
   const paint = new T.ShaderMaterial({
     side: T.DoubleSide,
     vertexColors: true,

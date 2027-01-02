@@ -1,3 +1,4 @@
+import { groyneArrivals, medina, promenadePoint } from './groynePlan.js'
 import { concourse } from './stationPlan.js'
 import { storageVisit } from './freshfield/plan.js'
 import { stable } from './horsePlan.js'
@@ -57,6 +58,14 @@ export const stops = [
   ['pier', 'Brighton Palace Pier', -67.8, 771.6, Math.PI - 0.003, 'Entrance · Walk out over the Channel'],
   ['beach', 'Brighton Beach', -208, 813, 2.029, 'Shingle beach · Palace Pier view'],
   ['sunset', 'Sunset beach', -1059, 591, -2.29, 'West Pier · Over the water'],
+  ...groyneArrivals,
+  [
+    medina.id,
+    medina.name,
+    ...promenadePoint(medina, 0, 4.7),
+    Math.PI + medina.angle,
+    'Walk out above the surf',
+  ],
   ['west-pier', 'West Pier', -1052, 599, 3.645, 'View from the beach by the i360'],
   pierDoor,
   arcadeWalk,

@@ -108,6 +108,9 @@ import { palaceGames } from './palaceGames.js'
 import { arcadeFloor } from './amusements.js'
 import { palmMenu, underGlass } from './palmPlan.js'
 import { pierRoof } from './palacePlan.js'
+import { acrossWall, findExit, noRoom } from './doorway.js'
+import { groyneName } from './groynePlan.js'
+import { herringGulls } from './gulls.js'
 import { westPier } from './westPier.js'
 import { onPier, promenade } from './pier.js'
 import { suburbs } from './suburbs.js'
@@ -245,6 +248,7 @@ const seaSpray = spindrift(scene)
 const tyreCloud = tyreSmoke(scene)
 const deckSilhouette = promenade(scene)
 const ruins = westPier(scene)
+const seabirds = herringGulls(scene)
 const observationTower = observation(scene)
 const zip = skyride(scene)
 const madeiraLift = lift(scene)
@@ -605,6 +609,7 @@ function nearbyVehicle() {
       z = t.z + s * side * offset - c * forward
     const dist = Math.hypot(x - p.x, z - p.z)
     if (dist > 2.48 || (best && best.dist <= dist)) return
+    if (acrossWall(p, t, localWalls(p), terrain(p.x, p.z))) return
     const label = spec.bike
       ? owned
         ? 'Ride'
@@ -726,6 +731,7 @@ function takeStep(dt) {
   }
   if (progress >= 1) claimVehicle(j)
 }
+const exitPoint = v()
 function safeFooting(x, z, y) {
   const roof = roofscape.at(x, z, y + 1.27)
   return roof && Math.abs(roofHeight(roof, x, z) - y) < 1.27 ? roof : null
@@ -735,26 +741,21 @@ function enter() {
   if (!P.walk) {
     if (P.afloat) return announce('Deep water', 'Drive back to shore or recover')
     if (P.speed > 3 || P.air > 0) return announce('Slow down', 'Stop to get out')
-    const s = Math.sin(P.angle),
-      c = Math.cos(P.angle)
-    const pos = driver.g.position
-    // A wall or another car may block the door on the safe side. Only
-    // commit the exit once the resolved position still has a floor.
-    let top
-    for (const offset of [-1.72, 1.72]) {
-      pos.set(P.x + c * offset, P.y, P.z + s * offset)
-      if (P.roof && !safeFooting(pos.x, pos.z, P.y)) continue
-      resolveWorld(pos, 0.36)
-      if (
-        near(pos, P) <= 1.42 ||
-        traffic.some((t) => !t.detour && Math.abs(t.y - pos.y) < 1.49 && near(pos, t) < 2.42)
-      )
-        continue
-      if (!P.roof) break
-      top = safeFooting(pos.x, pos.z, P.y)
-      if (top) break
+    const walls = localWalls(P),
+      ground = terrain(P.x, P.z)
+    const clear = findExit(P, car.spec, exitPoint, {
+      resolve: resolveWorld,
+      support: safeFooting,
+      roofHeight,
+      floor: floorAt,
+      blocked: (a, b) => acrossWall(a, b, walls, ground),
+      occupied: (point) => noRoom(point, traffic, state),
+    })
+    if (!clear) {
+      if (P.roof) return announce('Too close to the edge', 'Park further onto the roof')
+      return announce('Doors blocked', 'Move to a clear spot to get out')
     }
-    if (P.roof && !top) return announce('Too close to the edge', 'Park further onto the roof')
+    driver.g.position.copy(exitPoint)
     resetContact()
     P.eye = false
     P.walk = true
@@ -762,7 +763,6 @@ function enter() {
     P.mode = 0
     P.speed = 0
     P.vx = P.vz = 0
-    pos.y = top ? roofHeight(top, pos.x, pos.z) + 0.017 : floorAt(pos.x, pos.z, pos.y)
     driver.g.rotation.y = -P.angle
     driver.g.visible = true
   } else {
@@ -960,8 +960,16 @@ function leaveTrain() {
   if (state.ride.flight) P.tilt = state.ride.flight.plan.plane ? 0.05 : -0.24
   state.ride = null
 }
+let hornEnds = -Infinity,
+  releaseHorn
+function silenceHorn() {
+  releaseHorn?.()
+  releaseHorn = null
+  hornEnds = -Infinity
+}
 function action(code, down) {
   clock.wake()
+  if (code === 'KeyK' && !down) return silenceHorn()
   if (!down && code === 'KeyF') keys.trackDrop = false
   if (state.live?.input(code, down)) return
   if (state.garage) return
@@ -969,6 +977,15 @@ function action(code, down) {
   if (down) {
     audio.start()
     started = true
+  }
+  if (code === 'KeyK') {
+    if (!canHonk() || state.time - (state.hornAt ?? -Infinity) < 0.224) return
+    silenceHorn()
+    state.hornAt = state.time
+    hornEnds = state.time + 1.28
+    releaseHorn = audio.toot(car.spec)
+    state.sendHorn?.()
+    return
   }
   if (down && ['Digit9', 'Digit0'].includes(code)) return state.coast(code === 'Digit9' ? stops[0] : stops[1])
   if (down && code === 'Digit8') return state.visitMarket()
@@ -1364,6 +1381,8 @@ state.coast = ([id, name, x, z, a]) => {
       'cliff-jump',
       'west-arm',
       'east-arm',
+      'east-groyne',
+      'albion-groyne',
       'skate',
       'racecourse',
       'lagoon-park',
@@ -1403,6 +1422,10 @@ state.coast = ([id, name, x, z, a]) => {
         document.querySelector('#announce').style.opacity = 0
         return
       }
+    }
+    if (id.endsWith('-groyne')) {
+      announce(name, 'Seafront promenade')
+      return
     }
     if (id === 'jet-ski' || id === 'speedboat') {
       launchBoat(id === 'jet-ski' ? 41 : 42)
@@ -1451,6 +1474,7 @@ state.coast = ([id, name, x, z, a]) => {
       'pier',
       'beach',
       'west-pier',
+      'medina',
       'palace',
       'palm-court',
       'victorias',
@@ -1638,6 +1662,10 @@ state.replaceVehicle = (incoming, remember = true) => {
   state.target = null
 }
 workshop = garage(renderer, state, () => car, announce, menu, preview)
+const hornButton = document.querySelector('#horn')
+function canHonk() {
+  return !P.walk && !state.ride && !state.shop && !state.job && !state.paused && !state.garage
+}
 const beaconButton = document.querySelector('#beacons')
 const garageButton = document.getElementById('openGarage')
 state.openGarage = () => {
@@ -1745,6 +1773,7 @@ addEventListener('keydown', (e) => {
 })
 addEventListener('keyup', (e) => action(e.code, false))
 addEventListener('blur', () => {
+  silenceHorn()
   releaseDrift()
   for (let k in keys) keys[k] = false
   drag = null
@@ -1752,12 +1781,20 @@ addEventListener('blur', () => {
 })
 for (let el of document.querySelectorAll('[data-key]')) {
   const k = el.dataset.key
-  if (el.tagName === 'BUTTON')
+  if (el.tagName === 'BUTTON' && k !== 'KeyK')
     el.onclick = () => {
       action(k, true)
       el.blur()
     }
   else {
+    if (k === 'KeyK')
+      el.onclick = (e) => {
+        if (!e.detail && e.pointerType !== 'touch') {
+          action(k, true)
+          action(k, false)
+        }
+        el.blur()
+      }
     el.onpointerdown = (e) => {
       el.setPointerCapture(e.pointerId)
       // With a thumb on the accelerator, the other thumb needs to be
@@ -1908,7 +1945,8 @@ function resolveWorld(obj, r, carHit = false) {
   const under = obj.y < -5.3 && onPier(startX, startZ)
   const shape = vehicle ? (bus ? busSegments : (spec?.segments ?? carSegments)) : personSegments
   const reach = r + Math.max(Math.abs(shape[0]), Math.abs(shape[shape.length - 1]))
-  const elevated = (obj === P && (P.air || P.roof)) || (obj === driver.g.position && P.roof)
+  const elevated =
+    (obj === P && (P.air || P.roof)) || ((obj === driver.g.position || obj === exitPoint) && P.roof)
   const walls = localWalls(obj)
   let candidates = under ? [] : contactWalls(walls, startX, startZ, reach)
   const base = candidates.length ? terrain(startX, startZ) : 0
@@ -2696,6 +2734,13 @@ function cameraUpdate(dt) {
                                   ? 'E  Ride ' + (terraceStops.includes(ticket) ? 'Madeira Lift' : ticket[1])
                                   : !state.job && stationAction(f, P.walk)?.[1]
   if (!P.roof && !P.air && bySeaplane(f)) state.railHelp = 'E  Fly seaplane'
+  const beachName =
+    groyneName(x, z, y) ||
+    (y < -3 && x > -1119 && x < -1021 && z >= 566 && z <= 650 && !P.afloat && 'West Pier')
+  if (beachName && !state.ride) {
+    state.district = beachName
+    return
+  }
   state.district =
     P.roof?.finish === 'vault'
       ? 'Brighton Station · Roof'
@@ -2791,6 +2836,13 @@ function loop(now) {
     nearby = state.nearbyCars
   const hideGarage = !!(state.ride || state.job || state.work || state.live?.active || state.trial?.book)
   if (garageButton.hidden !== hideGarage) garageButton.hidden = hideGarage
+  const canSound = canHonk()
+  if (!canSound || state.time >= hornEnds) {
+    if (hornEnds !== -Infinity) silenceHorn()
+  }
+  if (hornButton.hidden === canSound) hornButton.hidden = !canSound
+  const sounding = String(state.time < hornEnds)
+  if (hornButton.getAttribute('aria-pressed') !== sounding) hornButton.setAttribute('aria-pressed', sounding)
   const available = !!(P.spec?.blues && !state.ride && !P.walk && !state.shop && !state.job)
   if (beaconButton.hidden === available) beaconButton.hidden = !available
   if (available) {
@@ -2848,6 +2900,7 @@ function loop(now) {
   const moored = beachAircraft(focus(), raining)
   const vessel = state.ride?.hull ?? (car.spec.boat && !P.walk ? car.body : null)
   const shoreDistance = sea?.(raining, focus(), state.time, state.ride?.pod, expanse, state, moored)
+  seabirds(focus(), state, shoreDistance)
   seaSpray(P, dt)
   tyreCloud(P, dt, state.epoch, raining)
   if (P.walk && !P.roof && !state.ride && !state.job) {

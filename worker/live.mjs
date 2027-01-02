@@ -300,6 +300,25 @@ export class Freeplay extends DurableObject {
     pos[0] = first[2]
     pos[2] = first[3]
   }
+  // A horn tap only carries the sender's room ID. Use the last accepted
+  // position for range and the listener's local model for the sound.
+  horn(ws, info, now) {
+    if (
+      !info.pos ||
+      info.pos[6] < -1 ||
+      info.epoch < 0 ||
+      now - info.last > 15000 ||
+      now - (info.lastHorn || 0) < 1100
+    )
+      return
+    info.lastHorn = now
+    const [x, y, z] = info.pos
+    const sound = JSON.stringify(['horn', info.id])
+    for (const [peer, p] of this.players) {
+      if (peer === ws || !p.pos || p.epoch < 0) continue
+      if ((x - p.pos[0]) ** 2 + (y - p.pos[1]) ** 2 + (z - p.pos[2]) ** 2 < 68 ** 2) this.send(peer, sound)
+    }
+  }
   webSocketMessage(ws, message) {
     const info = this.players.get(ws)
     if (!info) return
@@ -309,6 +328,7 @@ export class Freeplay extends DurableObject {
     try {
       pos = JSON.parse(message)
     } catch {}
+    if (Array.isArray(pos) && pos.length === 1 && pos[0] === 'horn') return this.horn(ws, info, now)
     if (Array.isArray(pos) && pos[0] === 'race' && pos.length <= 3)
       return this.grids.command(ws, info, pos, now)
     if (now - info.updated < 70) return

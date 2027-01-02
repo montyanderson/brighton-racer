@@ -6,6 +6,8 @@ Explore Brighton and Hove on foot, on horseback, by helicopter, by seaplane, by 
 
 **[Watch the sunset over the West Pier](https://brightonracer.com/?start=sunset)** or [race around the ruins](https://brightonracer.com/?start=channel-run). The cast-iron legs are solid. Leave room to turn between them.
 
+**[Park beside Palace Pier](https://brightonracer.com/?start=albion-groyne)** on Albion Groyne. Press **K** or tap the horn to scatter the gulls. Other drivers nearby hear it, too. Take a [walk in Hove](https://brightonracer.com/?start=medina) over the breaking waves.
+
 **[Drive through the Palace of Fun](https://brightonracer.com/?start=arcade-drive)** or walk in from [the clock tower](https://brightonracer.com/?start=pier). Collect nine dashboard souvenirs in [Prize Grabber](https://brightonracer.com/?start=claw), [2p Pusher](https://brightonracer.com/?start=pusher) and [Hook a Duck](https://brightonracer.com/?start=ducks). Use WASD or drag to aim, then press Space or tap the action button.
 
 **[Race a dragster on Madeira Drive](https://brightonracer.com/?start=top-fuel&light=sunset)** or [start with the 1903 Cavalier](https://brightonracer.com/?start=veteran). Press Space to start the lights. Tap it again on green to launch, then whenever the rev bar reaches green. Try C for the front camera. Win gold in all ten heats under **M → Play → Drag**.
@@ -96,6 +98,7 @@ See [Freeplay](docs/freeplay.md) for routes, controls, simulation and tests. For
 | Change camera or look back | C or Q |
 | Repair, recover or restart an activity | R |
 | Lights and siren on police cars and ambulance | J |
+| Sound the horn | K |
 | Time of day | N |
 | Rain, sound, HUD | T, V, H |
 | Pause | Esc |

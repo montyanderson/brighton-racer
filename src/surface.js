@@ -16,6 +16,7 @@ import { platformHeight } from './excursionPlan.js'
 import { skateHeight } from './skatePlan.js'
 import { inPool } from './lidoPlan.js'
 import { onPitch } from './falmerPlan.js'
+import { groyneHeight } from './groynePlan.js'
 import { terrain } from './hills.js'
 import { relief } from './grade.js'
 import { onPier } from './pier.js'
@@ -35,6 +36,7 @@ export function shingleAt(x, z) {
     !beach(x, z) ||
     onPier(x, z) ||
     deckHeight(x, z) != null ||
+    groyneHeight(x, z) != null ||
     jumpHeight(x, z) > 0 ||
     skateHeight(x, z) != null
   )
@@ -61,7 +63,7 @@ export function grade(x, z) {
   if (pad != null) return relief(x, z) + pad
   if (inMarket(x, z)) return 0.105
   const y = terrain(x, z)
-  if (deckHeight(x, z) != null) return y
+  if (deckHeight(x, z) != null || groyneHeight(x, z) != null) return y
   if (inPool(x, z)) return y - 0.05
   if (onPitch(x, z)) return y + 0.078
   if (turfAt(x, z)) return y + 0.153

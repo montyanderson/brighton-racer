@@ -27,6 +27,7 @@ import { gardenHeight } from './park.js'
 import { survey, data, polyline, nearest, localWalls } from './streets.js'
 import * as T from 'three'
 import { clamp, rand, pick, group, tau, tile, blob } from './art.js'
+import { groyneHeight } from './groynePlan.js'
 import { terrain } from './hills.js'
 import { contactWalls } from './contactWalls.js'
 
@@ -34,6 +35,8 @@ import { contactWalls } from './contactWalls.js'
 // change direction continuously without reversing the model in a single tick.
 
 export function floorAt(x, z, prior) {
+  const flint = groyneHeight(x, z)
+  if (flint != null) return flint + 0.01
   const bleachers = standFloor(x, z)
   if (bleachers != null) return bleachers
   if (turfAt(x, z)) return terrain(x, z) + 0.16

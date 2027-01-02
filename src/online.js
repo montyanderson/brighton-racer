@@ -5,8 +5,12 @@ import { rescueCraft } from './airRescue.js'
 import { deck } from './rotor.js'
 import { spectacle } from './towRig.js'
 import { airPose } from './airFrame.js'
+import { toot } from './audio.js'
 import { signal } from './beacons.js'
 import {
+  models,
+  boats,
+  trafficInfo,
   seaplaneKind,
   seaplaneRide,
   lightFlag,
@@ -52,6 +56,47 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
     },
     announce,
   ))
+  let lastHorn = -Infinity,
+    heard = -Infinity
+  state.sendHorn = () => {
+    const now = performance.now()
+    if (
+      !connected ||
+      socket?.readyState !== 1 ||
+      !peers.size ||
+      socket.bufferedAmount > 4096 ||
+      now - lastHorn < 1100
+    )
+      return
+    lastHorn = now
+    socket.send('["horn"]')
+  }
+  function nearbyHorn(id) {
+    const p = peers.get(id),
+      now = performance.now()
+    if (
+      !p ||
+      p.kind < -1 ||
+      state.paused ||
+      state.shop ||
+      state.garage ||
+      document.hidden ||
+      now - heard < 250
+    )
+      return
+    const { P } = state
+    const f = P.walk ? driver.g.position : P
+    const dx = p.x - f.x,
+      dz = p.z - f.z,
+      d = Math.hypot(dx, dz, p.y - f.y)
+    if (!(d < 68)) return
+    p.hornAt = state.time
+    const a = P.cam + P.look
+    const pan = (Math.cos(a) * dx + Math.sin(a) * dz) / Math.max(d, 2)
+    const spec = boats[p.kind] || (p.kind === 40 ? models.gt : trafficInfo(p.kind).spec)
+    heard = now
+    toot(spec, 0.61 * (1 - d / 68) ** 2, Math.max(-1, Math.min(1, pan)), 0.37)
+  }
   button.hidden = false
   const show = () => {
     state.connected = connected
@@ -239,6 +284,9 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
         timer = setInterval(send, 110)
       } else if (op === 'move') {
         receive(id, pos)
+        return
+      } else if (op === 'horn') {
+        nearbyHorn(id)
         return
       } else if (op === 'hit') {
         if (pos[0] === state.epoch && pos[1] === position()[6] && !state.paused && !state.job && !state.shop)

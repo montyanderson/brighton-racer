@@ -466,6 +466,7 @@ const commands = [
   ['Drag', 'Look around'],
   ['N', 'Cycle time of day'],
   ['T', 'Toggle rain'],
+  ['K', 'Horn · Hold for a long blast'],
   ['H', 'Hide or show HUD'],
   ['R', 'Repair & recover'],
   ['M · Esc', 'Map / pause'],
