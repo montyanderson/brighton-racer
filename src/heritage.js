@@ -1,82 +1,83 @@
-import { brandLabel } from './frontage.js'
 import * as T from 'three'
+import { roomMaterial, showLights, openHouse } from './dome/show.js'
 import { mobile } from './device.js'
-import { pole } from './art.js'
-import { brass, cream, iron, sides, drum, needle, lantern, dome } from './siteKit.js'
-const honey = 0xe9d0a3,
-  shadow = 0x756049,
-  glass = 0x304347,
-  patina = 0x72a992
-const outline = [
-  [0.69, 0],
-  [0.77, 0.058],
-  [0.841, 0.149],
-  [0.976, 0.351],
-  [1, 0.497],
-  [0.962, 0.656],
-  [0.84, 0.772],
-  [0.631, 0.877],
-  [0.337, 0.994],
-  [0.182, 1.06],
-  [0, 1.27],
-]
-const onion = new T.LatheGeometry(
-  outline.map((p) => new T.Vector2(...p)),
-  mobile ? 28 : 64,
-)
-const oct = new T.CylinderGeometry(0.5, 0.5, 1, 8)
+import { scenery, pole } from './art.js'
+import { streamLandmark } from './royal/stream.js'
+import { fixedScenery } from './instances.js'
+import { copper, drum, volumes, octagon, entrance, gap, columns } from './dome/plan.js'
+import { ashlars } from './dome/structure.js'
+import glazing from './dome/church-street.png?no-inline'
+import small from './dome/church-street-small.png?no-inline'
 
-function minaret({ put }, x, z, y, scale = 1) {
-  put(oct, honey, x, y - 4 * scale, z, 0.73 * scale, 8 * scale, 0.73 * scale)
-  for (let i = 0; i < 3; i++) {
-    const size = (i === 1 ? 1.485 : 1.132) * scale
-    put(oct, i === 1 ? shadow : cream, x, y + scale * (i - 1) * 1.21, z, size, 0.218, size)
+const canopy = new T.LatheGeometry(
+  Array.from({ length: 8 }, (_, i) => {
+    const r = Math.cos((i * Math.PI) / 14) * drum.r
+    return new T.Vector2(r, ashlars(r))
+  }),
+  mobile ? 14 : 24,
+)
+const onion = new T.LatheGeometry(
+  [
+    [2.77, 0],
+    [3.43, 1.59],
+    [3.37, 2.836],
+    [2.14, 4.39],
+    [0.73, 5.23],
+    [0, 6.484],
+  ].map((p) => new T.Vector2(...p)),
+  mobile ? 8 : 14,
+)
+function silhouette(group) {
+  const batch = scenery(group, true),
+    { b, put } = batch
+  const ochre = 0xdbc5a3
+  function span([l, r, f, k, y], bottom = -1.747, tone = ochre) {
+    b(tone, (l + r) * 0.5, (bottom + y) * 0.5, (f + k) * 0.5, r - l, y - bottom, k - f)
   }
-  put(oct, glass, x, y + scale * 0.65, z, 0.631 * scale, 1.24 * scale, 0.631 * scale)
-  for (const s of sides)
-    put(
-      pole,
-      cream,
-      x + s * 0.298 * scale,
-      y + 0.65 * scale,
-      z + 0.186 * scale,
-      0.101 * scale,
-      1.23 * scale,
-      0.1 * scale,
+  for (const rect of Object.values(volumes)) span(rect)
+  span([-61.69, -20.518, -14.01, 0.271, 11.73])
+  span([-48.58, -23.29, -55.528, -13.85, 10.71])
+  span([-53.12, -48.48, -54.58, -46.14, 4.68], 3.82)
+  for (const z of columns) put(pole, ochre, -52.731, 1.57, z, 0.524, 5.161, 0.524)
+  span([-20.52, entrance - gap, -13.951, 0, 11.636])
+  span([entrance + gap, 19.553, -13.951, 0, 10.613])
+  span([entrance - gap, entrance + gap, -13.951, 0, 10.602], 4.99)
+  span([-23.359, 19.45, -52.91, -13.95, 9.64], 8.547)
+  span([-18.22, 6.13, -61.642, -49.86, 9.69], 8.526)
+  span([-23.369, -21.911, -38.45, -13.32, 9.66])
+  span([14.128, 19.379, -53.82, -13.32, 9.66])
+  for (let j = 1; j < octagon.length; j++) {
+    const [x, z] = octagon[j - 1],
+      [u, v] = octagon[j]
+    b(
+      ochre,
+      (x + u) / 2,
+      4.419,
+      (z + v) / 2,
+      Math.hypot(u - x, v - z),
+      11.828,
+      1.07,
+      Math.atan2(z - v, u - x),
     )
-  put(onion, honey, x, y + 1.31 * scale, z, 0.598 * scale, 0.857 * scale, 0.598 * scale)
-  put(needle, brass, x, y + 2.804 * scale, z, 0.127, 0.995 * scale, 0.127)
+  }
+  put(canopy, 0xb5b0a6, drum.x, 0, drum.z, 1, 1, 1)
+  put(onion, 0x61998b, drum.x, 18.159, drum.z, 0.726, 0.633, 0.726)
+  for (const x of copper) put(onion, 0x79ac9a, x, 11.628, -5.002, 1, 1, 1)
+  for (const x of [-60.77, -41.49, -20.509, -12.061, -1.319, 6.817, 14.46, 20.64, 29.68, 37.455])
+    put(pole, ochre, x, 7.447, 0.053, 0.961, 14.37, 0.961)
+  batch.finish()
+  group.name = 'Dome skyline'
+  fixedScenery(group)
 }
-export function concertHall(kit) {
-  const { b, put, window } = kit
-  const tan = 0xd4bf93
-  put(drum, tan, 0, 11.15, -33, 35.4, 4.87, 35.4)
-  put(dome, patina, 0, 13.5, -33, 36, 23.94, 36)
-  put(drum, 0x548475, 0, 13.69, -33, 36.49, 0.439, 36.49)
-  put(lantern, patina, 0, 26.42, -33, 5.68, 5.17, 5.68)
-  put(needle, brass, 0, 30.23, -33, 0.719, 4.028, 0.719)
-  b(tan, 0, 5.63, 0, 41.3, 11.85, 0.688)
-  for (let k = -6; k <= 6; k++) {
-    const x = k * 3.087
-    if (Math.abs(k) > 1) window(x, 1.39, 0.373, 1.78, 5.86, cream, true)
-    b(0xb69a76, x + 1.487, 5.81, 0.581, 0.386, 11.6, 0.653)
-    for (let i = -1; i <= 1; i++) {
-      b(tan, x + i * 0.906, 11.886, 0.263, 0.726, 1.34, 0.826)
-      put(needle, tan, x + i * 0.906, 12.895, 0.263, 0.863, 0.967, 0.853)
-    }
-  }
-  b(iron, 0, 2.69, 0.532, 8.4, 5.596, 0.51)
-  b(
-    brandLabel('Brighton Dome', 'BRIGHTON DOME', '#1d2d39', '#f7dda5', 'bold 76px Georgia', 1024, 124),
-    0,
-    5.901,
-    0.854,
-    9.537,
-    1.13,
-    0.221,
-  )
-  for (const x of [-18.173, -5.035, 5.035, 18.173]) {
-    put(oct, tan, x, 6.09, 0.659, 1.814, 12.4, 1.849)
-    minaret(kit, x, 0.662, 14.119, 0.893)
-  }
+export function concertHall(kit, node, site) {
+  streamLandmark(node, site, {
+    title: 'Brighton Dome, Corn Exchange & Museum',
+    atlas: mobile ? small : glazing,
+    textureName: 'Church Street lettering and leaded lights',
+    worker: () => new Worker(new URL('./dome/assemble.js', import.meta.url), { type: 'module' }),
+    silhouette,
+    room: roomMaterial,
+    eyes: showLights,
+    reveal: openHouse,
+  })
 }

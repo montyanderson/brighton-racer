@@ -1,3 +1,5 @@
+import { theatre, domePlot } from './dome/plan.js'
+import { domeWalls } from './dome/structure.js'
 import { isTakeoff } from './trainShedPlan.js'
 import { isStorage } from './freshfield/plan.js'
 import { freshfield } from './freshfield/warehouse.js'
@@ -94,6 +96,16 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
     const hall = mainShop(pts[0])
     if (hall) {
       centreBuilding(hall, pts, surf, along, put, roof, register)
+      continue
+    }
+    const theatreWing = domePlot(pts[0])
+    if (theatreWing) {
+      domeWalls(theatreWing, {
+        fixedWall: register ? fixedWall : null,
+        base: relief(theatre.x, theatre.z),
+        roofs: surf.roofs,
+        index,
+      })
       continue
     }
     if (palacePlot(pts[0]) || gatePlot(pts[0])) {

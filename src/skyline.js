@@ -1,3 +1,4 @@
+import { domePlot } from './dome/plan.js'
 import { churchPlot } from './valley/plan.js'
 import { raceFootprint } from './turfPlan.js'
 import { gardenShed } from './growingPlan.js'
@@ -108,6 +109,7 @@ function district(block, material) {
   for (const [id, [floors, style, pts, venue, finish]] of entries) {
     if (
       pts.length < 3 ||
+      domePlot(pts[0]) ||
       churchPlot(pts[0]) ||
       replacedEast(pts[0]) ||
       raceFootprint(pts[0]) ||

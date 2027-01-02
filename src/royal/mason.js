@@ -21,7 +21,7 @@ const axes = [
   [1, 1],
   [0, 1],
 ]
-function buffer(name) {
+function buffer(name, atlas) {
   let size = 4096,
     count = 0,
     corners = 0
@@ -64,7 +64,8 @@ function buffer(name) {
     const first = count,
       flat = Math.abs(ny) > d * 0.74,
       side = Math.abs(nx) > Math.abs(nz)
-    const cell = region && regions[region]
+    const cell = region && (atlas?.regions ?? regions)[region]
+    const extent = atlas?.sheet ?? sheet
     const base = light ?? 0.146
     for (let i = 0; i < points.length; i++) {
       const p = points[i],
@@ -85,8 +86,8 @@ function buffer(name) {
         const [x, y, w, h] = cell
         const s = map?.[2 * i] ?? axes[i][0],
           t = map?.[2 * i + 1] ?? axes[i][1]
-        uv[2 * j] = (x + 0.6 + (w - 1.2) * s) / sheet[0]
-        uv[2 * j + 1] = 1 - (y + 0.6 + (h - 1.2) * (1 - t)) / sheet[1]
+        uv[2 * j] = (x + 0.6 + (w - 1.2) * s) / extent[0]
+        uv[2 * j + 1] = 1 - (y + 0.6 + (h - 1.2) * (1 - t)) / extent[1]
       } else {
         uv[2 * j] = (flat || !side ? p[0] : p[2]) / 3.8
         uv[2 * j + 1] = (flat ? p[2] : p[1]) / 3.8
@@ -111,9 +112,10 @@ function buffer(name) {
   }
   return { panel, bake }
 }
-export function mason(compact) {
+export function mason(compact, atlas) {
   const stone = buffer('Bath stone'),
-    art = buffer('Pierced screens and lights'),
+    art = buffer('Pierced screens and lights', atlas),
+    stock = atlas && buffer('Stock brick'),
     detail = buffer('Carved ornament')
   const surface = stone.panel,
     fillet = detail.panel
@@ -205,7 +207,9 @@ export function mason(compact) {
     )
   }
   function bake() {
-    return [stone.bake(), art.bake(), detail.bake()].filter((m) => m.index.length)
+    const list = [stone.bake(), art.bake(), detail.bake()]
+    if (stock) list.push(stock.bake())
+    return list.filter((m) => m.index.length)
   }
-  return { compact, face, chain, link, shell, turn, surface, fillet, inlay, bake }
+  return { compact, face, chain, link, shell, turn, surface, brick: stock?.panel, fillet, inlay, bake }
 }

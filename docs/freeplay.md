@@ -61,6 +61,18 @@ Choose **M → Play → Shifts**. Each job starts in a damaged car with a leakin
 | [Running Hot](https://brightonracer.com/?start=running-hot) | Kestrel SE | Elm Grove, St Helen’s Road and May Road to Madeira Garage | 1,216 m |
 | [One Headlight](https://brightonracer.com/?start=one-headlight&light=night) | Sakura Drift | Portland Road and Station Road to Kwik Fit in Portslade | 1,452 m |
 
+## Brighton Dome
+
+[Showtime](https://brightonracer.com/?start=showtime&car=duke&light=night) starts on the standing floor. Hit **E** to switch between the follow spot, two moving lighting rigs and the house lights. Use the same button on the phone. Take a photo with **P** or tap the camera. Lighting choices are local to your screen. Friends in the same room can drive in and pose together.
+
+[![Duke Six facing the stage inside Brighton Dome](showtime.jpg)](https://brightonracer.com/?start=showtime&car=duke&light=sunset)
+
+To find the way in from [Church Street](https://brightonracer.com/?start=dome), head through the open arch beneath the gold D. Pass the bar on your right, turn right across the foyer and take the broad opening on your left into the auditorium. Use the same entrance to get out. The passage is narrow. A small car makes the turns easier.
+
+[![Church Street at night](church-street.jpg)](https://brightonracer.com/?start=dome&light=night)
+
+Visit the [Corn Exchange](https://brightonracer.com/?start=corn-exchange), the [Studio Theatre on New Road](https://brightonracer.com/?start=studio-theatre), the [Brighton Museum portico](https://brightonracer.com/?start=brighton-museum) or [walk across the lawn](https://brightonracer.com/?start=dome-gardens). These stops show the exteriors. The concert entrance, bar area and standing floor are playable interpretations, with an open route for cars. See the [reference and construction notes](city.md#the-dome-estate).
+
 ## Royal Pavilion
 
 [Start on Pavilion Buildings](https://brightonracer.com/?start=india-gate&car=duke) in a Duke Six. Drive through India Gate, slow down at the oval and take the right fork to pass under the carriage porch. You can get out with **F** and walk beside the King’s Apartments. The drive is open to cars in the game.

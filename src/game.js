@@ -1,3 +1,5 @@
+import { cueLight, inStalls, stageLight, houseView } from './dome/show.js'
+import { domeCeiling, domeLimit, domePlace, theatreTilts } from './dome/plan.js'
 import { shootaround } from './shootaround.js'
 import { atHoops, shootStart } from './beachCourt.js'
 import { archDistrict, archCounter } from './piazzaPlan.js'
@@ -284,7 +286,8 @@ const updateStation = station(scene)
 const trains = railway(scene)
 const showDetails = streetDetails(scene, mobile)
 const clipShadows = mobile ? null : streetShadows(scene)
-const { render, preview } = createRenderer(renderer, scene, camera, () => quality)
+const { render: drawScene, preview } = createRenderer(renderer, scene, camera, () => quality)
+const render = houseView(scene, camera, drawScene)
 const rain = weather(renderer)
 const rainVolume = rainField(scene, camera)
 const vehicleKey = 'brighton.garage.vehicle.v1'
@@ -1132,6 +1135,10 @@ function action(code, down) {
       if (j) return spare.start(j)
     }
     if (P.roof || P.air) return
+    if (!state.job && !state.ride && inStalls(focus())) {
+      announce(cueLight(), 'Brighton Dome  ·  E  Change lighting')
+      return
+    }
     const port = bySeaplane(focus())
     if (port) return state.startFlight(seaplane, port)
   }
@@ -1374,11 +1381,12 @@ state.coast = ([id, name, x, z, a]) => {
     announce(name, mobile ? 'Hold ↑ and Boost for a wheelie' : 'Hold W + Shift for a wheelie')
     return
   }
-  if (!['amex', 'pitch', 'india-gate'].includes(id) && sights.some((s) => s[0] === id)) {
+  if (!['amex', 'pitch', 'india-gate', 'showtime'].includes(id) && sights.some((s) => s[0] === id)) {
     state.visitGarden([name, x, z, a])
     P.eye = true
     P.tilt =
-      id === 'hospital'
+      theatreTilts.get(id) ??
+      (id === 'hospital'
         ? -0.429
         : id === 'emergency'
           ? -0.185
@@ -1400,7 +1408,7 @@ state.coast = ([id, name, x, z, a]) => {
                           ? -0.051
                           : id === 'pitch'
                             ? -0.05
-                            : -0.248
+                            : -0.248)
     document.querySelector('#announce').style.opacity = 0
     return
   }
@@ -1454,6 +1462,7 @@ state.coast = ([id, name, x, z, a]) => {
       'jump',
       'clock',
       'arcade-drive',
+      'showtime',
       'india-gate',
       'pier-drive',
       'pier-jump',
@@ -1514,6 +1523,10 @@ state.coast = ([id, name, x, z, a]) => {
         document.querySelector('#announce').style.opacity = 0
         return
       }
+    }
+    if (id === 'showtime') {
+      announce(name, 'E  Change lighting  ·  P  Photo mode')
+      return
     }
     if (id === 'india-gate') {
       announce(name, 'Drive under the arch and round to the carriage porch')
@@ -2735,6 +2748,7 @@ function cameraUpdate(dt) {
     const roof = parkingCeiling(camera.position.x, camera.position.z, y)
     const cover =
       roof ??
+      domeLimit(x, z, y, camera.position, relief) ??
       gardenLimit(x, z, y, camera.position, relief) ??
       underGlass(camera.position.x, camera.position.z, y) ??
       underGlass(x, z, y) ??
@@ -2786,6 +2800,7 @@ function cameraUpdate(dt) {
   state.ride?.camera?.(camera, sit)
   camera.updateProjectionMatrix()
   cycle.update(dt, raining, state.ride?.pod, camera.far, expanse, f.flying)
+  stageLight(f, scene, sun, hemi)
   lightDir.copy(evening.solar.value).multiplyScalar(94)
   right.set(0, 1, 0).cross(lightDir).normalize()
   up.copy(lightDir).cross(right).normalize()
@@ -2863,6 +2878,8 @@ function cameraUpdate(dt) {
                                     ? 'E  Ride ' +
                                       (terraceStops.includes(ticket) ? 'Madeira Lift' : ticket[1])
                                     : !state.job && stationAction(f, P.walk)?.[1]
+  if (!P.roof && !P.air && !state.ride && !state.job && !state.trial && inStalls(f))
+    state.railHelp = 'E  Change stage lights'
   if (!P.roof && !P.air && bySeaplane(f)) state.railHelp = 'E  Fly seaplane'
   if (car.wear.tyres || state.job?.tyre) {
     const j = P.walk && accessibleTyre()
@@ -2926,6 +2943,7 @@ function cameraUpdate(dt) {
                                       ? 'Brighton Racecourse'
                                       : yardPlace(x, z, y) ||
                                         valleyPlace(x, z) ||
+                                        domePlace(x, z) ||
                                         estatePlace(x, z) ||
                                         gardenName(x, z) ||
                                         nearest(x, z).name
@@ -2960,6 +2978,7 @@ function drawRain(indoors, cockpitRain) {
     storageCeiling(focus().x, focus().z, focus().y) != null ||
     underGlass(focus().x, focus().z, focus().y) != null ||
     pavilionRoof(focus().x, focus().z, focus().y, relief) != null ||
+    domeCeiling(focus().x, focus().z, focus().y, relief) != null ||
     pierRoof(focus().x, focus().z, focus().y) != null ||
     indoors ||
     !!state.ride ||
@@ -3009,6 +3028,7 @@ async function composePhoto() {
     cycle.select(name, false)
     if (pour !== raining) raining = rain.change()
     cycle.update(1, raining, state.ride?.pod, camera.far, expanse, subject.flying)
+    stageLight(subject, scene, sun, hemi)
     lightDir.copy(evening.solar.value).multiplyScalar(94)
     sun.position.copy(sun.target.position).add(lightDir)
     if (ready && quality !== 'eco' && reflections) {
@@ -3077,6 +3097,7 @@ async function composePhoto() {
       terrain: terrain(subject.x, subject.z),
       ceiling: (p) =>
         parkingCeiling(p.x, p.z, subject.y) ??
+        domeLimit(subject.x, subject.z, subject.y, p, relief) ??
         gardenLimit(subject.x, subject.z, subject.y, p, relief) ??
         underGlass(p.x, p.z, subject.y) ??
         pierRoof(p.x, p.z, subject.y) ??

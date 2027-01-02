@@ -1,3 +1,4 @@
+import { domeFloor } from './dome/plan.js'
 import { piazzaFloor } from './piazzaPlan.js'
 import { yard, rise } from './freshfield/plan.js'
 import { turfAt } from './turfPlan.js'
@@ -72,6 +73,8 @@ export function grade(x, z) {
   if (inBay(x, z)) return relief(x, z) + 0.19
   if (inHall(x, z) || serviceYard(x, z) || parkingArea(x, z)) return Math.max(y, relief(x, z) + 0.177)
   if (y < -5 || onPier(x, z)) return y
+  const auditorium = domeFloor(x, z, relief)
+  if (auditorium != null) return auditorium
   if (x > -174 && x < -90 && z > 377 && z < 480) {
     const floor = gardenFloor(x, z, relief(palace.x, palace.z))
     if (floor != null) return floor

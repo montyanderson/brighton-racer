@@ -1,3 +1,4 @@
+import { domeFloor } from './dome/plan.js'
 import { piazzaFloor, esplanadeWalks } from './piazzaPlan.js'
 import { standFloor, turfAt } from './turfPlan.js'
 import { gapFloor } from './gapPlan.js'
@@ -36,6 +37,8 @@ import { contactWalls } from './contactWalls.js'
 // change direction continuously without reversing the model in a single tick.
 
 export function floorAt(x, z, prior) {
+  const hall = domeFloor(x, z, relief)
+  if (hall != null) return hall + 0.01
   const square = piazzaFloor(x, z, prior)
   if (square != null) return square + 0.01
   const flint = groyneHeight(x, z)

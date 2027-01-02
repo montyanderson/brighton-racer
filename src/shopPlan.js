@@ -1,3 +1,4 @@
+import { theatreNames } from './dome/plan.js'
 import { archShop } from './piazzaPlan.js'
 import { centreShop } from './centre/plan.js'
 import { shopStyle } from './signPlan.js'
@@ -19,6 +20,7 @@ export function planShops(shops, districts) {
     const skip =
       type === 'fire_station' ||
       (name === 'Kwik Fit' && street === 'Station Road' && x < -5100 && x > -5200) ||
+      theatreNames.has(name) ||
       archShop(shop) ||
       centreShop(shop) ||
       volleyShop(name) ||

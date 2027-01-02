@@ -4,6 +4,8 @@
 
 Explore Brighton and Hove on foot, on horseback, by helicopter, by seaplane, by train, on a jet ski, by speedboat or in one of 128 road vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or drive the Sea Skipper from the shingle into the Channel. Freeplay opens by default.
 
+**[Take a car into Brighton Dome](https://brightonracer.com/?start=showtime&car=duke&light=night)**. Try the follow spot with **E**, then press **P** for a picture from the stage. [Explore the neighbourhood](docs/freeplay.md#brighton-dome).
+
 **[Freeze a jump over Queen’s Road](https://brightonracer.com/?start=jump-vault)**. Press **P** or tap the camera in mid-air, orbit the car and save a shot. Take the [12-stop photo trail](docs/freeplay.md#brighton-in-12-shots) from the Hove beach huts to Saltdean Lido.
 
 **[Get a damaged Duke Six home](https://brightonracer.com/?start=last-legs&light=night&rain=1)** on one headlamp. Watch the temperature, coast to cool down and pull into Marine Garage for repairs. Try all three [garage runs](docs/freeplay.md#garage-runs).
@@ -104,6 +106,7 @@ See [Freeplay](docs/freeplay.md) for routes, controls, simulation and tests. For
 | Enter or leave a car, return to the car from a boat | F |
 | Switch between car, jet ski and speedboat in open water | E |
 | Interact, change a tyre, board or leave a ride, quit a race, shift or drift | E |
+| Change stage lights inside Brighton Dome | E |
 | Choose or customise a vehicle | G |
 | Fold or raise a convertible roof below 18 mph | O |
 | Map, activities and destinations | M |

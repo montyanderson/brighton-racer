@@ -1,3 +1,4 @@
+import { theatreDoors } from './dome/plan.js'
 import { archTenants, kiosks } from './piazzaPlan.js'
 import { locateShop, northTenants } from './centre/plan.js'
 import { venueDoors } from './lanesPlan.js'
@@ -12,6 +13,7 @@ export function placeEntrances(shops) {
   )
   for (const [name, x, z, a, w] of [
     ...venueDoors,
+    ...theatreDoors,
     ['Concorde 2', ...point(liftSite, -10.801, 13.839), liftSite.a, 2.675],
   ]) {
     const i = result.findIndex((s) => s[4] === name)
