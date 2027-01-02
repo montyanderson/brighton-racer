@@ -22,20 +22,29 @@ export function roadTest(spec, rate = 120) {
     const p = car(),
       keys = { w: true, boost }
     let low = null,
-      sixty = null
+      sixty = null,
+      hundred = null
     for (let i = 0; i < rate * 40; i++) {
       const a = -p.vz / metres
       drive(p, keys)
       const b = -p.vz / metres
       if (low === null && b >= 20) low = dt * (i + (20 - a) / (b - a))
       if (sixty === null && b >= 60) sixty = dt * (i + (60 - a) / (b - a))
+      if (hundred === null && b >= 100) hundred = dt * (i + (100 - a) / (b - a))
       if ((b - a) / dt < 0.0001) break
     }
-    return { speed: Math.round(-p.vz / metres), low: round(low, 2), sixty: round(sixty, 2) }
+    return {
+      speed: Math.round(-p.vz / metres),
+      low: round(low, 2),
+      sixty: round(sixty, 2),
+      hundred: round(hundred, 2),
+    }
   }
   function brake(speed) {
     const p = car(speed),
       keys = { s: true }
+    // Begin from a steady cruise, with any speed-dependent spoiler up.
+    if (spec.aero && speed * metres >= 28.5) p.wing = p.wingRise = 1
     let d = 0
     for (let i = 0; i < rate * 10; i++) {
       const a = -p.vz
@@ -76,6 +85,8 @@ export function roadTest(spec, rate = 120) {
     zero60: run.sixty,
     stop20: brake(20),
     stop60: run.sixty != null ? brake(60) : null,
+    zero100: run.hundred,
+    stop100: run.hundred != null ? brake(100) : null,
     radius: circle(),
     mass: round(bounds(spec).mass, 2),
     ...(spec.amphibious ? { water: marine(false), waterBoost: marine(true) } : {}),

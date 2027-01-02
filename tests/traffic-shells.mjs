@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { pack } from '../ops/pack-traffic.mjs'
 import shells from '../src/trafficShells.json' with { type: 'json' }
 import { readPart } from '../src/trafficShells.js'
 import { fleet, roadVehicle } from '../worker/vehicles.mjs'
@@ -19,6 +20,11 @@ assert.deepEqual([...readPart(colours + 'GCEG', true).color], [1, 2, 3, 1, 2, 3,
 for (const invalid of ['AAAA', 'IAAA', 'GBAA', 'CAAAEABB']) {
   assert.throws(() => readPart(colours + invalid, true), /colour/)
 }
+// Compact stream. Three fresh vertices fit in a pair and a single.
+const paired = 'GF' + 'A'.repeat(9)
+assert.deepEqual([...readPart(paired + 'AQ', false).index], [0, 1, 2])
+for (const invalid of ['AA', 'BR', '!Q', 'BA', 'Q_', 'QW', 'QA!', 'Q_B'])
+  assert.throws(() => readPart(paired + invalid, false))
 let bytes = 0
 for (const [type, [w, d, body, trim]] of Object.entries(shells)) {
   assert(w > 0 && d > 0 && w <= 10 && d <= 25, type)
@@ -36,6 +42,7 @@ for (const [type, [w, d, body, trim]] of Object.entries(shells)) {
     assert(index.length && index.length % 3 === 0 && index.every((i) => 3 * i < position.length), type)
     if (coloured) assert.equal(color.length, position.length)
     else assert.equal(color, null)
+    assert.equal(pack({ position, index, color }), code, type)
     bytes += code.length
   }
 }

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { positionPods } from './movingTrim.js'
 import { evening } from './daylight.js'
 import { clearImages, image } from './puddleLights.js'
 import { paintLight } from './bodyLight.js'
@@ -7,6 +8,10 @@ import { blink } from './switchgear.js'
 import { bounds, roadVehicle, models, mainBeam, brakesOn, backingUp } from '../worker/vehicles.mjs'
 
 const classics = new Set([
+  'solent',
+  'fenn',
+  'sable',
+  'lark',
   'duke',
   'monarch',
   'belmont',
@@ -54,7 +59,8 @@ export function roadLamps(field, glow, source, axis, across, up, style) {
     style.set(long, warm ? 1.21 : 0.874, warm ? 0.95 : 1, warm ? 0.624 : 1.193)
     source.w = 0
     const lost = (car.wear?.faults?.out || 0) & 3
-    if (!lamp || !on || lost === 3 || (p.afloat && !spec.amphibious)) return
+    if ((spec.popups && body.openPods < 0.72) || !lamp || !on || lost === 3 || (p.afloat && !spec.amphibious))
+      return
     if (lost) {
       style.y *= 0.57
       style.z *= 0.57
@@ -83,14 +89,14 @@ export function roadLamps(field, glow, source, axis, across, up, style) {
       }
   }
   function lamps(o, root, body, spec, angle, flags, epoch, hero, out = 0) {
-    const dipped = out & 3,
+    const dipped = spec.popups && (body || root.children[0])?.openPods < 0.72 ? 3 : out & 3,
       failed = (out >> 2) & 3
     const high = !!(flags & mainBeam),
       stopping = !!(flags & brakesOn),
       reverse = !!(flags & backingUp)
     const signal = flags & 3 && blink(now, epoch) ? flags & 3 : 0
     if (!amp && !signal && !stopping && !reverse && !high) return
-    const { front, rear, back } = sockets(spec)
+    const { front, rear, back, indicator } = sockets(spec)
     const p = root.position
     direction.set(0, 0, -1).applyQuaternion(root.quaternion)
     observer.subVectors(eye, p).normalize()
@@ -189,9 +195,10 @@ export function roadLamps(field, glow, source, axis, across, up, style) {
       for (const side of sides) {
         if (!(signal & (side < 0 ? 1 : 2))) continue
         for (let end = -1; end <= 1; end += 2) {
-          if ((end === -1 ? dipped : failed) & (side < 0 ? 1 : 2)) continue
-          const lens = end === -1 ? front : rear
-          point(root, body, side, lens, lens.x < 0.18 ? 0.126 : 0.066, -0.029)
+          if ((end === -1 ? out & 3 : failed) & (side < 0 ? 1 : 2)) continue
+          const lens = end === -1 ? (indicator ?? front) : rear
+          if (lens === indicator) point(root, body, side, lens)
+          else point(root, body, side, lens, lens.x < 0.18 ? 0.126 : 0.066, -0.029)
           const gain = smooth((0.47 - facing * end) * 1.25)
           if (rain) image(o, angle, pt, eye, 1, 0.329, 0.016, 1.583 * gain)
           if (show && gain > 0) glow(pt.x, pt.y, pt.z, 5.93 * gain, 1.933 * gain, 0.017, 1.726)
@@ -205,6 +212,7 @@ export function roadLamps(field, glow, source, axis, across, up, style) {
     if (!g?.visible || !Number.isFinite(t.y) || t.boat || t.train) return
     const spec = g.userData.spec ?? t.rig?.spec
     if (!spec) return
+    if (spec.popups && g.children[0]) positionPods(g.children[0], 0, 1)
     const p = g.position
     if (amp) field.block(p.x, p.y, p.z, t.angle, bounds(spec))
     if (!(t.lane || t.police || t.rival || t.rig)) return

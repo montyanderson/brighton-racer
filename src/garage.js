@@ -44,6 +44,7 @@ export function garage(renderer, state, getCar, announce, menu, drawPreview) {
           <button data-view=".91">Front</button>
           <button data-view="1.5708">Side</button>
           <button data-view="2.32">Rear</button>
+          <button type="button" id="mechanism" hidden></button>
         </div>
         <span>${spin} Drag to rotate</span>
       </div>
@@ -115,9 +116,19 @@ export function garage(renderer, state, getCar, announce, menu, drawPreview) {
   for (const { type, spec } of catalogue) list.add(new Option(spec.name, type))
   const tests = testPanel(dialog, catalogue)
   const collection = motorShow(dialog, catalogue, chooseCar, () => list.selectedIndex)
+  const mechanism = find('#mechanism')
+  mechanism.onclick = () => {
+    const enabled = mechanism.getAttribute('aria-pressed') !== 'true'
+    mechanism.setAttribute('aria-pressed', String(enabled))
+    preview.deploy(enabled)
+    if (enabled) views[car.spec.aero ? 2 : 0].click()
+  }
   function modelName() {
     const { spec } = car
     activeView(views[0])
+    mechanism.hidden = !(spec.aero || spec.popups)
+    mechanism.textContent = spec.aero ? 'Air brake' : 'Pop-ups'
+    mechanism.setAttribute('aria-pressed', String(!!spec.popups))
     find('.modelname h2').textContent = spec.name
     find('#family').textContent = vehicleClasses(car.root.userData.type)[0] || ''
     list.value = car.root.userData.type

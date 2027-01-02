@@ -6,6 +6,7 @@ import { archDistrict, archCounter } from './piazzaPlan.js'
 import { raceDay } from './raceDay.js'
 import { meetings, onMount } from './horsePlan.js'
 import { airMission } from './airMission.js'
+import { positionPods, setTrim } from './movingTrim.js'
 import { beachFlights } from './seaFlight.js'
 import { ports, boardingPort, homePort } from './seaports.js'
 import { flights, hangar, seaplane } from './flightPlan.js'
@@ -2534,6 +2535,8 @@ function cameraUpdate(dt) {
   car.shadowMesh.rotation.set(P.groundPitch || 0, -shownHeading, P.groundBank || 0, 'YXZ')
   car.body.rotation.z = bike ? 0 : P.lean
   car.body.rotation.x = P.dive
+  if (car.spec.popups) positionPods(car.body, state.lights, dt)
+  if (car.spec.aero) setTrim(car.body, 1, P.wingRise, P.airBrake)
   car.body.position.y = (P.spring || 0) + Math.sin(P.dist * 2.1) * 0.003
   if (car.tail)
     car.tail.color

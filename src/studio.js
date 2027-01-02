@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { setTrim } from './movingTrim.js'
+import { actuate } from './activeWing.js'
 import { workshopBay } from './workshopBay.js'
 
 // Compact light tent for the paint reflections. No second renderer or city capture.
@@ -49,12 +51,19 @@ export function studio(renderer, stage, preview) {
     previous = 0
   const invalidate = () => (dirty = true)
   const studioMaterials = new Map()
+  let mechanism
+  function deploy(enabled) {
+    mechanism.enabled = enabled
+    invalidate()
+  }
   function load(vehicle) {
     car = vehicle
     yaw = angle = 0.91
     pitch = incline = 0.235
     fitBay(car.spec)
     model = car.root.clone()
+    mechanism = { enabled: !!car.spec.popups, open: 1, wingRise: 0, airBrake: 0 }
+    if (car.spec.aero || car.spec.popups) setTrim(model.children[0])
     model.getObjectByName('Seated driver')?.removeFromParent()
     model.getObjectByName('Clocks')?.removeFromParent()
     model.getObjectByName('Bonnet')?.removeFromParent()
@@ -128,6 +137,18 @@ export function studio(renderer, stage, preview) {
     yaw += (angle - yaw) * ease
     pitch += (incline - pitch) * ease
     dirty = Math.abs(angle - yaw) + Math.abs(incline - pitch) > 0.0008
+    const step = ease === 1 ? 1 : dt
+    if (car.spec.aero) {
+      const goal = +mechanism.enabled
+      actuate(mechanism, goal * 2, step)
+      setTrim(model.children[0], 1, mechanism.wingRise, mechanism.airBrake)
+      dirty ||= mechanism.wingRise !== goal || mechanism.airBrake !== goal
+    } else if (car.spec.popups) {
+      const goal = +mechanism.enabled
+      mechanism.open = clamp(mechanism.open + (goal ? 1 : -1) * step * 2.81, 0, 1)
+      setTrim(model.children[0], mechanism.open)
+      dirty ||= mechanism.open !== goal
+    }
     const rect = stage.getBoundingClientRect(),
       w = rect.width,
       h = rect.height
@@ -160,5 +181,5 @@ export function studio(renderer, stage, preview) {
     renderer.toneMapping = curve
     renderer.toneMappingExposure = exposure
   }
-  return { load, unload, pose, orbit, draw, invalidate }
+  return { load, unload, pose, orbit, draw, invalidate, deploy }
 }

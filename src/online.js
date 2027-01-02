@@ -1,3 +1,5 @@
+import { actuate } from './activeWing.js'
+import { positionPods, setTrim } from './movingTrim.js'
 import { thoroughbred } from './thoroughbred.js'
 import { tempo } from './stride.js'
 import { kestrel } from './kestrel.js'
@@ -19,6 +21,7 @@ import {
   lampStep,
   failureStep,
   hasHood,
+  hasWing,
   hasBeacons,
   roadSlot,
   recoveryTruck,
@@ -196,7 +199,8 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
                 : roadSlot(id)
     const extra = hasHood(model) ? getCar().hood?.raised : hasBeacons(model) && state.beacons
     const lights = (state.lights || 0) + failureStep * (getCar().wear?.faults?.out || 0)
-    const style = (getCar().styleCode || 0) + (extra ? lightFlag : 0) + lampStep * lights
+    const style =
+      (getCar().styleCode || 0) + (hasWing(model) ? P.wing : extra ? 1 : 0) * lightFlag + lampStep * lights
     const rotating = model >= -1 && !P.walk && (P.flip || P.roll)
     const hoist = !rotating && model >= 0 && P.spec.forks && state.freight?.status
     const t = model === recoveryTruck && state.tow?.hooked ? state.tow : null
@@ -252,6 +256,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
     p.styleCode = (pos[7] || 0) % lightFlag
     p.beacons = hasBeacons(kind) && pos[7] >= lightFlag
     p.raised = hasHood(kind) && pos[7] >= lightFlag
+    p.wingTarget = hasWing(kind) ? Math.floor((pos[7] || 0) / lightFlag) : 0
     p.target = { x, y, z, a, pitch, bank, flip, roll }
     if (pos.length === 11) {
       const [height, tilt, kind] = pos.slice(8)
@@ -449,6 +454,11 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
       }
       const close = aircraft ? Math.hypot(dist, focus.y - p.y) < 7.14 : dist < (p.kind === -2 ? 0.42 : 0.95)
       if (!p.root) make(p)
+      if (p.root.userData.spec?.popups) positionPods(p.root.children[0], p.lights, dt)
+      if (hasWing(p.kind)) {
+        actuate(p, p.wingTarget, dt)
+        setTrim(p.root.children[0], 1, p.wingRise, p.airBrake)
+      }
       if (p.hood) {
         p.hood.raised = p.raised
         p.hood.step(dt)

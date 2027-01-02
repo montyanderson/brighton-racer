@@ -2,7 +2,9 @@
 
 [Play Brighton Racer](https://brightonracer.com) · [Contribute](CONTRIBUTING.md) · [Report a bug](https://github.com/montyanderson/brighton-racer/issues/new)
 
-Explore Brighton and Hove on foot, on horseback, by helicopter, by seaplane, by train, on a jet ski, by speedboat or in one of 130 road vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or drive the Sea Skipper from the shingle into the Channel. Freeplay opens by default.
+Explore Brighton and Hove on foot, on horseback, by helicopter, by seaplane, by train, on a jet ski, by speedboat or in one of 138 road vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or drive the Sea Skipper from the shingle into the Channel. Freeplay opens by default.
+
+**[Test the Krait RS on Madeira Drive](https://brightonracer.com/?start=speed-madeira&car=krait)**. Accelerate past 64 mph and brake to tip the rear wing upright. Try the [Fenn 1600](https://brightonracer.com/?start=james&car=fenn) and press **I** to raise its headlights or **O** to fold the roof. [See the eight Saltdean cars and compare their stopping distances](docs/saltdean.md).
 
 **[Wash off the beach at Wizard](https://brightonracer.com/?start=wizard)**. Hold **W** or the forward arrow, try the cockpit view and reverse out after the wax. Take a [convertible to the Marina](https://brightonracer.com/?start=marina-wash&car=duke&light=night) to see the roof close before the jets start. [How mud, salt and tyre tracks work](docs/valet.md).
 

@@ -34,24 +34,52 @@ export function readPart(text, colours) {
     return (n >>> 1) ^ -(n & 1)
   }
   const vertices = read()
-  const indices = read()
+  // Negative counts mark paired distances. Older packs used positive
+  // counts followed by one signed delta per index.
+  const size = read()
+  const indices = Math.abs(size)
   if (
     vertices < 3 ||
     vertices > 65535 ||
     indices < 3 ||
     indices % 3 ||
-    vertices * 3 + (colours ? 4 : 0) + indices > text.length - cursor
+    indices > 65535 * 3 ||
+    vertices * 3 + (colours ? 4 : 0) + (size < 0 ? Math.ceil(indices / 2) : indices) > text.length - cursor
   )
     throw Error('Bad traffic geometry size')
   const position = new Float32Array(vertices * 3)
   const index = new Uint16Array(indices)
   const color = colours ? new Uint8Array(vertices * 3) : null
-  for (let j = 0; j < position.length; j++) position[j] = read() / units + (j < 3 ? 0 : position[j - 3])
-  for (let j = 0; j < index.length; j++) {
-    const v = read() + (j ? index[j - 1] : 0)
+  const stride = size < 0 ? 3 : 1
+  for (let axis = 0; axis < stride; axis++)
+    for (let j = axis; j < position.length; j += stride)
+      position[j] = read() / units + (j < 3 ? 0 : position[j - 3])
+  let next = 0,
+    pending = -1
+  for (let j = 0; j < indices; j++) {
+    let v
+    if (size > 0) v = read() + (j ? index[j - 1] : 0)
+    else {
+      let distance = pending
+      if (pending >= 0) pending = -1
+      else {
+        const code = lookup[text.charCodeAt(cursor++)]
+        if (!(code < 64)) throw Error('Bad traffic index code')
+        if (code < 16) {
+          distance = code >> 2
+          pending = code & 3
+        } else if (code === 63) {
+          distance = 47 + read()
+          if (distance < 47) throw Error('Bad traffic index distance')
+        } else distance = code - 16
+      }
+      v = next - distance
+      if (!distance) next++
+    }
     if (v < 0 || v >= vertices) throw Error('Bad traffic vertex index')
     index[j] = v
   }
+  if (size < 0 && (pending >= 0 || next !== vertices)) throw Error('Bad traffic index count')
   if (color) {
     let r = 0,
       g = 0,

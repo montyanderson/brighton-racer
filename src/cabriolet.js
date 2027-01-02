@@ -4,6 +4,19 @@ import { moulding, surface } from './bodywork.js'
 // Dimensions are local to the axle midpoint. The rear pair of pivots sit
 // on the scuttle immediately behind the seatbacks.
 export const tourers = {
+  fenn: {
+    start: -0.673,
+    front: -0.224,
+    back: 0.563,
+    end: 0.876,
+    belt: 0.738,
+    top: 1.291,
+    w: 0.731,
+    r: 0.643,
+    rake: 0.092,
+    bow: 0.045,
+    hood: 0x243439,
+  },
   adur: {
     start: -0.931,
     front: -0.276,

@@ -11,6 +11,7 @@ import './finder.css'
 export function darkroom(host) {
   const { anchor, camera, seat, canvas, mobile, terrain } = host
   const floor = anchor.y - (seat === 'eye' ? 1.7 : 1)
+  const clearance = { below: 0, above: 0 }
   function clip(from, to) {
     // Walls are indexed into local cells with a 14 m margin. A dolly can
     // reach 18 m, so check both ends of the segment at its longest setting.
@@ -22,6 +23,9 @@ export function darkroom(host) {
     const ground = host.surface(to.x, to.z)
     if (lid != null && lid > floor + 0.41) to.y = Math.min(to.y, lid - 0.271)
     to.y = Math.max(to.y, ground + 0.207)
+    clearance.below = to.y - ground
+    clearance.above = lid != null && lid > to.y ? lid - to.y : Infinity
+    return clearance
   }
   const lens = stillLens()
   const rig = stillRig(camera, lens, anchor, seat, clip, host.bodyRadius)

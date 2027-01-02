@@ -8,7 +8,8 @@ import { innerScreen } from './laminate.js'
 function buildNose(car, eyeX, eyeY, eyeZ) {
   const group = new T.Group()
   group.name = 'Bonnet'
-  const links = []
+  const links = [],
+    hinges = []
   const open = !!car.spec.seat
   for (const panel of car.body.children) {
     if (!panel.isMesh || car.bags.includes(panel) || panel.material.userData.coat === 'glass') continue
@@ -37,6 +38,7 @@ function buildNose(car, eyeX, eyeY, eyeZ) {
     const part = new T.Mesh(geometry, panel.material)
     part.receiveShadow = true
     part.frustumCulled = false
+    if (src.userData.joint) hinges.push([part, panel])
     group.add(part)
   }
   const syncRoof = car.hood?.inside(group)
@@ -45,6 +47,11 @@ function buildNose(car, eyeX, eyeY, eyeZ) {
     group,
     sync(aspect) {
       syncRoof?.()
+      for (const [part, panel] of hinges) {
+        part.visible = panel.visible
+        part.position.copy(panel.position)
+        part.quaternion.copy(panel.quaternion)
+      }
       screen?.sync(aspect)
       group.position.copy(car.body.position)
       group.quaternion.copy(car.body.quaternion)
@@ -61,6 +68,11 @@ function buildNose(car, eyeX, eyeY, eyeZ) {
 // Account for a tall roof load and unusually low cockpits independently
 // of the height used by collisions and the exterior camera.
 const eyePositions = {
+  solent: [0.355, 1.016, 0.027],
+  krait: [0, 0.979, -0.188],
+  morrow: [0.361, 1.022, -0.099],
+  ray: [0.365, 1.083, -0.167],
+  sable: [0.376, 1.149, 0.374],
   fulmar: [0, 0.978, -0.019],
   stanmer: [0.421, 1.769, -0.25],
   southdown: [0.556, 2.214, -2.909],

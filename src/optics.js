@@ -30,6 +30,7 @@ function choose(parts, material, end, size, { bike, forks, boom }, reverse = fal
     const u = x < 0.06 && width > size.w ? 0.408 * width : Math.max(x, 0)
     const area = Math.min(0.046, width * height)
     const mark =
+      (part.userData.joint?.lid ? 2 : 0) +
       Math.sqrt(area) * 2.65 -
       Math.abs(u - side) * 0.6 -
       Math.abs(y - (end === 1 ? 0.76 : 0.639)) * 0.32 +
@@ -49,7 +50,8 @@ export function fitLights(parts, spec, head, tail, player = false) {
   const front = choose(parts, head, -1, size, spec)
   const rear = choose(parts, tail, 1, size, spec)
   const back = choose(parts, head, 1, size, spec, true)
-  rigs.set(spec, { front, rear, back, fitted: true, hero: player })
+  const indicator = spec.popups ? parts.find((p) => p.userData.indicator)?.userData.indicator : undefined
+  rigs.set(spec, { front, rear, back, indicator, fitted: true, hero: player })
 }
 
 // Distant shells may arrive before the high-detail model.
@@ -74,7 +76,7 @@ export function dentLamps(batches, spec, head, tail) {
   for (const batch of batches) {
     const [m, g] = batch
     if (m !== head && m !== tail) continue
-    if (m === head) batch[0] = front = m.clone()
+    if (m === head) batch[0] = front ??= m.clone()
     batch[0].vertexColors = true
     const p = g.attributes.position
     const colours = new Uint8BufferAttribute(p.count * 3, 3, true)

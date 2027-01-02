@@ -1,3 +1,4 @@
+import { downforce } from './activeWing.js'
 import { forkYaw } from './freight/steering.js'
 import { driveProfile } from './drives.js'
 import { tyreHit } from './tyrePressure.js'
@@ -97,6 +98,7 @@ export function damageModel(bus = false, spec = {}) {
 export function suspension(P) {
   P.powerSlide = P.wheelspin = P.spinDist = P.slip = 0
   P.lean = P.dive = P.brakeDelay = P.rpm = 0
+  P.wing = P.wingRise = P.airBrake = 0
   P.gear = 1
   P.stopping = false
 }
@@ -120,7 +122,6 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining, p
   const loose = (Number(sand) || 0) * ground
   const pavement = wet ? 0.48 : (raining ? 0.82 : 1) * (1 - 0.29 * loose)
   const tyre = wear.tyres
-  const grip = spec.grip * pavement * (1 - 0.23 * Math.max(wear.left, wear.right)) * (tyre?.grip ?? 1)
   const steer = +!!keys.d - !!keys.a
   const ease = (a, b, k) => a + (b - a) * (1 - Math.exp(-dt * k))
   const braking = gas * fwd < -0.04 || (keys.w && keys.s)
@@ -139,6 +140,12 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining, p
   P.spinDist = ((P.spinDist || 0) + P.wheelspin * dt) % (2000 * Math.PI)
   const assist = pace != null && fwd >= pace
   const hold = assist || braking || P.brakeDelay > 0 || (hand && !powerSlide)
+  // Air load increases the normal force at the tyres. The pressure drag
+  // of the upright brake flap remains effective on a slippery road.
+  const load = spec.aero ? downforce(P, spec.aero * (1 - 0.68 * wear.rear), fwd, hold, dt) : 0
+  const traction = load ? 1 + load * (0.169 + 0.087 * P.airBrake) : 1
+  const grip =
+    spec.grip * pavement * (1 - 0.23 * Math.max(wear.left, wear.right)) * (tyre?.grip ?? 1) * traction
   const limit = cooling(wear.faults, dt, hold || P.bag > 1.45 ? 0 : gas, keys.boost, speed, raining || wet)
   const payload = spec.forks ? (P.payload ?? 0) / spec.mass : 0
   const engine = ((1 - 0.42 * wear.front - 0.0015 * wear.total) * spec.power * limit) / (1 + payload)
@@ -152,7 +159,7 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining, p
   if (hold) {
     // A descent lengthens a stop and a damaged front axle loses braking
     // authority. Clamp at zero so the same control still holds a hill.
-    const stop = (hand ? brakes * 0.617 : brakes) / (1 + payload)
+    const stop = ((hand ? brakes * 0.617 : brakes) * traction) / (1 + payload)
     const slow = Math.max(
       0.55,
       stop *
@@ -167,6 +174,7 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining, p
     if (speed > 0.18 || gas) fwd -= 9.81 * Math.sin(P.pitch) * dt
     if (!gas) fwd = Math.sign(fwd) * Math.max(0, Math.abs(fwd) - dt * 1.23)
   }
+  if (load) fwd = Math.max(0, fwd - dt * load * (0.253 + 4.61 * P.airBrake))
   if (pace != null && last < pace) fwd = Math.min(fwd, pace)
   fwd *= Math.exp(
     -dt * ((gas ? 0.043 : 0.13) + speed * drag + (tyre?.drag ?? 0) + (wet ? 1.22 : 0.36 * loose)),

@@ -3,24 +3,24 @@ import readings from './roadTests.json' with { type: 'json' }
 const classes = [
   [
     'Sports',
-    'adur duke meridian arrow hound marlin dixon flux tempest pulse riviera suzume kite gt manta sport roadster meteor horizon tuner osprey nightjar auk',
+    'morrow ray solent fenn sable caldera adur duke meridian arrow hound marlin dixon flux tempest pulse riviera suzume kite gt manta sport roadster meteor horizon tuner osprey nightjar auk',
   ],
   [
     'Race',
-    'fulmar coombe howler whippet razorbill tempestgt forest albion juggernaut fuse track comet single rally sakura sprint vector hammer wasp skiff rocket',
+    'krait lark morrow ray fulmar coombe howler whippet razorbill tempestgt forest albion juggernaut fuse track comet single rally sakura sprint vector hammer wasp skiff rocket',
   ],
   ['Bikes', 'dart piccolo kest rocker shingle'],
   [
     'Classics',
-    'monarch duke southdown selsey howler marlin dixon ambassador wellington cavalier brook anvil skylark cherry belmont mullet kite retro forge pearl heron fin coach halcyon crown muscle trident sovereign kingfisher pilot pebble',
+    'solent fenn sable lark monarch duke southdown selsey howler marlin dixon ambassador wellington cavalier brook anvil skylark cherry belmont mullet kite retro forge pearl heron fin coach halcyon crown muscle trident sovereign kingfisher pilot pebble',
   ],
   [
     'Street',
-    'selsey porter skipper giro crane martlet hound flux swift brunswick cinder cherry hatch sedan bubble electric estate woodie suv hollingbury windsor',
+    'caldera fenn selsey porter skipper giro crane martlet hound flux swift brunswick cinder cherry hatch sedan bubble electric estate woodie suv hollingbury windsor',
   ],
   [
     'Off-road',
-    'longshore skipper stanmer coombe whippet shepherd lookout roam ridge sandcat forest rover buggy trail truck badger breaker shingle wasp',
+    'lark longshore skipper stanmer coombe whippet shepherd lookout roam ridge sandcat forest rover buggy trail truck badger breaker shingle wasp',
   ],
   [
     'Service',
@@ -62,6 +62,8 @@ export function motorShow(garage, catalogue, choose, current) {
     <option value="top">Top speed</option>
     <option value="zero60">0–60 mph</option>
     <option value="stop60">60–0 mph</option>
+    <option value="zero100">0–100 mph</option>
+    <option value="stop100">100–0 mph</option>
     <option value="radius">Tightest turn</option>
     <option value="mass">Heaviest</option>
   </select>
@@ -93,7 +95,15 @@ export function motorShow(garage, catalogue, choose, current) {
   const search = panel.querySelector('input')
   const sort = panel.querySelector('#showOrder')
   const number = (n) => readings[catalogue[n].type]
-  const units = { top: ' mph', zero60: ' s', stop60: ' m', radius: ' m', mass: ' ×' }
+  const units = {
+    top: ' mph',
+    zero60: ' s',
+    stop60: ' m',
+    zero100: ' s',
+    stop100: ' m',
+    radius: ' m',
+    mass: ' ×',
+  }
   function order() {
     const metric = sort.value
     const sign = metric === 'top' || metric === 'mass' ? -1 : 1
@@ -104,7 +114,11 @@ export function motorShow(garage, catalogue, choose, current) {
       const key = metric || 'top',
         v = number(i)[key]
       const text =
-        v == null ? 'Below 60 mph' : v.toFixed(key === 'top' ? 0 : key === 'stop60' ? 1 : 2) + units[key]
+        v == null
+          ? key.endsWith('100')
+            ? 'Below 100 mph'
+            : 'Below 60 mph'
+          : v.toFixed(key === 'top' ? 0 : key.startsWith('stop') ? 1 : 2) + units[key]
       entries[i].querySelector('.showStat').textContent = text
       entries[i].firstElementChild.setAttribute(
         'aria-label',

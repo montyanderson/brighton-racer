@@ -139,10 +139,30 @@ export function dentNormals(geometry, rest, factory, span) {
 
 export function combinePanels(parts, editable, batches, sections = false) {
   const groups = new Map()
+  let moving
   for (const part of parts) {
     const material = batches?.get(part.material) ?? part.material
-    if (!groups.has(material)) groups.set(material, [])
-    groups.get(material).push(part)
+    let group = groups
+    const joint = part.userData?.joint
+    if (joint) {
+      moving ??= new Map()
+      if (!moving.has(joint)) moving.set(joint, new Map())
+      group = moving.get(joint)
+    }
+    if (!group.has(material)) group.set(material, [])
+    group.get(material).push(part)
   }
-  return Array.from(groups, ([material, group]) => [material, build(group, material, editable, sections)])
+  const result = Array.from(groups, ([material, group]) => [
+    material,
+    build(group, material, editable, sections),
+  ])
+  if (moving)
+    for (const [joint, groups] of moving) {
+      for (const [material, group] of groups) {
+        const geometry = build(group, material, editable, sections)
+        geometry.userData.joint = joint
+        result.push([material, geometry])
+      }
+    }
+  return result
 }

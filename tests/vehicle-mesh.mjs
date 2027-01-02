@@ -182,7 +182,7 @@ try {
     return { near, far, panels, count, largest: cost.sort((a, b) => b.bytes - a.bytes).slice(0, 5) }
   })
   console.log('Vehicle geometry bytes', report)
-  assert.equal(report.count, 58)
+  assert.equal(report.count, 66)
   assert.ok(report.near < 25 * 1024 ** 2 && report.far < 6 * 1024 ** 2)
   assert.ok(report.panels < 1.5 * 1024 ** 2)
   assert.deepEqual(errors, [])

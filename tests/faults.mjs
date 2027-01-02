@@ -76,7 +76,7 @@ for (const [id, spec] of Object.entries(models)) {
     assert.deepEqual(wear.faults.panes.map(Boolean), [false, false, true, false])
   }
 }
-assert.equal(count, 130)
+assert.equal(count, 138)
 const { strike, wear } = damageModel()
 strike(-0.72, -2.24, 12)
 assert.equal(wear.faults.out, 0)

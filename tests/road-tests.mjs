@@ -10,6 +10,8 @@ const tolerance = {
   boost: 1,
   zero20: 0.02,
   zero60: 0.04,
+  zero100: 0.06,
+  stop100: 0.43,
   stop20: 0.11,
   stop60: 0.21,
   radius: 0.04,
@@ -22,12 +24,22 @@ for (const [name, scores] of Object.entries(readings)) {
   for (const [key, n] of Object.entries(scores)) {
     if (n === null) {
       assert.equal(other[key], null)
-      assert.ok(['zero60', 'stop60'].includes(key) && scores.top <= 60, name)
+      assert.ok(
+        (['zero60', 'stop60'].includes(key) && scores.top <= 60) ||
+          (['zero100', 'stop100'].includes(key) && scores.top <= 100),
+        name,
+      )
     } else {
-      assert.ok(n > 0 && Math.abs(n - other[key]) <= tolerance[key], name + ' ' + key)
+      assert.ok(
+        n > 0 &&
+          Math.abs(n - other[key]) <= (key === 'zero100' && scores.top <= 102 ? n * 0.015 : tolerance[key]),
+        name + ' ' + key,
+      )
     }
   }
   assert.ok(scores.top < scores.boost && scores.top >= 20)
+  assert.equal(scores.stop100 == null, scores.zero100 == null)
+  assert.ok(!scores.stop100 || (scores.stop100 > scores.stop60 && scores.zero100 > scores.zero60))
   assert.ok(!scores.stop60 || scores.stop60 > scores.stop20)
 }
 const { gt, bus, skipper } = readings

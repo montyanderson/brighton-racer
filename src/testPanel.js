@@ -4,8 +4,8 @@ import './testPanel.css'
 
 // Use a common target whenever the two cars have different speed ranges.
 // Distance and time rank in the opposite direction to speed.
-const sprint = (n) => ['zero' + n, '0–' + n + ' mph', 's', 2, -1, n === 60 ? 8 : 3]
-const brake = (n) => ['stop' + n, n + '–0 mph', 'm', 1, -1, n === 60 ? 37 : 6]
+const sprint = (n) => ['zero' + n, '0–' + n + ' mph', 's', 2, -1, n === 100 ? 14 : n === 60 ? 8 : 3]
+const brake = (n) => ['stop' + n, n + '–0 mph', 'm', 1, -1, n === 100 ? 78 : n === 60 ? 37 : 6]
 const top = ['top', 'Top speed', 'mph', 0, 1, 164]
 const tests = (n) => [
   top,
@@ -36,6 +36,8 @@ export function testPanel(dialog, catalogue) {
   card.setAttribute('aria-label', 'Road test comparison')
   card.innerHTML = `
   <label><span>Compare with</span><select id="rival"></select></label>
+  <div id="sprintTarget" role="group" aria-label="Acceleration and braking test speed"><span>Sprint &amp; stop</span>
+  <button type="button" value="60">60 mph</button><button type="button" value="100">100 mph</button></div>
   <table><thead><tr><th scope="col">Dry road</th><th scope="col" class="testCar"></th><th scope="col" class="rivalCar"></th><th scope="col">Change</th></tr></thead>
   <tbody aria-live="polite"></tbody></table>
   <p>Full throttle on level tarmac. Only the boost run uses boost. Turn radius is measured at 20 mph. Mass is relative to the Kestrel S6.</p>
@@ -43,13 +45,24 @@ export function testPanel(dialog, catalogue) {
   fleet.after(card)
   const rival = find('#rival')
   for (const { type, spec } of catalogue) rival.add(new Option(spec.name, type))
-  let model
+  let model,
+    preferred = 60
+  const switcher = find('#sprintTarget')
+  for (const button of switcher.querySelectorAll('button'))
+    button.onclick = () => {
+      preferred = +button.value
+      render()
+    }
   function render(type = model) {
     model = type
     const a = readings[type]
     if (!a) return
     const b = readings[rival.value] ?? a
-    const speed = a.zero60 != null && (card.hidden || b.zero60 != null) ? 60 : 20
+    const full = !card.hidden && a.zero100 != null && b.zero100 != null
+    const speed = full ? preferred : a.zero60 != null && (card.hidden || b.zero60 != null) ? 60 : 20
+    switcher.hidden = !full
+    for (const button of switcher.querySelectorAll('button'))
+      button.setAttribute('aria-pressed', String(speed === +button.value))
     summary.innerHTML = [top, sprint(speed), brake(speed)]
       .map(
         ([key, title, unit, digits, sign, limit]) =>
@@ -89,6 +102,8 @@ export function testPanel(dialog, catalogue) {
     const spec = catalogue.find((c) => c.type === type).spec
     if (speed === 20)
       notes.push('Both tests use 20 mph because one vehicle cannot reach 60 mph without boost.')
+    if (spec.aero) notes.push('Active rear wing · Raises above 64 mph or when braking from 40 mph.')
+    if (spec.popups) notes.push('Pop-up lights · Use main beam or drive in rain or after dark.')
     if (spec.forks)
       notes.push(
         (spec.boom ? 'Telescopic boom' : 'Electric lift') +

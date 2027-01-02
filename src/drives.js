@@ -88,17 +88,25 @@ tune('whippet', 1.299, 9.814, 0.253)
 tune('shepherd', 0.747, 9.273, 0.384)
 tune('lookout', 1.339, 7.602, 0.168, 32)
 tune('pantech', 0.712, 7.384, 0.981, 37)
+tune('solent', 1.285, 10.776)
+tune('fenn', 1.326, 8.824, 1, 54)
+tune('sable', 0.991, 13.942)
+tune('lark', 1.395, 9.211, 0.215, 59.2)
+tune('morrow', 1.309, 13.65)
+tune('ray', 1.089, 74, 1, Infinity, true)
+tune('krait', 1.583, 15.368)
+tune('caldera', 0.877, 12.193)
 const stock = { pitch: 1, spacing: 10, loose: 1, fade: Infinity, electric: false }
 // Dry braking force is limited by both the tyres and the brake hardware.
 // Power and aero are separate. A torquey van can leave the line well but
 // needs far more power to push its frontal area through the air at speed.
 const track = new Set(
-  'adur fulmar coombe track whippet meridian razorbill arrow single comet vector meteor horizon skiff tempestgt albion forest nightjar sakura rally'.split(
+  'lark morrow ray krait adur fulmar coombe track whippet meridian razorbill arrow single comet vector meteor horizon skiff tempestgt albion forest nightjar sakura rally'.split(
     ' ',
   ),
 )
 const classic = new Set(
-  'monarch duke howler southdown marlin dixon ambassador wellington retro heron fin coach pearl trident halcyon crown pilot sovereign kingfisher pebble cavalier brook anvil skylark cherry belmont mullet kite split woodie'.split(
+  'solent fenn sable monarch duke howler southdown marlin dixon ambassador wellington retro heron fin coach pearl trident halcyon crown pilot sovereign kingfisher pebble cavalier brook anvil skylark cherry belmont mullet kite split woodie'.split(
     ' ',
   ),
 )

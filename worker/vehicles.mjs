@@ -1543,13 +1543,169 @@ export const collection = {
     boom: true,
     forkSegments: [-2.13, -0.958, 0, 0.958],
   },
+  // Saltdean collection, appended to keep saved garage and room IDs stable.
+  solent: {
+    ...model(
+      131,
+      'Solent S4',
+      'S4 SEA',
+      0xd6b778,
+      1.216,
+      1.094,
+      1.073,
+      0.927,
+      1.191,
+      2.173,
+      0.959,
+      1.269,
+      0.819,
+      0.319,
+    ),
+    popups: true,
+  },
+  fenn: {
+    ...model(
+      132,
+      'Fenn 1600',
+      'F 1600',
+      0xacd947,
+      0.944,
+      1.317,
+      0.991,
+      0.694,
+      1.343,
+      1.933,
+      0.862,
+      1.136,
+      0.725,
+      0.295,
+      [0.342, 0.431, 0.24],
+    ),
+    popups: true,
+  },
+  sable: {
+    ...model(
+      133,
+      'Sable V12',
+      'V12 SBL',
+      0x8a1f34,
+      1.321,
+      0.863,
+      1.009,
+      1.606,
+      1.334,
+      2.423,
+      0.991,
+      1.393,
+      0.853,
+      0.344,
+    ),
+    popups: true,
+  },
+  lark: {
+    ...model(
+      134,
+      'Lark Club 4',
+      'L4 RKS',
+      0xe5e7df,
+      1.257,
+      1.197,
+      1.192,
+      0.816,
+      1.417,
+      1.964,
+      0.921,
+      1.197,
+      0.782,
+      0.328,
+    ),
+    popups: true,
+  },
+  morrow: {
+    ...model(
+      135,
+      'Morrow GT',
+      'M 844',
+      0x138567,
+      1.548,
+      1.122,
+      1.249,
+      1.058,
+      1.231,
+      2.331,
+      1.039,
+      1.376,
+      0.891,
+      0.357,
+    ),
+    aero: 0.935,
+  },
+  ray: {
+    ...model(
+      136,
+      'Ray 09',
+      'RAY 9',
+      0xb2c5d2,
+      1.467,
+      1.038,
+      1.213,
+      1.38,
+      1.287,
+      2.293,
+      1.054,
+      1.418,
+      0.904,
+      0.367,
+    ),
+    aero: 0.811,
+  },
+  krait: {
+    ...model(
+      137,
+      'Krait RS',
+      'K 938',
+      0xff6a1a,
+      1.736,
+      1.123,
+      1.307,
+      0.866,
+      1.113,
+      2.483,
+      1.064,
+      1.419,
+      0.909,
+      0.351,
+    ),
+    aero: 1.24,
+  },
+  caldera: {
+    ...model(
+      138,
+      'Caldera Eight',
+      'CD 08',
+      0x1a447c,
+      1.319,
+      0.94,
+      1.127,
+      1.48,
+      1.451,
+      2.567,
+      0.992,
+      1.538,
+      0.851,
+      0.373,
+    ),
+    aero: 0.596,
+  },
 }
 
-// The extra style digit controls either emergency beacons or a folding roof.
-export const hasHood = (i) => Number.isInteger(i) && i >= 117 && i <= 120
+// The extra style digit is specific to the equipment on each vehicle.
+export const hasHood = (i) => Number.isInteger(i) && ((i >= 117 && i <= 120) || i === collection.fenn.slot)
+export const hasWing = (i) =>
+  Number.isInteger(i) && i >= collection.morrow.slot && i <= collection.caldera.slot
 export const lightFlag = 16777217 * 240
-// The lower two ranges are already used by finishes, beacons and folding roofs.
-// Leave the next two reserved so an out-of-range finish can't turn on a blinker.
+// Values 0–2 encode a stowed, running or braking wing. Reserve 3
+// so an out-of-range finish can't turn on a blinker.
 // Use arithmetic here: the colour alone can take more than 31 bits.
 export const lampStep = 4 * lightFlag
 // Follow the light switches with four independent broken lamp bits.

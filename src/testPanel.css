@@ -209,3 +209,29 @@
     padding: 6px 2px;
   }
 }
+
+#garage #sprintTarget:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 6px;
+  color: #d1dde5;
+}
+#sprintTarget span {
+  margin: 0 auto 0 10px;
+}
+#garage #sprintTarget button {
+  padding: 0 12px;
+  background: #233644;
+  color: white;
+  height: 34px;
+  font: 750 13px Barlow;
+  border-radius: 7px;
+}
+#garage #sprintTarget button[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--mint);
+}
+#garage #sprintTarget button:focus-visible {
+  outline: 2px solid var(--sun);
+}

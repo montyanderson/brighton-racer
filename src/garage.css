@@ -155,9 +155,18 @@
   color: white;
   border-radius: 9px;
 }
-#garage .views button:hover,
-#garage .views button[aria-pressed='true'],
-#garage .views button:focus-visible {
+#garage #mechanism[hidden] {
+  display: none;
+}
+#garage .views div:has(#mechanism:not([hidden])) button {
+  padding-inline: clamp(5px, calc(6vw - 15px), 15px);
+}
+@media (hover: hover) {
+  #garage .views button:hover {
+    background: #314552;
+  }
+}
+#garage .views button[aria-pressed='true'] {
   background: var(--mint);
   color: var(--ink);
 }

@@ -90,6 +90,7 @@ export function stillRig(camera, lens, anchor, seat, clip, bodyRadius) {
     rig.panX = rig.panY = 0
   }
   function compose() {
+    let clearance
     if (rig.orbit) {
       const h = Math.cos(rig.pitch) * rig.radius
       const pos = camera.position.set(
@@ -97,7 +98,7 @@ export function stillRig(camera, lens, anchor, seat, clip, bodyRadius) {
         anchor.y - rig.radius * Math.sin(rig.pitch),
         anchor.z + h * Math.cos(rig.yaw),
       )
-      clip(anchor, pos)
+      clearance = clip(anchor, pos)
       const dir = look.subVectors(anchor, pos)
       const tilt = Math.atan2(dir.y, Math.hypot(dir.x, dir.z))
       camera.rotation.set(clamp(tilt + rig.panY, -1.562, 1.562), -rig.yaw - rig.panX, rig.roll * deg, 'YXZ')
@@ -109,10 +110,26 @@ export function stillRig(camera, lens, anchor, seat, clip, bodyRadius) {
     // Keep the entire subject in front of the near plane, right down
     // to minimum dolly and when the boom retracts beside a wall.
     const d = camera.position.distanceTo(anchor)
-    camera.near = rig.orbit ? clamp(Math.min(0.37 * d, d - bodyRadius), near, 3.12) : near
+    let front = Math.min(0.37 * d, d - bodyRadius, 3.12)
     camera.fov = fieldOfView(lens.mm, camera.aspect)
-    camera.updateProjectionMatrix()
     camera.updateMatrixWorld(true)
+    if (clearance) {
+      // A low, wide lens can put the lower corners of the near plane
+      // under the road even when the eye itself clears it. Project the
+      // half extents onto vertical, including sensor roll and pan. Leave
+      // a margin for a kerb and a slope between the eye and that plane.
+      const m = camera.matrixWorld.elements
+      const v = Math.tan(camera.fov * deg * 0.5)
+      const extent = v * (Math.abs(m[1]) * camera.aspect + Math.abs(m[5]))
+      const margin = 0.26 * Math.hypot(1, v, v * camera.aspect)
+      front = Math.min(
+        front,
+        (clearance.below - 0.124) / Math.max(0.01, extent + m[9] + margin),
+        (clearance.above - 0.069) / Math.max(0.01, extent - m[9] + margin),
+      )
+    }
+    camera.near = rig.orbit ? Math.max(near, front) : near
+    camera.updateProjectionMatrix()
     const depth = -look.copy(anchor).applyMatrix4(camera.matrixWorldInverse).z
     lens.focus = rig.focus || (rig.orbit ? clamp(depth, 0.32, 110) : seat === 'driver' ? 1.2 : 12)
   }

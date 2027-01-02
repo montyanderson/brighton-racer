@@ -98,7 +98,7 @@ try {
   })
   console.log('Traffic trim comparison', stats)
   assert.deepEqual(errors, [])
-  assert.equal(stats.models, 130)
+  assert.equal(stats.models, 138)
   assert(stats.draws[1] < 0.75 * stats.draws[0])
   // A change of material order can affect pixels on coplanar decals.
   assert(stats.changed < stats.models * stats.pixels * 0.001)

@@ -13,6 +13,8 @@ import { customs } from './customs.js'
 import { trackCars } from './trackCars.js'
 import { heritageCars } from './heritageCars.js'
 import { buildLoader } from './freight/body.js'
+import { wingCars } from './wingCars.js'
+import { popupCars } from './popupCars.js'
 import { downsStreet } from './downsStreet.js'
 import { downsSport } from './downsSport.js'
 import { downsTourers } from './downsTourers.js'
@@ -239,6 +241,8 @@ export function coachbuild(opts) {
   if (type === 'cavalier' || type === 'brook') return promenade(kit)
   if (spec.blues) blueFleet(kit)
   else if (spec.forks) buildLoader(kit)
+  else if (spec.aero) wingCars(kit)
+  else if (spec.popups) popupCars(kit)
   else if (spec.slot >= 125) downsStreet(kit)
   else if (spec.slot >= 121) downsSport(kit)
   else if (spec.slot >= 117) downsTourers(kit)
@@ -303,6 +307,7 @@ export function coachbuild(opts) {
     'forge',
   ].includes(type)
   const wide = [
+    'lark',
     'longshore',
     'stanmer',
     'coombe',
@@ -355,7 +360,7 @@ export function coachbuild(opts) {
           root,
           s,
           z,
-          type === 'coombe'
+          type === 'coombe' || type === 'lark'
             ? 'gravel'
             : [
                   'stanmer',
@@ -376,6 +381,9 @@ export function coachbuild(opts) {
                 ].includes(type)
               ? 'truck'
               : [
+                    'fenn',
+                    'sable',
+                    'caldera',
                     'howler',
                     'selsey',
                     'arrow',
@@ -397,6 +405,9 @@ export function coachbuild(opts) {
                   ].includes(type)
                 ? 'mesh'
                 : [
+                      'solent',
+                      'krait',
+                      'ray',
                       'adur',
                       'skipper',
                       'fulmar',

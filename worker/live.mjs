@@ -12,6 +12,7 @@ import {
   roadVehicle,
   hasBeacons,
   hasHood,
+  hasWing,
   collection,
   recoveryTruck,
   loadSlots,
@@ -90,7 +91,7 @@ function valid(p) {
     !(p.length === 9 && p[6] === -3 && Number.isInteger(p[8]) && p[8] >= 1 && p[8] <= seaplaneRide) &&
     (!Number.isSafeInteger(p[8]) ||
       p[8] < 0 ||
-      p[8] % lampStep >= lightFlag * (hasBeacons(p[6]) || hasHood(p[6]) ? 2 : 1) ||
+      p[8] % lampStep >= lightFlag * (hasWing(p[6]) ? 3 : hasBeacons(p[6]) || hasHood(p[6]) ? 2 : 1) ||
       p[8] >= lampCodes * lampStep ||
       (p[8] >= lampStep && !roadVehicle(p[6])) ||
       p[6] < -1)
