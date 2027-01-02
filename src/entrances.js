@@ -1,3 +1,4 @@
+import { archTenants, kiosks } from './piazzaPlan.js'
 import { locateShop, northTenants } from './centre/plan.js'
 import { venueDoors } from './lanesPlan.js'
 import { point } from './esplanadePlan.js'
@@ -19,6 +20,15 @@ export function placeEntrances(shops) {
   }
   for (const { shop } of northTenants) {
     if (!result.some((s) => s[4] === shop[4] && s[6] === shop[6])) result.push(shop.slice())
+  }
+  for (const { shop } of archTenants) {
+    const i = result.findIndex((s) => s[4] === shop[4] && s[6] === shop[6])
+    if (i < 0) result.push(shop.slice())
+    else result[i] = shop.slice()
+  }
+  for (const { shop } of kiosks) {
+    const i = result.findIndex((s) => s[4] === shop[4] && (s[6] === 'Kings Road Arches' || s[4] === 'V360'))
+    if (i >= 0) result[i] = shop.slice()
   }
   return result
 }

@@ -1,6 +1,7 @@
 // Refine individual terrain cells in the surveyed areas. The tyre contacts,
 // the visible mesh and draped OSM polygons all use the same diagonals.
 import cutting from './freshfield/cutting.json' with { type: 'json' }
+import { piazzaCut } from './piazzaPlan.js'
 import { excavation } from './aquariumPlan.js'
 import { bayGrade } from './hospitalPlan.js'
 import downs from './racecourse.json' with { type: 'json' }
@@ -108,27 +109,31 @@ export function terrainDetail(xs, zs, h) {
       if (changed) patches.set(k, { u, v, w, d, data })
     }
   }
-  // The SEA LIFE entrance is below the promenade. Subdivide just the
-  // affected cells so the draped paving leaves room for both flights.
-  for (let i = xs.indexOf(-48); i >= 0 && xs[i] < 0; i++) {
-    for (let j = zs.indexOf(720); j >= 0 && zs[j] < 752; j++) {
-      const k = i + j * xs.length
-      const w = xs[i + 1] - xs[i],
-        d = zs[j + 1] - zs[j]
-      const u = axis(xs[i], xs[i + 1], w),
-        v = axis(zs[j], zs[j + 1], d)
-      const data = new Float32Array((w + 1) * (d + 1))
-      let changed = false
-      for (let a = 0; a <= d; a++)
-        for (let b = 0; b <= w; b++) {
-          const y = triHeight(h, xs.length, k, b / w, a / d)
-          const cut = excavation(u[b], v[a], y)
-          if (cut !== y) changed = true
-          data[a * (w + 1) + b] = cut
-        }
-      if (changed) patches.set(k, { u, v, w, d, data })
+  // Both lower promenades run below the main road. Refine the draped
+  // paving around the stairwells, open arches and sloped vehicle access.
+  function detailPatch(left, top, right, bottom, sample) {
+    for (let i = xs.indexOf(left); i >= 0 && xs[i] < right; i++) {
+      for (let j = zs.indexOf(top); j >= 0 && zs[j] < bottom; j++) {
+        const k = i + j * xs.length
+        const w = xs[i + 1] - xs[i],
+          d = zs[j + 1] - zs[j]
+        const u = axis(xs[i], xs[i + 1], w),
+          v = axis(zs[j], zs[j + 1], d)
+        const data = new Float32Array((w + 1) * (d + 1))
+        let changed = false
+        for (let a = 0; a <= d; a++)
+          for (let b = 0; b <= w; b++) {
+            const y = triHeight(h, xs.length, k, b / w, a / d)
+            const cut = sample(u[b], v[a], y)
+            if (cut !== y) changed = true
+            data[a * (w + 1) + b] = cut
+          }
+        if (changed) patches.set(k, { u, v, w, d, data })
+      }
     }
   }
+  detailPatch(-48, 720, 0, 752, excavation)
+  detailPatch(-1072, 512, -768, 664, piazzaCut)
   return patches
 }
 export function refinedHeight(p, u, v) {

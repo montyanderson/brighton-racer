@@ -1,9 +1,10 @@
+import { edgeAngle, edgePoint, sandLevel, sandCentre } from './piazzaPlan.js'
 import { point, local } from './esplanadePlan.js'
 
 // The Brighton site follows OSM ways 794493585–90. The Hove sports
 // ground is fitted to the former green west of the promenade pavilion.
 // Along u is the line of play. Across v is the direction of the net.
-function site(id, name, x, z, a, y, l, w, rows, hove) {
+function site(id, name, x, z, a, y, l, w, rows, hove, lines = hove ? [0] : [-12.17, 12.17]) {
   const field = {
     id: 'beachSports',
     code: id,
@@ -18,7 +19,7 @@ function site(id, name, x, z, a, y, l, w, rows, hove) {
     courts: [],
     hove,
   }
-  for (const u of hove ? [0] : [-12.17, 12.17])
+  for (const u of lines)
     for (const v of rows) {
       const [x, z] = point(field, u, v)
       field.courts.push({ x, z, a, y, u, v, hove, name, number: field.courts.length + 1 })
@@ -49,7 +50,22 @@ export const hoveBeach = site(
   [-12.3, 0, 12.3],
   true,
 )
-export const clubs = [yellowave, hoveBeach]
+// The free sand courts at the foot of the Pump Room stairs, way 96648767.
+const westSand = site(
+  'pier-volley',
+  'West Pier volleyball',
+  ...edgePoint(sandCentre, 17.14),
+  edgeAngle - Math.PI / 2,
+  sandLevel,
+  9.52,
+  20.34,
+  [-12.6, 0, 12.6],
+  false,
+  [0],
+)
+westSand.steps = []
+westSand.public = true
+export const clubs = [yellowave, hoveBeach, westSand]
 export const clubhouse = { id: 'yellowCafe', x: 936.04, z: 1047.37, a: 0.897, y: -2.582, w: 32 }
 export const beachHouse = { id: 'beachHouse', x: 926.04, z: 1061.2, a: -0.194, y: -2.63, w: 24 }
 export const hoveCafe = { id: 'yellowHove', x: -3540.3, z: 82.78, a: 0.113, y: -3.119, w: 26 }
@@ -59,7 +75,9 @@ export const matches = clubs.map((s, i) => [
   s.name,
   ...point(s.courts[1], -8.76, 0),
   s.a + Math.PI / 2,
-  (i ? 'Hove Beach Park · Championship' : 'Madeira Drive · Club') + ' doubles',
+  s.public
+    ? 'Free sand courts · Beach doubles'
+    : (i ? 'Hove Beach Park · Championship' : 'Madeira Drive · Club') + ' doubles',
 ])
 export const beachVisits = [
   [
@@ -78,8 +96,13 @@ export const volleyBuilding = ([x, z]) =>
 export const volleyShop = (name) => name === 'Yellowave Beach Cafe' || name === 'Yellowave Hove'
 
 export function volleyAt({ x, z }) {
-  if (!((x > 864 && x < 950 && z > 1009 && z < 1071) || (x > -3596 && x < -3540 && z > 27 && z < 79))) return
-  const f = x < 0 ? hoveBeach : yellowave
+  const west = x > -875 && x < -818 && z > 583 && z < 628
+  if (
+    !west &&
+    !((x > 864 && x < 950 && z > 1009 && z < 1071) || (x > -3596 && x < -3540 && z > 27 && z < 79))
+  )
+    return
+  const f = west ? westSand : x < 0 ? hoveBeach : yellowave
   const [u, v] = local(f, x, z)
   if (Math.abs(u) > f.l - 0.24 || Math.abs(v) > f.half - 0.27) return
   let best = Infinity,
@@ -143,6 +166,8 @@ function platform(site, x, z, w, d) {
   return Math.abs(u) <= w && Math.abs(v) <= d
 }
 export function sportsFloor(x, z) {
+  if (x > -875 && x < -818 && z > 583 && z < 628 && platform(westSand, x, z, westSand.l, westSand.half))
+    return sandLevel
   if (x > 865 && x < 953 && z > 1008 && z < 1071) {
     if (platform(yellowave, x, z, yellowave.l, yellowave.half)) return yellowave.y
 
@@ -161,6 +186,7 @@ export function sportsFloor(x, z) {
   }
 }
 export function boundaries(field) {
+  if (field.public) return []
   const { l, half: w, hove } = field
   // Walk or drive through the two access points. Ball-stop fencing runs
   // behind the base lines and the retaining wall is lower on the long side.

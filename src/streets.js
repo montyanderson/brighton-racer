@@ -25,6 +25,12 @@ export function unpack(text) {
 }
 const coast = {
   ...centre,
+  // The old sport polygons cover both the acrylic basketball court
+  // and the sand next door. Neither is a grass verge.
+  land: centre.land.filter(
+    ([kind, [[x, z]]]) =>
+      kind !== 'grass' || !((x === -857.9 && z === 592.7) || (x === -899.6 && z === 585.4)),
+  ),
   coreRoads: centre.roads,
   roads: centre.roads.concat(outer.roads),
   buildings: centre.buildings
@@ -211,7 +217,8 @@ export function polyline(points, offset = 0) {
   // The crowd and lane traffic sample these same polylines at every
   // physics tick. Find the next segment without walking the entire street.
   function at(d, out) {
-    let lo = 0, hi = lines.length - 1
+    let lo = 0,
+      hi = lines.length - 1
     while (lo < hi) {
       const mid = (lo + hi) >>> 1
       if (lines[mid].from + lines[mid].length > d) hi = mid

@@ -246,6 +246,15 @@ export function beachSports(kit, node, site) {
     }
   }
   pickup(node, site)
+  if (site.public) {
+    // Low edging around the open sand. The public court has no high fence.
+    for (const side of sides) {
+      b(0xc1a684, side * l, 0.019, 0, 0.183, 0.14, w * 2)
+      b(0xcbad87, 0, 0.019, side * w, l * 2, 0.14, 0.183)
+      for (const s of sides) floodlight(kit, side * (l - 0.22), s * (w - 0.27), s > 0 ? Math.PI : 0, site)
+    }
+    return
+  }
   for (const side of sides) {
     for (const x of hove ? [-11, 11] : [-15.74, 1.56, 15.74])
       floodlight(kit, x, side * (w - 0.13), side < 0 ? 0 : Math.PI, site)

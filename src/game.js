@@ -1,3 +1,6 @@
+import { shootaround } from './shootaround.js'
+import { atHoops, shootStart } from './beachCourt.js'
+import { archDistrict, archCounter } from './piazzaPlan.js'
 import { raceDay } from './raceDay.js'
 import { meetings, onMount } from './horsePlan.js'
 import { airMission } from './airMission.js'
@@ -500,21 +503,34 @@ const menuPrompts = {
   cod: 'E  Order fish and chips',
   lemonade: 'E  Order lemonade',
   coffee: 'E  Salted iced coffee',
+  gelato: 'E  Order vegan soft serve',
+  chips: 'E  Order chips',
+  lemon: 'E  Lemonade',
+  flatWhite: 'E  Flat white',
+  burger: 'E  Order a burger',
+  ginger: 'E  Ginger beer',
   order: 'E  Order meal',
   collect: 'E  Collect meal',
   bucket: 'E  Order chicken',
   meal: 'E  Order meal',
 }
 function nearbyFood(p) {
-  return (P.walk && palmMenu(p)) || (P.walk && atHatch(p) ? 'coffee' : foodStop(p, P.walk))
+  return (
+    (P.walk && (archCounter(p) || palmMenu(p))) || (P.walk && atHatch(p) ? 'coffee' : foodStop(p, P.walk))
+  )
 }
 function takeAway(food) {
   if (food === 'cod') return announce('Fish and chips', 'Palm Court · Brighton Palace Pier')
   if (food === 'lemonade') return announce('Lemonade', 'Victoria’s Bar · Brighton Palace Pier')
-  if (food === 'coffee') {
+  if (food === 'gelato') return announce('Vegan soft serve', 'V360 · King’s Road Arches')
+  if (food === 'chips') return announce('Chips', 'The Pump Room · King’s Road Arches')
+  if (food === 'lemon') return announce('Lemonade', 'Café de la Mer · King’s Road Arches')
+  if (food === 'burger') return announce('Cheeseburger', 'Salt Shed · King’s Road Arches')
+  if (food === 'ginger') return announce('Ginger beer', 'The West Tap · King’s Road Arches')
+  if (food === 'coffee' || food === 'flatWhite') {
     state.coffeeUntil = state.time + 45
     return announce(
-      'Salted iced coffee',
+      food === 'coffee' ? 'Salted iced coffee' : 'The Flour Pot · Flat white',
       mobile ? 'Hold Boost · Faster sprints for 45 s' : 'Hold Shift · Faster sprints for 45 s',
     )
   }
@@ -864,6 +880,12 @@ function playCabinet(m) {
   state.ride = amusements.board(m)
   document.querySelector('#announce').style.opacity = 0
 }
+function playHoops() {
+  resetContact()
+  P.eye = true
+  state.ride = shootaround(scene, driver)
+  document.querySelector('#announce').style.opacity = 0
+}
 function playVolley(court) {
   resetContact()
   P.eye = true
@@ -1079,6 +1101,7 @@ function action(code, down) {
     if (!state.job && onTurf(focus())) return playFootball()
     const cabinet = P.walk && !state.job && atMachine(focus())
     if (cabinet) return playCabinet(cabinet)
+    if (P.walk && !state.job && atHoops(focus())) return playHoops()
     const court = P.walk && !state.job && volleyAt(focus())
     if (court) return playVolley(court)
     if (P.walk && !state.job && atSwim(focus())) {
@@ -1218,6 +1241,13 @@ state.coast = ([id, name, x, z, a]) => {
     playCabinet(machine)
     return
   }
+  if (id === 'golden-spiral' || id === 'west-arches' || id === 'beach-court') {
+    state.visitGarden([name, x, z, a])
+    P.eye = true
+    P.tilt = id === 'golden-spiral' ? -0.032 : -0.041
+    document.querySelector('#announce').style.opacity = 0
+    return
+  }
   if (id === 'grandstand') {
     state.visitGarden([name, x, z, a])
     P.eye = true
@@ -1258,6 +1288,10 @@ state.coast = ([id, name, x, z, a]) => {
     P.eye = landing === 2
     P.tilt = landing === 1 ? -0.368 : landing === 0 ? -0.425 : -0.28
     return
+  }
+  if (id === shootStart[0]) {
+    state.visitGarden([name, x, z, a])
+    return playHoops()
   }
   if (matches.some(([key]) => key === id)) {
     state.visitGarden([name, x, z, a])
@@ -1381,6 +1415,7 @@ state.coast = ([id, name, x, z, a]) => {
       'cliff-jump',
       'west-arm',
       'east-arm',
+      'metropole-ramp',
       'east-groyne',
       'albion-groyne',
       'skate',
@@ -1422,6 +1457,10 @@ state.coast = ([id, name, x, z, a]) => {
         document.querySelector('#announce').style.opacity = 0
         return
       }
+    }
+    if (id === 'metropole-ramp') {
+      announce(name, 'Drive down to the arches')
+      return
     }
     if (id.endsWith('-groyne')) {
       announce(name, 'Seafront promenade')
@@ -2712,29 +2751,34 @@ function cameraUpdate(dt) {
               ? 'E  Lift to helipad  ·  Fly helicopter'
               : !state.job && onTurf(f)
                 ? 'E  Play Car Football'
-                : P.walk && !state.job && volleyAt(f)
-                  ? 'E  Play beach doubles'
-                  : P.walk && !state.job && atSwim(f)
-                    ? 'E  Swim  ·  50 m freestyle'
-                    : P.walk && !state.job && atGolf(f)
-                      ? 'E  Play crazy golf  ·  12 holes'
-                      : food === 'collect'
-                        ? orderTime == null
-                          ? 'Order at the intercom first'
-                          : menuPrompts.collect
-                        : orderTime != null
-                          ? 'Follow the arrows to the collection window'
-                          : food
-                            ? menuPrompts[food]
-                            : lane != null
-                              ? 'E  Bowl  ·  Lane ' + (lane + 1)
-                              : P.walk && atBowl(f)
-                                ? 'Walk up to a lane to bowl'
-                                : ticket
-                                  ? 'E  Ride ' + (terraceStops.includes(ticket) ? 'Madeira Lift' : ticket[1])
-                                  : !state.job && stationAction(f, P.walk)?.[1]
+                : P.walk && !state.job && atHoops(f)
+                  ? 'E  Shoot hoops  ·  10 shots'
+                  : P.walk && !state.job && volleyAt(f)
+                    ? 'E  Play beach doubles'
+                    : P.walk && !state.job && atSwim(f)
+                      ? 'E  Swim  ·  50 m freestyle'
+                      : P.walk && !state.job && atGolf(f)
+                        ? 'E  Play crazy golf  ·  12 holes'
+                        : food === 'collect'
+                          ? orderTime == null
+                            ? 'Order at the intercom first'
+                            : menuPrompts.collect
+                          : orderTime != null
+                            ? 'Follow the arrows to the collection window'
+                            : food
+                              ? menuPrompts[food]
+                              : lane != null
+                                ? 'E  Bowl  ·  Lane ' + (lane + 1)
+                                : P.walk && atBowl(f)
+                                  ? 'Walk up to a lane to bowl'
+                                  : ticket
+                                    ? 'E  Ride ' +
+                                      (terraceStops.includes(ticket) ? 'Madeira Lift' : ticket[1])
+                                    : !state.job && stationAction(f, P.walk)?.[1]
   if (!P.roof && !P.air && bySeaplane(f)) state.railHelp = 'E  Fly seaplane'
   const beachName =
+    (atHoops(f) && 'Brighton Beach Court') ||
+    archDistrict(x, z, y) ||
     groyneName(x, z, y) ||
     (y < -3 && x > -1119 && x < -1021 && z >= 566 && z <= 650 && !P.afloat && 'West Pier')
   if (beachName && !state.ride) {

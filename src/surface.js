@@ -1,3 +1,4 @@
+import { piazzaFloor } from './piazzaPlan.js'
 import { yard, rise } from './freshfield/plan.js'
 import { turfAt } from './turfPlan.js'
 import { campusFloor } from './marinePlan.js'
@@ -34,6 +35,7 @@ const beach = shingleIndex(survey.land, foreshore())
 export function shingleAt(x, z) {
   if (
     !beach(x, z) ||
+    piazzaFloor(x, z) != null ||
     onPier(x, z) ||
     deckHeight(x, z) != null ||
     groyneHeight(x, z) != null ||
@@ -96,6 +98,8 @@ export function swell(x, z, t, rain) {
   )
 }
 export function drivingSurface(x, z, t, rain, below = false, prior, heading) {
+  const square = piazzaFloor(x, z, prior)
+  if (square != null) return square
   const carPark = parkingFloor(x, z, prior)
   if (carPark != null) return carPark
   let y = below && onPier(x, z) ? relief(x, z) : grade(x, z)

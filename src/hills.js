@@ -1,3 +1,4 @@
+import { piazzaFloor } from './piazzaPlan.js'
 import { groyneHeight } from './groynePlan.js'
 import { deckHeight } from './harbourPlan.js'
 import { cliffHeight } from './cliffPlan.js'
@@ -6,6 +7,8 @@ import { locatePier, forecourtHeight } from './palacePlan.js'
 import { onPier, deckY } from './pier.js'
 import { relief } from './grade.js'
 export function terrain(x, z) {
+  const square = piazzaFloor(x, z)
+  if (square != null) return square
   const walk = groyneHeight(x, z)
   if (walk != null) return walk
   const pier = deckHeight(x, z)

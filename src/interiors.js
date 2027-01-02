@@ -1,3 +1,4 @@
+import { archShop, terraceY, kioskShop } from './piazzaPlan.js'
 import { openDoors } from './centre/plan.js'
 import { outfitCafe } from './seaVillage.js'
 import { lanesBusinesses } from './lanesPlan.js'
@@ -40,15 +41,17 @@ export const stores = data.shops
     (s) =>
       s[3] &&
       !customBay(s) &&
-      ((s[6] === 'Gardner Street' &&
-        [
-          'Pearls',
-          'Daisy Daisy',
-          'Whirligig',
-          'The Spice Shop',
-          'Bird & Blend Tea Co.',
-          'Gelato Gusto',
-        ].includes(s[4])) ||
+      !kioskShop(s) &&
+      (archShop(s) ||
+        (s[6] === 'Gardner Street' &&
+          [
+            'Pearls',
+            'Daisy Daisy',
+            'Whirligig',
+            'The Spice Shop',
+            'Bird & Blend Tea Co.',
+            'Gelato Gusto',
+          ].includes(s[4])) ||
         kinds.has(s[5]) ||
         openDoors(s).length ||
         ['erotic', 'variety_store'].includes(s[5])),
@@ -60,6 +63,15 @@ const doors = new Map()
 const cell = (x) => Math.floor(x / 24)
 const through = new Map()
 for (const s of stores) {
+  if (archShop(s)) {
+    const exit = s.slice()
+    exit[2] += Math.PI
+    through.set(s, false)
+    through.set(exit, true)
+    register(s)
+    register(exit)
+    continue
+  }
   const rooms = openDoors(s)
   if (!rooms.length) register(s)
   for (const { point, door, a, gap } of rooms) {
@@ -74,7 +86,9 @@ export const leavingShop = (s) => through.get(s) === true
 export function crossDoor(s) {
   if (!through.has(s)) return
   const [x, z, a] = s
-  return [x + Math.sin(a) * 1.33, z - Math.cos(a) * 1.33, a]
+  const target = [x + Math.sin(a) * 1.33, z - Math.cos(a) * 1.33, a]
+  if (archShop(s)) target.push(terraceY(80, 0))
+  return target
 }
 function register(s) {
   const [x, z, , , name] = s
@@ -108,6 +122,7 @@ export function atDoor(p, facing) {
     // Select the side of the street the player is actually looking at.
     const look = facing == null ? 1 : Math.cos(a - facing)
     if (through.has(s)) {
+      if (archShop(s) && p.y > -1.1) continue
       if (look > 0.33 && Math.abs(u) < w / 2 + 0.27 && depth >= 0 && depth < 2.27) return s
       continue
     }

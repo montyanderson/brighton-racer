@@ -1,3 +1,4 @@
+import { archShop } from './piazzaPlan.js'
 import { footing } from './terrainDetail.js'
 import { plaza } from './leisurePlan.js'
 import { inTunnel } from './viaductPlan.js'
@@ -400,8 +401,9 @@ function landmarks(put, b, along, lamp, scene, surf) {
   // Flower stalls, bouquets and striped canopies, leaving a clear route through the market.
   const flower = [0xff514f, 0xff85bb, 0xffeffa, 0xffdb3f, 0xeb8aff, 0xed6645]
   const bloom = new T.IcosahedronGeometry(0.5, 0)
-  for (let [x, z, a, w, name, type, street] of data.shops) {
-    if (!w || name === 'Brighton Bandstand') continue
+  for (const shop of data.shops) {
+    const [x, z, a, w, name, type, street] = shop
+    if (!w || name === 'Brighton Bandstand' || archShop(shop)) continue
     const add = along(x, z, a)
     if (type === 'pub') {
       add(green, 0, 3.61, 0.241, w, 0.23, 0.326)

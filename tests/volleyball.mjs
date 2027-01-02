@@ -5,6 +5,7 @@ import { point } from '../src/esplanadePlan.js'
 
 assert.equal(clubs[0].courts.length, 6)
 assert.equal(clubs[1].courts.length, 3)
+assert.equal(clubs[2].courts.length, 3)
 for (const [i, club] of clubs.entries()) {
   const [, name, x, z] = matches[i]
   assert.equal(volleyAt({ x, z }).name, name)
@@ -80,4 +81,4 @@ for (const hard of [false, true]) {
       }
   }
 }
-console.log('Beach volleyball ·', n, 'matches, 9 courts, 5 decks and service rotation verified')
+console.log('Beach volleyball ·', n, 'matches, 12 courts, 5 decks and service rotation verified')

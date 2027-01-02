@@ -1,0 +1,200 @@
+.hoopsCard {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 19px);
+  left: 50%;
+  display: flex;
+  transform: translateX(-50%);
+  align-items: stretch;
+  border-radius: 11px;
+  overflow: hidden;
+  background: #0e1a2bef;
+  box-shadow: 0 4px 16px #10162438;
+}
+.hoopsCard > div {
+  padding: 8px 16px;
+  text-align: center;
+  white-space: nowrap;
+}
+.hoopsCard small {
+  display: block;
+  font:
+    800 13px/1 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 0.057em;
+  text-transform: uppercase;
+}
+.hoopsCard b {
+  font:
+    italic 900 31px/1 'Barlow Condensed',
+    sans-serif;
+}
+.hoopsPoints {
+  background: #ffe367;
+  color: #121d30;
+}
+.hoopsBest {
+  color: #b5cbdc;
+  background: #121d30;
+}
+.hoopsShots {
+  margin: auto;
+}
+.hoopsShots div {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+.hoopsShots i {
+  height: 6px;
+  width: 14px;
+  border-radius: 2px;
+  background: #576371;
+}
+.hoopsShots i.now {
+  background: #ffe367;
+}
+.hoopsShots i.hit,
+.hoopMeter b {
+  background: #60f7b9;
+}
+.hoopsShots i.miss {
+  background: #ed6b59;
+}
+.hoopMeter {
+  position: relative;
+  margin: 5px 5px 12px;
+  height: 10px;
+  background: #435269;
+  border-radius: 5px;
+}
+.hoopMeter > * {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 4px;
+  left: 0;
+}
+.hoopMeter i {
+  width: var(--power);
+  background: #ffe367;
+}
+.hoopMeter b {
+  left: calc(var(--target) - 2.1%);
+  width: 4.2%;
+  border-radius: 2px;
+}
+.hoopMeter span {
+  left: var(--power);
+  transform: translateX(-50%);
+  top: -3px;
+  bottom: -3px;
+  width: 5px;
+  background: white;
+  box-shadow: 0 1px 4px #000a;
+}
+#bowl.hoopsBoard [data-action='hook'] {
+  min-width: 72px;
+}
+#bowl.hoopsBoard #pinLine .centred {
+  color: #60f7b9;
+}
+#bowl.hoopsBoard #pinResult {
+  top: 22%;
+}
+#bowl.hoopsBoard #instructions {
+  white-space: pre-wrap;
+}
+@media (max-width: 620px), (max-height: 500px) {
+  .hoopsCard {
+    top: calc(59px + env(safe-area-inset-top));
+  }
+  .hoopsCard > div {
+    padding: 6px 10px;
+  }
+  .hoopsCard small {
+    font-size: 11px;
+  }
+  .hoopsCard b {
+    font-size: 22px;
+  }
+  .hoopsShots span {
+    font-size: 13px;
+  }
+  .hoopsShots i {
+    width: 10px;
+  }
+  #bowl.hoopsBoard [data-action='hook'] {
+    min-width: 49px;
+  }
+  #bowl.hoopsBoard #pinLine {
+    font-size: 12px;
+  }
+  .hoopMeter {
+    height: 8px;
+    margin: 3px 2px 9px;
+  }
+  #bowl.hoopsBoard #pinResult {
+    top: 31%;
+  }
+}
+@media (max-height: 500px) and (min-width: 620px) {
+  .hoopsCard {
+    top: calc(6px + env(safe-area-inset-top));
+  }
+  #bowl.hoopsBoard #pinResult {
+    top: 20%;
+  }
+}
+
+#bowl.hoopsBoard #pinResult {
+  left: 4%;
+  top: 21%;
+  text-align: left;
+  transform: none;
+}
+#bowl.hoopsBoard #pinResult b {
+  font-size: clamp(35px, 4.3vw, 72px);
+}
+@media (min-width: 760px) and (min-aspect-ratio: 6/5) {
+  #bowl.hoopsBoard #delivery {
+    transform: none;
+    left: auto;
+    right: calc(env(safe-area-inset-right) + 5vw);
+    width: min(55vw, 563px);
+  }
+}
+@media (max-width: 759px) and (max-height: 540px) {
+  #bowl.hoopsBoard #delivery {
+    width: min(96%, 475px);
+    bottom: calc(env(safe-area-inset-bottom) + 5px);
+  }
+}
+@media (max-aspect-ratio: 6/5) {
+  #bowl.hoopsBoard #pinResult {
+    left: 50%;
+    top: 17%;
+    text-align: center;
+    transform: translateX(-50%);
+  }
+  .hoopsCard {
+    top: calc(74px + env(safe-area-inset-top));
+  }
+}
+@media (max-width: 470px) {
+  #bowl.hoopsBoard #delivery {
+    width: 97%;
+    padding: 8px;
+  }
+  #bowl.hoopsBoard #aim {
+    min-width: 56px;
+  }
+  #bowl.hoopsBoard #bowlControls button {
+    padding: 0 6px;
+  }
+  #bowl.hoopsBoard #bowlControls [data-action='hook'] {
+    width: 56px;
+  }
+  #bowl.hoopsBoard #instructions {
+    display: none;
+  }
+}

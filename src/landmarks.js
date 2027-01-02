@@ -25,6 +25,10 @@ import { pool, club, lockers, sauna, beachStore } from './lanesPlan.js'
 import { lanes, poolWalls } from './seaLanes.js'
 import { volksClub, pirates, anchor, shelter, retailWalls } from './volksClub.js'
 import { court } from './aquariumPlan.js'
+import { court as hoopSite } from './beachCourt.js'
+import { beachBasketball, basketballWalls } from './beachBasketball.js'
+import { kingArches, archSite, archWalls } from './kingArches.js'
+import { goldenSpiral, oldPiles, spiralWalls, piazza, shoreline } from './goldenSpiral.js'
 import { ticketCourt, courtWalls } from './ticketCourt.js'
 import { seaLife, terraces, terraceWalls } from './terraces.js'
 import { zipSites, shoreSites } from './esplanadePlan.js'
@@ -95,6 +99,10 @@ const builders = {
   lanes,
   concorde,
   seaLife,
+  beachBasketball,
+  kingArches,
+  goldenSpiral,
+  oldPiles,
   ticketCourt,
   terraces,
   volksClub,
@@ -134,6 +142,9 @@ export function landmarkStream(scene) {
   clubWalls()
   garageWalls()
   terraceWalls()
+  basketballWalls()
+  archWalls()
+  spiralWalls()
   courtWalls()
   villageWalls()
   poolWalls()
@@ -162,6 +173,10 @@ export function landmarkStream(scene) {
     ...zipSites,
     ...shoreSites,
     court,
+    hoopSite,
+    archSite,
+    piazza,
+    shoreline,
     ...buildings,
     ...sites,
     ...clubSites,

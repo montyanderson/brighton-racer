@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { blob, tile, mesh, canvas } from './art.js'
 import { character } from './people.js'
-import { illuminated } from './illumination.js'
+import { rigBuffers } from './rigBuffers.js'
 import { doubles, clamp, advance, hitWindow, swing } from './volleyball.js'
 
 const white = 0xfffbeb,
@@ -13,7 +13,6 @@ const kits = [
   [0xefb88a, 0x644329, 1.04, false],
   [0x965841, 0x242028, 1.073, true],
 ]
-const fabric = illuminated(new T.MeshLambertMaterial())
 const ballShape = new T.SphereGeometry(0.116, 26, 16)
 let cover
 function ballCover() {
@@ -55,21 +54,7 @@ export function sidesOnSand(root, cast) {
       number: (i % 2) + 1,
     }),
   )
-  const bins = new Map()
-  for (const rig of rigs)
-    for (const p of rig.parts) {
-      if (!bins.has(p.geo)) bins.set(p.geo, [])
-      bins.get(p.geo).push(p)
-    }
-  const batches = Array.from(bins, ([geo, parts]) => {
-    const obj = new T.InstancedMesh(geo, fabric, parts.length)
-    obj.castShadow = cast
-    obj.frustumCulled = false
-    obj.instanceMatrix.setUsage(T.DynamicDrawUsage)
-    parts.forEach((p, i) => obj.setColorAt(i, p.color))
-    root.add(obj)
-    return { obj, parts }
-  })
+  const upload = rigBuffers(root, rigs, cast)
   const ball = mesh(root, ballShape, ballCover(), 0, 0, 0)
   const shades = new T.InstancedMesh(tile, blob, 5)
   const shadow = new T.Object3D()
@@ -120,10 +105,7 @@ export function sidesOnSand(root, cast) {
       }
       g.updateMatrixWorld()
     }
-    for (const { obj, parts } of batches) {
-      for (let i = 0; i < parts.length; i++) obj.setMatrixAt(i, parts[i].node.matrixWorld)
-      obj.instanceMatrix.needsUpdate = true
-    }
+    upload()
     shades.instanceMatrix.needsUpdate = true
   }
   return update

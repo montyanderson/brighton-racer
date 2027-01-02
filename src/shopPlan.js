@@ -1,3 +1,4 @@
+import { archShop } from './piazzaPlan.js'
 import { centreShop } from './centre/plan.js'
 import { shopStyle } from './signPlan.js'
 import { volleyShop } from './volleyPlan.js'
@@ -18,6 +19,7 @@ export function planShops(shops, districts) {
     const skip =
       type === 'fire_station' ||
       (name === 'Kwik Fit' && street === 'Station Road' && x < -5100 && x > -5200) ||
+      archShop(shop) ||
       centreShop(shop) ||
       volleyShop(name) ||
       customBay(shop) ||

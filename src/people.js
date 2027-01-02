@@ -1,3 +1,4 @@
+import { piazzaFloor, esplanadeWalks } from './piazzaPlan.js'
 import { standFloor, turfAt } from './turfPlan.js'
 import { gapFloor } from './gapPlan.js'
 import { campusFloor } from './marinePlan.js'
@@ -35,6 +36,8 @@ import { contactWalls } from './contactWalls.js'
 // change direction continuously without reversing the model in a single tick.
 
 export function floorAt(x, z, prior) {
+  const square = piazzaFloor(x, z, prior)
+  if (square != null) return square + 0.01
   const flint = groyneHeight(x, z)
   if (flint != null) return flint + 0.01
   const bleachers = standFloor(x, z)
@@ -78,8 +81,7 @@ export function floorAt(x, z, prior) {
   }
   const margin = roadMargin(x, z)
   const outer = x < -2250 || x > 2670 || z < -897 || z > 1590
-  if (outer && margin < 1.75)
-    return terrain(x, z) + (margin > 0 ? 0.074 : 0.099)
+  if (outer && margin < 1.75) return terrain(x, z) + (margin > 0 ? 0.074 : 0.099)
   return terrain(x, z) + (margin > 0 ? 0.1 : 0.008)
 }
 const ball = new T.SphereGeometry(0.5, 10, 7),
@@ -149,6 +151,11 @@ export function character(hero = false, kit = null) {
       add(chest, jacket, top, 0, 0.392, s * 0.177, 0.295, 0.092, 0.033)
       add(chest, jacket, 0xf9faf1, 0, 0.392, s * 0.197, 0.126, 0.034, 0.009)
     }
+  } else if (kit?.apron) {
+    add(chest, jacket, kit.apron, 0, 0.131, -0.127, 0.372, 0.423, 0.086)
+    for (const s of [-1, 1])
+      limb(chest, kit.apron, s * 0.103, 0.381, -0.138, 0.032, 0.227, 0.023).rotation.z = -s * 0.292
+    add(chest, jacket, accent, 0.081, 0.182, -0.174, 0.094, 0.046, 0.025)
   } else if (kit) {
     for (const s of [-1, 1]) {
       add(chest, jacket, kit.trim, s * 0.188, 0.26, 0, 0.035, 0.49, 0.277)
@@ -371,6 +378,7 @@ export function createCrowd(scene, people) {
     ].map(([u, v]) => point(u, v)),
     ...[-1.36, 1.36].map((u) => [194, 171, 148, 123, 96, 69].map((z) => [-302.1 + 0.294 * (200 - z) + u, z])),
     ...[...marketWalks, ...pierWalks, ...footpaths],
+    ...esplanadeWalks,
     ...survey.walks.filter((p, i) => i % 5 === 0 && p.length > 6 && polyline(p).length > 47),
     ...[
       [

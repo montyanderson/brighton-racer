@@ -1,3 +1,5 @@
+import { courtVisit, shootStart } from './beachCourt.js'
+import { spiralArrival, archesArrival, rampArrival } from './piazzaPlan.js'
 import { groyneArrivals, medina, promenadePoint } from './groynePlan.js'
 import { concourse } from './stationPlan.js'
 import { storageVisit } from './freshfield/plan.js'
@@ -59,6 +61,10 @@ export const stops = [
   ['beach', 'Brighton Beach', -208, 813, 2.029, 'Shingle beach · Palace Pier view'],
   ['sunset', 'Sunset beach', -1059, 591, -2.29, 'West Pier · Over the water'],
   ...groyneArrivals,
+  spiralArrival,
+  archesArrival,
+  rampArrival,
+  courtVisit,
   [
     medina.id,
     medina.name,
@@ -136,6 +142,7 @@ export const stops = [
   storageVisit,
   ...beachVisits,
   ...matches,
+  shootStart,
   carBallStart,
   raceHill,
   stable,

@@ -26,6 +26,8 @@ import { paintSquare } from './downland.js'
 import { cricket, courtBanks } from './marinePlan.js'
 import { paintField } from './playingField.js'
 import { oldSeaCycle, seaCycleways } from './seaCyclePlan.js'
+import { oldBasketball } from './beachCourt.js'
+import { piazzaFloor } from './piazzaPlan.js'
 import { cycleStrip } from './cycleStrip.js'
 import { plant, woodland } from './grove.js'
 import planting from './canopy.json'
@@ -113,6 +115,7 @@ export function cityBlocks(scene, panels, tarmac, paving, drawShop) {
       (at(row[1], row[2]).street ??= []).push(row)
   for (const row of features)
     if (
+      !oldBasketball(row) &&
       !(row[0] === 'cycle' && oldSeaCycle(row[1], row[2], row[3], row[4])) &&
       !gapFurniture(row) &&
       !(row[0] === 'waste_basket' && row[1] >= -84 && row[1] < -53 && row[2] > 766 && row[2] < 804) &&
@@ -267,7 +270,9 @@ export function cityBlocks(scene, panels, tarmac, paving, drawShop) {
       yield
     }
     for (const f of block.features) {
+      if (f[0] === 'bench' || f[0] === 'street_lamp') surf.datum = piazzaFloor(f[1], f[2])
       outside(f, surf, along, put, !block.registered)
+      surf.datum = null
       if (++n % 8 === 0) yield
     }
     for (const row of block.seaCycle ?? []) {
