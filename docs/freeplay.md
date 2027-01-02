@@ -14,6 +14,24 @@ On a laptop, choose **Controls → Rendering → Power saver** to target 30 fps.
 
 Leave your car parked in freeplay for eight seconds and the game slows its drawing rate to 15 fps on phones and in Power saver, or 20 fps on other desktop settings. Traffic and the multiplayer connection keep running. Touch a control or turn the camera to wake it up. A nearby player moving past you also wakes the view. Races, pursuits, activities and walking keep their usual pace.
 
+## Collision damage
+
+A hard hit can put out a headlamp, crack a window or split the radiator. Press **C** twice to look through the damaged windscreen. Your remaining headlamp still casts a beam at night. Other drivers see which lights went out. Dents, tyre pressure, glass, fragments and engine temperature are simulated on your device.
+
+[![Duke Six with a broken lamp on St James’s Street](damage.jpg)](https://brightonracer.com/?start=last-legs&light=night&rain=1)
+
+Watch the small temperature bar above the speedometer if steam starts coming from the bonnet. Boost heats the car quickly. Release the accelerator and coast to cool it down. When the warning turns red, the car loses power until the temperature falls. Repair it by stopping inside an open workshop or pressing **R** in freeplay.
+
+### Garage runs
+
+Choose **M → Play → Shifts**. Each job starts in a damaged car with a leaking radiator and one working headlamp. Follow the route, turn into the bay and hold still for repairs. The amount on screen is your projected payout. Arrive quickly, avoid further damage and spend as little time as possible in the red. **R** restarts a job and **E** leaves it. Finishing puts you back in freeplay in the repaired car.
+
+| Run | Car | Route | Distance |
+| --- | --- | --- | ---: |
+| [Last Legs](https://brightonracer.com/?start=last-legs) | Duke Six | Up Ditchling Road to Marine Garage | 918 m |
+| [Running Hot](https://brightonracer.com/?start=running-hot) | Kestrel SE | Elm Grove, St Helen’s Road and May Road to Madeira Garage | 1,216 m |
+| [One Headlight](https://brightonracer.com/?start=one-headlight&light=night) | Sakura Drift | Portland Road and Station Road to Kwik Fit in Portslade | 1,452 m |
+
 ## Royal Pavilion
 
 [Start on Pavilion Buildings](https://brightonracer.com/?start=india-gate&car=duke) in a Duke Six. Drive through India Gate, slow down at the oval and take the right fork to pass under the carriage porch. You can get out with **F** and walk beside the King’s Apartments. The drive is open to cars in the game.
@@ -392,6 +410,9 @@ Patrols respond to taking someone else’s vehicle, striking a pedestrian or dri
 
 ## Working on the simulation
 
+- The editable vehicle keeps the boundaries of its original parts after batching. `src/dynamics.js` tests the changed crumple zones against these bounds. `src/bumperTrim.js` fits plates against the damaged surface. Desktop paint reads displacement from two bytes per vertex. Run `npm run glass:art` to regenerate the abrasion and laminated glass textures.
+- The Worker accepts four additional bits above the five light switches. These identify failed left and right headlamps and tail lamps. The room removes these flags from the paint and roof field before forwarding it. Run `node tests/lamp-room.mjs` against a local development room for the two-driver check.
+
 - `src/royal/plan.js` places the Pavilion, covered walks and India Gate from OpenStreetMap ways [338139685](https://www.openstreetmap.org/way/338139685) and [1163697375](https://www.openstreetmap.org/way/1163697375) and Environment Agency elevations. The [Pavilion listing](https://historicengland.org.uk/listing/the-list/list-entry/1380680), [gardens register](https://historicengland.org.uk/listing/the-list/list-entry/1000205), [east front photographs](https://www.heritagephotographer.co.uk/royal-pavilion-exteriors) and [entrance views](https://homepages.bluffton.edu/~sullivanm/england/brighton/pavilion/nash.html) informed the roof shapes, doors and forecourt. Decorative profiles and colours are approximations. The model covers the exterior.
 - Run `npm run royal:art` to regenerate the glazing and tracery. `src/royal/assemble.js` is a browser worker that sends three geometry buffers to the renderer. The silhouette stays visible until the geometry and the appropriate texture arrive.
 - `src/optics.js` reads bulb positions before the body panels merge. `src/beamScreen.js` projects nearby walls and cars into a line of depth samples. `src/movingLight.js` and `src/puddleLights.js` share one texture for local light and wet reflections. Only desktop players outside Power saver use the 3D rain field. The driver’s view keeps its own windscreen overlay.
@@ -456,6 +477,10 @@ node tests/touch-drift.mjs http://127.0.0.1:4179/ portrait
 node tests/alley.mjs
 node tests/putting.mjs http://127.0.0.1:4179/ portrait
 node tests/daylight.mjs
+node tests/crash-effects.mjs
+node tests/crash-effects.mjs http://127.0.0.1:4179/ safe
+node tests/garage-runs.mjs
+node tests/garage-runs.mjs http://127.0.0.1:4179/ safe
 node tests/pavilion.mjs
 node tests/pavilion.mjs http://127.0.0.1:4179/ phone
 node tests/pavilion.mjs http://127.0.0.1:4179/ safe

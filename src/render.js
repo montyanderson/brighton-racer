@@ -122,6 +122,14 @@ export function createRenderer(renderer, scene, camera, quality = () => 'high') 
     if (!prepared && world === scene && scene.environment) {
       // Compile against the actual linear target and street lighting.
       prepareTraffic(renderer, camera, scene)
+      // A first windscreen strike otherwise compiles and uploads the
+      // fracture sheet in the same frame as the first mesh deformation.
+      const pane = scene.getObjectByName('Fractured glass')
+      if (pane) {
+        renderer.compile(pane, camera, scene)
+        const texture = pane.material.uniforms.cracks.value
+        if (texture.image) renderer.initTexture(texture)
+      }
       // Shadow draws inherit the lights, but Three submits them without fog.
       const fog = scene.fog
       try {
@@ -130,8 +138,7 @@ export function createRenderer(renderer, scene, camera, quality = () => 'high') 
       } finally {
         scene.fog = fog
       }
-      for (const o of scene.children)
-        if (o.userData.drivingEffect) renderer.compile(o, camera, scene)
+      for (const o of scene.children) if (o.userData.drivingEffect) renderer.compile(o, camera, scene)
       // Three links shaders in compile(), but queries their uniforms lazily.
       // A first query mid-drive can block until earlier GPU work has finished.
       for (const program of renderer.info.programs) program.getUniforms?.()

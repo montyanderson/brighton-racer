@@ -1,10 +1,12 @@
-import { fitLights, sockets } from './optics.js'
+import { glazing as fitScreen } from './laminate.js'
+import { fitLights, sockets, dentLamps } from './optics.js'
 import { polish, underbody } from './carFinish.js'
 import { lightBar } from './responseCars.js'
 import { specials, models, fleet, collection, roadSlot } from '../worker/vehicles.mjs'
 export { trafficInfo, models } from '../worker/vehicles.mjs'
 import { coachbuild, factory } from './coachbuilder.js'
 import { details, busDetails } from './coachwork.js'
+import { bumperTrim } from './bumperTrim.js'
 import { damageModel } from './dynamics.js'
 import { cleanWheels } from './flatWheel.js'
 import { foldingRoof } from './foldingRoof.js'
@@ -477,26 +479,47 @@ function finishCar(root, body, wheels, bags, paint, tail, shadowMesh, spec, priv
   const contact = underbody(shadowMesh, wheels, spec)
   for (let o of parts) if (o.material === glass || o.material === sideGlass) o.material = glazing
   fitLights(parts, spec, light, tail, true)
-  const batches = combinePanels(parts, true)
+  const batches = combinePanels(parts, true, undefined, true)
+  const lamps = dentLamps(batches, spec, light, tail)
   for (const part of parts) body.remove(part)
   const panels = batches.map(([m, geometry]) => {
+    if (!mobile && m === paint)
+      geometry.setAttribute(
+        'panelStrain',
+        new T.Uint8BufferAttribute(geometry.attributes.position.count * 2, 2, true),
+      )
     mesh(body, geometry, m, 0, 0, 0)
     return [geometry, geometry.attributes.position.array.slice(), geometry.attributes.normal.array.slice()]
   })
+  const plateFit = bumperTrim(panels, spec.bus ? 4.6 : (spec.halfLength ?? 2.24))
+  const screen = fitScreen(body, spec, root.userData.type)
   if (root.doors) body.add(...root.doors)
   const { wear, strike, shape } = damageModel(spec.bus, spec)
   function deform(x, z, speed) {
     strike(x, z, speed)
+    lamps.set(wear.faults?.out || 0)
+    screen?.update(wear.faults)
     if (!speed) cleanWheels(wheels)
     for (const [geo, base, normals] of panels) {
-      const { position, normal } = geo.attributes
-      // A bumper hit can leave entire material groups untouched.
-      if (!shape(position.array, base) && speed) continue
+      const { position, normal, panelStrain } = geo.attributes
+      if (!speed) {
+        if (panelStrain) panelStrain.array.fill(0)
+        position.array.set(base)
+        normal.array.set(normals)
+      } else {
+        let changed = false
+        for (const section of geo.userData.sections) {
+          if (!shape(position.array, base, section)) continue
+          dentNormals(geo, base, normals, section)
+          changed = true
+        }
+        if (!changed) continue
+      }
       position.needsUpdate = true
-      if (!speed) normal.array.set(normals)
-      else dentNormals(geo, base, normals)
+      if (panelStrain) panelStrain.needsUpdate = true
       normal.needsUpdate = true
     }
+    if (speed >= 4.6) plateFit(z)
   }
   return {
     root,
@@ -512,11 +535,14 @@ function finishCar(root, body, wheels, bags, paint, tail, shadowMesh, spec, priv
     deform,
     wear,
     glass: glazing,
+    screen,
     dispose() {
       root.removeFromParent()
       shadowMesh.removeFromParent()
       shadowMesh.material.dispose()
       this.nose?.dispose()
+      lamps.dispose()
+      screen?.dispose()
       cleanWheels(wheels)
       for (const [geometry] of panels) geometry.dispose()
       this.look?.dispose()

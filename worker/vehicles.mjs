@@ -1507,6 +1507,9 @@ export const lightFlag = 16777217 * 240
 // Leave the next two reserved so an out-of-range finish can't turn on a blinker.
 // Use arithmetic here: the colour alone can take more than 31 bits.
 export const lampStep = 4 * lightFlag
+// Follow the light switches with four independent broken lamp bits.
+export const failureStep = 32,
+  lampCodes = failureStep * 16
 export const mainBeam = 4,
   brakesOn = 8,
   backingUp = 16

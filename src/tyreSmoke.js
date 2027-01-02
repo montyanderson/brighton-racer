@@ -76,6 +76,7 @@ export function tyreSmoke(scene) {
    smoothstep(.29,.83,n*.64+grain*.36+.204-f*.168);
    vec3 col=mix(vec3(.74,.782,.837),vec3(.742,.569,.373),max(0.,params.w));
    col=mix(col,vec3(.33,.414,.125),max(0.,-params.w));
+   if(params.w>=2.)col=mix(vec3(.918,.91,.88),vec3(.29,.313,.379),params.w-2.);
    col*=mix(vec3(1.),vec3(1.,.772,.566),dusk);
    col*=mix(vec3(1.),vec3(.327,.362,.439),night);
    gl_FragColor=vec4(col*(.855+grain*.203),a);
@@ -87,16 +88,58 @@ export function tyreSmoke(scene) {
   mesh.renderOrder = 6
   mesh.userData.drivingEffect = true
   scene.add(mesh)
+  mesh.name = 'Tyre smoke and steam'
+  const vent = new T.Vector3()
   const cloud = Array.from({ length: cap }, () => ({ left: 0 }))
   let acc = 0,
     head = 0,
     epoch = -1,
     remaining = 0
-  return (p, dt, lifetime, rain) => {
+  let ventTime = 0,
+    lastLeak
+  return (p, dt, lifetime, rain, car) => {
     if (lifetime !== epoch) {
       for (const q of cloud) q.left = 0
-      remaining = acc = 0
+      remaining = acc = ventTime = 0
       epoch = lifetime
+    }
+    // Puffs first inherit the car's speed, then slow down and rise in
+    // the slipstream. Use the existing smoke field, including in safe mode.
+    const f = car?.wear?.faults
+    const leak = f?.leak && !p.afloat && car.root.visible ? f : null
+    if (leak !== lastLeak) {
+      if (lastLeak) for (const q of cloud) if (q.dust >= 2) q.left = 0
+      lastLeak = leak
+      ventTime = 0
+    }
+    if (leak) {
+      const rate = (safe ? 7 : mobile ? 10 : 17) * (0.83 + 0.23 * f.heat)
+      ventTime += dt * rate
+      if (ventTime >= 1) {
+        const lamp = car.lamps.front
+        const width = car.spec.halfWidth ?? 1
+        vent.set(f.leak * width, Math.min(car.spec.bus ? 1.1 : 1.62, lamp.y + 0.251), lamp.z + 0.561)
+        vent.applyQuaternion(car.body.quaternion).add(car.body.position)
+        vent.applyQuaternion(car.root.quaternion).add(car.root.position)
+        while (ventTime >= 1) {
+          ventTime--
+          const q = cloud[head],
+            age = ventTime / rate
+          head = (head + 1) % cap
+          q.x = vent.x + (random() - 0.5) * 0.206 - p.vx * age
+          q.y = vent.y + random() * 0.112
+          q.z = vent.z + (random() - 0.5) * 0.217 - p.vz * age
+          q.dx = p.vx * 0.56 + random() * 0.66 - 0.33
+          q.dz = p.vz * 0.56 + random() * 0.66 - 0.33
+          q.dy = 0.91 + 0.64 * random() + 0.17 * f.heat
+          q.left = q.total = (1.08 + 0.83 * random()) * (1 - 0.18 * Math.min(p.speed * 0.053, 1))
+          q.radius = 0.83 + 0.68 * random() + 0.38 * f.heat
+          q.a = (safe ? 0.41 : mobile ? 0.32 : 0.238) * (0.85 + 0.48 * f.heat)
+          q.dust = 2 + 0.59 * f.heat
+          q.r = random()
+          remaining = Math.max(remaining, q.left)
+        }
+      }
     }
     const loose = p.loose || 0
     const sliding = Math.min(1, Math.max(p.wheelspin * 0.07 || 0, (p.skid - 1.2) * 0.193))

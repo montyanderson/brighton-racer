@@ -2,6 +2,48 @@ import * as T from 'three'
 import { evening } from './daylight.js'
 import { mobile } from './device.js'
 import { highlights } from './bodyLight.js'
+import scrapes from './abrasion.png'
+let abrasion
+function wearMap() {
+  if (!abrasion) {
+    abrasion = new T.TextureLoader().load(scrapes)
+    abrasion.wrapS = abrasion.wrapT = T.RepeatWrapping
+    abrasion.anisotropy = 2
+  }
+  return abrasion
+}
+
+function scratches(s) {
+  s.uniforms.scuffMap = { value: wearMap() }
+  s.vertexShader =
+    'attribute vec2 panelStrain; varying vec2 dent;\n' +
+    s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n dent=panelStrain;')
+  s.fragmentShader =
+    'varying vec2 dent; uniform sampler2D scuffMap;\n' +
+    s.fragmentShader.replace(
+      '#include <metalnessmap_fragment>',
+      `
+    #include <metalnessmap_fragment>
+    float force=max(dent.x,dent.y);
+    if(force>.026) {
+      vec3 p=bodyPoint;
+      // Draw along the length of a door and across a bumper. Continue
+      // over the lip of the boot or bonnet instead of stretching bands.
+      vec2 along=vec2(p.z*.756,p.y*2.32+p.z*.118+p.x*.821);
+      vec2 across=vec2(p.x*.728,p.y*2.7+p.z*.927-p.x*.086);
+      float fleck=texture2D(scuffMap,dent.x>dent.y?along:across).r;
+      float wipe=smoothstep(.032,.79,force);
+      float exposed=smoothstep(.21,.52,fleck*mix(.37,1.21,wipe));
+      float primer=smoothstep(.064,.27,fleck)*wipe;
+      vec3 coat=mix(diffuseColor.rgb,vec3(.055,.058,.063),primer*.88);
+      coat=mix(coat,vec3(.498,.502,.47),exposed);
+      diffuseColor.rgb=mix(diffuseColor.rgb,coat,wipe);
+      roughnessFactor=mix(roughnessFactor,.741-.34*exposed,primer);
+      metalnessFactor=mix(metalnessFactor,.12+.67*exposed,primer);
+    }
+    `,
+    )
+}
 
 // The filtered environment supplies the broad bodywork response. A second,
 // sharper lobe comes from the very same street cube, before PMREM. Reading
@@ -9,6 +51,7 @@ import { highlights } from './bodyLight.js'
 export function polish(m, glass = false) {
   if (!m.isMeshStandardMaterial) return
   m.customProgramCacheKey = () => (glass ? 'driven-glass' : 'driven-paint')
+  if (!glass && !mobile) m.defaultAttributeValues = { panelStrain: [0, 0] }
   m.onBeforeCompile = (s) => {
     highlights(s, glass)
     if (mobile) return
@@ -65,6 +108,7 @@ export function polish(m, glass = false) {
         #include <opaque_fragment>
         `,
       )
+    if (!glass) scratches(s)
   }
 }
 

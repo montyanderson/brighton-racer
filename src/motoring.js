@@ -189,6 +189,7 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
     active = [P]
     const arriving = []
     const course = state.trial?.course ?? state.drift?.course ?? state.work?.chase?.course
+    const delivery = state.work?.route?.clearance
     const racing = state.ride?.riding?.race
     for (const t of traffic) {
       const range2 = (t.x - focus.x) ** 2 + (t.z - focus.z) ** 2
@@ -196,6 +197,7 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
         !t.rig &&
         ((racing && (t.x - 2482.14) ** 2 + (t.z + 927.47) ** 2 < 17 ** 2) ||
           (course && onStrip(course, t)) ||
+          (delivery && onStrip(delivery, t, t.lane ? 4.25 : 2.36)) ||
           (state.launch && t.lane && !t.hit && inRun(state.launch, t)) ||
           (t.detour && range2 < 65 ** 2))
       if (closed && !t.detour) {

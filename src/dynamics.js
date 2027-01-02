@@ -1,5 +1,6 @@
 import { driveProfile } from './drives.js'
 import { tyreHit } from './tyrePressure.js'
+import { breakParts, cooling } from './impactPlan.js'
 // Speeds in metres per second. All state belongs to an individual vehicle.
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi))
 export function damageModel(bus = false, spec = {}) {
@@ -12,14 +13,14 @@ export function damageModel(bus = false, spec = {}) {
       zones.push({ x: i * width * 0.77, z: s * length, side: false, amount: 0 })
       zones.push({ x: s * width, z: i * length * 0.61, side: true, amount: 0 })
     }
-  const wear = { front: 0, rear: 0, left: 0, right: 0, total: 0, tyres: null }
+  const wear = { front: 0, rear: 0, left: 0, right: 0, total: 0, tyres: null, faults: null }
   let active = []
   function strike(x, z, speed) {
     if (!speed) {
       active = []
       for (const q of zones) q.amount = 0
       wear.front = wear.rear = wear.left = wear.right = wear.total = 0
-      wear.tyres = null
+      wear.tyres = wear.faults = null
       return
     }
     if (speed < 4.6) return
@@ -29,24 +30,42 @@ export function damageModel(bus = false, spec = {}) {
     tyreHit(wear, spec, bus, x, z, speed)
     wear[key] = Math.min(1, wear[key] + energy * 0.96)
     wear.total = Math.min(100, wear.total + energy * 51 + Math.sqrt(energy) * 6)
+    breakParts(wear, spec, length, width, x, z, speed, side)
     for (const q of zones) {
       const dx = x - q.x,
         dz = (z - q.z) * (bus ? 0.6 : 1)
       const factor = Math.max(0, 1 - (dx * dx + dz * dz) / 2.65)
+      const previous = q.amount
       q.amount = Math.min(
         1,
         q.amount + factor * (q.side === side ? 1 : 0.34) * (energy + 0.13 * Math.sqrt(energy)),
       )
+      q.changed = q.amount !== previous
     }
     active = zones.filter((q) => q.amount > 0.001)
   }
   // Always evaluate against the uncrashed mesh. The centre cell, roof,
   // and axle locations stay intact even if one corner is hit repeatedly.
-  function shape(array, rest) {
-    array.set(rest)
+  // The source meshes are disjoint even after batching. An unchanged
+  // section keeps its previous deformation, including its vertex normals.
+  function affected(span) {
+    if (span.low >= (bus ? 2.2 : 1.39)) return false
+    for (const q of active) {
+      if (!q.changed) continue
+      const dx = Math.max(0, span.left - q.x, q.x - span.right) / (q.side ? 0.8 : 1.26)
+      const dz = Math.max(0, span.front - q.z, q.z - span.back) / (q.side ? (bus ? 2.74 : 1.36) : 1.44)
+      if (dx * dx + dz * dz <= 1.00001) return true
+    }
+    return false
+  }
+  function shape(array, rest, span) {
+    if (span) {
+      if (!affected(span)) return false
+    } else array.set(rest)
     if (!active.length) return false
     let bent = false
-    for (let i = 0; i < rest.length; i += 3) {
+    const endIndex = span?.end ?? rest.length
+    for (let i = span?.start ?? 0; i < endIndex; i += 3) {
       const x = rest[i],
         y = rest[i + 1],
         z = rest[i + 2]
@@ -117,7 +136,8 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining) {
   P.wheelspin = ease(P.wheelspin || 0, spinning ? (keys.boost ? 28 : 16) : 0, spinning ? 12 : 8)
   P.spinDist = ((P.spinDist || 0) + P.wheelspin * dt) % (2000 * Math.PI)
   const hold = braking || P.brakeDelay > 0 || (hand && !powerSlide)
-  const engine = (1 - 0.42 * wear.front - 0.0015 * wear.total) * spec.power
+  const limit = cooling(wear.faults, dt, hold || P.bag > 1.45 ? 0 : gas, keys.boost, speed, raining || wet)
+  const engine = (1 - 0.42 * wear.front - 0.0015 * wear.total) * spec.power * limit
   const power = gas < 0 ? 8.6 : powerSlide ? (keys.boost ? 15.64 : 11.42) : keys.boost ? 20.2 : 12.1
   const torque = gas > 0 ? clamp((fade * (keys.boost ? 1.28 : 1) - speed) / 4.8, 0, 1) : 1
   const pickup = gas > 0 && !powerSlide ? 1 + (launch - 1) * Math.max(0, 1 - speed / 32) ** 2 : 1

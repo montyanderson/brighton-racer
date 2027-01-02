@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { mobile, safe } from './device.js'
 
-// One small streak buffer, created the first time an exposed wheel scrapes.
+// One small streak buffer for exposed wheel rims and flying metal.
 // Gravity and tangential drag keep the spray close to the point of contact.
 function pool(scene) {
   const capacity = safe ? 18 : mobile ? 34 : 84
@@ -52,9 +52,10 @@ function pool(scene) {
   })
   const lines = new T.Mesh(g, m)
   lines.name = 'Rim sparks'
+  lines.visible = false
+  lines.userData.drivingEffect = true
   lines.renderOrder = 8
   lines.frustumCulled = false
-  lines.userData.drivingEffect = true
   scene.add(lines)
   const points = Array.from({ length: capacity }, () => ({ life: 0 }))
   let cursor = 0
@@ -76,6 +77,28 @@ function pool(scene) {
       p.z = where.z
       p.floor = where.y
       p.life = p.duration = 0.071 + Math.random() * 0.21
+    },
+    impact(state, x, z, speed, wet) {
+      const v = state.P
+      const n = Math.min(
+        capacity,
+        Math.floor(speed * (safe ? 0.51 : mobile ? 0.81 : 1.33) * (wet ? 0.47 : 1)),
+      )
+      const heading = Math.atan2(v.z - z, v.x - x)
+      for (let i = 0; i < n; i++) {
+        const p = points[cursor]
+        cursor = (cursor + 1) % capacity
+        const angle = heading + Math.sign(Math.random() - 0.5) * (0.28 + Math.random() * 1.31)
+        const velocity = (0.21 + 0.47 * Math.random()) * Math.min(39, speed)
+        p.vx = Math.cos(angle) * velocity + 0.22 * v.vx
+        p.vz = Math.sin(angle) * velocity + 0.22 * v.vz
+        p.vy = -1.74 + Math.random() * 5.1
+        p.x = x
+        p.y = v.y + 0.18 + Math.random() * 0.43
+        p.z = z
+        p.floor = v.ground ?? v.y
+        p.life = p.duration = 0.093 + Math.random() * 0.38
+      }
     },
     advance(dt) {
       let n = 0
@@ -117,32 +140,34 @@ function pool(scene) {
   }
 }
 export function rimSparks(scene) {
-  let batch,
-    previous,
+  const batch = pool(scene)
+  let previous,
     epoch = -1,
     show = false
   const contact = new T.Vector3(),
     acc = [0, 0, 0, 0],
     ground = new T.Quaternion(),
     angle = new T.Euler(0, 0, 0, 'YXZ')
-  return (state, car, dt, rain) => {
-    const P = state.P,
-      t = car.wear.tyres
-    if (!t && !show) return
+  function sync(state, t) {
     if (epoch !== state.epoch || previous !== t) {
       epoch = state.epoch
       previous = t
       acc.fill(0)
-      batch?.clear()
+      batch.clear()
       show = false
     }
+  }
+  function draw(state, car, dt, rain) {
+    const P = state.P,
+      t = car.wear.tyres
+    if (!t && !show) return
+    sync(state, t)
     if (t && !P.walk && !P.air && !P.afloat && !P.loose && P.speed > 8) {
       const rate = Math.min(59, P.speed) * (safe ? 1.12 : mobile ? 1.74 : 2.74) * (rain ? 0.32 : 1)
       for (let i = 0; i < 4; i++) {
         if (t.abrasion[i] < 1) continue
         acc[i] += dt * rate
         if (acc[i] < 1) continue
-        batch ??= pool(scene)
         const w = car.wheels[i].hub.position
         ground.setFromEuler(angle.set(P.groundPitch || 0, -P.angle, P.groundBank || 0))
         contact.set(w.x, 0.014, w.z).applyQuaternion(ground)
@@ -158,4 +183,11 @@ export function rimSparks(scene) {
     }
     if (show) show = batch.advance(dt)
   }
+  draw.hit = (state, car, x, z, speed, wet) => {
+    if (speed < 11 || state.P.afloat || car.spec.bumper) return
+    sync(state, car.wear.tyres)
+    batch.impact(state, x, z, speed, wet)
+    show = true
+  }
+  return draw
 }

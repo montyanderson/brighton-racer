@@ -53,7 +53,13 @@ export function roadLamps(field, glow, source, axis, across, up, style) {
     long += (Number(bright) - long) * mix
     style.set(long, warm ? 1.21 : 0.874, warm ? 0.95 : 1, warm ? 0.624 : 1.193)
     source.w = 0
-    if (!lamp || !on || (p.afloat && !spec.amphibious)) return
+    const lost = (car.wear?.faults?.out || 0) & 3
+    if (!lamp || !on || lost === 3 || (p.afloat && !spec.amphibious)) return
+    if (lost) {
+      style.y *= 0.57
+      style.z *= 0.57
+      style.w *= 0.57
+    }
     const lean = p.steer * (0.118 - 0.0012 * Math.min(65, p.speed))
     axis
       .set(Math.sin(lean), 0, -Math.cos(lean))
@@ -64,8 +70,9 @@ export function roadLamps(field, glow, source, axis, across, up, style) {
       .applyQuaternion(body.quaternion)
       .applyQuaternion(root.quaternion)
     up.crossVectors(across, axis)
-    point(root, body, 0, lamp)
-    source.set(pt.x, pt.y, pt.z, Math.max(0.024, lamp.x))
+    // With one lens intact, originate a single cone at that mounting.
+    point(root, body, lost === 1 ? 1 : lost === 2 ? -1 : 0, lamp)
+    source.set(pt.x, pt.y, pt.z, lost ? 0.024 : Math.max(0.024, lamp.x))
   }
   function flashes(root) {
     if (!root.flash) return
@@ -75,7 +82,9 @@ export function roadLamps(field, glow, source, axis, across, up, style) {
         glow(pt.x, pt.y, pt.z, 0.016, 0.331 * amp, 2.94 * amp, 3.868)
       }
   }
-  function lamps(o, root, body, spec, angle, flags, epoch, hero) {
+  function lamps(o, root, body, spec, angle, flags, epoch, hero, out = 0) {
+    const dipped = out & 3,
+      failed = (out >> 2) & 3
     const high = !!(flags & mainBeam),
       stopping = !!(flags & brakesOn),
       reverse = !!(flags & backingUp)
@@ -98,6 +107,7 @@ export function roadLamps(field, glow, source, axis, across, up, style) {
     const rain = evening.wetSky.value && full
     if (show && white > 0.003)
       for (const side of front.x < 0.045 ? centre : sides) {
+        if (dipped & (side < 0 ? 1 : side > 0 ? 2 : 3)) continue
         point(root, body, side, front)
         if (rain) image(o, angle, pt, eye, lamp ? 1.16 : 0.913, 1, lamp ? 0.638 : 1.26, white * 0.782)
         glow(
@@ -112,12 +122,14 @@ export function roadLamps(field, glow, source, axis, across, up, style) {
       }
     if (show && red > 0.003)
       for (const side of rear.x < 0.045 ? centre : sides) {
+        if (failed & (side < 0 ? 1 : side > 0 ? 2 : 3)) continue
         point(root, body, side, rear)
         if (rain) image(o, angle, pt, eye, 1, 0.019, 0.008, red * 0.883)
         glow(pt.x, pt.y, pt.z, red, red * 0.028, red * 0.016, stopping ? 1.97 : 1.425)
       }
     if (show && reverse && rearGain > 0) {
       for (const side of sides) {
+        if (failed & (side < 0 ? 1 : 2)) continue
         point(root, body, side, back || rear, back ? 0 : rear.x > 0.25 ? -0.115 : 0.081, back ? 0 : 0.048)
         if (rain) image(o, angle, pt, eye, 0.91, 1, 1.23, rearGain)
         glow(pt.x, pt.y, pt.z, rearGain * 1.63, rearGain * 1.73, rearGain * 2.07, 1.268)
@@ -125,35 +137,59 @@ export function roadLamps(field, glow, source, axis, across, up, style) {
     }
     const pitch = o.pitch || 0
     if (full) {
-      if (!hero) {
-        point(root, body, 0, front)
+      if (!hero && dipped !== 3) {
+        point(root, body, dipped === 1 ? 1 : dipped === 2 ? -1 : 0, front)
         const dx = source.x - pt.x,
           dz = source.z - pt.z,
           fwd = dx * s - dz * c
         if (fwd > 0 && fwd < 24 && Math.abs(dz * s + dx * c) < 1.8 + 0.42 * fwd)
-          paintLight(pt.x, pt.y, pt.z, 0.91, 1, 1.172, amp * (high ? 2.46 : 1.736), 0.424)
-        field.cast(pt.x, pt.y, pt.z, s, c, pitch, front.x + 0.88, high ? 26 : 18, 0.305, high ? 386 : 241, 0)
+          paintLight(
+            pt.x,
+            pt.y,
+            pt.z,
+            0.91,
+            1,
+            1.172,
+            amp * (dipped ? 0.57 : 1) * (high ? 2.46 : 1.736),
+            0.424,
+          )
+        field.cast(
+          pt.x,
+          pt.y,
+          pt.z,
+          s,
+          c,
+          pitch,
+          (dipped ? 0 : front.x) + 0.88,
+          high ? 26 : 18,
+          0.305,
+          (dipped ? 0.57 : 1) * (high ? 386 : 241),
+          0,
+        )
       }
-      point(root, body, 0, rear)
-      field.cast(
-        pt.x,
-        pt.y,
-        pt.z,
-        -s,
-        -c,
-        -pitch,
-        rear.x + 1.146,
-        stopping ? 5.6 : 3.4,
-        0.343,
-        stopping ? 172 : 58,
-        1,
-      )
-      if (reverse) field.cast(pt.x, pt.y, pt.z, -s, -c, -pitch, 1.56, 7.89, 0.444, 248, 0)
+      if (failed !== 3) {
+        point(root, body, failed === 1 ? 1 : failed === 2 ? -1 : 0, rear)
+        field.cast(
+          pt.x,
+          pt.y,
+          pt.z,
+          -s,
+          -c,
+          -pitch,
+          (failed ? 0 : rear.x) + 1.146,
+          stopping ? 5.6 : 3.4,
+          0.343,
+          (failed ? 0.61 : 1) * (stopping ? 172 : 58),
+          1,
+        )
+        if (reverse) field.cast(pt.x, pt.y, pt.z, -s, -c, -pitch, 1.56, 7.89, 0.444, failed ? 138 : 248, 0)
+      }
     }
     if (signal) {
       for (const side of sides) {
         if (!(signal & (side < 0 ? 1 : 2))) continue
         for (let end = -1; end <= 1; end += 2) {
+          if ((end === -1 ? dipped : failed) & (side < 0 ? 1 : 2)) continue
           const lens = end === -1 ? front : rear
           point(root, body, side, lens, lens.x < 0.18 ? 0.126 : 0.066, -0.029)
           const gain = smooth((0.47 - facing * end) * 1.25)
@@ -174,7 +210,17 @@ export function roadLamps(field, glow, source, axis, across, up, style) {
     if (!(t.lane || t.police || t.rival || t.rig)) return
     const flags =
       t.hit > 0.32 ? 3 : (t.indicator || 0) | (t.stopLamp > 0 ? brakesOn : 0) | (t.back > 0 ? backingUp : 0)
-    lamps(t, g, null, spec, t.angle, flags, (t.blinkAt ??= now - (Math.abs(p.x) % 1) * 0.48), false)
+    lamps(
+      t,
+      g,
+      null,
+      spec,
+      t.angle,
+      flags,
+      (t.blinkAt ??= now - (Math.abs(p.x) % 1) * 0.48),
+      false,
+      t.rig?.wear?.faults?.out,
+    )
     if (amp && t.police) flashes(g)
   }
   return (state, camera, car, eco) => {
@@ -200,6 +246,7 @@ export function roadLamps(field, glow, source, axis, across, up, style) {
         state.lights,
         state.blinkAt || 0,
         true,
+        car.wear?.faults?.out,
       )
       if (amp && state.beacons) flashes(car.root)
     }
@@ -212,7 +259,7 @@ export function roadLamps(field, glow, source, axis, across, up, style) {
         peer.blinkAt = now
         peer.signalNow = peer.lights & 3
       }
-      lamps(peer, g, null, spec, peer.a, peer.lights, peer.blinkAt, false)
+      lamps(peer, g, null, spec, peer.a, peer.lights, peer.blinkAt, false, peer.failedLamps)
       if (amp && peer.beacons) flashes(g)
     }
     for (const t of state.patrol) npc(t)

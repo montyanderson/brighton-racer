@@ -16,6 +16,7 @@ import {
   seaplaneRide,
   lightFlag,
   lampStep,
+  failureStep,
   hasHood,
   hasBeacons,
   roadSlot,
@@ -193,7 +194,8 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
                 ? -1
                 : roadSlot(id)
     const extra = hasHood(model) ? getCar().hood?.raised : hasBeacons(model) && state.beacons
-    const style = (getCar().styleCode || 0) + (extra ? lightFlag : 0) + lampStep * (state.lights || 0)
+    const lights = (state.lights || 0) + failureStep * (getCar().wear?.faults?.out || 0)
+    const style = (getCar().styleCode || 0) + (extra ? lightFlag : 0) + lampStep * lights
     const rotating = model >= -1 && !P.walk && (P.flip || P.roll)
     const t = model === recoveryTruck && state.tow?.hooked ? state.tow : null
     return [
@@ -241,7 +243,8 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
       if (p.kind !== kind) remove(p)
       Object.assign(p, { x, y, z, a, pitch, bank, kind, flip, roll })
     }
-    p.lights = lights
+    p.lights = lights % failureStep
+    p.failedLamps = Math.floor(lights / failureStep)
     p.styleCode = (pos[7] || 0) % lightFlag
     p.beacons = hasBeacons(kind) && pos[7] >= lightFlag
     p.raised = hasHood(kind) && pos[7] >= lightFlag

@@ -6,6 +6,7 @@ import {
   lastVehicle,
   lightFlag,
   lampStep,
+  lampCodes,
   roadVehicle,
   hasBeacons,
   hasHood,
@@ -50,7 +51,7 @@ function valid(p) {
       (p[9] && p[10]))
   )
     return false
-  // Optional finish, type-specific flag and five road lighting bits. See src/finish.js.
+  // Optional finish, type-specific flag and nine road lighting bits. See src/finish.js.
   if (
     p.length === 14 &&
     (p[6] !== recoveryTruck ||
@@ -68,7 +69,7 @@ function valid(p) {
     (!Number.isSafeInteger(p[8]) ||
       p[8] < 0 ||
       p[8] % lampStep >= lightFlag * (hasBeacons(p[6]) || hasHood(p[6]) ? 2 : 1) ||
-      p[8] >= 32 * lampStep ||
+      p[8] >= lampCodes * lampStep ||
       (p[8] >= lampStep && !roadVehicle(p[6])) ||
       p[6] < -1)
   )
@@ -351,7 +352,7 @@ export class Freeplay extends DurableObject {
     // Seven-field clients can still spectate. Negative epochs indicate menu
     // or transition states. Never sweep across a respawn or a vehicle swap.
     const epoch = pos.length >= 8 ? pos.splice(7, 1)[0] : -1
-    // Split off the five lighting bits before forwarding. Old clients still
+    // Split off the lighting and damage bits before forwarding. Old clients still
     // see the exact same finish, roof and siren values in the position array.
     info.lights = Math.floor((pos[7] || 0) / lampStep)
     if (info.lights) pos[7] %= lampStep

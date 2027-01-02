@@ -379,14 +379,19 @@ function instruments(state) {
     label('speed', Math.round(P.speed * 2.237))
     if (state.vehicle) label('vehicle', state.vehicle)
     label('gear', P.gear)
-    label(
-      'damage',
-      state.tyreHelp
-        ? state.tyreHelp + '  ·  ' + Math.floor(P.damage) + '% damage'
-        : P.damage > 6
-          ? Math.floor(P.damage) + '% damage  ·  R to repair'
-          : '',
-    )
+    const fault = state.hot ? state.mechanical : state.tyreHelp || state.mechanical
+    const attention = fault || P.damage > 6
+    const n = el('damage')
+    if (attention) {
+      const help = coarse.matches ? ' · R' : state.work ? '  ·  R to retry' : '  ·  R to repair'
+      label('damage', Math.floor(P.damage) + '% damage' + help + (fault ? '\n' + fault : ''))
+      const heat = state.coolant ?? -1
+      if (n.dataset.level !== String(heat)) {
+        n.dataset.level = String(heat)
+        n.style.setProperty('--temp', Math.max(0, heat) + '%')
+      }
+      n.classList.toggle('hot', !!state.hot)
+    } else if (n.textContent) n.textContent = ''
     const revs = Math.min(bars.length, Math.max(0, Math.ceil(P.rpm * bars.length)))
     while (lit < revs) bars[lit++].classList.add('lit')
     while (lit > revs) bars[--lit].classList.remove('lit')

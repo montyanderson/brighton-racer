@@ -7,6 +7,7 @@ import { fireRig } from './fireRig.js'
 import { fireField } from './fireControl.js'
 import { nearest } from './streets.js'
 import { drivingSurface, swell } from './surface.js'
+import { bringHome, beginRescue, rescueHint } from './garageRuns.js'
 import { advanceWork, bestKey, priorShift, newWork, pounds } from './workPlan.js'
 import { group, mesh, cube, tau, clamp } from './art.js'
 
@@ -154,9 +155,10 @@ function destination(scene) {
     flag.scale.setScalar(1 + Math.min(1.3, gap / 61))
     paint.color.set(run.progress > 0 ? 0x55ffc8 : 0xffd345)
     band.visible = !run.spray
-    flag.visible = band.visible && !(route.medic && run.progress > 0)
+    flag.visible = !(route.site && gap < 13) && band.visible && !(route.medic && run.progress > 0)
     align.visible = !!(route.tow && l.pick && !run.progress)
-    person.visible = !route.medic && !route.tow && !route.fire && gap < 66 && !(route.supper && run.index < 2)
+    person.visible =
+      !route.site && !route.medic && !route.tow && !route.fire && gap < 66 && !(route.supper && run.index < 2)
     parcel.visible = tube.visible = false
     if (!person.visible) return
     const door = route.bus ? 1.45 : 1.284
@@ -189,7 +191,7 @@ function destination(scene) {
   }
 }
 export function drivingJobs(scene, state, announce, vehicle, camera, blocked) {
-  let marker, rig
+  let marker, rig, rescue
   const board = document.createElement('div')
   board.id = 'shift'
   board.hidden = true
@@ -212,6 +214,7 @@ export function drivingJobs(scene, state, announce, vehicle, camera, blocked) {
     board.hidden = true
     if (state.wp?.task) state.wp = null
     state.work = null
+    rescue = null
   }
   function next() {
     const { route, index } = state.work
@@ -225,11 +228,15 @@ export function drivingJobs(scene, state, announce, vehicle, camera, blocked) {
   function start(route) {
     if (state.job) return
     state.coast(['trial', route.name, ...route.start])
-    vehicle(route.vehicle, true)
+    const car = vehicle(route.vehicle, true)
     if (route.intercept) return chases.start((state.work = newWork(route)))
     marker ??= destination(scene)
     if (route.fire) rig ??= fireRig(scene, state, camera)
     state.work = newWork(route)
+    if (route.site) {
+      rescue = car
+      beginRescue(state.work, state.P, rescue)
+    }
     if (route.medic) {
       state.beacons = true
       board.dataset.medic = 'call'
@@ -238,15 +245,17 @@ export function drivingJobs(scene, state, announce, vehicle, camera, blocked) {
     board.hidden = false
     announce(
       route.name,
-      route.medic
-        ? 'Stop for the crew  ·  Take the patient to A&E'
-        : route.tow
-          ? 'Stop facing the road arrow  ·  Hold still to hook up'
-          : route.fire
-            ? 'Follow the route  ·  Stop to fight each fire'
-            : route.vehicle === 'voyager'
-              ? 'C twice for the top deck  ·  Stop in the circles'
-              : 'Stop in each circle  ·  E to quit',
+      route.site
+        ? 'Ease off to cool down  ·  Park in the open bay'
+        : route.medic
+          ? 'Stop for the crew  ·  Take the patient to A&E'
+          : route.tow
+            ? 'Stop facing the road arrow  ·  Hold still to hook up'
+            : route.fire
+              ? 'Follow the route  ·  Stop to fight each fire'
+              : route.vehicle === 'voyager'
+                ? 'C twice for the top deck  ·  Stop in the circles'
+                : 'Stop in each circle  ·  E to quit',
     )
   }
   function step(dt) {
@@ -256,7 +265,9 @@ export function drivingJobs(scene, state, announce, vehicle, camera, blocked) {
     if (state.P.walk || state.shop || state.ride || !state.wp?.task) return clear()
     if (run.chase) return chases.step(run, dt)
     const spraying = !!run.spray
-    const result = advanceWork(run, state.P, dt, state.keys)
+    const result = route.site
+      ? bringHome(run, state.P, dt, rescue)
+      : advanceWork(run, state.P, dt, state.keys)
     if (route.tow) {
       const t = state.tow
       if (!t.hooked) {
@@ -283,18 +294,21 @@ export function drivingJobs(scene, state, announce, vehicle, camera, blocked) {
         total: run.total,
         time: run.elapsed,
         ...(route.medic ? { comfort: run.comfort } : {}),
+        ...(route.site ? { overheat: run.overheat } : {}),
       }
       clear()
       announce(
         route.name + '  ·  ' + pounds(run.total),
-        route.medic
-          ? 'Handover complete  ·  ' +
+        route.site
+          ? 'Repairs complete' + (best ? '  ·  New best' : '')
+          : route.medic
+            ? 'Handover complete  ·  ' +
               Math.round(run.comfort * 100) +
               '% comfort' +
               (best ? '  ·  New best' : '')
-          : best
-            ? 'New best  ·  Shift complete'
-            : 'Shift complete',
+            : best
+              ? 'New best  ·  Shift complete'
+              : 'Shift complete',
       )
     } else {
       next()
@@ -310,11 +324,17 @@ export function drivingJobs(scene, state, announce, vehicle, camera, blocked) {
     state.tow?.draw(state.P, state.time)
     if (run.route.fire) rig.draw(run, state.P, state.time)
     const seconds = Math.floor(run.elapsed)
-    amount.textContent = pounds(run.total)
+    amount.textContent = pounds(run.estimate ?? run.total)
     clock.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
     fill.style.transform = 'scaleX(' + run.progress + ')'
     const l = run.route.legs[run.index]
     const metres = state.wp.remaining ?? Math.round(Math.hypot(state.P.x - l.x, state.P.z - l.z))
+    if (run.route.site) {
+      const f = rescue.wear.faults
+      counter.textContent = f?.hot ? 'HOT' : Math.round((f?.heat || 0) * 100) + '% HEAT'
+      run.hint = rescueHint(run, metres, f?.hot)
+      return
+    }
     if (run.route.medic) {
       const care = Math.round(run.comfort * 100)
       board.dataset.medic = run.warning ? 'rough' : l.pick ? 'call' : 'transfer'

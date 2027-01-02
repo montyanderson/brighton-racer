@@ -93,6 +93,11 @@ export const garageStops = [
 // Optional pit stops in freeplay. Service clears the same material and
 // handling damage that an impact produces. It never changes the location,
 // vehicle, finish, pursuit status or the driver's activity progress.
+export function repair(p, rig) {
+  rig.deform(0, 0, 0)
+  p.bag = p.damage = 0
+}
+
 export function serviceStop(state, rig, dt, announce) {
   const p = state.P
   state.serviceHelp = ''
@@ -122,7 +127,7 @@ export function serviceStop(state, rig, dt, announce) {
   state.repairs = (state.repairs || 0) + dt
   state.serviceHelp = 'Repairing  ·  ' + Math.min(100, Math.floor(state.repairs * 57)) + '%'
   if (state.repairs < 1.76) return
-  rig.deform(0, 0, 0)
-  p.bag = p.damage = state.repairs = 0
+  repair(p, rig)
+  state.repairs = 0
   announce(bay.site.name, 'Repairs complete')
 }

@@ -320,14 +320,38 @@
 #damage:not(:empty) {
   position: absolute;
   right: 0;
+  width: max-content;
+  text-align: right;
   bottom: calc(100% + 8px);
   display: block;
-  white-space: nowrap;
+  white-space: pre-line;
   font: 800 max(11px, 0.078em)/1.2 Barlow;
   padding: 0.42em 0.8em;
   color: #ffb59d;
   background: var(--smoke);
   border-radius: 0.5em;
+}
+
+#gauges:has(#roadLights:not([hidden])) #damage:not(:empty) {
+  right: 78px;
+}
+#damage.hot:not(:empty) {
+  background: #7e231be8;
+  color: #fff1da;
+}
+#damage:not(:empty):not([data-level='-1'])::after {
+  display: block;
+  content: '';
+  margin-top: 4px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(to right, #ffc647 var(--temp), #ffe5ba37 var(--temp));
+}
+@media (max-width: 367px) {
+  #gauges:has(#roadLights:not([hidden])) #damage:not(:empty) {
+    right: 0;
+    bottom: calc(100% + 41px);
+  }
 }
 
 /* Pursuit, navigation and event feedback */

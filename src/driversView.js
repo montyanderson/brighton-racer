@@ -1,10 +1,11 @@
 import * as T from 'three'
+import { innerScreen } from './laminate.js'
 
 // Show the actual bonnet, front tyres, pipes and fenders in the cockpit.
 // Select faces from the dentable panels. One private index buffer per
 // material keeps the dashboard, seats, roof and second wheel out of view.
 // Both views read the same positions, normals, livery and damage.
-function buildNose(car, eyeY, eyeZ) {
+function buildNose(car, eyeX, eyeY, eyeZ) {
   const group = new T.Group()
   group.name = 'Bonnet'
   const links = []
@@ -39,15 +40,18 @@ function buildNose(car, eyeY, eyeZ) {
     group.add(part)
   }
   const syncRoof = car.hood?.inside(group)
+  const screen = innerScreen(group, car, eyeX, eyeY, eyeZ)
   return {
     group,
-    sync() {
+    sync(aspect) {
       syncRoof?.()
+      screen?.sync(aspect)
       group.position.copy(car.body.position)
       group.quaternion.copy(car.body.quaternion)
       for (const [copy, attr] of links) copy.version = attr.version
     },
     dispose() {
+      screen?.dispose()
       group.removeFromParent()
       for (const child of group.children) child.geometry?.dispose()
     },
@@ -88,9 +92,9 @@ export function driverView(camera, car, p, tilt) {
         : spec.height > 1.97
           ? -((spec.halfLength ?? 2.31) - 1.167)
           : -0.12
-  const nose = (car.nose ??= buildNose(car, eyeY, eyeZ))
+  const nose = (car.nose ??= buildNose(car, eyeX, eyeY, eyeZ))
   if (!nose.group.parent) car.root.add(nose.group)
-  nose.sync()
+  nose.sync(camera.aspect)
   camera.position.set(eyeX, eyeY, eyeZ)
   car.body.localToWorld(camera.position)
   car.body.getWorldQuaternion(camera.quaternion)

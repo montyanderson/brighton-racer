@@ -95,7 +95,9 @@ try {
     [-1, 4 * light, 1000],
     [117, (31 * 4 + 2) * light - 1, 1000],
     [66, (4 + 1) * light, 1000],
-    [40, 32 * 4 * light, 1008],
+    [40, 32 * 4 * light, 1000],
+    [40, 511 * 4 * light, 1000],
+    [40, 512 * 4 * light, 1008],
     [120, (31 * 4 + 2) * light, 1008],
     [69, (4 + 1) * light, 1008],
     [41, 4 * light, 1008],
@@ -128,7 +130,7 @@ try {
           }
         })
       const active = message()
-      a.ws.send(JSON.stringify([7, 1, 5, 0, 0, 0, 118, 2, light + 9 + 4 * light * 15]))
+      a.ws.send(JSON.stringify([7, 1, 5, 0, 0, 0, 118, 2, light + 9 + 4 * light * 335]))
       const move = await active
       const next = await open()
       const [, position, flags] = next.snapshot.find(([id]) => id === a.id)
@@ -141,8 +143,8 @@ try {
     }
   }, light)
   assert.deepEqual(lighting, [
-    [light + 9, 15],
-    [light + 9, 15],
+    [light + 9, 335],
+    [light + 9, 335],
     [9, 0],
   ])
   const results = await p.evaluate(async () => {

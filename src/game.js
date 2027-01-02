@@ -40,6 +40,7 @@ import { reflectPavilion } from './royal/pool.js'
 import { harbourMirror } from './harbourMirror.js'
 import { marina } from './moorings.js'
 import { dispatches, strike } from './interceptPlan.js'
+import { garageRuns } from './garageRuns.js'
 import { shifts } from './workPlan.js'
 import { drivingJobs } from './work.js'
 import { besideRoad } from './trafficPlan.js'
@@ -88,6 +89,7 @@ import { windows } from './shopfront.js'
 import { garage } from './garage.js'
 import { restoreLook } from './finish.js'
 import { tyreMarks } from './rubber.js'
+import { faultLabel } from './impactPlan.js'
 import { drivetrain, suspension } from './dynamics.js'
 import { deflate, tyreNames, tyreStatus } from './tyrePressure.js'
 import { poseTyres } from './flatWheel.js'
@@ -145,7 +147,8 @@ import { createCrowd, floorAt } from './people.js'
 import { weather } from './weather.js'
 import { terrain } from './hills.js'
 import * as T from 'three'
-import { v, mesh, cube, rand, pick, clamp, mix } from './art.js'
+import { v, rand, clamp, mix } from './art.js'
+import { fragments, bits, shards, spray, dust } from './fragments.js'
 import { trafficDisplay } from './trafficDisplay.js'
 import { catalogue, shuttleSign, trafficCar } from './car.js'
 const people = []
@@ -399,6 +402,7 @@ const jobs = drivingJobs(
       state.replaceVehicle(incoming, false)
     }
     if (type === 'bus') shuttleSign(car.root, active)
+    return car
   },
   camera,
   blocked,
@@ -775,6 +779,7 @@ function takeStep(dt) {
         3.5,
         shards,
         0.044,
+        p.y,
       )
     audio.impact(j.spec.bike ? 1.9 : 5.5)
   }
@@ -1966,45 +1971,7 @@ view.onlostpointercapture = (e) => {
   if (state.work?.spray) state.work.spray.pointer = false
   drag = null
 }
-const particles = Array.from(
-  {
-    length: 135,
-  },
-  () => {
-    const g = mesh(scene, cube, 0xffffff, 0, 0, 0, 1, 1, 1, false)
-    g.visible = false
-    return {
-      g,
-      life: 0,
-    }
-  },
-)
-let counter = 0
-function burst(x, y, z, n, speed, colors, size = 0.14) {
-  for (let i = 0; i < n; i++) {
-    let p = particles[counter++ % particles.length]
-    p.life = 0.35 + rand() * 0.84
-    p.vx = (rand() - 0.5) * speed
-    p.vz = (rand() - 0.5) * speed
-    p.vy = 2 + rand() * speed * 0.49
-    let g = p.g
-    g.visible = true
-    g.position.set(x, y, z)
-    g.material = pick(colors)
-    g.scale.set(size * (0.4 + rand()), size * 0.57, size * rand() * 2)
-  }
-}
-const mats = (colors) =>
-  colors.map(
-    (color) =>
-      new T.MeshBasicMaterial({
-        color,
-      }),
-  )
-const shards = mats([0xb3f5fc, 0x4c737d, 0xe3fffb])
-const bits = mats([0x272025, 0xda1717, 0x9fafbb, 0xffc450]),
-  spray = mats([0xffffff, 0xc9efff, 0xeafaff]),
-  dust = mats([0xffdea9, 0xd7ab78, 0xdbc196])
+const { burst, draw: showFragments } = fragments(scene, state)
 let nextClatter = 0
 const roadProps = roadside(scene, state, postImpact)
 function postImpact(post, speed, kick) {
@@ -2012,7 +1979,7 @@ function postImpact(post, speed, kick) {
   nextClatter = state.time + 0.083
   P.shake = Math.max(P.shake, Math.min(0.116, kick * 0.092))
   audio.impact(Math.min(7.3, Math.max(1, speed * 0.29)))
-  if (post.free) burst(post.x, post.y, post.z, 6, 3, bits, 0.067)
+  if (post.free) burst(post.x, post.y, post.z, 6, 3, bits, 0.067, post.y)
 }
 function crash(speed, x, z) {
   if (speed < 3.4 || impactCD > 0) return
@@ -2030,15 +1997,29 @@ function crash(speed, x, z) {
     lz = clamp(Z * c - X * s, -length, length)
   if (speed >= 4.6) {
     const count = car.wear.tyres?.count || 0
+    const broken = car.wear.faults?.out || 0
     car.deform(lx, lz, speed)
+    rimSpray.hit(state, car, x, z, speed, raining)
     if (car.wear.tyres?.count > count && !P.walk) {
       audio.tyreBurst()
       if (!state.trial && !state.work && !state.drift && !state.live?.active)
         announce(tyreStatus(car.wear.tyres), 'F  Get out  ·  E  Change tyre')
     }
     P.damage = car.wear.total
-    burst(x, P.y + 0.52, z, Math.min(58, Math.floor(speed * 1.43)), Math.min(16, speed * 0.49), bits, 0.085)
-    if (speed > 17) burst(x, P.y + 1.07, z, 22, 6, shards, 0.069)
+    burst(
+      x,
+      P.y + 0.52,
+      z,
+      Math.min(58, Math.floor(speed * 1.43)),
+      Math.min(16, speed * 0.49),
+      bits,
+      0.089,
+      P.ground ?? P.y,
+      car,
+    )
+    const lens = broken !== (car.wear.faults?.out || 0)
+    if (lens || (car.screen && speed > 17))
+      burst(x, P.y + (lens ? 0.68 : 1.06), z, lens ? 22 : 13, 6, shards, 0.067, P.ground ?? P.y, car)
   }
   if (!car.spec.bike && !car.spec.boat && speed > 18 && lz < -length * 0.69 && P.bag <= 0 && !car.spec.bus) {
     P.bag = 2.6
@@ -2313,7 +2294,7 @@ function collision(a, b, impulse, x, z, intoA, intoB) {
   }
   if (a !== P && b !== P) {
     if (impulse > 5 && Math.hypot(focus().x - x, focus().z - z) < 30) {
-      burst(x, a.y + 0.55, z, 8, 4, bits, 0.055)
+      burst(x, a.y + 0.55, z, 8, 4, bits, 0.055, a.y)
       audio.impact(Math.min(9, impulse * 0.63))
     }
     return
@@ -2423,23 +2404,6 @@ function frame(dt, lastStep) {
     P.vz *= 0.91
     audio.impact(Math.min(9, P.speed))
   }
-  for (let p of particles)
-    if (p.life > 0) {
-      p.life -= dt
-      let g = p.g
-      p.vy -= 14 * dt
-      g.position.x += p.vx * dt
-      g.position.z += p.vz * dt
-      g.position.y += p.vy * dt
-      g.rotation.x += dt * 12
-      g.rotation.z += dt * 8
-      const streetLevel = terrain(g.position.x, g.position.z)
-      if (g.position.y < streetLevel) {
-        g.position.y = streetLevel + 0.066
-        p.vy *= -0.35
-      }
-      g.visible = p.life > 0
-    }
   if (state.wp && !state.wp.task && near(state.wp, focus()) < (P.walk ? 4.5 : state.wp.follow ? 5 : 10)) {
     if (state.wp.label) announce(state.wp.label, 'Destination reached')
     state.wp = null
@@ -2835,6 +2799,10 @@ function cameraUpdate(dt) {
   state.target = P.walk ? nearbyVehicle() : null
   state.vehicle = car.spec.name
   state.tyreHelp = car.wear.tyres ? tyreStatus(car.wear.tyres) : ''
+  const failure = car.wear.faults
+  state.mechanical = faultLabel(failure)
+  state.coolant = failure?.leak ? Math.floor(failure.heat * 100) : -1
+  state.hot = !!failure?.hot
   state.facing = -driver.g.rotation.y
   state.camAngle = state.ride?.flight?.p.angle ?? state.ride?.riding?.p.angle ?? camAngle
   state.moved = moved
@@ -3080,7 +3048,7 @@ function loop(now) {
   const vessel = state.ride?.hull ?? (P.planing && !P.walk ? car.body : null)
   const shoreDistance = sea?.(raining, focus(), state.time, state.ride?.pod, expanse, state, moored)
   seaSpray(P, dt)
-  tyreCloud(P, dt, state.epoch, raining)
+  tyreCloud(P, dt, state.epoch, raining, state.ride ? null : car)
   if (P.walk && !P.roof && !state.ride && !state.job) {
     const p = focus(),
       [x, z, a] = mallDoor
@@ -3100,6 +3068,7 @@ function loop(now) {
   }
   state.entrance = car.spec.bus ? null : forecourt(P)
   cameraUpdate(dt)
+  showFragments(dt)
   rimSpray(state, car, dt, raining)
   seabirds(focus(), state, shoreDistance)
   treeSight(focus(), !state.ride && !P.eye && P.mode < 2, state.work?.spray && state.work.field)
@@ -3131,6 +3100,7 @@ function loop(now) {
     )
   rain.layer.hidden =
     !raining ||
+    (!P.roof && atBay(focus().x, focus().z)?.v < 0) ||
     storageCeiling(focus().x, focus().z, focus().y) != null ||
     underGlass(focus().x, focus().z, focus().y) != null ||
     pavilionRoof(focus().x, focus().z, focus().y, relief) != null ||
@@ -3200,7 +3170,7 @@ function loop(now) {
     if (trial) trials.start(trial)
     const slideCourse = driftCourses.find((c) => c.id === key)
     if (slideCourse) drifting.start(slideCourse)
-    const work = [...shifts, ...dispatches].find((s) => s.id === key)
+    const work = [...shifts, ...garageRuns, ...dispatches].find((s) => s.id === key)
     if (work) jobs.start(work)
     const flightPlan = flights.find((f) => f.id === key)
     if (flightPlan) state.startFlight(flightPlan)

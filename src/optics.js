@@ -1,6 +1,6 @@
 // Read fitting positions once, before the body is merged by material. A side
 // lamp can be round, a raked strip or a single bar across the whole car.
-import { Box3 } from 'three'
+import { Box3, Uint8BufferAttribute } from 'three'
 import { bounds } from '../worker/vehicles.mjs'
 const rigs = new WeakMap()
 const box = new Box3()
@@ -58,4 +58,51 @@ export function sockets(spec) {
     rigs.set(spec, rig)
   }
   return rig
+}
+
+// The lamps share a material per end. Use a byte tint on the existing
+// vertices, so a single broken lens doesn't split full-width light bars,
+// darken the car next door or require a shader compile during an impact.
+export function dentLamps(batches, spec, head, tail) {
+  const tints = []
+  let front
+  const { w, l } = bounds(spec)
+  for (const batch of batches) {
+    const [m, g] = batch
+    if (m !== head && m !== tail) continue
+    if (m === head) batch[0] = front = m.clone()
+    batch[0].vertexColors = true
+    const p = g.attributes.position
+    const colours = new Uint8BufferAttribute(p.count * 3, 3, true)
+    colours.array.fill(255)
+    const mask = new Uint8Array(p.count)
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i),
+        y = p.getY(i),
+        z = p.getZ(i)
+      if (Math.abs(z) < l * 0.49 || y > 1.87) continue
+      const side = spec.bike ? 3 : Math.abs(x) < w * 0.168 ? 0 : x < 0 ? 1 : 2
+      mask[i] = side << (z < 0 ? 0 : 2)
+    }
+    g.setAttribute('color', colours)
+    tints.push({ mask, colours })
+  }
+  let last = 0
+  return {
+    set(out) {
+      if (out === last) return
+      last = out
+      for (const { mask, colours } of tints) {
+        const arr = colours.array
+        for (let i = 0; i < mask.length; i++) {
+          const v = mask[i] & out ? 4 : 255
+          arr[i * 3] = arr[i * 3 + 1] = arr[i * 3 + 2] = v
+        }
+        colours.needsUpdate = true
+      }
+    },
+    dispose() {
+      front?.dispose()
+    },
+  }
 }

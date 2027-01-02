@@ -4,6 +4,8 @@
 
 Explore Brighton and Hove on foot, on horseback, by helicopter, by seaplane, by train, on a jet ski, by speedboat or in one of 128 road vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or drive the Sea Skipper from the shingle into the Channel. Freeplay opens by default.
 
+**[Get a damaged Duke Six home](https://brightonracer.com/?start=last-legs&light=night&rain=1)** on one headlamp. Watch the temperature, coast to cool down and pull into Marine Garage for repairs. Try all three [garage runs](docs/freeplay.md#garage-runs).
+
 **[Drive through India Gate](https://brightonracer.com/?start=india-gate&car=duke)** to the Royal Pavilion. Follow the gravel drive under the carriage porch, or [walk out to the lily pond](https://brightonracer.com/?start=pavilion) to see the garden front.
 
 **[Take a night drive](https://brightonracer.com/?start=james&light=night&rain=1&car=duke)**. Tap the lamp above the speedometer or press **I** for main beam, **U** for hazards and **,** or **.** to indicate. See the [night driving guide](docs/freeplay.md#night-driving) for the weather controls.
@@ -34,7 +36,7 @@ Press **C** twice in a car to see its bonnet, steering wheel and working instrum
 
 **[Race other players](https://brightonracer.com/?start=live)** with the chequered flag or **L**. Start a public grid and copy the invite link, or join one that’s filling up. The Madeira quarter mile takes two players. The other eleven courses take up to four, including the jet ski and speedboat races.
 
-**Press M and choose Play** for 204 activities including 13 speed runs, ten drag heats, five riding options, 14 flight options, 12 races against computer drivers, 16 time trials, 27 driving jobs, 26 jump starts, 13 pier rides, Brighton Zip, SEA LIFE, Sea Lanes, Madeira Lift, Concorde 2, Car Football, beach basketball, beach volleyball in Brighton and Hove, nine drift challenges and two games at the Marina. **G → Browse** opens the collection. Search by vehicle, filter by category or star your favourites. **N** switches between day, sunset and night.
+**Press M and choose Play** for 207 activities including 13 speed runs, ten drag heats, five riding options, 14 flight options, 12 races against computer drivers, 16 time trials, 30 driving jobs, 26 jump starts, 13 pier rides, Brighton Zip, SEA LIFE, Sea Lanes, Madeira Lift, Concorde 2, Car Football, beach basketball, beach volleyball in Brighton and Hove, nine drift challenges and two games at the Marina. **G → Browse** opens the collection. Search by vehicle, filter by category or star your favourites. **N** switches between day, sunset and night.
 
 **[Try a speed run](https://brightonracer.com/?start=speed-madeira&car=meridian)** in the Meridian 780. Hold W and Shift for the 132 mph gold target on Madeira Drive. R retries and Enter takes you to the next road. In freeplay, drive through either way to set a best in any road vehicle.
 
