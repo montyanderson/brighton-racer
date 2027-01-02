@@ -141,14 +141,14 @@ export function daylight(scene, sun, hemi) {
     const l = (lamps.value = d * (0.35 + 0.65 * n))
     wetSky.value = rain ? 1 : 0
     solar.value.copy(dayRay).lerp(setting, d).lerp(moonRay, n).normalize()
-    paint(sun.color, rain ? 0xe3edff : 0xffd6a2, 0xff9f56, 0x9abafe)
+    paint(sun.color, rain ? 0xdbebff : 0xffe3ba, 0xff9f56, 0x9abafe)
     sun.intensity =
-      (rain ? 0.59 : 4.02) * (1 - d) + (rain ? 0.43 : 3.31) * d * (1 - n) + (rain ? 0.104 : 0.412) * n
-    paint(hemi.color, 0xd7e6ff, 0xa6c4ff, 0xa9c4ff)
-    paint(hemi.groundColor, 0xffd6ca, 0xe99576, 0x786e91)
+      (rain ? 0.51 : 4.21) * (1 - d) + (rain ? 0.43 : 3.31) * d * (1 - n) + (rain ? 0.104 : 0.412) * n
+    paint(hemi.color, 0xbfd9ff, 0xa6c4ff, 0xa9c4ff)
+    paint(hemi.groundColor, 0xffdfc7, 0xe99576, 0x786e91)
     hemi.intensity = (rain ? 1.75 : 1.36) * (1 - d) + 1.02 * d * (1 - n) + 0.312 * n
     scene.environmentIntensity = 0.83 - 0.326 * d - 0.438 * n
-    paint(scene.fog.color, rain ? 0x9ba9b9 : flying ? 0xbacddc : 0xefe3d6, 0xf39968, 0x304364)
+    paint(scene.fog.color, rain ? 0x9ba9b9 : flying ? 0xbacddc : 0xc9d7df, 0xf39968, 0x304364)
     if (rain) scene.fog.color.lerp(current.set(0x869aac), 0.57 * d * (1 - n))
     scene.fog.density = pod
       ? (rain ? 2.95 : flying ? 1.825 : 2.22) / far

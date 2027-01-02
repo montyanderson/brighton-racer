@@ -37,6 +37,14 @@ try {
       id,
     )
     await p.waitForTimeout(620)
+    if (id === 'pier-run') {
+      const clearance = await p.evaluate(async () => {
+        const { locatePier, tail } = await import('/src/palacePlan.js')
+        const { x, z } = playa.camera.position
+        return locatePier(x, z)[1] - tail
+      })
+      assert.ok(clearance > 0.4, 'Pier launch camera is inside the arcade')
+    }
     const out = await p.evaluate(
       async ([id, gold]) => {
         const { frame, state } = playa

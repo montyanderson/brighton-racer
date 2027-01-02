@@ -1,3 +1,5 @@
+import { rideBatches } from './rideBatches.js'
+import { sceneryLod } from './sceneryLod.js'
 import { moreRides } from './pierExtra.js'
 import { fairStops, pierPoint } from './pierPlan.js'
 export { fairStops }
@@ -658,12 +660,15 @@ export function fairground(scene, renderer) {
       yield
     }
     yield* staticArt.assemble()
+    root.userData.lod = sceneryLod(root, mobile)
+    if (!safe) root.userData.rides = yield* rideBatches(root)
     yield* prepareCanvases(root, renderer)
     rides = built
   }
   // Spread the pier's first build across the approach. A direct visit or
   // boarding a ride must always have the complete fairground immediately.
-  let pending, lastAnimated = -Infinity
+  let pending,
+    lastAnimated = -Infinity
   function prepare(urgent) {
     pending ??= build()
     const deadline = performance.now() + 1.6
@@ -686,6 +691,7 @@ export function fairground(scene, renderer) {
       return
     }
     if (!root.parent) scene.add(root)
+    root.userData.lod?.(Math.max(0, range - 99))
     if (focus.flying && range > 310 && t - lastAnimated < 0.068) return
     lastAnimated = t
     for (const ride of rides) {
@@ -693,6 +699,7 @@ export function fairground(scene, renderer) {
       ride.seat.visible = aboard || !ride.hide
       if (!ride.hide && !aboard) ride.move(t)
     }
+    root.userData.rides?.(range, !!active)
   }
   function board(entry, position) {
     if (!rides) prepare(true)

@@ -5,13 +5,13 @@ import { kerbPoint } from './kerbPlan.js'
 
 // All stripes, bay outlines and legends use the same texture. The
 // horizontal coordinate repeats with distance along a draped ribbon.
-const rows = 20
+const rows = 22
 let sheet
 function markings() {
   const map = canvas(1024, 128 * rows, (g, w) => {
-    const pale = '#f6f3df',
-      gold = '#ffc735',
-      red = '#e94135'
+    const pale = '#dddacd',
+      gold = '#e3b447',
+      red = '#c75041'
     const strip = (i, colour, centre, width, ratio = 1) => {
       g.fillStyle = colour
       g.fillRect(0, (i + centre - width * 0.5) * 128, w * ratio, width * 128)
@@ -64,12 +64,66 @@ function markings() {
       }
       g.restore()
     }
+    // Opposing cycle symbols for the two-way track on Madeira Drive.
+    // The road-tile UVs stretch the motif in the direction of travel.
+    g.save()
+    g.translate(w * 0.5, 20.5 * 128)
+    g.scale(2.19, 1)
+    g.strokeStyle = g.fillStyle = pale
+    g.lineWidth = 5.34
+    g.lineJoin = 'round'
+    g.lineCap = 'round'
+    for (const s of [-1, 1]) {
+      g.save()
+      if (s < 0) g.rotate(Math.PI)
+      g.translate(0, -31)
+      for (const x of [-28, 28]) {
+        g.beginPath()
+        g.arc(x, 8, 14.8, 0, Math.PI * 2)
+        g.stroke()
+      }
+      g.beginPath()
+      for (const [x, y] of [
+        [-28, 8],
+        [-13, -12],
+        [15, -12],
+        [0, 8],
+        [-28, 8],
+        [0, 8],
+        [-18, -19],
+        [-12, -19],
+        [-23, -19],
+      ])
+        g.lineTo(x, y)
+      g.moveTo(28, 8)
+      g.lineTo(11, -20)
+      g.lineTo(22, -20)
+      g.stroke()
+      g.beginPath()
+      for (const [x, y] of [
+        [69, -3],
+        [125, -3],
+        [125, -13],
+        [168, 0],
+        [125, 13],
+        [125, 3],
+        [69, 3],
+      ])
+        g.lineTo(x, y)
+      g.fill()
+      g.restore()
+    }
+    g.restore()
+    for (let i = 0; i < 7; i++) {
+      g.fillStyle = pale
+      g.fillRect(41 + i * 141, 21 * 128 + 22, 74, 84)
+    }
     // Small chip marks and variation in the thermoplastic.
     let seed = 51863
     const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
     g.globalCompositeOperation = 'source-atop'
-    for (let j = 0; j < 18276; j++) {
-      g.fillStyle = j % 4 ? 'rgba(66,53,42,.182)' : 'rgba(55,55,55,.32)'
+    for (let j = 0; j < 30000; j++) {
+      g.fillStyle = j % 4 ? 'rgba(66,53,42,.237)' : 'rgba(55,55,55,.46)'
       g.fillRect(rand() * w, rand() * 128 * rows, 1 + rand() * 8, 1 + rand() * 2.5)
     }
   })
@@ -88,6 +142,13 @@ function markings() {
   paint.userData.floor = true
   return paint
 }
+export function roadInk() {
+  return (sheet ??= markings())
+}
+export function stripeUV(row, t) {
+  return (row + 0.5 + t) / rows
+}
+
 const labels = { 7: 13, 8: 11, 9: 12, 10: 10, 11: 14, 12: 15, 13: 16, 14: 17, 15: 18, 16: 18 }
 export function markStreet(surf, f, core) {
   sheet ??= markings()

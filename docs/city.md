@@ -14,7 +14,7 @@ Use `src/shopfront.js` for display boxes and glazing, `src/frontage.js` for the 
 
 - The map and minimap share the district index. For a local view the map visits only intersecting districts. The phone version can read a compressed district’s building outlines without creating any 3D meshes. Run `node tests/city-grid.mjs` to check the index against the source footprints.
 - Roads and land use whole-feature bounds since they can cross district lines. The atlas preserves survey order when choosing labels, then batches roads of matching width within each class for the two stroke passes.
-- Power saver targets 30 fps. Its final lighting pass samples eight directions for contact shading and four for highlights. The frame scheduler carries fractional time between display refreshes and drops missed frames after a stall. Run `node tests/frame-pacing.mjs` to check different refresh rates, parked cars, camera input, nearby players and tab changes.
+- Power saver targets 30 fps. It samples seven directions for contact shading and leaves the extra highlight pass off. Balanced samples nine. High and Ultra use 12 and 16 respectively, add quarter-resolution bloom on HDR hardware and trace wet reflections on road pixels. Phones render directly to the canvas. The frame scheduler carries fractional time between display refreshes and drops missed frames after a stall. Run `node tests/frame-pacing.mjs` to check different refresh rates, parked cars, camera input, nearby players and tab changes.
 - Footsteps and vehicles look up walls in 8 m squares within the camera’s 32 m grid. The lookup includes 5 m of clearance on each side for the bus. A push out of a wall resumes collision checks in the original full list. `node tests/contact-walls.mjs` checks the result against survey edges.
 - Street details are assembled a few rows at a time. A group enters the scene only once its full set of meshes is ready. `node tests/instances.mjs` compares the packed transform and colour buffers against the Three.js setters.
 - Each 192 m district owns 48 m cells for small objects. Only the closest cells are built. The renderer spreads the work over frames, with a wider boundary for unloading. Moving away disposes the instance buffers and unique surfaces. Shared geometry, materials and atlases remain available.
@@ -205,6 +205,22 @@ The six Brighton sand courts follow OpenStreetMap ways 794493585 to 794493590. T
 The court dimensions, playable surface, perimeter collision segments and stepped approaches share one plan. The visible ball and its contact shadow follow a fixed 120 Hz trajectory. The same logic drives a nearby pickup game when approaching on foot. The four player rigs share geometry and instance buffers.
 
 ### Seafront, light and traffic
+
+The [street materials](materials.md) cover masonry, pavements and asphalt. Central streets and the wider districts share the same texture scale. The lane wear texture follows the car, reusing a small fixed buffer. A separate contact shadow under each vehicle follows the wheel positions.
+
+The Old Steine entrance follows the [listed aquarium](https://historicengland.org.uk/listing/the-list/list-entry/1381698), the [gable and gate](https://www.amsterdamhotelbrighton.com/brighton-attractions), [lower court](https://www.visitsealife.com/brighton/tickets-prices/more-ways-to-visit/venue-hire/) and [ticket arches](https://movie-locations.com/movies/q/Quadrophenia.php). Two flights on OpenStreetMap way 1159776082 drop around 4.55 m, with an intermediate landing. The simulated surface passes through the centres of the steps to keep the walking camera smooth. The upper storey depicts the [Harvester and sails in a historic view](https://www.geograph.org.uk/photo/3692165). Other decorations and interior details are interpretations. The doorways and centre tablet further along the arcade use [the Madeira Drive gym's branch photo](https://www.thegymgroup.com/find-a-gym/brighton-gyms/brighton-madeira-drive/).
+
+The [two-way seafront cycle lane](https://www.geograph.org.uk/photo/7270562) uses OpenStreetMap ways 924768183, 937338210 and 924768174 in `src/seaCycle.json`. The [city's route description](https://www.brighton-hove.gov.uk/sites/default/files/2021-03/TRO-10-2021%20ETRO%20Madeira%20Drive.pdf#page=3) covers the main section. The model continues along its connecting paths. The width, paint spacing and post mechanics are estimates. Actors can knock over the 97 posts by the western end. Their motion runs locally at 120 Hz. The multiplayer room still receives ordinary vehicle poses.
+
+The distant fairground batches lamps, cabins and riders by shape and material. Near the rides, each moving group returns to its own transform hierarchy. Simplified scenery index buffers share the originals' vertex attributes. Test the seafront using the development server.
+
+```sh
+for profile in desktop safe
+do
+  node tests/aquarium.mjs http://127.0.0.1:5173/ "$profile"
+  node tests/roadside-drive.mjs http://127.0.0.1:5173/ "$profile"
+done
+```
 
 The seafront railway uses an OpenStreetMap track alignment, three [Volk’s stations](https://volksrailway.org.uk/stations/) and a moving train. The [i360](https://www.poma.net/en/work/i360/) shares its skyline with the streets and sea. The [Jubilee Clock Tower](https://historicengland.org.uk/listing/the-list/list-entry/1380624) displays local Brighton time.
 

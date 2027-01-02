@@ -1,0 +1,16 @@
+# Street materials
+
+The street renderer uses four [CC0 scans from Poly Haven](https://polyhaven.com/license). The linked pages credit the photographers and artists and provide the originals.
+
+| In the game | Source | Coverage per tile |
+| --- | --- | --- |
+| Stock brick and mortar | [Brick Wall 006](https://polyhaven.com/a/brick_wall_006) | 3 m |
+| Rendered walls | [White Stucco 02](https://polyhaven.com/a/white_stucco_02) | 2.45 m |
+| Concrete flags | [Concrete Pavement](https://polyhaven.com/a/concrete_pavement) | 2.43 m |
+| Tarmac | [Asphalt 04](https://polyhaven.com/a/asphalt_04) | 4 m |
+
+The textures in `src/textures/streets` are ready to use. The game fetches them from the same origin as the rest of the build. No external texture service or account is needed to play.
+
+To regenerate them, run `node ops/street-materials.mjs --fetch` once. It saves the 1K diffuse, OpenGL normal and packed AO, roughness and metalness originals in the ignored `references/surfaces` folder. Run the same command without the flag for an offline rebuild from those files.
+
+The compiler keeps the fine colour variation and ambient occlusion in the diffuse map. This lets a single brick texture take the surveyed colour of each facade. Desktop builds read two tangent-space normal components from red and green and roughness variation from blue. Phone builds fetch only the small diffuse texture for each material. All variants share the same metre scale.

@@ -2,7 +2,7 @@ import * as T from 'three'
 import { canvas } from './art.js'
 import { dice } from './gardnerArt.js'
 import { nearest } from './streets.js'
-import { mobile } from './device.js'
+import { flagstones } from './streetFinish.js'
 
 // Work at the actual canvas resolution, including the reduced phone atlas.
 function aggregate(g, rand, contrast) {
@@ -16,64 +16,8 @@ function aggregate(g, rand, contrast) {
 }
 let stone
 export function pavement() {
-  if (stone) return stone
-  const rand = dice(2213)
-  const map = canvas(1024, 1024, (g) => {
-    g.fillStyle = '#635f56'
-    g.fillRect(0, 0, 1024, 1024)
-    const h = 1024 / 8
-    for (let j = 0; j < 8; j++)
-      for (let i = -1; i < 6; i++) {
-        const w = 1024 / 6,
-          x = w * (i + (j % 2) * 0.5),
-          y = h * j
-        const v = 154 + rand() * 28
-        const grad = g.createLinearGradient(x, y, x + w * 0.13, y + h)
-        grad.addColorStop(0, `rgb(${v + 6},${v + 3},${v - 5})`)
-        grad.addColorStop(1, `rgb(${v},${v - 3},${v - 11})`)
-        g.fillStyle = grad
-        g.fillRect(x + 1.4, y + 1.4, w - 2.8, h - 2.8)
-        g.fillStyle = '#fff2d88c'
-        g.fillRect(x + 2, y + 2, w - 4, 1.5)
-        g.fillRect(x + 2, y + 3, 1.7, h - 5)
-        g.fillStyle = '#34281c57'
-        g.fillRect(x + 2, y + h - 3, w - 3, 1.6)
-        g.fillRect(x + w - 3, y + 2, 1.8, h - 5)
-        for (let k = 0; k < 13; k++)
-          g.fillRect(x + w * rand(), y + h - 2 - rand() * 2, rand() * 4, rand() * 2)
-        if (rand() < 0.08) {
-          let u = x + w * rand()
-          g.strokeStyle = '#322a223b'
-          g.lineWidth = 1.45
-          g.beginPath()
-          g.moveTo(u, y)
-          for (let k = 0; k < 11; k++) {
-            u += (rand() - 0.56) * 28
-            g.lineTo(u, y + (h * (k + 1)) / 11)
-          }
-          g.stroke()
-        }
-      }
-    for (let i = 0; i < 472; i++) {
-      const x = rand() * 1024,
-        y = rand() * 1024,
-        r = 5 + rand() * 85
-      const stain = g.createRadialGradient(x, y, 1, x, y, r)
-      stain.addColorStop(0, i % 3 ? '#2f252012' : '#fff9db21')
-      stain.addColorStop(1, '#30221a00')
-      g.fillStyle = stain
-      g.fillRect(x - r, y - r, 2 * r, 2 * r)
-    }
-    aggregate(g, rand, 42)
-  })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  const m = mobile
-    ? new T.MeshLambertMaterial({ map })
-    : new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 0.017, roughness: 0.88 })
-  m.side = T.DoubleSide
-  m.userData.floor = true
-  stone = m
-  return m
+  stone ??= flagstones()
+  return stone
 }
 
 // Bridge a shop forecourt to the footway even when the survey sets

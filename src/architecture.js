@@ -1,4 +1,5 @@
 import { evening } from './daylight.js'
+import { masonry } from './streetFinish.js'
 import { illuminated } from './illumination.js'
 import * as T from 'three'
 import { canvas, tau, mesh } from './art.js'
@@ -7,17 +8,19 @@ import { canvas, tau, mesh } from './art.js'
 const surfaceCache = new Map()
 export function surface(type) {
   if (surfaceCache.has(type)) return surfaceCache.get(type)
+  if (type !== 'roof') {
+    const face = illuminated(masonry(type))
+    surfaceCache.set(type, face)
+    return face
+  }
   const map = canvas(1536, 1536, (g) => {
     g.scale(1.5, 1.5)
     let seed = 19
     const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
-    const brick = type === 'brick',
-      slate = type === 'roof'
-    g.fillStyle = brick ? '#c1b8ab' : slate ? '#4e4c50' : '#dedcd8'
+    g.fillStyle = '#4e4c50'
     g.fillRect(0, 0, 1024, 1024)
-    if (brick || slate) {
-      const w = slate ? 64 : 1024 / 17,
-        h = slate ? 42.667 : 1024 / 51
+    {
+      const w = 64, h = 1024 / 24
       for (let j = 0; j < 1024 / h; j++)
         for (let i = -1; i < 1024 / w; i++) {
           let x = w * (i + (j % 2) * 0.5),
@@ -49,29 +52,11 @@ export function surface(type) {
   const material = new T.MeshStandardMaterial({
     map,
     bumpMap: map,
-    bumpScale: type === 'brick' ? 0.017 : 0.006,
+    bumpScale: 0.008,
     roughness: 0.88,
     side: T.DoubleSide,
     vertexColors: true,
   })
-  // Keep the weathering in facade space and the courses in metre UVs.
-  // This adds ground stains without darkening soffits on the upper floors.
-  if (type !== 'roof') {
-    material.userData.courses = 3.8
-    material.onBeforeCompile = (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <map_fragment>',
-        `
-        #include <map_fragment>
-        float height=vMapUv.y*3.8;
-        float drip=texture2D(map,vMapUv*vec2(2.1,.23)).g;
-        float damp=1.-smoothstep(-.18,.74+drip*.46,height);
-        diffuseColor.rgb*=mix(vec3(1.),vec3(.43,.41,.39),damp);
-      `,
-      )
-    }
-  }
-  if (type !== 'roof') illuminated(material)
   surfaceCache.set(type, material)
   return material
 }

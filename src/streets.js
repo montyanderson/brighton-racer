@@ -165,6 +165,9 @@ export function fixedWall(a, b, lo, hi, vehicleOnly = false) {
   edge.fixed = true
   return edge
 }
+export function localRoads(x, z) {
+  return cells.get(key(x, z)) || []
+}
 export function nearest(x, z, localOnly = false) {
   let best = Infinity,
     section,
@@ -182,7 +185,7 @@ export function nearest(x, z, localOnly = false) {
       Z = b
     }
   }
-  for (const r of cells.get(key(x, z)) || []) test(r)
+  for (const r of localRoads(x, z)) test(r)
   if (!section && !localOnly) for (const r of segments) test(r)
   return {
     x: X,

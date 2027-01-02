@@ -28,6 +28,8 @@ export function plant(block, group, surf) {
     const y = relief(x, z)
     if (inBay(x, z)) return
     if (source === 2 && parkingArea(x, z)) return
+    // LiDAR picked up a roof edge beside the upper terrace on Madeira Drive.
+    if (source === 2 && Math.abs(x - 147.2) < 0.1 && Math.abs(z - 769.2) < 0.1) return
     // A 2022 roof return alongside the scaffolded St Peter’s tower.
     if (source === 2 && Math.abs(x - 27.8) < 0.1 && Math.abs(z + 207.4) < 0.1) return
     if (plaza(x, z) || insideDeck(x, z, 1.55) || inTunnel(x, z, 3.55)) return

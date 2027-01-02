@@ -56,8 +56,11 @@ export function decode(n = 0) {
 function livery(m) {
   const colour = { value: new T.Color() }
   const active = { value: 0 }
-  m.customProgramCacheKey = () => 'brighton-livery-1'
-  m.onBeforeCompile = (s) => {
+  const base = m.onBeforeCompile
+  const key = m.customProgramCacheKey()
+  m.customProgramCacheKey = () => key + '-livery-2'
+  m.onBeforeCompile = function (s, renderer) {
+    base.call(this, s, renderer)
     s.uniforms.bandColour = colour
     s.uniforms.bandOpacity = active
     s.vertexShader =

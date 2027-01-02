@@ -16,7 +16,7 @@ import { lanesBuilding } from './lanesPlan.js'
 import { madeirafront } from './terracePlan.js'
 import { leisureSite } from './leisurePlan.js'
 import { volleyBuilding } from './volleyPlan.js'
-import { replacesFootprint } from './esplanadePlan.js'
+import { onParade, replacesFootprint } from './esplanadePlan.js'
 import { specialBuildings } from './excursionPlan.js'
 import { dimensions, measurement, upstairs } from './roofSurvey.js'
 import { stationShell } from './fireShell.js'
@@ -610,7 +610,12 @@ function resting(put, b, x, z, a, k) {
 }
 // Keep the name board with its district, including the texture lifetime.
 export function siteBoard(along, [name, x, z]) {
-  if (name.startsWith('Court') || name === 'bowl' || name === 'The Level Skatepark' || name === 'Hove Beach Park')
+  if (
+    name.startsWith('Court') ||
+    name === 'bowl' ||
+    name === 'The Level Skatepark' ||
+    name === 'Hove Beach Park'
+  )
     return
   const add = along(x + 2.9, z - 1.95, 0)
   const material = label(name, '#184331', '#fffdeb', 'bold 57px Georgia')
@@ -684,6 +689,9 @@ export function brightonLandmarks(scene, surf, put, b, along) {
       const a = (Z - z) / len,
         b = (X - x) / len
       if (!data.sites.some((site) => Math.hypot(x - site[1], z - site[2]) < 106)) continue
+      // The footways outside the aquarium and the Madeira arcades
+      // already have dressed paving. Keep the garden gravel inland.
+      if (onParade(x, z) || onParade(X, Z)) continue
       if (nearest(x, z).distance < 5) continue
       surf.flat(
         pathMat,

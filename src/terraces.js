@@ -1,3 +1,5 @@
+import { entranceRoof } from './aquariumArch.js'
+import { paintMark } from './frontage.js'
 import { beachHouse } from './beachHouse.js'
 import * as T from 'three'
 import { cube, pole, orb, canvas } from './art.js'
@@ -132,7 +134,19 @@ function courses(f, start, x2, z, y, h) {
           f.b(border, start + i + (k % 2) * 0.681, y + 1.159 + k * 0.423, z + 0.013, 0.021, 0.41, 0.03)
   }
 }
-function stoneRail(f, x, z, X, Z, y) {
+// A bell profile reads as turned stone, with 48 triangles per spindle.
+// The rail caps hide the open ends.
+const spindle = new T.LatheGeometry(
+  [
+    [0.089, -0.433],
+    [0.117, -0.237],
+    [0.073, -0.059],
+    [0.054, 0.236],
+    [0.096, 0.42],
+  ].map(([r, h]) => new T.Vector2(r, h)),
+  6,
+)
+export function stoneRail(f, x, z, X, Z, y) {
   const spans = Math.max(1, Math.round(Math.hypot(X - x, Z - z) / 3.65))
   const a = -Math.atan2(Z - z, X - x),
     L = Math.hypot(X - x, Z - z)
@@ -149,20 +163,24 @@ function stoneRail(f, x, z, X, Z, y) {
     const t = (j + 0.5) / n,
       u = x + (X - x) * t,
       v = z + (Z - z) * t
-    f.b(bath, u, y + 0.58, v, 0.132, 0.837, 0.149, a)
-    if (!mobile) f.put(orb, bath, u, y + 0.417, v, 0.224, 0.389, 0.224)
+    if (mobile) f.b(bath, u, y + 0.58, v, 0.132, 0.837, 0.149, a)
+    else f.put(spindle, bath, u, y + 0.571, v, 1, 1, 1, a)
   }
 }
 
 export function terraceWalls() {
   const [door, building] = shoreSites
+  for (const d of [-1, 1]) {
+    barrier(building, 54.129 + d * 4.176, 0.09, 54.129 + d * 4.176, 1.423, 5.7)
+  }
+  barrier(building, 52.374, 1.504, 55.885, 1.504, 5.51)
   barrier(building, -31.9, 1.92, -17.39, 1.92, 6.3)
   for (const s of sides) {
     shell(door, 0, s * 7.038, 4.66, 4.67, 6.35)
     barrier(door, -2.44, 2.245 * s, 1.56, 2.245 * s, 1.52)
     barrier(door, -0.92, 2.41 * s, -0.92, 4.98 * s, 1.29)
   }
-  barrier(door, 0.533, -2.421, 0.533, 2.42, 4.65)
+  barrier(door, 0.533, -2.421, 0.533, 2.42, 4.65, true)
   for (const [x, d, X, D] of [
     [-57.12, -23.9, -57.12, -3.28],
     [-57.12, -3.28, -32, -3.28],
@@ -190,7 +208,7 @@ export function terraceWalls() {
 export function seaLife(f) {
   const { put, b } = f
   const teal = 0x577e79,
-    rust = 0xaa5133
+    rust = 0xb8553c
   for (const s of sides) {
     const z = s * 7.033
     b(bath, 0, 1.996, z, 4.561, 5.839, 4.513)
@@ -212,10 +230,32 @@ export function seaLife(f) {
       for (const u of sides) {
         b(cream, x, 1.787, z + u * 0.961, 0.27, 2.903, 0.196)
         b(cream, u * 0.948, 1.787, z + i * 2.317, 0.188, 2.904, 0.181)
-        beam(f, teal, 0, 8.255, z, u * 2.457, 5.397, z + i * 2.441, 0.06)
+        let prev
+        for (const [r, h] of [
+          [0.012, 0.976],
+          [0.051, 0.823],
+          [0.158, 0.477],
+          [0.28, 0.242],
+          [0.434, 0.081],
+          [0.515, 0.052],
+        ]) {
+          const p = [u * r * 5.024, 5.262 + h * 3.34, z + i * r * 5.024]
+          if (prev) beam(f, rust, ...prev, ...p, 0.129, cube)
+          prev = p
+        }
       }
     }
-    put(roof, rust, 0, 5.262, z, 4.994, 3.34, 4.994)
+    put(roof, 0x263950, 0, 5.262, z, 4.994, 3.34, 4.994)
+    b(rust, 0, 5.391, z, 5.06, 0.15, 5.06)
+    b(0x285373, 0, 4.821, z, 4.711, 0.489, 4.707)
+    if (!safe)
+      for (let i = 0; i < 9; i++) {
+        const y = 0.367 + i * 0.448
+        for (const s of sides) {
+          b(border, s * 2.274, y, z, 0.029, 0.021, 4.446)
+          b(border, 0, y, z + s * 2.251, 4.515, 0.021, 0.033)
+        }
+      }
     put(pole, teal, 0, 8.431, z, 0.139, 1.577, 0.139)
     put(orb, brass, 0, 8.277, z, 0.391, 0.372, 0.391)
     put(orb, brass, 0, 9.208, z, 0.182, 0.21, 0.182)
@@ -224,45 +264,19 @@ export function seaLife(f) {
     wroughtLamp(f, -3.45, 0.01, s * 3.64, 4.46)
     b(iron, -1.042, 1.622, s * 2.047, 0.178, 3.52, 0.187)
   }
-  // The pavilion roof crests above the doors and swoops up again at each end.
-  const count = mobile ? 12 : 24
-  for (let k = 0; k < count; k++) {
-    const z = -5.82 + (11.64 * (k + 0.5)) / count
-    const y = 5.932 - 0.934 * Math.sin(Math.abs(z) * 0.493)
-    b(
-      0x404b55,
-      -0.806,
-      y,
-      z,
-      5.542,
-      0.126,
-      11.84 / count,
-      0,
-      0,
-      Math.sign(z) * 0.46 * Math.cos(Math.abs(z) * 0.493),
-    )
-    if (k % 2 === 0) b(zinc, -0.806, y + 0.05, z, 5.57, 0.115, 0.047)
-    const top = 6.29 + 0.004 * z * z
-    b(0x304054, -3.52, (top + y) * 0.5, z, 0.132, top - y, 11.76 / count)
-    if (k % 2 === 0) b(zinc, -3.591, (top + y) * 0.5, z, 0.042, top - y, 0.048)
-    b(zinc, -3.542, top, z, 0.213, 0.086, 11.84 / count)
+  entranceRoof(f, posterShape)
+  // The gates fold back into the entrance. Leave the sightline through
+  // both pavilions and down to the ticket office clear.
+  for (const s of sides) {
+    const z = s * 2.227
+    for (const y of [0.23, 1.049, 2.846]) b(iron, -1.245, y, z, 3.47, 0.083, 0.077)
+    const n = mobile ? 9 : 19
+    for (let i = 0; i < n; i++) {
+      const x = -2.94 + (3.34 * i) / (n - 1)
+      b(iron, x, 1.611, z, 0.043, 2.913, 0.043)
+      if (!safe) put(orb, brass, x, 3.101, z, 0.082, 0.153, 0.082)
+    }
   }
-  b(smoked, 0.66, 1.792, 0, 0.308, 4.761, 4.961)
-  b(iron, -0.271, 3.327, 0, 2.778, 0.235, 5.186)
-  for (const z of [-1.996, 0, 1.996]) b(brass, 0.456, 1.665, z, 0.131, 3.447, 0.093)
-  for (const s of sides) b(brass, 0.372, 1.39, s * 0.164, 0.071, 0.69, 0.072)
-  b(
-    board('SEA LIFE', '#155697', '#f9ffff', '900 102px Arial', 512),
-    -1.755,
-    4.261,
-    0,
-    4.596,
-    1.529,
-    0.168,
-    -Math.PI / 2,
-  )
-  b(board('B R I G H T O N', '#1a4e6d', '#fff7d8'), -1.759, 3.414, 0, 4.46, 0.419, 0.171, -Math.PI / 2)
-  b(iron, -1.51, 3.979, 0, 0.321, 1.44, 4.723)
   for (const d of [-1, 1]) rail(f, iron, -4.31, 2.035 * d, 0.412, 2.035 * d, 0.092, 0.989, 1.28)
 }
 
@@ -292,6 +306,101 @@ const hall = new T.ExtrudeGeometry(new T.Shape(outline.map(([u, d]) => new T.Vec
   depth: 1,
   bevelEnabled: false,
 }).rotateX(-Math.PI / 2)
+let gym
+function gymEntrance(f, x, y) {
+  const { b, put } = f
+  if (!gym) {
+    // The branch uses the cyan and lime mark, set high on the central tablet.
+    const map = canvas(264, 355, (g, w, h) => {
+      g.fillStyle = '#3299ee'
+      g.fillRect(0, 0, w, h)
+      g.fillStyle = '#ffffff'
+      g.font = 'bold 32px Arial'
+      g.fillText('the gym group', 18, 197, 226)
+    })
+    paintMark('The Gym Group', map.image.getContext('2d'), map, '#3299ee', 132, 179, 226, 124)
+    gym = new T.MeshLambertMaterial({ map })
+  }
+  const pale = 0xedeadd,
+    lime = 0xdbd7c6,
+    soot = 0x777469
+  b(border, x, y - 0.157, 0.709, 9.45, 0.358, 1.687)
+  b(lime, x, y + 1.792, 0.754, 2.63, 3.623, 1.316)
+  b(soot, x, y + 2.381, 1.418, 1.301, 1.775, 0.092)
+  b(pale, x, y + 2.41, 1.463, 1.251, 1.754, 0.093)
+  put(posterShape, gym, x, y + 2.413, 1.523, 1.188, 1.678, 1)
+  for (const s of sides) {
+    const u = x + s * 2.646
+    b(ink, u, y + 1.791, 0.102, 2.495, 3.582, 0.163)
+    b(0x394348, u, y + 2.937, 0.249, 2.143, 0.835, 0.148)
+    b(glow, u, y + 3.398, 0.884, 0.841, 0.025, 0.216)
+    for (const j of sides) {
+      b(smoked, u + j * 0.535, y + 1.259, 0.271, 1.016, 2.417, 0.116)
+      b(ink, u + j * 0.056, y + 1.322, 0.334, 0.043, 2.526, 0.112)
+      b(zinc, u + j * 0.208, y + 1.173, 0.463, 0.036, 0.41, 0.038)
+      b(iron, u + j * 0.536, y + 0.11, 0.357, 1.038, 0.172, 0.038)
+      if (!safe)
+        for (const t of sides) b(zinc, u + j * 0.206, y + 1.172 + t * 0.208, 0.395, 0.037, 0.039, 0.172)
+    }
+    b(ink, u, y + 2.494, 0.324, 2.154, 0.119, 0.148)
+    if (s < 0) {
+      b(0x1284bb, u - 0.755, y + 1.277, 0.395, 0.392, 2.089, 0.025)
+      for (let j = 0; j < 6; j++)
+        b(
+          j === 0 ? 0xbcf422 : cream,
+          u - 0.755,
+          y + 1.487 + j * 0.118,
+          0.412,
+          0.254 - (j % 2) * 0.069,
+          0.042,
+          0.018,
+        )
+    }
+    for (const pillar of [1.312, 4.185]) {
+      const v = x + s * pillar
+      b(lime, v, y + 1.814, 0.788, 0.734, 3.74, 1.554)
+      for (const [h, H, w, d, c] of [
+        [0.11, 0.26, 0.879, 1.691, shadow],
+        [0.28, 0.116, 0.817, 1.62, pale],
+        [3.207, 0.085, 0.821, 1.61, pale],
+        [3.384, 0.254, 0.891, 1.68, lime],
+        [3.554, 0.133, 1.021, 1.751, pale],
+      ])
+        b(c, v, y + h, d * 0.499, w, H, d)
+      if (!mobile)
+        for (let j = -3; j <= 3; j++) b(shadow, v + j * 0.102, y + 3.412, 1.679, 0.041, 0.188, 0.022)
+    }
+    if (!safe)
+      for (let j = 0; j < 7; j++) b(border, u + s * 1.169, y + 0.335 + j * 0.444, 0.716, 0.119, 0.016, 1.424)
+  }
+  b(lime, x, y + 3.911, 0.814, 9.201, 0.668, 1.714)
+  b(pale, x, y + 4.278, 0.826, 9.535, 0.178, 1.833)
+  b(border, x, y + 4.436, 0.799, 9.738, 0.129, 2.017)
+  b(pale, x, y + 4.597, 0.798, 9.889, 0.242, 2.105)
+  b(lime, x, y + 4.995, 0.732, 9.392, 0.571, 1.844)
+  b(pale, x, y + 5.419, 0.731, 9.631, 0.267, 1.953)
+  b(shadow, x, y + 5.588, 0.728, 9.847, 0.112, 1.994)
+  for (let j = -4; j <= 4; j++) {
+    const u = x + j
+    put(pole, border, u, y + 3.939, 1.683, 0.246, 0.063, 0.246, 0, 0, Math.PI / 2)
+    put(pole, pale, u, y + 3.939, 1.713, 0.191, 0.046, 0.191, 0, 0, Math.PI / 2)
+    if (!mobile)
+      for (let i = 0; i < 6; i++) {
+        b(
+          lime,
+          u + 0.059 * Math.cos(i * 1.0472),
+          y + 3.939 + 0.059 * Math.sin(i * 1.0472),
+          1.745,
+          0.081,
+          0.047,
+          0.061,
+          0,
+          i * 1.0472,
+        )
+      }
+  }
+}
+
 export function terraces(f, node, site) {
   const { put, b } = f
   const top = 6.16
@@ -314,30 +423,35 @@ export function terraces(f, node, site) {
     courses(f, u, X, z, 0, top)
     for (let i = 0; i <= Math.round((X - u) / 11); i++) {
       const x = u + (i * (X - u)) / Math.round((X - u) / 11)
+      if (
+        (u === 0 && (Math.abs(x - 54.129) < 5.26 || Math.abs(x - 92.31) < 5.68)) ||
+        (u < 0 && (Math.abs(x + 43) < 5.11 || Math.abs(x + 8.34) < 3.83))
+      )
+        continue
       b(ashlar, x, 2.372, z + 0.117, 0.626, 6.88, 0.325)
       b(border, x, 4.956, z + 0.156, 0.845, 0.19, 0.431)
       b(cream, x, 5.196, z + 0.147, 0.98, 0.291, 0.486)
       b(shadow, x, 0.478, z + 0.126, 0.892, 0.69, 0.453)
     }
   }
+  gymEntrance(f, 54.129, relief(...point(site, 54.129, 1.422)) - node.position.y + 0.092)
   for (const [x, z, w, name] of [
     [-43, -3.3, 10, 'SEA LIFE  •  BRIGHTON'],
     [-8.34, -3.8, 6.4, 'AQUARIUM'],
-    [53.89, 0, 9.53, 'the gym group'],
     [92.31, 0, 10.7, 'T E R R A C E S'],
   ]) {
-    b(iron, x, 1.866, z + 0.056, w, 4.669, 0.132)
+    b(iron, x, 1.866, z + 0.211, w, 4.669, 0.132)
     for (let i = 0; i < 6; i++) {
       const u = x - w * 0.5 + ((i + 0.5) * w) / 6
-      b(smoked, u, 1.692, z + 0.117, w / 6 - 0.083, 3.794, 0.094)
-      b(zinc, u, 2.562, z + 0.162, w / 6 - 0.075, 0.068, 0.058)
+      b(smoked, u, 1.692, z + 0.313, w / 6 - 0.083, 3.794, 0.094)
+      b(zinc, u, 2.562, z + 0.386, w / 6 - 0.075, 0.068, 0.058)
       if (i === 2 || i === 3)
-        b(brass, u + (i === 2 ? 1 : -1) * (w / 12 - 0.145), 1.151, z + 0.272, 0.055, 0.78, 0.058)
+        b(brass, u + (i === 2 ? 1 : -1) * (w / 12 - 0.145), 1.151, z + 0.493, 0.055, 0.78, 0.058)
     }
-    const sign = board(name, x < 0 ? '#076598' : x < 74 ? '#234b61' : '#38393b', '#f5e9cf', 'bold 84px Arial')
-    b(sign, x, 4.035, z + 0.182, w + 0.233, 0.842, 0.187)
-    b(iron, x, 3.528, z + 0.89, w + 0.357, 0.163, 1.873)
-    for (const i of [-1, 0, 1]) b(glow, x + i * w * 0.345, 3.444, z + 1.13, 0.797, 0.055, 0.086)
+    const sign = board(name, x < 0 ? '#076598' : '#38393b', '#f5e9cf', 'bold 84px Arial')
+    b(sign, x, 4.304, z + 0.528, w + 0.233, 0.842, 0.187)
+    b(iron, x, 3.29, z + 0.658, w + 0.357, 0.143, 1.176)
+    for (const i of [-1, 0, 1]) b(glow, x + i * w * 0.345, 3.202, z + 0.827, 0.797, 0.055, 0.086)
   }
   for (let j = 0; j < 21; j++) {
     const x = 2.722 + j * 5.524

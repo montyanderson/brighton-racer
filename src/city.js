@@ -19,14 +19,9 @@ import { shipStreet, roasteryFront } from './trading.js'
 import * as T from 'three'
 import { featureFront } from './centre/stJames.js'
 import { brightonBuildings, brightonLandmarks } from './brighton.js'
-import { data, wall, streets, polyline, shops } from './streets.js'
+import { data, wall, streets, polyline, shops, localRoads } from './streets.js'
 import { canvas, scenery, cube, pole, pick } from './art.js'
-import { roadSurface } from './render.js'
-const repeat = (map, n = 1) => {
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  map.repeat.set(n, n)
-  return map
-}
+import { roadSurface } from './asphalt.js'
 // Build contiguous surface buffers in city blocks, including the real footprints.
 function panels(scene) {
   const batches = new Map()
@@ -179,16 +174,11 @@ export function makeCity(scene, preview = null, renderer) {
   const surf = panels(scene)
   let updateRoad, blocks
   if (!preview) {
-    const asphalt = repeat(
-      new T.TextureLoader().load('./asphalt.jpg', (t) => t.userData.onLoad?.()),
-      177,
-    )
-    asphalt.colorSpace = T.SRGBColorSpace
-    asphalt.anisotropy = 12
-    updateRoad = roadSurface(scene, asphalt, true, true)
+    const { tarmac, update } = roadSurface(scene, localRoads)
+    updateRoad = update
     const pavingMat = groundCover(illuminated(pavement()), 0.951)
     surf.paving = pavingMat
-    blocks = cityBlocks(scene, panels, asphalt, pavingMat, drawShop)
+    blocks = cityBlocks(scene, panels, tarmac, pavingMat, drawShop)
     if (!mobile) for (let t of data.paving) surf.flat(pavingMat, t, 0.095, 3.41)
   }
   const signs = streetSigns()
@@ -397,8 +387,8 @@ export function makeCity(scene, preview = null, renderer) {
         updateGardner(p, wet)
         windows.uniforms.rain.value = wet ? 1 : 0
         updateCover(p)
-        blocks(wet, p)
-        updateRoad(wet, p)
+        blocks(p)
+        updateRoad(p)
       }
     : updateRoad
 }

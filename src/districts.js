@@ -14,8 +14,7 @@ import { markStreet } from './roadPaint.js'
 import { roofscape } from './roofDrive.js'
 import { registerAirspace } from './airspace.js'
 import { horizon } from './skyline.js'
-import { groundCover } from './landCover.js'
-import { illuminated, lantern } from './illumination.js'
+import { lantern } from './illumination.js'
 import { closeStreets, detailCells } from './streetDetail.js'
 import { streetObjects, streetDetail } from './streetlife.js'
 import { atStation } from './stationPlan.js'
@@ -26,6 +25,8 @@ import rawFeatures from './places.json?raw'
 import { paintSquare } from './downland.js'
 import { cricket, courtBanks } from './marinePlan.js'
 import { paintField } from './playingField.js'
+import { oldSeaCycle, seaCycleways } from './seaCyclePlan.js'
+import { cycleStrip } from './cycleStrip.js'
 import { plant, woodland } from './grove.js'
 import planting from './canopy.json'
 import { outside, meadow } from './outdoors.js'
@@ -42,7 +43,7 @@ import { signPage } from './frontage.js'
 import { districtSize as size, districtKey, districtDistance } from './cityGrid.js'
 import { data, outer, shops, nearest, wallBatch, houseBlocks, unpack } from './streets.js'
 
-export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
+export function cityBlocks(scene, panels, tarmac, paving, drawShop) {
   const blocks = new Map(),
     active = new Map()
   const cell = (x) => Math.floor(x / size)
@@ -103,11 +104,16 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
   tunnelPaving(at)
   boulevardPaving(at)
   ambulancePaving(at)
+  seaCycleways((row) => {
+    const { left, right } = row
+    ;(at((left.x + right.x) * 0.5, (left.z + right.z) * 0.5).seaCycle ??= []).push(row)
+  })
   for (const row of streetObjects)
     if (!plaza(row[1], row[2]) && !inTunnel(row[1], row[2], 2.3) && !atStation(row[1], row[2]))
       (at(row[1], row[2]).street ??= []).push(row)
   for (const row of features)
     if (
+      !(row[0] === 'cycle' && oldSeaCycle(row[1], row[2], row[3], row[4])) &&
       !gapFurniture(row) &&
       !(row[0] === 'waste_basket' && row[1] >= -84 && row[1] < -53 && row[2] > 766 && row[2] < 804) &&
       !plaza(row[1], row[2]) &&
@@ -191,13 +197,6 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
       new T.MeshLambertMaterial({ color, side: T.DoubleSide }),
     ]),
   )
-  const tarmac = new T.MeshStandardMaterial({
-    map: asphalt,
-    color: 0xc4c5c6,
-    roughness: 0.83,
-    bumpMap: mobile ? null : asphalt,
-    bumpScale: 0.015,
-  })
   const line = new T.MeshLambertMaterial({ color: 0xeee3ca })
   for (const m of [...Object.values(colors), tarmac, line]) m.userData.floor = true
   // Small waves in the enclosed lagoon, kept separate from the sea swell.
@@ -219,7 +218,6 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
     metalness: 0.22,
     side: T.DoubleSide,
   })
-  groundCover(illuminated(tarmac), 0.448)
   colors.water.userData.floor = true
   colors.downs = colors.grass = meadow
   colors.beach = shingle()
@@ -271,6 +269,10 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
     for (const f of block.features) {
       outside(f, surf, along, put, !block.registered)
       if (++n % 8 === 0) yield
+    }
+    for (const row of block.seaCycle ?? []) {
+      cycleStrip(surf, row)
+      if (++n % 5 === 0) yield
     }
     for (const row of block.street || []) {
       streetDetail(row, surf, along, put)
@@ -455,11 +457,9 @@ export function cityBlocks(scene, panels, asphalt, paving, drawShop) {
     return changed
   }
 
-  return (wet, p) => {
+  return (p) => {
     updateBridges(p)
     garage(p)
-    tarmac.color.set(wet ? 0x828896 : 0xc4c5c6)
-    tarmac.roughness = wet ? 0.42 : 0.83
     // Distant scenery shares the street building budget. Close detail
     // still advances every frame, even on a long run through dense blocks.
     const horizonDeadline = performance.now() + (mobile ? 2.6 : 2.57)

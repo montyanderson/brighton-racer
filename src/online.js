@@ -356,6 +356,19 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
       // The bank angle crosses ±π during an aileron roll.
       p.bank = turn(p.bank + turn(p.target.bank - p.bank) * t)
       p.a += turn(p.target.a - p.a) * t
+      // Local scenery reacts to the same motion that is drawn. Do not
+      // infer a velocity across teleports, zero-length frames or spawns.
+      if (p.kind >= -1 && p.z > 739 && p.z < 825 && p.x > -55 && p.x < 265 && dt > 0) {
+        const m = (p.motion ??= {})
+        m.x = p.x
+        m.y = p.y
+        m.z = p.z
+        m.angle = p.a
+        m.vx = (p.x - oldX) / dt
+        m.vz = (p.z - oldZ) / dt
+        m.speed = Math.hypot(m.vx, m.vz)
+        if (m.speed > 110) m.speed = 0
+      } else if (p.motion) p.motion.speed = 0
       for (const k of ['flip', 'roll']) {
         const v = turn(p[k] + turn(p.target[k] - p[k]) * t)
         p[k] = Math.abs(v) < 0.004 ? 0 : v

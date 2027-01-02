@@ -24,6 +24,7 @@ import { nearSea, cityReach, seaReach } from './visibility.js'
 import { watercraft } from './powerboats.js'
 import { pilot, floatHull } from './planing.js'
 import { dimensions } from './contacts.js'
+import { roadside } from './roadside.js'
 import { bounds, roadSlot } from '../worker/vehicles.mjs'
 import { airPose } from './airFrame.js'
 import { aerobatics } from './tricks.js'
@@ -257,7 +258,7 @@ const updateStation = station(scene)
 const trains = railway(scene)
 const showDetails = streetDetails(scene, mobile)
 const clipShadows = mobile ? null : streetShadows(scene)
-const { render, preview } = createRenderer(renderer, scene, camera, () => quality === 'eco')
+const { render, preview } = createRenderer(renderer, scene, camera, () => quality)
 const rain = weather(renderer)
 const vehicleKey = 'brighton.garage.vehicle.v1'
 let selectedVehicle
@@ -1835,6 +1836,14 @@ const shards = mats([0xb3f5fc, 0x4c737d, 0xe3fffb])
 const bits = mats([0x272025, 0xda1717, 0x9fafbb, 0xffc450]),
   spray = mats([0xffffff, 0xc9efff, 0xeafaff]),
   dust = mats([0xffdea9, 0xd7ab78, 0xdbc196])
+let nextClatter = 0
+const roadProps = roadside(scene, state, (post, speed, kick) => {
+  if (state.time < nextClatter) return
+  nextClatter = state.time + 0.083
+  P.shake = Math.max(P.shake, Math.min(0.116, kick * 0.092))
+  audio.impact(Math.min(7.3, Math.max(1, speed * 0.29)))
+  if (post.free) burst(post.x, post.y, post.z, 6, 3, bits, 0.067)
+})
 function crash(speed, x, z) {
   if (speed < 3.4 || impactCD > 0) return
   flight.hit()
@@ -2200,6 +2209,7 @@ function frame(dt, lastStep) {
   }
   law.update(focus(), dt)
   cars(dt, focus(), lastStep)
+  roadProps(dt, focus(), car.spec)
   if (car.spec.bike && !state.live?.hold) balance(P, keys, dt, setWheelie)
   trials.step(dt)
   jobs.step(dt)
@@ -2303,12 +2313,16 @@ function cameraUpdate(dt) {
   car.root.rotation.set(P.pitch + tip, -shownHeading, (P.bank || 0) + roll, 'YXZ')
   airPose(car.root, bounds(car.spec), P.pitch + tip, shownHeading, (P.bank || 0) + roll, P.flip, P.roll, bike)
   car.shadowMesh.visible = !P.afloat && P.y - (P.ground ?? P.y) < 5
+  car.contact?.(P.y - (P.ground ?? P.y), P.stopping, !P.walk && !state.ride)
   car.shadowMesh.position.set(P.x, (P.ground ?? P.y) + 0.03, P.z)
   car.shadowMesh.rotation.set(P.groundPitch || 0, -shownHeading, P.groundBank || 0, 'YXZ')
   car.body.rotation.z = bike ? 0 : P.lean
   car.body.rotation.x = P.dive
   car.body.position.y = (P.spring || 0) + Math.sin(P.dist * 2.1) * 0.003
-  if (car.tail) car.tail.color.set(P.stopping ? 0xff634e : 0xff1734).multiplyScalar(P.stopping ? 4.5 : 1.65)
+  if (car.tail)
+    car.tail.color
+      .set(P.stopping ? 0xff4734 : 0xff1426)
+      .multiplyScalar(P.stopping ? 4.1 : 0.61 + evening.lamps.value * 0.85)
   car.wheels.forEach(({ hub, rim, radius }, i) => {
     if (bike) {
       hub.position.y = car.spec.radius
@@ -2748,7 +2762,8 @@ function loop(now) {
   )
   if (dt === null) return
   last = now
-  const started = performance.now(), nearby = state.nearbyCars
+  const started = performance.now(),
+    nearby = state.nearbyCars
   const hideGarage = !!(state.ride || state.job || state.work || state.live?.active || state.trial?.book)
   if (garageButton.hidden !== hideGarage) garageButton.hidden = hideGarage
   const available = !!(P.spec?.blues && !state.ride && !P.walk && !state.shop && !state.job)
@@ -2798,7 +2813,11 @@ function loop(now) {
     for (let i = 0; i < parts; i++) cars(dt / parts, focus(), i === parts - 1)
     crowd.step(dt, P, focus(), state.nearbyCars ?? traffic, car.spec.bus)
   }
-  if (nearby && state.nearbyCars === nearby && performance.now() - started < (mobile || quality === 'eco' ? 10 : 4))
+  if (
+    nearby &&
+    state.nearbyCars === nearby &&
+    performance.now() - started < (mobile || quality === 'eco' ? 10 : 4)
+  )
     display.prepare(nearby, focus())
   const shoreDistance = sea?.(raining, focus(), state.time, state.ride?.pod, expanse, state)
   beachAircraft(focus(), raining)

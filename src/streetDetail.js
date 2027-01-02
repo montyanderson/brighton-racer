@@ -1,6 +1,7 @@
 import { doorway, lowerSash, upperSash, roofTrim } from './joinery.js'
 import { upstairs } from './roofSurvey.js'
 import { edging } from './paving.js'
+import { sceneryLod } from './sceneryLod.js'
 import * as T from 'three'
 import { fixedScenery, scenery, tile, pole, blob } from './art.js'
 import { mobile, safe } from './device.js'
@@ -569,6 +570,8 @@ export function closeStreets(scene, panels, active) {
     yield* assemble()
     yield* surf.assemble()
     fixedScenery(group)
+    group.userData.lod = sceneryLod(group, mobile)
+    group.userData.lod?.(Math.max(0, Math.hypot(x - cell.x, z - cell.z) - size * 0.7072))
     scene.add(group)
     group.userData.disposeSigns = signs?.dispose
     built.set(cell, group)
@@ -587,6 +590,7 @@ export function closeStreets(scene, panels, active) {
           )
           if (d > radius + 18) continue
           keep.add(cell)
+          built.get(cell)?.userData.lod?.(d)
           if (d <= radius && pending?.cell !== cell && !built.has(cell)) queue.push({ cell, d })
         }
       }

@@ -49,7 +49,9 @@ export const courses = [
     'Pier slalom',
     'Thread the gates to the fairground',
     [
-      [3.021, 162],
+      // Clear the end of the Winter Garden, including the long chase
+      // camera on the bus. Both wheels and camera start in the east aisle.
+      [3.021, 172.25],
       [3.025, 192],
       [3.14, 211],
       [-1.32, 229],

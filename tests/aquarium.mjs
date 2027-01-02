@@ -1,3 +1,4 @@
+import { muteTestPage } from './quiet.mjs'
 import { chromium, webkit, devices } from 'playwright'
 import { mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
@@ -18,6 +19,7 @@ try {
       ? { ...devices['iPhone 13'], viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 }
       : { viewport: { width: 1440, height: 810 } },
   )
+  await p.addInitScript(muteTestPage)
   p.on('pageerror', (e) => {
     console.log('ERROR', e.message.slice(0, 146))
     errors.push(e.message)
@@ -103,6 +105,62 @@ try {
   }
   const end = await shot('again')
   assert(end[5] - exit[5] < 32 && end[6] - exit[6] < 10)
+  // Walk the mapped approach too, with the same walls and vertical
+  // contacts as keyboard and touch input. A point beside the fountain
+  // leaves room to negotiate both flights without hitting its rim.
+  const walk = (returning) =>
+    p.evaluate(async (returning) => {
+      const { court, courtLocal, stairHeight } = await import('/src/aquariumPlan.js')
+      const { state, frame, driver, renderer } = playa
+      const { P, keys } = state
+      const pos = driver.g.position
+      const goal = returning ? -10 : 28.2
+      const facing = (returning ? -Math.PI / 2 : Math.PI / 2) + court.a
+      const samples = [],
+        seen = new Set()
+      let jump = 0,
+        verticalError = 0
+      P.eye = true
+      keys.w = true
+      for (let j = 0; j < 950; j++) {
+        const [u, v] = courtLocal(pos.x, pos.z)
+        if (Math.abs(u - goal) < 0.08) break
+        P.cam = facing + (returning ? -1 : 1) * Math.atan2(-0.94 - v, 5)
+        P.look = 0
+        const h = pos.y
+        if (u >= 0 && u < 29) verticalError = Math.max(verticalError, Math.abs(h - stairHeight(u)))
+        for (const k of [-4, 0, 4, 8, 14, 18, 22, 27])
+          if (Math.abs(u - k) < 0.05 && !seen.has(k)) {
+            seen.add(k)
+            samples.push([u, v, h].map((x) => +x.toFixed(2)))
+          }
+        frame(1 / 60, true)
+        jump = Math.max(jump, Math.abs(h - pos.y))
+      }
+      keys.w = false
+      return {
+        samples,
+        jump,
+        verticalError,
+        end: courtLocal(pos.x, pos.z),
+        ok: globalThis.testAudioMuted && !renderer.getContext().isContextLost(),
+      }
+    }, returning)
+  for (const returning of [false, true]) {
+    const result = await walk(returning)
+    console.log(returning ? 'Ascent' : 'Descent', JSON.stringify(result))
+    assert.equal(result.samples.length, 8)
+    assert(result.ok && result.jump < 0.18 && result.verticalError < 0.072)
+    assert(Math.abs(result.end[0] - (returning ? -10 : 28.2)) < 0.11)
+    await p.waitForFunction(() => playa.state.door?.[4] === 'SEA LIFE Brighton', null, { timeout: 3000 })
+    if (!returning) {
+      await shot('tickets')
+      await key('e')
+      await p.waitForFunction(() => playa.state.shop?.stamp, null, { timeout: 4000 })
+      await key('f')
+      await p.waitForFunction(() => !playa.state.shop)
+    }
+  }
   assert.deepEqual(errors, [])
   assert.equal(total, 3)
 } finally {

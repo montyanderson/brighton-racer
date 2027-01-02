@@ -1,3 +1,4 @@
+import { sceneryLod } from './sceneryLod.js'
 import { grandstand, paddock, raceBuildings } from './grandstand.js'
 import { relay, broadcastWalls } from './whitehawk.js'
 import { turfSections, stand, transmitter, paddock as yard } from './turfPlan.js'
@@ -23,6 +24,8 @@ import { seaVillage, villageWalls, hotHut, beachLockers } from './seaVillage.js'
 import { pool, club, lockers, sauna, beachStore } from './lanesPlan.js'
 import { lanes, poolWalls } from './seaLanes.js'
 import { volksClub, pirates, anchor, shelter, retailWalls } from './volksClub.js'
+import { court } from './aquariumPlan.js'
+import { ticketCourt, courtWalls } from './ticketCourt.js'
 import { seaLife, terraces, terraceWalls } from './terraces.js'
 import { zipSites, shoreSites } from './esplanadePlan.js'
 import { zipDeck, tower, cables, ship, zipWalls } from './zipDeck.js'
@@ -92,6 +95,7 @@ const builders = {
   lanes,
   concorde,
   seaLife,
+  ticketCourt,
   terraces,
   volksClub,
   pirates,
@@ -130,6 +134,7 @@ export function landmarkStream(scene) {
   clubWalls()
   garageWalls()
   terraceWalls()
+  courtWalls()
   villageWalls()
   poolWalls()
   cliffSupports()
@@ -156,6 +161,7 @@ export function landmarkStream(scene) {
     liftSite,
     ...zipSites,
     ...shoreSites,
+    court,
     ...buildings,
     ...sites,
     ...clubSites,
@@ -217,6 +223,8 @@ export function landmarkStream(scene) {
         })
         live.delete(site)
       }
+      const edge = Math.max(0, distance - (site.extent || w * 0.58))
+      if (art) art.userData.lod?.(edge)
       if (!builders[id] || art || distance > r) continue
       const node = new T.Group()
       node.name = 'Landmark · ' + id
@@ -225,6 +233,8 @@ export function landmarkStream(scene) {
       const frame = kit(node)
       builders[id](frame, node, site)
       frame.finish()
+      node.userData.lod = sceneryLod(node, mobile)
+      node.userData.lod?.(edge)
       scene.add(node)
       live.set(site, node)
     }

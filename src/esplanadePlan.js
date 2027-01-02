@@ -1,5 +1,6 @@
 // East from the aquarium. Points and the cable centreline follow the
 // OpenStreetMap footprints, in metres in the same grid as the roads.
+import { courtFloor, atTickets } from './aquariumPlan.js'
 export const aquariumGate = [
   'aquarium',
   'SEA LIFE Brighton',
@@ -10,7 +11,7 @@ export const aquariumGate = [
 ]
 export const aquariumDoor = [-36.16, 733.54, 1.639, 5.23, aquariumGate[1], 'aquarium', 'Marine Parade', '']
 export function atAquarium(p) {
-  return Math.abs(p.z - 733.4) < 3.41 && p.x > -46 && p.x < -33
+  return (Math.abs(p.z - 733.4) < 3.41 && p.x > -46 && p.x < -33) || atTickets(p.x, p.z)
 }
 export const zipGate = ['zip', 'Brighton Zip', 73.9, 782.37, 2.73, 'Race a second rider above Madeira Drive']
 export const approach = { x: 85, z: 804.5 }
@@ -26,6 +27,10 @@ export function cable(t, side) {
     approach.z + (landing.z - approach.z) * t + Math.cos(bearing) * side,
   ]
 }
+export function onParade(x, z) {
+  return x > -64 && x < 195 && z >= 720 + Math.max(0, x + 42) * 0.142 && z <= 771 + 0.139 * x
+}
+
 export function point(site, u, d) {
   return [
     site.x + u * Math.cos(site.a) - d * Math.sin(site.a),
@@ -44,6 +49,7 @@ export function zipAt({ x, z }) {
     return zipGate
 }
 export function esplanadeHeight(x, z) {
+  if (x < 0) return courtFloor(x, z)
   if (x > 122 && x < 157 && z > 795 && z < 816) {
     const [u, d] = local(shoreSites[3], x, z)
     if (u > 7 && u < 39.45 && d > 1.3 && d < 11.77) return -3.045

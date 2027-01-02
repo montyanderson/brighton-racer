@@ -355,7 +355,11 @@ function annex(kit, fine) {
   kit.b(porcelain, cx - 0.351, 3.074, tail, 9.771, 0.716, 0.296)
   kit.b(navy, cx - 0.351, 3.044, tail + 0.11, 9.663, 0.632, 0.137)
   for (const t of [-1, 1]) {
-    kit.b(cream, cx - 0.323 + t * 4.669, 1.544, tail, 0.292, 3.089, 0.43)
+    const post = cx - 0.323 + t * 4.669
+    kit.b(cream, post, 1.544, tail, 0.292, 3.089, 0.43)
+    // The flanking walls stop at the corners. Give the projecting jambs a
+    // return so the chase camera clears the posts as well as the car.
+    fence([post - t * 0.149, tail + 0.215], [post + t * 0.261, tail + 0.215], 3.47)
   }
   const end = kit.front(cx - 0.35, tail, 0)
   end.sign(

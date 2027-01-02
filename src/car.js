@@ -1,3 +1,4 @@
+import { polish, underbody } from './carFinish.js'
 import { lightBar } from './responseCars.js'
 import { specials, models, fleet, collection, roadSlot } from '../worker/vehicles.mjs'
 export { trafficInfo, models } from '../worker/vehicles.mjs'
@@ -460,6 +461,9 @@ function finishCar(root, body, wheels, bags, paint, tail, shadowMesh, spec, priv
   // Consolidate the moving vehicle by material while keeping dentable vertices.
   const parts = body.children.filter((o) => !bags.includes(o))
   const glazing = glass.clone()
+  polish(paint)
+  polish(glazing, true)
+  const contact = underbody(shadowMesh, wheels, spec)
   for (let o of parts) if (o.material === glass || o.material === sideGlass) o.material = glazing
   const batches = combinePanels(parts, true)
   for (const part of parts) body.remove(part)
@@ -489,12 +493,14 @@ function finishCar(root, body, wheels, bags, paint, tail, shadowMesh, spec, priv
     paint,
     tail,
     shadowMesh,
+    contact,
     deform,
     wear,
     glass: glazing,
     dispose() {
       root.removeFromParent()
       shadowMesh.removeFromParent()
+      shadowMesh.material.dispose()
       this.nose?.dispose()
       for (const [geometry] of panels) geometry.dispose()
       this.look?.dispose()

@@ -25,6 +25,7 @@ export const glow = new T.MeshBasicMaterial({ color: 0xffde8d })
 
 const labels = new Map()
 const venues = new Map([
+  ['SEA LIFE  •  BRIGHTON', 'Sea Life Centre'],
   ['V O L K S', 'Volks'],
   ['OFF THE HOOK', 'OFF THE HOOK - Fish and Chips'],
   ['LUNA   HUT', 'Luna Hut Sea Lanes'],

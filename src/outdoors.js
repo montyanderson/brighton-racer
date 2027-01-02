@@ -1,4 +1,5 @@
 import { lantern } from './illumination.js'
+import { onParade } from './esplanadePlan.js'
 import * as T from 'three'
 import { pole, orb, canvas } from './art.js'
 import { nearest, wall } from './streets.js'
@@ -97,6 +98,7 @@ export function outside([kind, x, z, a, w, d, sport], surf, along, put, register
     return
   }
   if (kind === 'path' || kind === 'cycle' || kind === 'walk') {
+    if (kind !== 'cycle' && (onParade(x, z) || onParade(a, w))) return
     const len = Math.hypot(a - x, w - z)
     const u = (w - z) / len,
       v = (x - a) / len
