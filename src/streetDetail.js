@@ -3,6 +3,7 @@ import { upstairs } from './roofSurvey.js'
 import { edging } from './paving.js'
 import { sceneryLod } from './sceneryLod.js'
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { fixedScenery, scenery, tile, pole, blob } from './art.js'
 import { mobile, safe } from './device.js'
 import { gardenName } from './park.js'
@@ -12,6 +13,8 @@ import { frameAt, leanBike } from './gardnerRow.js'
 import { graphics, dice, leafSprigs } from './gardnerArt.js'
 import { signPage } from './frontage.js'
 import { recordCrates, chemist, laundry, bookseller } from './windowStock.js'
+import { barberPole, goldLeaf } from './shopEffects.js'
+import { fittings, shopJoinery, streetNumber, suspendedSign } from './shopFittings.js'
 import { shopLayout } from './shopPlan.js'
 
 const ink = 0x222528,
@@ -22,6 +25,7 @@ const colors = [
   0x8c3531, 0xce7347, 0x314b53, 0xb89b67, 0xab3c52, 0xd9aa43, 0xe7ddbf, 0x577a68, 0x784b45, 0x313239,
 ]
 const sides = [-1, 1]
+const cushion = mobile ? null : new RoundedBoxGeometry(1, 1, 1, 1, 0.178)
 const bud = new T.IcosahedronGeometry(0.5, 0)
 const sprig = new T.PlaneGeometry()
 const taper = new T.CylinderGeometry(0.5, 0.354, 1, 10)
@@ -85,6 +89,8 @@ function dressShop(f, surf, { unit, paint }) {
     id,
     shop: [x, z, , w, name, type],
   } = unit
+  const layout = shopLayout(unit)
+  const trim = fittings(unit, layout)
   const {
     room,
     door,
@@ -103,7 +109,7 @@ function dressShop(f, surf, { unit, paint }) {
     flower,
     clothing,
     food,
-  } = shopLayout(unit)
+  } = layout
   const rand = dice(2237 + id * 811)
   const pick = () => colors[Math.floor(rand() * colors.length)]
   const metal = pub || hotel || id % 3 === 1 ? brass : 0xbab9ad
@@ -124,6 +130,8 @@ function dressShop(f, surf, { unit, paint }) {
   }
   box(0x17191a, 0, 3.264, 0.312, w + 0.022, 0.049, 0.203)
   box(metal, 0, 2.563, 0.343, w, 0.019, 0.095)
+  shopJoinery(box, unit, layout, trim, paint, metal, mobile)
+  if (!safe) goldLeaf(f, surf, door, width, streetNumber(unit.shop[7]), trim.classic)
   groundShadow(f, 0, 0.264, w * 1.36, 1.14)
   if (canopy) {
     box(cream, 0, 2.131, 0.331 + overhang, w, 0.022, 0.014)
@@ -138,9 +146,9 @@ function dressShop(f, surf, { unit, paint }) {
     }
   } else if (!safe && id % 3 === 2) {
     for (const k of sides) {
-      box(ink, k * w * 0.318, 3.424, 0.49, 0.047, 0.034, 0.612)
-      box(ink, k * w * 0.318, 3.375, 0.767, 0.39, 0.107, 0.129)
-      box(warm, k * w * 0.318, 3.317, 0.76, 0.341, 0.014, 0.093)
+      box(ink, k * w * 0.281, 3.424, 0.49, 0.047, 0.034, 0.612)
+      box(ink, k * w * 0.281, 3.375, 0.767, 0.39, 0.107, 0.129)
+      box(warm, k * w * 0.281, 3.317, 0.76, 0.341, 0.014, 0.093)
     }
   }
   const electronics = /^(mobile_phone|electronics|computer|bookmaker)$/.test(type)
@@ -161,8 +169,9 @@ function dressShop(f, surf, { unit, paint }) {
       if (section < 0.5) continue
       const length = section * 0.87
       if (pub) {
-        for (let k = 1; k <= 3; k++)
-          box(brass, u + section * (k * 0.25 - 0.5), 2.316, 0.216, 0.02, 0.298, 0.023)
+        if (!trim.lead || mobile)
+          for (let k = 1; k <= 3; k++)
+            box(brass, u + section * (k * 0.25 - 0.5), 2.316, 0.216, 0.02, 0.298, 0.023)
         box(wood, u, 0.849, -0.412, section, 0.103, 0.59)
         const count = safe ? 2 : Math.min(7, Math.floor(length / 0.17))
         for (let i = 0; i < count; i++) {
@@ -198,7 +207,7 @@ function dressShop(f, surf, { unit, paint }) {
           }
           if (length > 1.08) pot(f, u + length * 0.33, 0.843, -0.571, 0.146)
         }
-        if (j === 0 && !safe && length > 0.73)
+        if (j === 0 && !safe && length > 0.73 && (type === 'bakery' || type === 'cafe' || type === 'coffee'))
           print(surf, f, type === 'bakery' ? 6 : 7, u, 1.29, -0.259, 0.579, 0.424)
       } else if (type === 'music') {
         recordCrates(f, u, length, rand)
@@ -271,13 +280,25 @@ function dressShop(f, surf, { unit, paint }) {
           box(wood, u, 1.503, -1.13, length * 0.74, 1.49, 0.092)
           box(0x8da4a6, u, 1.503, -1.065, length * 0.66, 1.391, 0.055)
         }
+        const padded = mobile ? box : (...a) => shape(cushion, ...a)
         const leather = [0x292521, 0x904935, 0x223f41, 0x3b363a][id % 4]
         shape(pole, metal, u, 0.533, -0.494, 0.11, 0.591, 0.11)
-        box(leather, u, 0.799, -0.494, 0.59, 0.151, 0.519)
-        box(leather, u, 1.071, -0.686, 0.584, 0.489, 0.134, 0, 0, 0.131)
+        padded(leather, u, 0.799, -0.494, 0.59, 0.151, 0.519)
+        padded(leather, u, 1.071, -0.686, 0.584, 0.489, 0.134, 0, 0, 0.131)
         if (!safe) {
-          box(leather, u, 1.352, -0.739, 0.315, 0.13, 0.131, 0, 0, 0.136)
-          for (const k of sides) box(metal, u + 0.279 * k, 0.978, -0.457, 0.059, 0.047, 0.418)
+          padded(leather, u, 1.352, -0.739, 0.315, 0.13, 0.131, 0, 0, 0.136)
+          for (const k of sides) {
+            box(metal, u + 0.279 * k, 0.978, -0.457, 0.059, 0.047, 0.418)
+            box(metal, u + 0.274 * k, 0.902, -0.278, 0.038, 0.146, 0.046)
+            if (!mobile) padded(leather, u + 0.282 * k, 1.013, -0.463, 0.076, 0.052, 0.377)
+          }
+          if (trim.barber && !mobile) {
+            shape(pole, metal, u, 0.22, -0.48, 0.447, 0.044, 0.447)
+            shape(pole, ink, u, 0.347, -0.48, 0.159, 0.233, 0.159)
+            for (const k of sides) box(metal, u + 0.16 * k, 0.58, -0.174, 0.027, 0.36, 0.03, 0, 0, -0.521)
+            box(metal, u, 0.421, -0.081, 0.442, 0.041, 0.167)
+            box(ink, u, 0.449, -0.081, 0.409, 0.024, 0.14)
+          }
         }
       } else if (hotel || civic || art) {
         const ww = Math.min(length * 0.88, 0.884)
@@ -302,28 +323,20 @@ function dressShop(f, surf, { unit, paint }) {
           }
         }
       }
-      if (!safe) box(paint, u, 0.284, 0.278, section * 0.94, 0.238, 0.049)
+      if (!safe && (!trim.dress || mobile)) box(paint, u, 0.284, 0.278, section * 0.94, 0.238, 0.049)
     }
   }
-  if (room === 3 && /barber|clippers|shave|scissors|fade/i.test(name)) {
+  if (trim.barber) {
     const u = -side * edge
     for (const d of sides) {
       box(metal, u, 1.938 + d * 0.353, 0.409, 0.079, 0.088, 0.366)
       shape(pole, metal, u, 1.938 + d * 0.337, 0.529, 0.191, 0.123, 0.191)
     }
-    for (let k = 0; k < 10; k++)
-      shape(
-        pole,
-        [0x9c2931, cream, 0x2d498c, cream][k % 4],
-        u,
-        1.939 + 0.055 * (k - 4.5),
-        0.529,
-        0.144,
-        0.058,
-        0.144,
-        0,
-        -0.267,
-      )
+    barberPole(f, u)
+    if (!mobile) {
+      shape(bud, warm, u, 2.39, 0.529, 0.143, 0.161, 0.143)
+      for (const k of sides) shape(pole, ink, u, 1.938 + k * 0.28, 0.529, 0.194, 0.019, 0.194)
+    }
   }
   if (safe) return
   // Keep pavement objects out of carriageways and leave each entrance clear.
@@ -557,7 +570,13 @@ export function closeStreets(scene, panels, active) {
         // shop shell, even where neighbouring units step down a hill.
         surf.datum = f.base
         dressShop(f, surf, row)
-        const { material, uv } = signs.paint(row.unit)
+        const { material, uv, blade } = signs.paint(row.unit)
+        if (row.board && !mobile) {
+          const face =
+            blade &&
+            ((u, from, to, y, h) => surf.quad(material, ...f.pt(u, from), ...f.pt(u, to), y, h, ...blade.uv))
+          suspendedSign(row.board, f.box, face, true, row.unit.shop[5] === 'pub' ? brass : 0x545352)
+        }
         const half = row.unit.shop[3] * 0.49
         surf.quad(material, ...f.pt(-half, 0.378), ...f.pt(half, 0.378), 2.572, 0.659, ...uv)
       }

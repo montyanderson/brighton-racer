@@ -1,14 +1,18 @@
 # Rendering Brighton and Hove
 
-The [Gardner Street study](gardner.md) supplied the first shop interiors, painted graphics and camera changes. The full map now uses a fixed sun direction, common exposure and camera damping. The detailed Pearls row keeps its own geometry and reflection capture.
+The [Gardner Street study](gardner.md) supplied the first shop interiors, painted graphics and camera changes. The full map uses the [shared day and night lighting](skies.md), common exposure and camera damping. The detailed Pearls row keeps its own geometry and reflection capture.
 
 ## Street fronts
 
 The central survey stores a shop’s position, orientation and frontage width together. The outer survey keeps premises and frontage measurements separately. `src/shopPlan.js` joins them and indexes the positions in 16 m cells. The six bespoke shop IDs stay stable. Public facilities are excluded from the display system. Motorcycle parking and cycle hire use their original point coordinates to find the kerb.
 
-The renderer checks the distance, alignment and fit of each storefront against a surveyed building edge. Each match opens an interval below its own lintel, leaving the collision edge, roof and adjoining masonry in place. Identical overlapping survey edges both need the same cut. The current survey gives 3,769 fitted displays and 49 independent shells. Those counts exclude the hand-built fronts. The test in `tests/shop-plan.mjs` scans both datasets and checks the bay dimensions and overlapping cuts.
+The renderer checks the distance, alignment and fit of each storefront against a surveyed building edge. Each match opens an interval below its own lintel, leaving the collision edge, roof and adjoining masonry in place. Identical overlapping survey edges both need the same cut. The current survey gives 3,759 fitted displays and 45 independent shells. Those counts exclude the hand-built fronts. The test in `tests/shop-plan.mjs` scans both datasets and checks the bay dimensions and overlapping cuts.
 
 Use `src/shopfront.js` for display boxes and glazing, `src/frontage.js` for the streamed sign textures, and `src/streetDetail.js` with `src/windowStock.js` for window contents. The eight shared room backgrounds are original image-generated illustrations. Shops select one view by use, with smaller textures and fewer display props on phones. The backgrounds are illustrative and only visible behind the glass. The [shopfront survey](frontages.md) documents branch-specific paint, lettering and entrances. Name and business type come from the map. Fittings, planting and unclassified ground are interpretations. Use a dedicated model for a specific, documented interior.
+
+The projecting signs use one set of dimensions in both street passes. `src/shopFittings.js` places the metal bracket, the casing and the two printed faces. A close view adds the mouldings, panel doors and small hardware to the existing instance batches. Gold or white street numbers use a shared glyph sheet. Safe mode omits the lettering over doors and keeps the larger joinery. The sign, window and street layers use the same positions on sloping roads.
+
+On desktop, `src/shopEffects.js` shades sign paint with the sky and estimates raised lettering from the embossing at a colour boundary. The nearby glass uses the car’s existing reflection capture. Rain beads and their trails follow the surface of the pane as the camera moves. Phones use the simpler sky model and prepainted signs.
 
 ## The Dome estate
 

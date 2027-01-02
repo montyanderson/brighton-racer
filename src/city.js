@@ -1,3 +1,5 @@
+import { streetClock } from './shopEffects.js'
+import { hangingBoard, suspendedSign } from './shopFittings.js'
 import { archShop } from './piazzaPlan.js'
 import { footing } from './terrainDetail.js'
 import { plaza } from './leisurePlan.js'
@@ -238,43 +240,35 @@ export function makeCity(scene, preview = null, renderer) {
       }
     if (shipStreet(unit.shop)) return roasteryFront(add)
     if (id < 6) return featureFront(unit.shop, surf, along, place, register ? wall : null)
-    shell(unit, paint, add, surf, backdrop, rooms ?? backdrop)
+    const badge = signs.blades.get(name)
+    const board = blade || isPub || badge || i % 4 === 0 ? hangingBoard(w, blade, badge) : null
+    shell(unit, paint, add, surf, backdrop, rooms ?? backdrop, board)
     const c = Math.cos(a),
       s = Math.sin(a)
     const point = (u, v) => [x + u * c - v * s, z + u * s + v * c]
     if (register) wall(point(-w * 0.5, 0.33), point(w * 0.5, 0.33), 3.48)
     if (register) wall(point(-w * 0.5, 1.3), point(w * 0.5, 1.3), 4.08, true)
     sign(point(-w * 0.49, 0.36), point(w * 0.49, 0.36), 2.572, 0.659)
-    if (blade || isPub || signs.blades.get(name) || i % 4 === 0) {
-      add(iron, w * 0.396, 3.914, 0.636, 0.069, 0.079, 1.44)
-      for (let side of [-1, 1]) {
-        let u = w * 0.396 + 0.032 * side
-        if (blade) {
-          const half = blade.width * side * 0.5
-          surf.quad(
-            material,
-            ...point(u, 0.91 + half),
-            ...point(u, 0.91 - half),
-            3.877 - blade.height,
-            blade.height,
-            ...blade.uv,
-          )
-        } else if (signs.blades.get(name)) {
-          const [i, j] = signs.blades.get(name)
-          surf.quad(
-            signs.badges,
-            ...point(u, 0.99 + 0.438 * side),
-            ...point(u, 0.99 - 0.438 * side),
-            3.296,
-            0.596,
-            (i + 0.01) / 16,
-            1 - (j + 0.99) / 16,
-            (i + 0.99) / 16,
-            1 - (j + 0.01) / 16,
-          )
-        } else sign(point(u, 0.868 + 0.588 * side), point(u, 0.868 - 0.588 * side), 3.478, 0.381)
-      }
-    }
+    if (!board) return
+    suspendedSign(board, add, (u, from, to, y, h) => {
+      const p = point(u, from),
+        q = point(u, to)
+      if (blade) surf.quad(material, ...p, ...q, y, h, ...blade.uv)
+      else if (badge) {
+        const [i, j] = badge
+        surf.quad(
+          signs.badges,
+          ...p,
+          ...q,
+          y,
+          h,
+          (i + 0.01) / 16,
+          1 - (j + 0.99) / 16,
+          (i + 0.99) / 16,
+          1 - (j + 0.01) / 16,
+        )
+      } else sign(p, q, y, h)
+    })
   }
   surf.datum = null
   if (preview) {
@@ -390,6 +384,7 @@ export function makeCity(scene, preview = null, renderer) {
         updateWashes(p, dt, wash)
         updateMarket(p, dt)
         updateGardner(p, wet)
+        streetClock(dt)
         windows.uniforms.rain.value = wet ? 1 : 0
         updateCover(p)
         blocks(p)

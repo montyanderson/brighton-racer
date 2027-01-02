@@ -47,6 +47,12 @@ Use the exact address key from the game. Two businesses with the same name may h
 
 Existing city and seafront sheets appear in the audit as `Commons` and `Local`. Some hand-built destinations have their own artwork. Unmatched shops retain their name while a sign is being researched.
 
+### Checking the fit in the street
+
+Start on [St James’s Street in the rain](https://brightonracer.com/?start=speed-james&light=sunset&rain=1). Just uphill, look for CH Barbers at 35 and Dream City at 94, on opposite sides. Walk past each shop and look back. Both faces of a projecting sign should read left to right. The fascia artwork should stay inside the frame as the close layer appears. Check the door, its number and the window divisions against the branch reference. Street numbers come from the unit field and are omitted when only a name is available.
+
+Look for small, contrasting details on crests and emblems. The badge at The Grosvenor Bar on Western Street uses two inks. Marking it as a single ink would paint over the lettering. `tests/sign-sheets.mjs` checks this example in the browser.
+
 ### Packing a contribution
 
 Prepare a transparent PNG of the sign with a close crop. Put the PNG and a JSON array in the ignored `checks/` folder. This template shows the fields for an emblem. Replace the example data and URLs with your own verified references.

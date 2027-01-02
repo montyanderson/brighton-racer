@@ -83,7 +83,7 @@ export function roomView(type, id) {
 }
 
 export function shopLayout({ id, shop: [, , , w, name, type], style }) {
-  const cafe = /^(bakery|restaurant|cafe|fast_food|ice_cream|food_court)$/.test(type)
+  const cafe = /^(bakery|restaurant|cafe|coffee|fast_food|ice_cream|food_court)$/.test(type)
   const pub = /^(pub|bar|alcohol|wine|nightclub)$/.test(type)
   const clothing = /^(clothes|shoes|charity|tailor|second_hand|boutique|fashion_accessories)$/.test(type)
   const flower = /^(florist|garden_centre|greengrocer)$/.test(type) || /Bloom/.test(name)

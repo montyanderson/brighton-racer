@@ -1,3 +1,4 @@
+import { signFinish } from './shopEffects.js'
 import * as T from 'three'
 import { mobile, safe } from './device.js'
 import { canvas, label } from './art.js'
@@ -288,7 +289,7 @@ export function signPage(count, near = false, defer = false) {
   const map = new T.CanvasTexture(c)
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = mobile ? 2 : 8
-  const material = new T.MeshBasicMaterial({ map })
+  const material = signFinish(map,near,cols,rows)
   material.userData.signs = near ? 'near' : 'district'
   material.userData.floor = true
   let slot = 0

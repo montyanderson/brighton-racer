@@ -73,6 +73,21 @@ try {
           const w = Math.round((right - left) * sheet.width),
             h = Math.round((top - bottom) * sheet.height)
           const pixels = context.getImageData(x, y, w, h).data
+          // A contrast stencil can turn a two-colour badge into a perfectly
+          // legible blank disc. Check both inks inside the badge, away from
+          // the lettering beside it and the shaded edge of the board.
+          if (row.shop[4] === 'The Grosvenor Bar' && row.shop[6] === 'Western Street') {
+            let dark = 0,
+              light = 0
+            for (let j = Math.ceil(0.14 * h); j < h * 0.86; j++) {
+              for (let i = Math.floor(0.043 * w); i < w * 0.159; i++) {
+                const off = 4 * (j * w + i)
+                if (pixels[off] < 133 && pixels[off + 1] < 118) dark++
+                if (pixels[off + 1] > 160) light++
+              }
+            }
+            if (!dark || !light) throw Error('Lost the two-colour Western Street badge')
+          }
           // Compare horizontally to ignore the lighting gradient on the board.
           let distinct = 0
           for (let line = 0; line < h; line++) {
