@@ -123,11 +123,12 @@ export function daylight(scene, sun, hemi) {
   const setting = new T.Vector3(-0.913, 0.146, 0.378).normalize()
   const moonRay = new T.Vector3(0.789, 0.368, 0.52).normalize()
   const paint = (color, a, b, c) => color.set(a).lerp(gold.set(b), dusk.value).lerp(moon.set(c), night.value)
-  function select(name) {
+  function select(name, save = true) {
     if (!phases.includes(name) || mode === name) return
     mode = name
     from = blend
     elapsed = 0
+    if (!save) return
     try {
       localStorage.setItem(key, name)
     } catch {}

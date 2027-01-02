@@ -352,7 +352,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
   connect()
   // Refresh the open map without restarting physics or rebuilding its directory.
   setInterval(() => {
-    if (state.paused && !state.garage && connected && !document.hidden) redraw(state, true)
+    if (state.paused && !state.garage && !state.photo && connected && !document.hidden) redraw(state, true)
   }, 500)
 
   function make(p) {

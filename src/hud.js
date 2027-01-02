@@ -475,6 +475,7 @@ const commands = [
   ['E', 'Enter shop / interact'],
   ['G', 'Garage · Customise car'],
   ['C · Q', 'Camera / look back'],
+  ['P', 'Photo mode'],
   ['Drag', 'Look around'],
   ['N', 'Cycle time of day'],
   ['T', 'Toggle rain'],

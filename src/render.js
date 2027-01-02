@@ -9,7 +9,18 @@ export function createRenderer(renderer, scene, camera, quality = () => 'high') 
   if (mobile) {
     renderer.toneMapping = T.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.18
-    return { render: (_, world = scene) => renderer.render(world, camera) }
+    return {
+      render: (_, world = scene, lens) => {
+        if (!lens) return renderer.render(world, camera)
+        const baseline = renderer.toneMappingExposure
+        try {
+          renderer.toneMappingExposure = baseline * lens.exposure
+          renderer.render(world, camera)
+        } finally {
+          renderer.toneMappingExposure = baseline
+        }
+      },
+    }
   }
   const hdr = renderer.extensions.has('EXT_color_buffer_float')
   const target = new T.WebGLRenderTarget(1, 1, {
@@ -29,6 +40,7 @@ export function createRenderer(renderer, scene, camera, quality = () => 'high') 
     lens: { value: new T.Vector2() },
     clip: { value: new T.Vector2(camera.near, camera.far) },
     wet: { value: 0 },
+    exposure: { value: 1 },
     detail: { value: 2 },
     night: evening.night,
     dusk: evening.dusk,
@@ -107,13 +119,14 @@ export function createRenderer(renderer, scene, camera, quality = () => 'high') 
     renderer.setRenderTarget(null)
     renderer.render(display, ortho)
   }
-  function render(wet, world = scene) {
+  function render(wet, world = scene, still) {
     renderer.info.reset()
     resize()
     const lens = Math.tan((camera.fov * Math.PI) / 360)
     uniforms.clip.value.set(camera.near, camera.far)
     uniforms.lens.value.set(camera.aspect * lens, lens)
     uniforms.wet.value = wet ? 1 : 0
+    uniforms.exposure.value = still?.exposure ?? 1
     const preset = quality()
     const detail = preset === 'eco' ? 0 : preset === 'balanced' ? 1 : preset === 'high' ? 2 : 3
     uniforms.detail.value = detail
@@ -152,6 +165,7 @@ export function createRenderer(renderer, scene, camera, quality = () => 'high') 
       renderer.render(screen, ortho)
       output.material = grade
     }
+    if (still) return still.develop(renderer, screen, ortho, output, uniforms, size)
     renderer.setRenderTarget(null)
     renderer.render(screen, ortho)
   }

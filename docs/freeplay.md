@@ -14,6 +14,35 @@ On a laptop, choose **Controls → Rendering → Power saver** to target 30 fps.
 
 Leave your car parked in freeplay for eight seconds and the game slows its drawing rate to 15 fps on phones and in Power saver, or 20 fps on other desktop settings. Traffic and the multiplayer connection keep running. Touch a control or turn the camera to wake it up. A nearby player moving past you also wakes the view. Races, pursuits, activities and walking keep their usual pace.
 
+## Photo mode
+
+[Jump over Queen’s Road](https://brightonracer.com/?start=jump-vault), hold **W** to clear the ramp and press **P** or tap the camera in the air. Drag to orbit the car, change the time of day and press **Space** or the round shutter. Choose **Save photo** to download a JPEG. On a phone, you can also press and hold the preview image. Go back to take another shot. **P** or **Esc** closes the viewfinder and resumes play in your original light and weather.
+
+[![A Kestrel airborne above Queen’s Road, captured with the Amber stock at sunset](station-flight.jpg)](https://brightonracer.com/?start=jump-vault)
+
+| Control | What it does |
+| --- | --- |
+| Drag or use W A S D | Move around the subject in Orbit, or aim from a fixed spot in Look |
+| Shift and drag | Reframe from the current camera position while orbiting |
+| Pinch or scroll | Zoom the lens from 12 to 135 mm |
+| Dolly, Roll, Light | Change distance, bank the horizon or adjust exposure |
+| N, T | Preview another time of day or change the weather |
+| H, R | Hide the controls or reset the shot. Tap the image to show the controls again |
+| B | Open the photo trail |
+| Space | Take a picture |
+
+For a view through the windscreen, press **C** twice before opening the camera. Try it in [the rain on Ditchling Road](https://brightonracer.com/?start=last-legs&light=night&rain=1). You can also take a photo on foot or in flight. The game freezes locally while the multiplayer room continues. The camera is unavailable in a live race, in a shop and on some rides.
+
+Desktop also has **Aperture**, **Focus** and **Film**. Set a longer lens and try ƒ/1.4 for a soft background. Drag the focus control to move the sharp plane through the scene. To focus on the car again in Orbit, move it all the way left to **Subject**. Phones and Safe mode keep their direct rendering path. Pictures use the current rendering resolution.
+
+### Brighton in 12 shots
+
+[Start beside the Pavilion pond](https://brightonracer.com/?start=pavilion), open photo mode and look for **In frame**. Take a picture to fill a spot in **Photo trail**. Select another card and choose **Set route** to navigate to its viewpoint in freeplay. At the destination, use the hint on the card and aim at the landmark. You can reshoot a location to replace its picture.
+
+[![Twelve player photographs from the Hove beach huts to Saltdean Lido](brighton-in-12.jpg)](https://brightonracer.com/?start=beach-huts)
+
+Finish all 12 and choose **Contact sheet** in the album to save the collection as one image. Only small previews of the twelve locations are saved to this browser. Full-resolution photographs are available while the preview is open. Save any you want to keep. Nothing is uploaded.
+
 ## Collision damage
 
 A hard hit can put out a headlamp, crack a window or split the radiator. Press **C** twice to look through the damaged windscreen. Your remaining headlamp still casts a beam at night. Other drivers see which lights went out. Dents, tyre pressure, glass, fragments and engine temperature are simulated on your device.
@@ -477,6 +506,8 @@ node tests/touch-drift.mjs http://127.0.0.1:4179/ portrait
 node tests/alley.mjs
 node tests/putting.mjs http://127.0.0.1:4179/ portrait
 node tests/daylight.mjs
+node tests/photography.mjs
+node tests/photography.mjs http://127.0.0.1:4179/ safe
 node tests/crash-effects.mjs
 node tests/crash-effects.mjs http://127.0.0.1:4179/ safe
 node tests/garage-runs.mjs

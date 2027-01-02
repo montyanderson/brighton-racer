@@ -1,0 +1,771 @@
+#finder {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: none;
+  color: var(--ivory);
+  overflow: hidden;
+  --glass: #0a131bf2;
+  --frame: clamp(14px, 2.6vw, 42px);
+  --top: max(env(safe-area-inset-top), var(--frame));
+  --bottom: max(env(safe-area-inset-bottom), var(--frame));
+  --left: max(env(safe-area-inset-left), var(--frame));
+  --right: max(env(safe-area-inset-right), var(--frame));
+}
+#finder::backdrop {
+  background: none;
+}
+#finder [hidden],
+#finder.previewing :is(.cameraTools, #finderGrid),
+#finder.clean #finderGrid {
+  display: none;
+}
+#cameraGlass,
+#finderGrid,
+.cameraTools,
+#printTray {
+  position: absolute;
+  inset: 0;
+}
+#cameraGlass {
+  cursor: grab;
+}
+#cameraGlass:active {
+  cursor: grabbing;
+}
+#finderGrid {
+  pointer-events: none;
+  inset: 33.333%;
+  border: 1px solid #fff9;
+}
+#finderGrid::before,
+#finderGrid::after {
+  position: absolute;
+  content: '';
+  border: inherit;
+}
+#finderGrid::before {
+  inset: -101% -1px;
+  border-width: 0 1px;
+}
+#finderGrid::after {
+  inset: -1px -101%;
+  border-width: 1px 0;
+}
+.cameraTools {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+  padding: var(--top) var(--right) var(--bottom) var(--left);
+}
+#finder button,
+#finder a {
+  backdrop-filter: none;
+  background: none;
+  color: inherit;
+  font:
+    800 14px/1 Barlow,
+    sans-serif;
+  width: auto;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+  text-decoration: none;
+  border: 0;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+#finder svg {
+  stroke: currentColor;
+  width: 19px;
+}
+#finder :focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+#finder .cameraHeader,
+.cameraHeader > div,
+.focusStrip,
+.exposure,
+#lensSettings {
+  display: flex;
+  align-items: center;
+}
+#finder .cameraHeader {
+  justify-content: space-between;
+  width: 100%;
+  gap: 5px;
+}
+.cameraTitle {
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.cameraTitle strong {
+  font: var(--title);
+  font-size: clamp(26px, 3.1vw, 48px);
+  text-transform: uppercase;
+  transform: skew(-8deg);
+  text-shadow:
+    0 2px 0 #060c11,
+    0 2px 9px #060c11b0;
+  letter-spacing: -0.024em;
+}
+#shotBook,
+.cameraStrip,
+.focusStrip,
+#printTray > div {
+  background: var(--glass);
+  border-radius: 11px;
+  padding: 4px;
+  box-shadow:
+    inset 0 0 0 1px #fff2,
+    0 5px 0 #06101963,
+    0 4px 14px #06101934;
+}
+#finder .cameraStrip button {
+  height: 40px;
+  min-width: 42px;
+}
+#finder [data-shot='time'] svg {
+  color: var(--sun);
+}
+#finder [data-hour='night'] svg {
+  color: var(--mint);
+}
+#finder [data-shot='close'] {
+  background: #ffffff15;
+}
+#finder button[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--sun);
+}
+#finder button:hover {
+  outline: 1px solid #ffffff50;
+}
+#finder .cameraStrip button[aria-pressed='true'] {
+  color: var(--mint);
+  background: #1b353b;
+}
+.cameraFoot {
+  display: grid;
+  place-items: center;
+  gap: 14px;
+  width: 100%;
+}
+.focusStrip {
+  max-width: 100%;
+  width: min(714px, 100%);
+  gap: 18px;
+  padding: 13px 19px;
+  justify-content: center;
+  pointer-events: auto;
+}
+.cameraType {
+  display: grid;
+  gap: 2px;
+  min-width: 80px;
+}
+#finder .cameraType button {
+  height: 33px;
+}
+#finder [data-shot='rig'] {
+  background: #ffffff1a;
+  color: var(--mint);
+}
+#finder [data-shot='reset'] {
+  font-size: 13px;
+  color: #d7e1e9;
+}
+#finder [data-shot='reset'] svg {
+  width: 16px;
+}
+.photoPanel {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+.exposure {
+  justify-content: center;
+  gap: 6px;
+}
+.exposure output {
+  font-size: 17px;
+  font-weight: 800;
+  min-width: 74px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+#finder .exposure button {
+  font-size: 22px;
+  width: 35px;
+  padding: 0;
+  height: 32px;
+}
+#photoValue {
+  min-width: 30px;
+  flex: 1;
+  margin: 0;
+  width: 100%;
+  height: 31px;
+  padding: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: ew-resize;
+  background: linear-gradient(90deg, var(--ivory) var(--position), #82909b var(--position)) center/100% 3px
+    no-repeat;
+}
+#photoValue::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 21px;
+  border-radius: 3px;
+  background: var(--sun);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+#photoValue::-moz-range-thumb {
+  width: 12px;
+  height: 22px;
+  border-radius: 3px;
+  background: var(--sun);
+  border: none;
+}
+#lensSettings {
+  gap: 1px;
+  justify-content: center;
+}
+#finder #lensSettings button {
+  flex: 1;
+  padding: 0 8px;
+  height: 34px;
+  font-size: 14px;
+}
+#finder #shutter {
+  position: relative;
+  flex-shrink: 0;
+  width: 68px;
+  height: 68px;
+  background: var(--ivory);
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  box-shadow: 0 0 0 2px var(--ivory);
+  transition: transform 110ms ease;
+}
+#finder #shutter:active,
+#finder #shutter:disabled {
+  background: var(--sun);
+  transform: scale(0.91);
+}
+#cameraGuide,
+#finderMessage {
+  font:
+    800 14px/1 Barlow,
+    sans-serif;
+  text-shadow:
+    0 1px 3px #000d,
+    0 1px 9px #0009;
+  white-space: pre;
+}
+#finderMessage:empty {
+  display: none;
+}
+#printTray {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: center;
+  gap: 16px;
+  padding: var(--top) var(--right) var(--bottom) var(--left);
+  background: #081117f5;
+}
+#printTray img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  box-shadow: 0 8px 40px #0006;
+  user-select: auto;
+  -webkit-user-select: auto;
+  -webkit-touch-callout: default;
+  touch-action: manipulation;
+}
+#printTray > div {
+  background: #1d2830;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px;
+  width: min(504px, 100%);
+}
+#printTray section {
+  display: grid;
+  gap: 4px;
+  margin: 0 auto 0 6px;
+  min-width: 0;
+}
+#printTray b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#printTray small {
+  font-size: 12px;
+  color: var(--quiet);
+}
+#finder #printTray a {
+  background: var(--sun);
+  color: var(--ink);
+  padding: 0 18px;
+}
+#finder #printTray button {
+  background: #ffffff10;
+}
+#finder #printTray a:hover {
+  background: var(--ivory);
+}
+@media (max-width: 726px) {
+  #finder {
+    --frame: 12px;
+  }
+  #finder #lensSettings button {
+    font-size: 13px;
+    padding: 0 5px;
+  }
+  .focusStrip {
+    gap: 10px;
+    padding: 9px 12px;
+  }
+  #finder #shutter {
+    width: 59px;
+    height: 59px;
+  }
+  #finder .cameraStrip button {
+    height: 35px;
+    min-width: 36px;
+    padding: 0 8px;
+  }
+  .cameraTitle {
+    gap: 5px;
+  }
+  .cameraHeader {
+    align-items: flex-start !important;
+  }
+  #finder [data-shot='time'] span,
+  #finder [data-shot='reset'] span {
+    display: none;
+  }
+  .cameraType {
+    min-width: auto;
+  }
+  #finder .cameraType button {
+    height: 35px;
+  }
+  #cameraGuide {
+    font-size: 12px;
+    white-space: normal;
+    text-align: center;
+  }
+}
+@media (max-width: 596px) {
+  .cameraTitle {
+    flex-direction: column;
+    align-items: flex-start !important;
+  }
+  #finder .focusStrip {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 7px;
+    max-width: 395px;
+  }
+  .cameraType {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  #finder .cameraType button {
+    height: 36px;
+  }
+  .photoPanel {
+    grid-column: 1/-1;
+    grid-row: 1;
+    gap: 3px;
+  }
+  .exposure {
+    gap: 1px;
+  }
+  #finder #lensSettings {
+    flex-wrap: wrap;
+  }
+  #finder #lensSettings button {
+    font-size: clamp(12px, 3.5vw, 15px);
+    padding: 0 7px;
+    height: 35px;
+  }
+  #finder #shutter {
+    width: 53px;
+    height: 53px;
+    margin: 2px 4px;
+  }
+  .cameraFoot {
+    gap: 10px;
+  }
+  #printTray > div {
+    gap: 4px;
+    padding: 6px;
+  }
+  #printTray b {
+    font-size: 14px;
+  }
+  #printTray small {
+    font-size: 11px;
+  }
+  #finder #printTray a,
+  #finder #printTray button {
+    font-size: 13px;
+    padding: 0 11px;
+  }
+}
+@media (max-width: 370px) {
+  #finder {
+    --frame: 8px;
+  }
+  #finder .cameraStrip button {
+    min-width: 31px;
+    padding: 0 5px;
+  }
+  .cameraTitle strong {
+    font-size: 21px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #finder {
+    --frame: 10px;
+  }
+  .cameraHeader > div.cameraTitle {
+    flex-direction: row;
+  }
+  #cameraGuide {
+    display: none;
+  }
+  .cameraFoot {
+    gap: 7px;
+  }
+  .cameraType {
+    min-width: 0;
+  }
+  #finder .focusStrip {
+    display: flex;
+    gap: 10px;
+    padding: 6px 11px;
+    max-width: 585px;
+  }
+  #finder .exposure button {
+    height: 27px;
+  }
+  #finder [data-shot='reset'] span {
+    display: none;
+  }
+  .cameraType {
+    display: grid;
+  }
+  #finder .cameraType button {
+    height: 29px;
+  }
+  #finder #shutter {
+    width: 50px;
+    height: 50px;
+  }
+  #finder #lensSettings button {
+    padding: 0 5px;
+    font-size: 13px;
+    height: 30px;
+  }
+  .photoPanel {
+    gap: 1px;
+  }
+}
+@media (pointer: coarse) {
+  #finder button:hover {
+    outline: none;
+  }
+}
+
+#finder #shotBook {
+  background: var(--glass);
+  font-size: 14px;
+  padding: 0 13px;
+  color: var(--sun);
+  height: 36px;
+  border-radius: 7px;
+}
+#finderMessage:not(:empty) {
+  background: var(--glass);
+  padding: 10px 15px;
+  border-radius: 8px;
+  font-size: 14px;
+  max-width: 100%;
+  white-space: normal;
+}
+#finderMessage[data-aim='ready'] {
+  color: var(--mint);
+}
+#finder.reading :is(.cameraTools, #finderGrid),
+#finder [hidden] {
+  display: none !important;
+}
+#photoAlbum {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #04111db3;
+  padding: var(--top) var(--right) var(--bottom) var(--left);
+}
+#photoAlbum article {
+  color: var(--ivory);
+  background: var(--glass);
+  width: min(970px, 100%);
+  height: min(828px, 100%);
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 17px;
+  border: 1px solid #ffffff30;
+  border-radius: 14px;
+  padding: clamp(13px, 2.4vw, 32px);
+  box-shadow: 0 10px 45px #01101f70;
+}
+.filmTop,
+.filmBase {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.filmTop h2 {
+  font: var(--title);
+  font-size: clamp(32px, 4.3vw, 54px);
+  margin: 0;
+  transform: skew(-7deg);
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
+}
+.filmTop p,
+.filmBase p {
+  margin: 6px 0 0;
+  color: #a9becd;
+}
+.filmTop > div {
+  margin-right: auto;
+}
+#finder #leaveAlbum {
+  align-self: start;
+  background: #ffffff17;
+  aspect-ratio: 1;
+  flex: none;
+}
+#finder :is(#photoRoute, #printRoll) {
+  background: var(--sun);
+  color: #06151f;
+  height: 42px;
+  padding: 0 17px;
+}
+#finder #printRoll {
+  background: var(--mint);
+}
+.proofs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(117px, 1fr));
+  gap: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 3px;
+}
+#finder .proofs,
+#finder .proofs * {
+  touch-action: pan-y;
+}
+#finder .proofs button {
+  position: relative;
+  isolation: isolate;
+  height: auto;
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  background: #152530;
+  box-shadow: inset 0 0 0 1px #dee9f222;
+  border-radius: 8px;
+  overflow: hidden;
+  color: var(--ivory);
+  text-align: left;
+  line-height: 1.11;
+}
+#finder .proofs button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(#04151fd4, transparent 41%, #06101938 58%, #05141efc 100%);
+}
+#finder .proofs button:not(:has(img))::before {
+  background:
+    radial-gradient(ellipse at 70% 90%, #44596050, transparent 112%),
+    linear-gradient(145deg, #14242d, #111a23);
+}
+#finder .proofs img {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#finder .proofs b {
+  font: var(--title);
+  font-size: 24px;
+  color: var(--sun);
+}
+#finder .proofs button[aria-pressed='true'] {
+  outline: 2px solid var(--sun);
+  outline-offset: 1px;
+}
+#finder .proofs small {
+  font-size: 12px;
+  color: var(--quiet);
+  text-shadow: 0 1px 3px #001;
+}
+#finder .proofs img ~ small {
+  color: var(--mint);
+}
+#finder .proofs span {
+  grid-column: 1/-1;
+  align-self: end;
+  white-space: normal;
+  font-size: 17px;
+  line-height: 1.05;
+  text-shadow: 0 2px 5px #001;
+}
+.filmBase {
+  min-height: 50px;
+}
+.filmBase b {
+  font-weight: 800;
+  font-size: 18px;
+}
+@media (max-width: 790px) {
+  .proofs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(4, minmax(107px, 1fr));
+    gap: 9px;
+  }
+  #finder .proofs button {
+    padding: 9px;
+  }
+  #finder .proofs span {
+    font-size: 15px;
+  }
+  .filmBase b {
+    font-size: 16px;
+  }
+  .filmBase p,
+  .filmTop p {
+    font-size: 13px;
+  }
+  #finder #shotBook {
+    padding: 0 9px;
+    font-size: 12px;
+    height: 32px;
+  }
+}
+@media (max-width: 596px) {
+  .proofs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(6, minmax(100px, 1fr));
+  }
+  #photoAlbum article {
+    gap: 9px;
+  }
+  #finder .filmTop {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .filmTop > div {
+    width: calc(100% - 52px);
+  }
+  #finder #leaveAlbum {
+    order: 1;
+  }
+  #finder #printRoll {
+    order: 2;
+    height: 34px;
+  }
+  #finder #photoRoute {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  #finder .proofs span {
+    font-size: 14px;
+  }
+  #finderMessage:not(:empty) {
+    font-size: 12px;
+    padding: 8px 10px;
+  }
+}
+@media (max-height: 490px) {
+  #photoAlbum article {
+    padding: 10px 14px;
+    gap: 7px;
+  }
+  .filmTop h2 {
+    font-size: 29px;
+  }
+  .filmTop p {
+    display: none;
+  }
+  .filmBase p {
+    margin-top: 3px;
+    font-size: 13px;
+  }
+  #finderMessage:not(:empty) {
+    font-size: 12px;
+    padding: 5px 10px;
+  }
+}
+
+#finder .proofs svg {
+  position: absolute;
+  width: 61%;
+  height: 44%;
+  top: 26%;
+  left: 19.5%;
+  color: #81b5bd;
+  stroke-width: 1.3;
+}
+#finder .proofs b,
+#finder .proofs span {
+  justify-self: start;
+}
+#finder .proofs b {
+  text-shadow: 0 1px 4px #04121df5;
+}
+@media (max-width: 400px), (max-height: 575px) {
+  #finder .proofs svg {
+    top: 30%;
+    height: 33%;
+  }
+}

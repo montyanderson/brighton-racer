@@ -1,0 +1,78 @@
+<div id="cameraGlass" aria-hidden="true"></div>
+<div id="finderGrid" hidden></div>
+<div class="cameraTools">
+  <div class="cameraHeader">
+    <div class="cameraTitle">
+      <strong>Photo mode</strong>
+      <button type="button" id="shotBook" hidden title="Brighton photo trail"></button>
+    </div>
+    <div class="cameraStrip">
+      <button type="button" data-shot="time" title="Time of day (N)" aria-label="Time of day">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2 6 6m12 12 1.8 1.8M4.2 19.8 6 18M18 6l1.8-1.8"/></svg>
+        <span></span>
+      </button>
+      <button type="button" data-shot="rain" title="Rain (T)" aria-label="Rain">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14a4 4 0 1 1 0-8 7 7 0 0 1 13 2 3 3 0 1 1 0 6H5zm3 3-1 2m6-2-2 5m7-5-1 2"/></svg>
+      </button>
+      <button type="button" data-shot="grid" title="Grid" aria-label="Grid" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v18m8-18v18M3 8h18M3 16h18"/></svg>
+      </button>
+      <button type="button" data-shot="clear" title="Hide controls (H)" aria-label="Hide controls">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12q10-15 20 0-10 15-20 0z"/><circle cx="12" cy="12" r="3.3"/></svg>
+      </button>
+      <button type="button" data-shot="close" aria-label="Exit photo mode" title="Back to game (Esc)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12m0-12L6 18"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="cameraFoot">
+    <div id="finderMessage" role="status"></div>
+    <div class="focusStrip">
+      <div class="cameraType">
+        <button type="button" data-shot="rig" title="Switch between Orbit and Look"></button>
+        <button type="button" data-shot="reset" title="Reset adjustments (R)" aria-label="Reset">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6v6h6M4.5 11a8 8 0 1 1 1.3 6.2"/></svg>
+          <span>Reset</span>
+        </button>
+      </div>
+      <div class="photoPanel">
+        <div class="exposure">
+          <output for="photoValue"></output>
+          <button data-shot="less" aria-label="Decrease" type="button">−</button>
+          <input id="photoValue" type="range" />
+          <button data-shot="more" aria-label="Increase" type="button">+</button>
+        </div>
+        <div id="lensSettings" role="group" aria-label="Lens settings"></div>
+      </div>
+      <button id="shutter" type="button" aria-label="Take photo" title="Take photo (Space)"></button>
+    </div>
+    <small id="cameraGuide"></small>
+  </div>
+</div>
+<div id="printTray" hidden>
+  <img />
+  <div>
+    <section><b></b><small></small></section>
+    <button type="button">Back</button>
+    <a download>Save photo</a>
+  </div>
+</div>
+<section id="photoAlbum" hidden aria-label="Photo trail">
+  <article>
+    <div class="filmTop">
+      <div>
+        <h2>Brighton in 12 shots</h2>
+        <p>Frame each landmark to fill the album. Pictures stay in this browser.</p>
+      </div>
+      <button type="button" id="printRoll" hidden>Contact sheet</button>
+      <button type="button" id="leaveAlbum" aria-label="Back to camera">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12m0-12L6 18"/></svg>
+      </button>
+    </div>
+    <div class="proofs"></div>
+    <div class="filmBase">
+      <div><b></b><p id="brief"></p></div>
+      <button type="button" id="photoRoute">Set route</button>
+    </div>
+  </article>
+</section>

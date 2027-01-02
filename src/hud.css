@@ -833,3 +833,14 @@
     max-width: 91%;
   }
 }
+
+#openPhoto[hidden] {
+  display: none;
+}
+/* Map also pauses play. Keep full-size camera and steering targets when
+   the small strip would otherwise show two buttons for the same menu. */
+@media (max-width: 560px) {
+  .top:has(#openPhoto:not([hidden])) [aria-label='Pause'] {
+    display: none;
+  }
+}

@@ -224,7 +224,9 @@ new T.TextureLoader().load(mobile ? smallSky : './sky.jpg', (t) => {
   if (!safe) scene.environment = t
   ready = true
 })
-let workshop
+let workshop,
+  photo,
+  photoLoading = false
 function resize() {
   if (!innerWidth || !innerHeight) return
   const [floor, ceiling, budget] = profiles[quality]
@@ -244,6 +246,7 @@ function resize() {
   renderer.domElement.style.width = '100%'
   renderer.domElement.style.height = '100%'
   workshop?.invalidate()
+  photo?.invalidate()
   camera.aspect = innerWidth / innerHeight
   camera.updateProjectionMatrix()
 }
@@ -1028,11 +1031,13 @@ function silenceHorn() {
   hornEnds = -Infinity
 }
 function action(code, down) {
+  if (state.photo) return
   clock.wake()
   if (code === 'KeyK' && !down) return silenceHorn()
   if (!down && code === 'KeyF') keys.trackDrop = false
   if (state.live?.input(code, down)) return
   if (state.garage) return
+  if (down && code === 'KeyP' && !state.paused && canPhotograph()) return composePhoto()
   if (down && code === 'KeyG') return state.openGarage()
   if (down) {
     audio.start()
@@ -1874,6 +1879,7 @@ selector.onchange = () => {
 }
 state.action = action
 addEventListener('keydown', (e) => {
+  if (state.photo) return photo?.key(e)
   if (state.garage) return workshop.key(e)
   if (
     e.target.tagName === 'INPUT' &&
@@ -2405,7 +2411,11 @@ function frame(dt, lastStep) {
     audio.impact(Math.min(9, P.speed))
   }
   if (state.wp && !state.wp.task && near(state.wp, focus()) < (P.walk ? 4.5 : state.wp.follow ? 5 : 10)) {
-    if (state.wp.label) announce(state.wp.label, 'Destination reached')
+    if (state.wp.label)
+      announce(
+        state.wp.label,
+        state.wp.photo ? (mobile ? 'Tap the camera' : 'P · Photo mode') : 'Destination reached',
+      )
     state.wp = null
   }
 }
@@ -2935,6 +2945,7 @@ renderer.domElement.addEventListener('webglcontextrestored', () => {
 })
 document.addEventListener('visibilitychange', () => {
   workshop.invalidate()
+  photo?.invalidate()
   if (document.hidden) {
     audio.update(0, 0, 0, true)
     audio.railSound(0)
@@ -2942,10 +2953,155 @@ document.addEventListener('visibilitychange', () => {
   last = null
   for (const k of Object.keys(keys)) keys[k] = false
 })
+function drawRain(indoors, cockpitRain) {
+  rain.layer.hidden =
+    !raining ||
+    (!P.roof && atBay(focus().x, focus().z)?.v < 0) ||
+    storageCeiling(focus().x, focus().z, focus().y) != null ||
+    underGlass(focus().x, focus().z, focus().y) != null ||
+    pavilionRoof(focus().x, focus().z, focus().y, relief) != null ||
+    pierRoof(focus().x, focus().z, focus().y) != null ||
+    indoors ||
+    !!state.ride ||
+    state.inMarket ||
+    (!P.roof && !P.air && atStation(focus().x, focus().z))
+  const volume = rainVolume(!rain.layer.hidden && !cockpitRain, state.time, renderer, quality)
+  if (!rain.layer.hidden && !volume)
+    rain.draw(
+      state.time,
+      cockpitRain,
+      P.speed,
+      camera,
+      car.body.visible === false &&
+        !['single', 'rocket', 'comet', 'brook', 'fuse', 'skiff', 'dodger'].includes(car.root.userData.type)
+        ? car.spec.seat
+          ? 'low'
+          : 'full'
+        : false,
+    )
+  else if (volume && rain.layer.width > 1) rain.layer.width = rain.layer.height = 1
+}
+// A still uses the exact simulation tick (including loose glass and tyre
+// smoke). Keep the networking pause flag, without advancing the effect epoch.
+const photoButton = document.getElementById('openPhoto')
+function canPhotograph() {
+  return (
+    !firstFrame &&
+    !lost &&
+    !state.shop &&
+    (!state.ride || state.ride.flight || state.ride.riding) &&
+    !state.garage &&
+    !state.live?.busy
+  )
+}
+async function composePhoto() {
+  if (photoLoading || state.paused || !canPhotograph()) return
+  const subject = focus(),
+    pilot = state.ride?.flight?.p ?? state.ride?.riding?.p
+  const low = !P.walk && P.mode >= 2 && !keys.rear && !state.airShow.fade
+  const seat = pilot ? null : low ? 'driver' : P.walk && !driver.g.visible ? 'eye' : null
+  const lift = pilot ? 1.2 : P.walk ? 1.17 : car.spec.boat ? 0.77 : clamp(car.spec.height * 0.51, 0.5, 2.11)
+  const anchor = new T.Vector3(subject.x, (subject.y || 0) + lift, subject.z)
+  const sky = cycle.mode,
+    wet = raining
+  const dark = document.body.classList.contains('cinematic')
+  function weatherAt(name, pour) {
+    cycle.select(name, false)
+    if (pour !== raining) raining = rain.change()
+    cycle.update(1, raining, state.ride?.pod, camera.far, expanse, subject.flying)
+    lightDir.copy(evening.solar.value).multiplyScalar(94)
+    sun.position.copy(sun.target.position).add(lightDir)
+    if (ready && quality !== 'eco' && reflections) {
+      // The clock will stand still. Complete the six faces before capture.
+      for (let i = 0; i < 6; i++)
+        reflections.update(
+          car,
+          subject,
+          P.walk ? 1.64 : car.spec.height + 0.14,
+          raining,
+          cycle,
+          state.ride?.flight,
+        )
+    }
+  }
+  function draw(lens) {
+    for (const p of state.peers?.values() ?? []) if (p.sprite) p.sprite.visible = false
+    eveningLights(state, camera, car, renderer.domElement.height, quality)
+    // A pan can reveal the opposite pavement. Rebuild the visible crowd
+    // from the same poses, without ticking animation or walking distance.
+    crowd.render(subject, 0, camera)
+    const indoors = P.walk && !state.ride?.flight && (atBowl(subject) || atCafe(subject))
+    drawRain(indoors, low && !(P.mode === 2 && car.spec.openDeck))
+    if (!indoors) harbourImage(subject, quality, state.ride?.hull ?? (P.planing && !P.walk ? car.body : null))
+    reflectPavilion(renderer, camera, quality, state.time)
+    render(raining, scene, lens)
+  }
+  function resume(route) {
+    photo = null
+    if (!lost && (sky !== cycle.mode || wet !== raining)) weatherAt(sky, wet)
+    document.body.classList.toggle('cinematic', dark)
+    document.getElementById('hud').inert = false
+    for (const k of Object.keys(keys)) keys[k] = false
+    state.paused = state.photo = photoLoading = false
+    last = null
+    clock.wake()
+    if (route) {
+      state.wp = route
+      announce(route.label, 'Photo spot · Follow the route')
+    }
+  }
+  releaseDrift()
+  silenceHorn()
+  drag = null
+  photoLoading = state.photo = state.paused = true
+  for (const k of Object.keys(keys)) keys[k] = false
+  audio.update(0, 0, 0, true)
+  document.body.classList.add('cinematic')
+  document.getElementById('hud').inert = true
+  try {
+    const { darkroom } = await import('./darkroom.js')
+    if (lost) return resume()
+    photo = darkroom({
+      camera,
+      anchor,
+      seat,
+      draw,
+      sky,
+      wet,
+      weatherAt,
+      resume,
+      mobile,
+      bodyRadius: pilot ? 8 : P.walk ? 1.32 : Math.max(2.9, (car.spec.halfLength ?? 2.21) + 0.6),
+      surface: playerSurface,
+      roof: P.roof?.id,
+      terrain: terrain(subject.x, subject.z),
+      ceiling: (p) =>
+        parkingCeiling(p.x, p.z, subject.y) ??
+        gardenLimit(subject.x, subject.z, subject.y, p, relief) ??
+        underGlass(p.x, p.z, subject.y) ??
+        pierRoof(p.x, p.z, subject.y) ??
+        storageCeiling(p.x, p.z, subject.y) ??
+        bayCeiling(p.x, p.z, subject.y) ??
+        ceiling(p.x, p.z, subject.y),
+      localWalls,
+      canvas: renderer.domElement,
+      rain: rain.layer,
+      stops,
+      relief,
+      canRoute: !state.wp?.task && !state.ride && !state.work && !state.trial && !state.drift && !state.job,
+    })
+    photoLoading = false
+  } catch (err) {
+    resume()
+    console.error('Photo mode unavailable', err)
+    announce('Photo mode unavailable', 'Try again when connected')
+  }
+}
 function loop(now) {
   requestAnimationFrame(loop)
   if (lost || document.hidden) return
   if (latched && (!keys.w || P.walk || state.ride || state.garage || P.afloat)) releaseDrift()
+  if (photo) return photo.draw(now)
   if (state.garage) return workshop.draw(now)
   if (state.paused) return
   state.live?.update()
@@ -2975,6 +3131,7 @@ function loop(now) {
     state.trial?.book ||
     state.trial?.course.amphibious
   )
+  if (photoButton.hidden === canPhotograph()) photoButton.hidden = !photoButton.hidden
   if (garageButton.hidden !== hideGarage) garageButton.hidden = hideGarage
   const canSound = canHonk()
   if (!canSound || state.time >= hornEnds) {
@@ -3098,33 +3255,7 @@ function loop(now) {
       cycle,
       state.ride?.flight,
     )
-  rain.layer.hidden =
-    !raining ||
-    (!P.roof && atBay(focus().x, focus().z)?.v < 0) ||
-    storageCeiling(focus().x, focus().z, focus().y) != null ||
-    underGlass(focus().x, focus().z, focus().y) != null ||
-    pavilionRoof(focus().x, focus().z, focus().y, relief) != null ||
-    pierRoof(focus().x, focus().z, focus().y) != null ||
-    indoors ||
-    !!state.ride ||
-    state.inMarket ||
-    (!P.roof && !P.air && atStation(focus().x, focus().z))
-  const cockpitRain = !P.walk && P.mode >= 2 && !keys.rear && !(P.mode === 2 && car.spec.openDeck)
-  const volume = rainVolume(!rain.layer.hidden && !cockpitRain, state.time, renderer, quality)
-  if (!rain.layer.hidden && !volume)
-    rain.draw(
-      state.time,
-      cockpitRain,
-      P.speed,
-      camera,
-      car.body.visible === false &&
-        !['single', 'rocket', 'comet', 'brook', 'fuse', 'skiff', 'dodger'].includes(car.root.userData.type)
-        ? car.spec.seat
-          ? 'low'
-          : 'full'
-        : false,
-    )
-  else if (volume && rain.layer.width > 1) rain.layer.width = rain.layer.height = 1
+  drawRain(indoors, !P.walk && P.mode >= 2 && !keys.rear && !(P.mode === 2 && car.spec.openDeck))
   drifting.draw()
   speedTrials.draw()
   trials.draw(raining)

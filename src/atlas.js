@@ -627,7 +627,10 @@ export function gestures(canvas, state, redraw, dismissPreview) {
     requested = true
     requestAnimationFrame(() => {
       requested = false
-      if (state.paused && !state.garage) redraw(state, true)
+      // Photo mode and the garage also pause play. Only a visible map
+      // has a backing tile to resize and draw into.
+      if (state.paused && !state.garage && !state.photo && canvas.clientWidth && canvas.clientHeight)
+        redraw(state, true)
     })
   }
   function zoom(f, x = 0, z = 0) {

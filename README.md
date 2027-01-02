@@ -4,6 +4,8 @@
 
 Explore Brighton and Hove on foot, on horseback, by helicopter, by seaplane, by train, on a jet ski, by speedboat or in one of 128 road vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or drive the Sea Skipper from the shingle into the Channel. Freeplay opens by default.
 
+**[Freeze a jump over Queen’s Road](https://brightonracer.com/?start=jump-vault)**. Press **P** or tap the camera in mid-air, orbit the car and save a shot. Take the [12-stop photo trail](docs/freeplay.md#brighton-in-12-shots) from the Hove beach huts to Saltdean Lido.
+
 **[Get a damaged Duke Six home](https://brightonracer.com/?start=last-legs&light=night&rain=1)** on one headlamp. Watch the temperature, coast to cool down and pull into Marine Garage for repairs. Try all three [garage runs](docs/freeplay.md#garage-runs).
 
 **[Drive through India Gate](https://brightonracer.com/?start=india-gate&car=duke)** to the Royal Pavilion. Follow the gravel drive under the carriage porch, or [walk out to the lily pond](https://brightonracer.com/?start=pavilion) to see the garden front.
@@ -109,6 +111,7 @@ See [Freeplay](docs/freeplay.md) for routes, controls, simulation and tests. For
 | Find a place while the map is open | / |
 | Live races while online | L |
 | Change camera or look back | C or Q |
+| Open photo mode, take a photo | P, then Space |
 | Repair, recover or restart an activity | R |
 | Lights and siren on police cars and ambulance | J |
 | Sound the horn | K |

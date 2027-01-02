@@ -1,7 +1,7 @@
 varying vec2 coord;
 uniform sampler2D frame,depth,bloom;
 uniform vec2 pixel,clip,lens;
-uniform float wet,night,dusk;
+uniform float wet,night,dusk,exposure;
 uniform int detail;
 uniform bool glare;
 
@@ -127,7 +127,7 @@ void main() {
   vec2 edge=coord-.5;
   c=mix(vec3(l),c,.977-.167*wet);
   c*=mix(vec3(.924,.994,1.082),vec3(1.048,1.008,.962),smoothstep(.033,.488,l));
-  c*=.98+.085*night-.049*wet;
+  c*=(.98+.085*night-.049*wet)*exposure;
   c*=1.-.568*dot(edge,edge);
   c=mix(c,film(c),.78);
   gl_FragColor=vec4(c+vec3(.0021,.0029,.0043),1.);
