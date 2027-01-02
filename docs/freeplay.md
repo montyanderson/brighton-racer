@@ -14,6 +14,14 @@ On a laptop, choose **Controls → Rendering → Power saver** to target 30 fps.
 
 Leave your car parked in freeplay for eight seconds and the game slows its drawing rate to 15 fps on phones and in Power saver, or 20 fps on other desktop settings. Traffic and the multiplayer connection keep running. Touch a control or turn the camera to wake it up. A nearby player moving past you also wakes the view. Races, pursuits, activities and walking keep their usual pace.
 
+## Royal Pavilion
+
+[Start on Pavilion Buildings](https://brightonracer.com/?start=india-gate&car=duke) in a Duke Six. Drive through India Gate, slow down at the oval and take the right fork to pass under the carriage porch. You can get out with **F** and walk beside the King’s Apartments. The drive is open to cars in the game.
+
+[![Royal Pavilion reflected in the lily pond](pavilion.jpg)](https://brightonracer.com/?start=pavilion)
+
+[Stand on the eastern lawn](https://brightonracer.com/?start=pavilion), [see the floodlights at night](https://brightonracer.com/?start=pavilion&light=night) or [visit the west entrance](https://brightonracer.com/?start=carriage). Rain stops under the covered walks. On Power saver and in phone safe mode, the pond reflects the sky alone.
+
 ## Night driving
 
 [Take the Duke Six up St James’s Street](https://brightonracer.com/?start=james&car=duke&light=night&rain=1) or [try the Fulmar FX on Madeira Drive](https://brightonracer.com/?start=speed-madeira&car=fulmar&light=night&rain=1). Drag to look back at the other cars and their headlights. Press **C** twice for the driver’s view with windscreen wipers.
@@ -372,7 +380,7 @@ Press **C** twice in a car for the driver’s view. The bonnet keeps your paint 
 
 Use the long nose of the Fuse to line up a straight run. Its long wheelbase needs room in tight corners. The electric Swift fits tight turns and the Sandcat keeps more of its grip on loose ground. Look out for white and turquoise cabs around the station. The Hove shift still uses the black taxi.
 
-Try the [Regent Limousine](https://brightonracer.com/?start=pavilion&car=regent), [Forge V8](https://brightonracer.com/?start=jump&car=forge), [Manta V12](https://brightonracer.com/?start=sea&car=manta&light=sunset) or [Sakura Drift](https://brightonracer.com/?start=drift&car=sakura). Take the [Breaker XL](https://brightonracer.com/?start=jump&car=breaker) over a ramp, ride the [Shingle Quad](https://brightonracer.com/?start=sea&car=shingle) on the beach or take the [Pier Rocket kart](https://brightonracer.com/?start=pitch&car=rocket) to Falmer. Add `&car=osprey` or another model key from `src/car.js` to a freeplay start link to borrow that vehicle. Jobs and rides that need a specific vehicle take priority. Loading the link preserves your regular car.
+Try the [Regent Limousine](https://brightonracer.com/?start=india-gate&car=regent), [Forge V8](https://brightonracer.com/?start=jump&car=forge), [Manta V12](https://brightonracer.com/?start=sea&car=manta&light=sunset) or [Sakura Drift](https://brightonracer.com/?start=drift&car=sakura). Take the [Breaker XL](https://brightonracer.com/?start=jump&car=breaker) over a ramp, ride the [Shingle Quad](https://brightonracer.com/?start=sea&car=shingle) on the beach or take the [Pier Rocket kart](https://brightonracer.com/?start=pitch&car=rocket) to Falmer. Add `&car=osprey` or another model key from `src/car.js` to a freeplay start link to borrow that vehicle. Jobs and rides that need a specific vehicle take priority. Loading the link preserves your regular car.
 
 Try the Nightingale X for a slide, the exposed V8 in the Demon or the single-seat Falmer 24H for time trials. The Oceanic Estate has a fluted tailgate and chrome luggage rack. The Seven Dials roadster is short enough for the Lanes. Take the Comet S1 to Falmer for a tight circuit, the Meteor V12 or Horizon 88 to Kingsway, or the Dune 66 onto the shingle. The Pebble EV fits the alleys and the longer Crown Twelve needs room to turn. For a slow drive along the front, try the split-screen Coastliner 67 or the Gelato Van. The Heron 55 and Halcyon 30 have open cabins with a visible driver.
 
@@ -384,6 +392,8 @@ Patrols respond to taking someone else’s vehicle, striking a pedestrian or dri
 
 ## Working on the simulation
 
+- `src/royal/plan.js` places the Pavilion, covered walks and India Gate from OpenStreetMap ways [338139685](https://www.openstreetmap.org/way/338139685) and [1163697375](https://www.openstreetmap.org/way/1163697375) and Environment Agency elevations. The [Pavilion listing](https://historicengland.org.uk/listing/the-list/list-entry/1380680), [gardens register](https://historicengland.org.uk/listing/the-list/list-entry/1000205), [east front photographs](https://www.heritagephotographer.co.uk/royal-pavilion-exteriors) and [entrance views](https://homepages.bluffton.edu/~sullivanm/england/brighton/pavilion/nash.html) informed the roof shapes, doors and forecourt. Decorative profiles and colours are approximations. The model covers the exterior.
+- Run `npm run royal:art` to regenerate the glazing and tracery. `src/royal/assemble.js` is a browser worker that sends three geometry buffers to the renderer. The silhouette stays visible until the geometry and the appropriate texture arrive.
 - `src/optics.js` reads bulb positions before the body panels merge. `src/beamScreen.js` projects nearby walls and cars into a line of depth samples. `src/movingLight.js` and `src/puddleLights.js` share one texture for local light and wet reflections. Only desktop players outside Power saver use the 3D rain field. The driver’s view keeps its own windscreen overlay.
 
 - `src/tricks.js` samples the upcoming driving surface along the trajectory from `src/chassis.js`. The car turns around its centre of mass. `airBody` in `worker/vehicles.mjs` projects the rotating box for local collisions and the multiplayer room. Rolls and flips add two bounded angles to a position update. A 360 uses heading. Tow loads keep their separate packet layout.
@@ -446,6 +456,9 @@ node tests/touch-drift.mjs http://127.0.0.1:4179/ portrait
 node tests/alley.mjs
 node tests/putting.mjs http://127.0.0.1:4179/ portrait
 node tests/daylight.mjs
+node tests/pavilion.mjs
+node tests/pavilion.mjs http://127.0.0.1:4179/ phone
+node tests/pavilion.mjs http://127.0.0.1:4179/ safe
 node tests/night-drive.mjs
 node tests/night-drive.mjs http://127.0.0.1:4179/ safe
 node tests/excursions.mjs

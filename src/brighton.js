@@ -5,7 +5,9 @@ import { landingAt } from './roofRuns.js'
 import { landingRoof, stationTakeoff, felt } from './roofArt.js'
 import { mainShop } from './centre/plan.js'
 import { centreBuilding, chocolateEdge } from './centre/streetscape.js'
+import { walks } from './royal/gardens.js'
 import { valleyGround } from './valley/square.js'
+import { palace, palacePlot, gatePlot, palaceWalls } from './royal/plan.js'
 import { churchPlot, churchWalls, squareWalls } from './valley/plan.js'
 import { raceFootprint } from './turfPlan.js'
 import { gardenShed } from './growingPlan.js'
@@ -92,6 +94,15 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
     const hall = mainShop(pts[0])
     if (hall) {
       centreBuilding(hall, pts, surf, along, put, roof, register)
+      continue
+    }
+    if (palacePlot(pts[0]) || gatePlot(pts[0])) {
+      palaceWalls(gatePlot(pts[0]), {
+        fixedWall: register ? fixedWall : null,
+        base: relief(palace.x, palace.z),
+        roofs: surf.roofs,
+        index,
+      })
       continue
     }
     if (churchPlot(pts[0])) {
@@ -331,11 +342,7 @@ export function brightonBuildings(surf, along, put, entries = data.buildings.ent
         depth = (r.z - z) * c - (r.x - x) * s
       if (site) {
         const outward = (z - site.z) * Math.cos(site.a) - (x - site.x) * Math.sin(site.a)
-        if (
-          outward > (site.id === 'pavilion' ? 9 : -6) &&
-          dx * Math.cos(site.a) + dz * Math.sin(site.a) > -0.3 * L
-        )
-          continue
+        if (outward > -6 && dx * Math.cos(site.a) + dz * Math.sin(site.a) > -0.3 * L) continue
       }
       if (school) {
         if (i === 0 || i === pts.length - 1)
@@ -625,6 +632,7 @@ export function siteBoard(along, [name, x, z]) {
 }
 export function brightonLandmarks(scene, surf, put, b, along) {
   squareGardens(put, along, surf)
+  walks(surf)
   surf.datum = relief(mallDoor[0], mallDoor[1])
   mallEntrance(along, put, surf)
   surf.datum = null
@@ -649,7 +657,7 @@ export function brightonLandmarks(scene, surf, put, b, along) {
     side: T.DoubleSide,
   })
   for (const [kind, pts] of data.land)
-    if (kind !== 'sea')
+    if (kind !== 'sea' && !(kind === 'water' && pts[0][0] === -103.3 && pts[0][1] === 448.2))
       surf.flat(
         kind === 'grass' ? lawn : kind === 'water' || kind === 'sea' ? water : sand,
         pts,

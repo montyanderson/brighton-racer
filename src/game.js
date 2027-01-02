@@ -36,6 +36,7 @@ import { airPose } from './airFrame.js'
 import { aerobatics } from './tricks.js'
 import { airPanel } from './airPanel.js'
 import { followCamera } from './chaseView.js'
+import { reflectPavilion } from './royal/pool.js'
 import { harbourMirror } from './harbourMirror.js'
 import { marina } from './moorings.js'
 import { dispatches, strike } from './interceptPlan.js'
@@ -133,6 +134,7 @@ import { driveOrigin } from './centre/storePlan.js'
 import { visit, atDoor, mallApproach, crossDoor } from './interiors.js'
 import { shipStreet, tradingPost } from './trading.js'
 import { gardenName } from './park.js'
+import { estatePlace, pavilionRoof, gardenLimit } from './royal/plan.js'
 import { valleyPlace } from './valley/plan.js'
 import { data, cityTraffic, nearest, localWalls, starts } from './streets.js'
 import { makeCity } from './city.js'
@@ -1362,7 +1364,7 @@ state.coast = ([id, name, x, z, a]) => {
     announce(name, mobile ? 'Hold ↑ and Boost for a wheelie' : 'Hold W + Shift for a wheelie')
     return
   }
-  if (!['amex', 'pitch'].includes(id) && sights.some((s) => s[0] === id)) {
+  if (!['amex', 'pitch', 'india-gate'].includes(id) && sights.some((s) => s[0] === id)) {
     state.visitGarden([name, x, z, a])
     P.eye = true
     P.tilt =
@@ -1385,7 +1387,7 @@ state.coast = ([id, name, x, z, a]) => {
                       : id === 'peters'
                         ? -0.35
                         : id === 'pavilion'
-                          ? -0.144
+                          ? -0.051
                           : id === 'pitch'
                             ? -0.05
                             : -0.248
@@ -1442,6 +1444,7 @@ state.coast = ([id, name, x, z, a]) => {
       'jump',
       'clock',
       'arcade-drive',
+      'india-gate',
       'pier-drive',
       'pier-jump',
       'sea',
@@ -1501,6 +1504,10 @@ state.coast = ([id, name, x, z, a]) => {
         document.querySelector('#announce').style.opacity = 0
         return
       }
+    }
+    if (id === 'india-gate') {
+      announce(name, 'Drive under the arch and round to the carriage porch')
+      return
     }
     if (id === 'metropole-ramp') {
       announce(name, 'Drive down to the arches')
@@ -2754,6 +2761,7 @@ function cameraUpdate(dt) {
     const roof = parkingCeiling(camera.position.x, camera.position.z, y)
     const cover =
       roof ??
+      gardenLimit(x, z, y, camera.position, relief) ??
       underGlass(camera.position.x, camera.position.z, y) ??
       underGlass(x, z, y) ??
       pierRoof(camera.position.x, camera.position.z, y) ??
@@ -2940,6 +2948,7 @@ function cameraUpdate(dt) {
                                       ? 'Brighton Racecourse'
                                       : yardPlace(x, z, y) ||
                                         valleyPlace(x, z) ||
+                                        estatePlace(x, z) ||
                                         gardenName(x, z) ||
                                         nearest(x, z).name
 }
@@ -3124,6 +3133,7 @@ function loop(now) {
     !raining ||
     storageCeiling(focus().x, focus().z, focus().y) != null ||
     underGlass(focus().x, focus().z, focus().y) != null ||
+    pavilionRoof(focus().x, focus().z, focus().y, relief) != null ||
     pierRoof(focus().x, focus().z, focus().y) != null ||
     indoors ||
     !!state.ride ||
@@ -3152,6 +3162,7 @@ function loop(now) {
   hud(state)
   tricks.draw()
   if (!indoors && !state.ride?.golf && !state.ride?.cabinet) harbourImage(focus(), quality, vessel, moored)
+  reflectPavilion(renderer, camera, quality, state.time)
   render(raining)
   if (firstFrame) {
     firstFrame = false

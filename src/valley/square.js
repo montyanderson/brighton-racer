@@ -6,7 +6,7 @@ import { relief } from '../grade.js'
 import { illuminated } from '../illumination.js'
 import { corners, seats, bins, hoops, lawn, onSite, peters, squareOutline } from './plan.js'
 let resin
-function aggregate() {
+export function aggregate() {
   if (resin) return resin
   const map = canvas(512, 512, (g, w, h) => {
     let seed = 101103

@@ -28,6 +28,7 @@ import { cliffHeight } from './cliffPlan.js'
 import { survey, roadMargin } from './streets.js'
 import { inMarket } from './marketPlan.js'
 import { jumpHeight } from './jumps.js'
+import { gardenFloor, palace } from './royal/plan.js'
 import { squareHeight } from './valley/plan.js'
 import { across, along } from './gardnerPlan.js'
 
@@ -71,6 +72,10 @@ export function grade(x, z) {
   if (inBay(x, z)) return relief(x, z) + 0.19
   if (inHall(x, z) || serviceYard(x, z) || parkingArea(x, z)) return Math.max(y, relief(x, z) + 0.177)
   if (y < -5 || onPier(x, z)) return y
+  if (x > -174 && x < -90 && z > 377 && z < 480) {
+    const floor = gardenFloor(x, z, relief(palace.x, palace.z))
+    if (floor != null) return floor
+  }
   if (x > 8 && x < 60 && z > -275 && z < -150) {
     const height = squareHeight(x, z)
     if (height) return y + height

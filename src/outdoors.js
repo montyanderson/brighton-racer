@@ -1,4 +1,5 @@
 import { lantern } from './illumination.js'
+import { pondRim } from './royal/plan.js'
 import { onParade } from './esplanadePlan.js'
 import * as T from 'three'
 import { pole, orb, canvas } from './art.js'
@@ -65,6 +66,7 @@ const wood = 0x805137,
   iron = 0x263535,
   cream = 0xeee6d0
 export function outside([kind, x, z, a, w, d, sport], surf, along, put, register) {
+  if (kind === 'wall' && pondRim(x, z, a, w)) return
   if (['wall', 'fence', 'flowers', 'hedge'].includes(kind)) {
     const len = Math.hypot(a - x, w - z),
       angle = Math.atan2(w - z, a - x)

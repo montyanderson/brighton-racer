@@ -56,7 +56,8 @@ import { firePreston, fireHove, fireRoedean } from './fireStations.js'
 import { kit } from './siteKit.js'
 import { relief } from './grade.js'
 import { grand, metropole, centre, waterfrontHotel } from './kingsRoad.js'
-import { pavilion, concertHall } from './heritage.js'
+import { pavilion } from './royal/pavilion.js'
+import { concertHall } from './heritage.js'
 import { church } from './valley/church.js'
 
 const builders = {
@@ -226,6 +227,7 @@ export function landmarkStream(scene) {
       const distance = Math.hypot(x - p.x, z - p.z)
       const art = live.get(site)
       if (art && distance > r + 91) {
+        art.userData.release?.()
         scene.remove(art)
         art.traverse((o) => {
           if (o.isInstancedMesh) o.dispose()

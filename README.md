@@ -4,6 +4,8 @@
 
 Explore Brighton and Hove on foot, on horseback, by helicopter, by seaplane, by train, on a jet ski, by speedboat or in one of 128 road vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or drive the Sea Skipper from the shingle into the Channel. Freeplay opens by default.
 
+**[Drive through India Gate](https://brightonracer.com/?start=india-gate&car=duke)** to the Royal Pavilion. Follow the gravel drive under the carriage porch, or [walk out to the lily pond](https://brightonracer.com/?start=pavilion) to see the garden front.
+
 **[Take a night drive](https://brightonracer.com/?start=james&light=night&rain=1&car=duke)**. Tap the lamp above the speedometer or press **I** for main beam, **U** for hazards and **,** or **.** to indicate. See the [night driving guide](docs/freeplay.md#night-driving) for the weather controls.
 
 **[Try a roadside tyre change](https://brightonracer.com/?start=flat-tyre&car=gt)** in Portslade. Press F to step out beside the flat, then E to change it. Drive into the open bay at Kwik Fit to repair the remaining dents.
