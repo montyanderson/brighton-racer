@@ -6,6 +6,8 @@ import {
   lastVehicle,
   lightFlag,
   hasBeacons,
+  hasHood,
+  collection,
   recoveryTruck,
   loadSlots,
   hingeStop,
@@ -46,7 +48,7 @@ function valid(p) {
       (p[9] && p[10]))
   )
     return false
-  // Optional packed colour, four finish indices and an emergency light flag. See src/finish.js.
+  // Optional packed colour, four finish indices and a type-specific roof or beacon flag. See src/finish.js.
   if (
     p.length === 14 &&
     (p[6] !== recoveryTruck ||
@@ -61,7 +63,10 @@ function valid(p) {
     p.length >= 9 &&
     // Earlier clients hide unknown ride variants.
     !(p.length === 9 && p[6] === -3 && Number.isInteger(p[8]) && p[8] >= 1 && p[8] <= seaplaneRide) &&
-    (!Number.isSafeInteger(p[8]) || p[8] < 0 || p[8] >= lightFlag * (hasBeacons(p[6]) ? 2 : 1) || p[6] < -1)
+    (!Number.isSafeInteger(p[8]) ||
+      p[8] < 0 ||
+      p[8] >= lightFlag * (hasBeacons(p[6]) || hasHood(p[6]) ? 2 : 1) ||
+      p[6] < -1)
   )
     return false
   const [x, y, z, a, pitch, bank, model] = p
@@ -152,7 +157,11 @@ function contact(prev, a, b, now) {
   if (y + A.base + A.height < b.pos[1] + B.base || b.pos[1] + B.base + B.height < y + A.base) return
   const closing = (now - b.updated < 240 ? b.vx * nx + b.vz * nz : 0) - a.vx * nx - a.vz * nz
   if (closing < 0.55) return
-  const push = (Math.min(76, closing) * 1.38) / (1 / A.mass + 1 / B.mass)
+  const rubber =
+    (a.pos[6] === collection.dodger.slot || b.pos[6] === collection.dodger.slot) &&
+    a.pos[6] !== -2 &&
+    b.pos[6] !== -2
+  const push = (Math.min(76, closing) * (rubber && closing > 1 ? 1.82 : 1.38)) / (1 / A.mass + 1 / B.mass)
   const gap = 0.045 + Math.max(0, depth) / 2
   A.x = prev[0] + dx * t
   A.z = prev[2] + dz * t

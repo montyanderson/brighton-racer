@@ -1,4 +1,6 @@
 import * as T from 'three'
+import readings from './roadTests.json' with { type: 'json' }
+import { driveProfile } from './drives.js'
 import { group, mesh, box, canvas, tau } from './art.js'
 
 const faces = new Map()
@@ -13,11 +15,12 @@ const start = 3.816,
   range = 4.493
 function dial(scale) {
   if (!faces.has(scale)) {
-    const n = scale === 'mph' ? 16 : 10
-    const tex = canvas(480, 480, (g, w, h) => {
+    const speed = typeof scale === 'number'
+    const n = speed ? scale / (scale > 120 ? 20 : 10) : 10
+    const tex = canvas(320, 320, (g, w, h) => {
       g.translate(w / 2, h / 2)
       g.scale(w / 480, h / 480)
-      g.fillStyle = '#0e1119'
+      g.fillStyle = scale === 'motor' ? '#082327' : '#0e1119'
       g.fillRect(-240, -240, 480, 480)
       g.textAlign = 'center'
       g.textBaseline = 'middle'
@@ -34,9 +37,13 @@ function dial(scale) {
         g.moveTo(x * r, y * r)
         g.lineTo(x * 216, y * 216)
         g.stroke()
-        if (major && (n === 10 || i % 10 === 0)) {
+        if (major) {
           g.font = '700 33px Arial'
-          g.fillText(String(scale === 'rpm' ? i / 5 : i * 2), x * 153, y * 153)
+          g.fillText(
+            String(speed ? Math.round((i * scale) / (5 * n)) : scale === 'rpm' ? i / 5 : i * 2),
+            x * 153,
+            y * 153,
+          )
         }
       }
       const gradient = g.createLinearGradient(0, -219, 0, 44)
@@ -48,10 +55,10 @@ function dial(scale) {
       g.fill()
       g.fillStyle = '#eac581'
       g.font = 'italic 900 30px Arial'
-      g.fillText(scale === 'mph' ? 'MPH' : scale === 'rpm' ? 'RPM' : 'BODY', 0, 75)
+      g.fillText(speed ? 'MPH' : scale === 'rpm' ? 'RPM' : scale === 'motor' ? 'MOTOR' : 'BODY', 0, 75)
       g.font = '700 23px Arial'
       g.fillStyle = '#c6d4dc'
-      g.fillText(scale === 'mph' ? 'BR' : scale === 'rpm' ? '×1000' : '%', 0, 107)
+      g.fillText(speed ? 'BR' : scale === 'rpm' ? '×1000' : '%', 0, 107)
     })
     tex.anisotropy = 2
     faces.set(scale, new T.MeshBasicMaterial({ map: tex, toneMapped: false }))
@@ -63,7 +70,8 @@ export function instrument(parent, x, y, z, r, scale, trim = chrome) {
   const clock = group(parent, x, y, z)
   clock.scale.setScalar(r)
   mesh(clock, caseShape, caseMaterial, 0, 0, -0.321)
-  mesh(clock, circle, dial(scale), 0, 0, 0)
+  const face = mesh(clock, circle, dial(scale === 'mph' ? 160 : scale), 0, 0, 0)
+  face.name = 'Dial ' + scale
   mesh(clock, ring, trim, 0, 0, 0.021)
   const pointer = group(clock, 0, 0, 0.069)
   box(pointer, backlit, 0.327, 0, 0, 1, 0.049, 0.029)
@@ -71,9 +79,20 @@ export function instrument(parent, x, y, z, r, scale, trim = chrome) {
   clock.traverse((n) => {
     n.castShadow = n.receiveShadow = false
   })
-  return (p) => {
+  let model,
+    max = 160
+  return (p, car) => {
+    if (car && car.spec !== model) {
+      model = car.spec
+      if (scale === 'mph') {
+        const top = readings[car.root.userData.type]?.boost ?? 160
+        max = top <= 60 ? 60 : top <= 100 ? 100 : top <= 160 ? 160 : 220
+        face.userData.limit = max
+        face.material = dial(max)
+      } else if (scale === 'rpm') face.material = dial(driveProfile(model).electric ? 'motor' : 'rpm')
+    }
     const ratio =
-      scale === 'mph' ? (p.speed * 2.237) / 160 : scale === 'rpm' ? p.rpm : 1 - (p.damage || 0) / 100
+      scale === 'mph' ? (p.speed * 2.237) / max : scale === 'rpm' ? p.rpm : 1 - (p.damage || 0) / 100
     pointer.rotation.z = start - range * Math.max(0, Math.min(1, ratio))
   }
 }
@@ -104,7 +123,7 @@ export function handlebars() {
       y + (bike === 'race' ? 0.129 : 0.082),
       z + (bike === 'step' ? 0.044 : bike === 'race' ? 0.047 : -0.06),
     )
-    left(p)
-    right(p)
+    left(p, vehicle)
+    right(p, vehicle)
   }
 }

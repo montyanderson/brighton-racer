@@ -29,7 +29,7 @@ try {
     timeout: 24000,
   })
   const ids = await p.evaluate(async () => (await import('/src/trials.js')).courses.map((q) => q.id))
-  assert.equal(ids.length, 15)
+  assert.equal(ids.length, 16)
   for (const id of ids) {
     if (which.length && !which.includes(id)) continue
     await p.evaluate(
@@ -65,6 +65,7 @@ try {
               'turf-dash': 1,
               'viaduct-run': 2.15,
               slalom: 2.15,
+              'surf-run': 2.15,
               'chalk-run': 2.15,
             }[id]) ||
           (gold ? 3.35 : 1)
@@ -75,6 +76,7 @@ try {
             'pier-run': 9,
             breakwater: 14,
             slalom: 24,
+            'surf-run': 15.5,
             'chalk-run': 35,
             'james-run': 12,
             'coast-run': 22,

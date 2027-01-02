@@ -57,7 +57,7 @@ try {
     return rows
   })
   console.log('Isolated body, wheel and tint materials, restore and reset tested on', results.join(', '))
-  assert.equal(new Set(results).size, 116)
+  assert.equal(new Set(results).size, 128)
 } finally {
   await browser.close()
   await server.close()

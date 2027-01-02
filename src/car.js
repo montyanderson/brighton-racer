@@ -6,6 +6,8 @@ import { coachbuild, factory } from './coachbuilder.js'
 import { details, busDetails } from './coachwork.js'
 import { damageModel } from './dynamics.js'
 import { cleanWheels } from './flatWheel.js'
+import { foldingRoof } from './foldingRoof.js'
+import { hasHood } from '../worker/vehicles.mjs'
 import { mobile } from './device.js'
 import { rigidPanels } from './trafficTrim.js'
 import { combinePanels, dentNormals } from './bodyGeometry.js'
@@ -24,8 +26,9 @@ const black = steel(0x10131b, 0.42),
   glass = steel(0x182634, 0.095, 0.55)
 glass.userData.coat = 'glass'
 const rimChrome = chrome.clone(),
+  rimGold = steel(0xd3a043, 0.252, 0.662),
   rimGunmetal = steel(0x43464c, 0.26, 0.68)
-rimChrome.userData.coat = rimGunmetal.userData.coat = 'alloy'
+rimChrome.userData.coat = rimGold.userData.coat = rimGunmetal.userData.coat = 'alloy'
 const light = new T.MeshBasicMaterial({
     color: 0xfffee1,
   }),
@@ -218,7 +221,12 @@ function wheel(p, s, z, type = 'gt') {
             : type === 'taxi'
               ? 16
               : 8
-  const alloy = ['gt', 'rally', 'muscle', 'mesh', 'truck'].includes(type) ? rimChrome : rimGunmetal
+  const alloy =
+    type === 'gravel'
+      ? rimGold
+      : ['gt', 'rally', 'muscle', 'mesh', 'truck'].includes(type)
+        ? rimChrome
+        : rimGunmetal
   if (!commercial) mesh(hub, round, brake, 0.164 * s, 0, 0.174, 0.026, 0.198, 0.081)
   const key = [s, count, alloy.id].join()
   if (!rims.has(key)) rims.set(key, buildRim(s, type, count, alloy, commercial))
@@ -497,6 +505,7 @@ function finishCar(root, body, wheels, bags, paint, tail, shadowMesh, spec, priv
     tail,
     shadowMesh,
     contact,
+    hood: hasHood(spec.slot) ? foldingRoof(body, root.userData.type) : null,
     deform,
     wear,
     glass: glazing,

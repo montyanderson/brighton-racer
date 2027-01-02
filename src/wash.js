@@ -1,4 +1,4 @@
-import { seaplaneKind } from '../worker/vehicles.mjs'
+import { seaplaneKind, collection } from '../worker/vehicles.mjs'
 import * as T from 'three'
 import { mobile, safe } from './device.js'
 
@@ -61,7 +61,10 @@ export function wash() {
     if (state.trial?.course.boat) for (const b of state.trial.cars || []) follow(b, t, b.angle)
     for (const b of state.peers.values()) {
       if (
-        (b.kind === 41 || b.kind === 42 || (b.kind === seaplaneKind && b.y < -8.57)) &&
+        (b.kind === 41 ||
+          b.kind === 42 ||
+          (b.kind === collection.skipper.slot && b.y < -9.25) ||
+          (b.kind === seaplaneKind && b.y < -8.57)) &&
         Math.hypot(b.x - p.x, b.z - p.z) < radius + 12
       )
         follow(b, t, b.a)

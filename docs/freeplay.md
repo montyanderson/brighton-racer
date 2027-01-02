@@ -91,7 +91,7 @@ Open **M → Play → Timed**. Try [Up St James’s](https://brightonracer.com/?
 - At each gate a minus sign means you are ahead. A plus sign shows how many seconds you need to make up. Tap the split time or press **Y** to hide the vehicle while keeping the comparisons.
 - **R** restarts the course. **E** returns to freeplay. Driving away after finishing also leaves you in freeplay.
 
-Each of the 15 courses stores one compact replay in this browser. An older time without a recording can still be faster than your ghost. The replay stays on the device. The live room continues to show other drivers your current vehicle. If storage is unavailable you can still race for medals.
+Each of the 16 courses stores one compact replay in this browser. An older time without a recording can still be faster than your ghost. The replay stays on the device. The live room continues to show other drivers your current vehicle. If storage is unavailable you can still race for medals.
 
 ## Speed runs
 
@@ -300,7 +300,7 @@ Press **N** or use **Map → Controls → Time of day**. Rain toggles independen
 
 ## Personal records and multiplayer
 
-Open **G → Browse** to see all 116 road vehicles. Use the category buttons or type a name to narrow the grid. With a keyboard, move between categories with **←** and **→**, then press **↓** to browse the cars. Press **/** to search, **Enter** to move to the first match and **Enter** again to preview it. Star a vehicle to pin it under **Saved** on this device. Each preview keeps its own paint and trim while you browse.
+Open **G → Browse** to see all 128 road vehicles. Use the category buttons or type a name to narrow the grid. With a keyboard, move between categories with **←** and **→**, then press **↓** to browse the cars. Press **/** to search, **Enter** to move to the first match and **Enter** again to preview it. Star a vehicle to pin it under **Saved** on this device. Each preview keeps its own paint and trim while you browse.
 
 Select **Road test** to compare the preview with your current vehicle. Pick any second vehicle with **Compare with**. Gold names the preview and green marks a faster time, higher speed, shorter stop or tighter turn. The last column shows the preview value minus the comparison value. Mass affects collisions and has no winning direction.
 
@@ -310,7 +310,28 @@ Use **Saved look** in the garage to check the original finish, then **Show chang
 
 ![A Meridian 780 compared with the Razorbill LM in the garage](garage.jpg)
 
-Select **New** for the Undercliff collection.
+### South Downs collection
+
+Select **New** in the garage for these twelve vehicles.
+
+![Twelve South Downs vehicles with dry-road top speeds](downs.jpg)
+
+| Type | What to drive |
+| --- | --- |
+| Folding roofs | [Adur S90](https://brightonracer.com/?car=adur), [Duke Six](https://brightonracer.com/?car=duke), Monarch Eight and Selsey Cabrio |
+| Competition | [Fulmar FX](https://brightonracer.com/?start=speed-madeira&car=fulmar), [Coombe Rally](https://brightonracer.com/?start=beacon-run&car=coombe) and Howler R/T |
+| Town and country | [Stanmer Expedition](https://brightonracer.com/?car=stanmer), North Laine Flowers and [Southdown 52](https://brightonracer.com/?car=southdown) |
+| Seafront | [Palace Dodgem](https://brightonracer.com/?start=pier-drive&car=dodger) and [Sea Skipper 4A](https://brightonracer.com/?start=skipper) |
+
+Press **O** or tap the roof button below 18 mph. The windows lower before the two leaves fold behind you. Tap again to reverse the movement. Other players see the position of your roof. The Adur has a hardtop. The three older cars have fabric hoods.
+
+Drive the **Sea Skipper** off the beach. Twin propellers take over in deep water and the wheels tuck in. Drive onto a sloping beach to roll back onto land. With no boost it reaches 112 mph on dry tarmac and 36 mph on calm water. With boost it reaches 147 and 47 mph respectively. Try [Surf & Shingle](https://brightonracer.com/?start=surf-run), a two-crossing time trial between Palace Pier and the i360. Follow the floating buoys offshore and the flags on the beach. Gold is 68 seconds. Both links lend you the car without overwriting your garage choice.
+
+![The Sea Skipper heading into the Channel past Palace Pier at sunset](sea-skipper.jpg)
+
+The **Palace Dodgem** rebounds off barriers, traffic and other players. Its rubber ring reduces damage. You can still ride the [dodgems on the pier](https://brightonracer.com/?start=dodgems). The freeplay car takes cues from the [pier ride](https://www.brightonpier.co.uk/explore/rides-and-attractions/dodgems/) and the [Barbieri Autoscooter](https://coasterpedia.net/wiki/Autoscooter_%28Barbieri_product%29). The green-and-cream single-decker draws on [Southdown coach photographs](https://classicbuses.co.uk/%2B%2BSouthdown-Leyland-Tiger-postwar.html) and the [Southcoast Motor Services fleet](https://southcoastmotorservices.co.uk/vehicles.html). The models and driving specifications are original to Brighton Racer.
+
+### Undercliff collection
 
 | Type | What to drive |
 | --- | --- |
@@ -359,7 +380,7 @@ Patrols respond to taking someone else’s vehicle, striking a pedestrian or dri
 - `src/jumps.js` describes the 25 two-way ramps on the ground. `src/roofRuns.js` adds the Queen’s Road jump above the street. The positions are fixed so online players can line up for the same jump. `src/trials.js` builds time trials. `src/rivals.js` defines optional races and drives the opposition. `src/fairground.js` animates the 13 boardable pier rides and attaches the cameras to their seats.
 - `src/planing.js` steers the jet ski and launch. Hulls sample the wave at four points and bank into turns. `src/wash.js` tracks foam from local drivers, rivals and online players in one small single-channel texture. The fragment shader reads this field at the actual moving water surface.
 - Traffic follows 52 directional circuits covering 278 km. The fleet includes 3,610 vehicles on those circuits plus parked cars and shorter local journeys. The browser simulates close vehicles individually and advances distant drivers in larger steps. `src/motoring.js` checks for space and adjusts the initial closing speed when a car joins the local simulation.
-- `worker/vehicles.mjs` assigns stable IDs and dimensions. `src/promenade.js` connects slots 73–100 to their body builders. The four Undercliff builders cover slots 101–116. After changing vehicle geometry run `npm run traffic:pack` and `npm run showroom`. Use `npm run garage:stats` after a tuning change to regenerate the measurements at 120 Hz. `src/bodyGeometry.js` keeps indexed triangle buffers and packs the normals of rigid traffic bodies. Rigid traffic positions use signed 16-bit coordinates over ±8 metres. The drivable car keeps full precision for impacts and repair. The station cab uses a white body and contrasting bonnet and tailgate inspired by the local hackney livery. The Eco Hopper draws on [the electric refuse fleet](https://www.letsrecycle.com/news/brighton-adds-electric-vehicles-to-refuse-fleet/).
+- `worker/vehicles.mjs` assigns stable IDs and dimensions. `src/promenade.js` connects slots 73–100 to their body builders. The four Undercliff builders cover slots 101–116. The three South Downs builders cover slots 117–128. The folding roof moves separately from the deformable panels. After changing vehicle geometry run `npm run traffic:pack` and `npm run showroom`. Use `npm run garage:stats` after a tuning change to regenerate the measurements at 120 Hz. `src/bodyGeometry.js` keeps indexed triangle buffers and packs the normals of rigid traffic bodies. Rigid traffic positions use signed 16-bit coordinates over ±8 metres. The drivable car keeps full precision for impacts and repair. The station cab uses a white body and contrasting bonnet and tailgate inspired by the local hackney livery. The Eco Hopper draws on [the electric refuse fleet](https://www.letsrecycle.com/news/brighton-adds-electric-vehicles-to-refuse-fleet/).
 - `src/tyres.js` samples the mapped and interpolated beach at all four wheels. The promenade, car park ramps and breakwater keep their hard surface below the city datum.
 - Parking positions use mapped bays and estimated off-street rows. A second pass checks the nearest roads, buildings, walls, traffic lanes and other cars. A parked car keeps its colour when the player gets in. `node tests/parking.mjs http://127.0.0.1:4179/ desktop` tests this at Brunswick Square. Use `safe` to run the phone profile.
 - `src/workPlan.js` owns the service stops, clean driving bonus and scoring. `src/work.js` places the passengers and markers on the actual surfaces. These are fictional services and the earnings are local scores.

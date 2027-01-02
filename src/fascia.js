@@ -4,6 +4,12 @@ import { driveProfile } from './drives.js'
 import { combinePanels } from './bodyGeometry.js'
 
 const classic = new Set([
+  'duke',
+  'monarch',
+  'howler',
+  'southdown',
+  'porter',
+  'skipper',
   'marlin',
   'dixon',
   'ambassador',
@@ -33,6 +39,9 @@ const classic = new Set([
   'woodie',
 ])
 const racing = new Set([
+  'adur',
+  'fulmar',
+  'coombe',
   'meridian',
   'razorbill',
   'arrow',
@@ -175,7 +184,8 @@ export function fascia(cab, wheel, metal, leather) {
     frame.visible = !car.spec.seat
     open.visible =
       !!car.spec.seat &&
-      !['brook', 'fuse', 'sprint', 'rocket', 'skiff', 'sandcat', 'single', 'comet'].includes(type)
+      !car.hood &&
+      !['dodger', 'brook', 'fuse', 'sprint', 'rocket', 'skiff', 'sandcat', 'single', 'comet'].includes(type)
     era.visible = heritage
     monitor.visible = !heritage
     marker.visible = racing.has(type)

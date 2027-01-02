@@ -97,7 +97,7 @@ console.log(
 
 import { targets, standing } from '../src/trialMedals.js'
 
-assert.equal(Object.keys(targets).length, 15)
+assert.equal(Object.keys(targets).length, 16)
 for (const [id, [gold, silver, bronze]] of Object.entries(targets)) {
   assert.ok(0 < gold && gold < silver && silver < bronze)
   const tier = (time) => standing({ id }, time)
@@ -109,4 +109,4 @@ for (const [id, [gold, silver, bronze]] of Object.entries(targets)) {
   assert.equal(tier(gold + 0.015).medal, 'Silver')
   assert.deepEqual(tier(gold - 1), { medal: 'Gold', next: 'Best', target: gold - 1 })
 }
-console.log('All 15 medal ladders, clock rounding and personal best targets passed')
+console.log('All 16 medal ladders, clock rounding and personal best targets passed')

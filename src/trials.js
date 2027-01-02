@@ -7,7 +7,7 @@ import { climbPoints, coastalGates } from './deckPlan.js'
 import { trialPace } from './trialPace.js'
 import { startBox, cornerGuide } from '../worker/courses.mjs'
 import { buoy } from './buoys.js'
-import { seaTimes } from './oceanPlan.js'
+import { seaTimes, surfCourse } from './oceanPlan.js'
 import { watercraft } from './powerboats.js'
 import { arms } from './harbourPlan.js'
 import { turfDash } from './turfPlan.js'
@@ -84,13 +84,7 @@ export const courses = [
     [[2974.8, 1703.14], ...arms[1].slice(2, -1), [2079, 1852]],
     4.1,
   ],
-  [
-    'channel-run',
-    'Channel circuit',
-    'Palace Pier to the West Pier and back',
-    channelCircuit,
-    32,
-  ],
+  ['channel-run', 'Channel circuit', 'Palace Pier to the West Pier and back', channelCircuit, 32],
   [
     'beacon-run',
     'Beacon Hill rally',
@@ -126,12 +120,14 @@ export const courses = [
     9.45,
   ],
   ...seaTimes,
+  surfCourse,
   ['deck-dash', 'Nine floors up', 'Marina car park · Climb the ramps to the roof', climbPoints(), 4.38],
   ['turf-dash', 'Four furlongs', 'Brighton Racecourse · Slalom on grass', turfDash, 4.14],
   ['viaduct-run', 'Marina descent', 'Black Rock · Over the viaduct to the harbour', coastalGates, 6.38],
 ].map(([id, name, detail, points, r, boat]) => ({
   id,
   boat,
+  amphibious: id === 'surf-run',
   name,
   detail,
   points,
@@ -275,20 +271,21 @@ export function timeTrials(scene, state, announce, carId) {
         : course.boat
           ? -9.16
           : drivingSurface(x, z, state.time, false)
+    const wet = course.boat || (course.amphibious && y < -9)
     ring.scale.y = course.id === 'deck-dash' ? 0.48 : 1
-    ring.position.set(x, y, z)
+    ring.position.set(x, wet ? -9.16 : y, z)
     ring.rotation.y = -Math.atan2(x - a, b - z)
     const last = index === course.points.length - 1
-    const w = course.r * (course.boat ? 0.978 : 0.87)
+    const w = course.r * (wet ? 0.978 : 0.87)
     banner.visible = last
     banner.scale.x = w * 2
     veil.scale.x = w * 2
     indicator.visible = !last
     flags.forEach((flag) => {
       const { post, side, sleeve, lane, marine } = flag
-      marine.visible = !!course.boat
+      marine.visible = !!wet
       lane.visible = !marine.visible
-      if (course.boat) flag.bob ??= buoy(marine, side)
+      if (wet) flag.bob ??= buoy(marine, side)
       post.position.x = side * w
       sleeve.scale.y = last ? 6.46 : 4.54
     })
@@ -300,6 +297,7 @@ export function timeTrials(scene, state, announce, carId) {
     state.coast(['trial', course.name, ...box])
     const { P } = state
     if (course.boat) state.launchBoat(course.boat)
+    if (course.amphibious) state.lendSkipper()
     state.trial = {
       course,
       live,
@@ -499,7 +497,7 @@ export function timeTrials(scene, state, announce, carId) {
       return
     }
     let scale = 1
-    if (run.course.boat) {
+    if (run.course.boat || (run.course.amphibious && ring.position.y === -9.16)) {
       const { x, z } = ring.position
       const { P } = state
       const distance = Math.hypot(P.x - x, P.z - z)
@@ -528,7 +526,11 @@ export function timeTrials(scene, state, announce, carId) {
         progress
       if (count.textContent !== line) count.textContent = line
     }
-    if (run.course.boat && (!run.pace || run.rolling) && !signal.classList.contains('brake')) {
+    if (
+      (run.course.boat || run.course.amphibious) &&
+      (!run.pace || run.rolling) &&
+      !signal.classList.contains('brake')
+    ) {
       const { P } = state
       const dx = ring.position.x - P.x,
         dz = P.z - ring.position.z

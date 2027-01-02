@@ -1,3 +1,4 @@
+import { hasHood } from '../worker/vehicles.mjs'
 import readings from './roadTests.json' with { type: 'json' }
 import './testPanel.css'
 
@@ -84,8 +85,22 @@ export function testPanel(dialog, catalogue) {
         )
       })
       .join('')
-    find('.testNote').textContent =
-      speed === 20 ? 'Both tests use 20 mph because one vehicle cannot reach 60 mph without boost.' : ''
+    const notes = []
+    const spec = catalogue.find((c) => c.type === type).spec
+    if (speed === 20)
+      notes.push('Both tests use 20 mph because one vehicle cannot reach 60 mph without boost.')
+    if (hasHood(spec.slot)) notes.push('Convertible · Use the roof button or O below 18 mph.')
+    if (spec.bumper) notes.push('Rubber bumper · Strong rebound with reduced impact damage.')
+    const sea = a.water ? a : b.water ? b : null
+    if (sea)
+      notes.push(
+        'Sea Skipper afloat · ' +
+          sea.water +
+          ' mph, ' +
+          sea.waterBoost +
+          ' mph with boost. Drive off the beach to retract the wheels.',
+      )
+    find('.testNote').textContent = notes.join(' ')
   }
   function show(open) {
     card.hidden = !open

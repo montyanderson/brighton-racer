@@ -61,6 +61,14 @@ try {
           throw Error('Exterior driver in dash ' + type)
       }
       check()
+      const limit = dashboard.getObjectByName('Dial mph').userData.limit
+      if (![60, 100, 160, 220].includes(limit)) throw Error('Instrument range ' + type)
+      if (
+        (type === 'dodger' && limit !== 60) ||
+        (type === 'fulmar' && limit !== 220) ||
+        (type === 'porter' && limit !== 100)
+      )
+        throw Error('Incorrect speedometer scale ' + type)
       if (type === 'gt' || type === 'tempest' || type === 'sandcat') {
         const part = car.nose.group.children.find((m) => m.material === car.paint)
         if (!part) throw Error('Missing bonnet ' + type)
@@ -81,7 +89,7 @@ try {
     }
     return catalogue.filter(({ spec }) => !spec.bike && !spec.quad).map((i) => i.type)
   })
-  assert.equal(types.length, 111)
+  assert.equal(types.length, 123)
   await page.keyboard.press('t')
   for (const type of types) {
     await page.evaluate((type) => window.checkModel(type), type)
@@ -100,6 +108,15 @@ try {
         'pantech',
         'giro',
         'tempest',
+        'adur',
+        'fulmar',
+        'coombe',
+        'stanmer',
+        'howler',
+        'porter',
+        'dodger',
+        'southdown',
+        'skipper',
         'cavalier',
         'broom',
         'hopper',

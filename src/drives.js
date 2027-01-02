@@ -58,6 +58,18 @@ tune('hopper', 0.566, 28, 1, 28, true)
 tune('sandcat', 1.316, 10.61, 0.163)
 tune('juggernaut', 0.617, 13.217)
 tune('fuse', 1.044, 17.38)
+tune('adur', 1.271, 13.688)
+tune('duke', 1.047, 10.336, 1, 52)
+tune('monarch', 0.795, 11.36, 1.06, 55.3)
+tune('selsey', 1.12, 9.83, 0.994, 42.8)
+tune('fulmar', 1.5, 76, 0.996, Infinity, true)
+tune('coombe', 1.214, 9.778, 0.411, 65.4)
+tune('howler', 0.762, 13.153)
+tune('stanmer', 0.826, 7.835, 0.18, 42.4)
+tune('porter', 0.891, 7.57, 1.03, 30.5)
+tune('dodger', 1.31, 27, 0.876, 21.7, true)
+tune('southdown', 0.628, 7.345, 1.167, 29.3)
+tune('skipper', 0.951, 11.021, 0.557, 54.2)
 tune('meridian', 1.295, 14.56)
 tune('razorbill', 1.382, 13.69)
 tune('flux', 1.074, 42, 1, Infinity, true)
@@ -79,12 +91,12 @@ const stock = { pitch: 1, spacing: 10, loose: 1, fade: Infinity, electric: false
 // Power and aero are separate. A torquey van can leave the line well but
 // needs far more power to push its frontal area through the air at speed.
 const track = new Set(
-  'track whippet meridian razorbill arrow single comet vector meteor horizon skiff tempestgt albion forest nightjar sakura rally'.split(
+  'adur fulmar coombe track whippet meridian razorbill arrow single comet vector meteor horizon skiff tempestgt albion forest nightjar sakura rally'.split(
     ' ',
   ),
 )
 const classic = new Set(
-  'marlin dixon ambassador wellington retro heron fin coach pearl trident halcyon crown pilot sovereign kingfisher pebble cavalier brook anvil skylark cherry belmont mullet kite split woodie'.split(
+  'monarch duke howler southdown marlin dixon ambassador wellington retro heron fin coach pearl trident halcyon crown pilot sovereign kingfisher pebble cavalier brook anvil skylark cherry belmont mullet kite split woodie'.split(
     ' ',
   ),
 )

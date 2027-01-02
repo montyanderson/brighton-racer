@@ -73,6 +73,7 @@ const drives = new Set([
   'sussex-eye',
   'walk',
   'sea',
+  'skipper',
   'jet-ski',
   'speedboat',
   'pier-drive',

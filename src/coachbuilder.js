@@ -12,6 +12,9 @@ import { motorbike, riderGear } from './motorbikes.js'
 import { customs } from './customs.js'
 import { trackCars } from './trackCars.js'
 import { heritageCars } from './heritageCars.js'
+import { downsStreet } from './downsStreet.js'
+import { downsSport } from './downsSport.js'
+import { downsTourers } from './downsTourers.js'
 import { undercliffWork } from './undercliffWork.js'
 import { undercliffStreet } from './undercliffStreet.js'
 import { undercliffClassics } from './undercliffClassics.js'
@@ -234,6 +237,9 @@ export function coachbuild(opts) {
   if (spec.bike) return motorbike(kit)
   if (type === 'cavalier' || type === 'brook') return promenade(kit)
   if (spec.blues) blueFleet(kit)
+  else if (spec.slot >= 125) downsStreet(kit)
+  else if (spec.slot >= 121) downsSport(kit)
+  else if (spec.slot >= 117) downsTourers(kit)
   else if (spec.slot >= 113) undercliffWork(kit)
   else if (spec.slot >= 109) undercliffStreet(kit)
   else if (spec.slot >= 105) undercliffClassics(kit)
@@ -248,6 +254,9 @@ export function coachbuild(opts) {
   else if (['pearl', 'heron', 'halcyon', 'crown'].includes(type)) heritageCars(kit)
   else beachCars(kit)
   const classic = [
+    'duke',
+    'monarch',
+    'southdown',
     'dixon',
     'ambassador',
     'wellington',
@@ -268,6 +277,7 @@ export function coachbuild(opts) {
     'forge',
   ].includes(type)
   const bare = [
+    'dodger',
     'brook',
     'anvil',
     'cavalier',
@@ -289,6 +299,8 @@ export function coachbuild(opts) {
     'forge',
   ].includes(type)
   const wide = [
+    'stanmer',
+    'coombe',
     'whippet',
     'lookout',
     'shepherd',
@@ -311,9 +323,12 @@ export function coachbuild(opts) {
       const dragNose = type === 'fuse' && z < 0
       const wheelRadius = dragNose ? 0.266 : radius
       const r = wheelRadius / 0.354
-      const tireW = dragNose
-        ? 0.571
-        : Math.min(type === 'breaker' ? 2.18 : type === 'fuse' ? 1.751 : 1.28, (w - track) / 0.131)
+      const tireW =
+        type === 'dodger'
+          ? 0.71
+          : dragNose
+            ? 0.571
+            : Math.min(type === 'breaker' ? 2.18 : type === 'fuse' ? 1.751 : 1.28, (w - track) / 0.131)
       if (!bare) {
         const lip = mesh(
           body,
@@ -335,62 +350,72 @@ export function coachbuild(opts) {
           root,
           s,
           z,
-          [
-            'pantech',
-            'hopper',
-            'juggernaut',
-            'parcel',
-            'broom',
-            'tender',
-            'voyager',
-            'minibus',
-            'float',
-            'medic',
-          ].includes(type)
-            ? 'truck'
+          type === 'coombe'
+            ? 'gravel'
             : [
-                  'arrow',
-                  'marlin',
-                  'martlet',
-                  'whippet',
-                  'hound',
-                  'cinder',
-                  'suzume',
-                  'kite',
-                  'forest',
-                  'albion',
-                  'trident',
-                  'pilot',
-                  'auk',
-                  'hammer',
-                  'sakura',
-                  'pursuit',
+                  'stanmer',
+                  'southdown',
+                  'porter',
+                  'pantech',
+                  'hopper',
+                  'juggernaut',
+                  'parcel',
+                  'broom',
+                  'tender',
+                  'voyager',
+                  'minibus',
+                  'float',
+                  'medic',
                 ].includes(type)
-              ? 'mesh'
+              ? 'truck'
               : [
-                    'meridian',
-                    'razorbill',
-                    'flux',
-                    'crane',
-                    'giro',
-                    'tempest',
-                    'tempestgt',
-                    'pulse',
-                    'swift',
-                    'fuse',
-                    'brunswick',
-                    'vector',
-                    'osprey',
-                    'wasp',
-                    'rocket',
-                    'hollingbury',
+                    'howler',
+                    'selsey',
+                    'arrow',
+                    'marlin',
+                    'martlet',
+                    'whippet',
+                    'hound',
+                    'cinder',
+                    'suzume',
+                    'kite',
+                    'forest',
+                    'albion',
+                    'trident',
+                    'pilot',
+                    'auk',
+                    'hammer',
+                    'sakura',
+                    'pursuit',
                   ].includes(type)
-                ? 'turbine'
-                : classic
-                  ? 'taxi'
-                  : wide
-                    ? 'muscle'
-                    : 'gt',
+                ? 'mesh'
+                : [
+                      'adur',
+                      'skipper',
+                      'fulmar',
+                      'meridian',
+                      'razorbill',
+                      'flux',
+                      'crane',
+                      'giro',
+                      'tempest',
+                      'tempestgt',
+                      'pulse',
+                      'swift',
+                      'fuse',
+                      'brunswick',
+                      'vector',
+                      'osprey',
+                      'wasp',
+                      'rocket',
+                      'hollingbury',
+                    ].includes(type)
+                  ? 'turbine'
+                  : classic
+                    ? 'taxi'
+                    : wide
+                      ? 'muscle'
+                      : 'gt',
         )
         a.hub.position.set(track * s, wheelRadius, z)
         if (dragNose) a.radius = wheelRadius

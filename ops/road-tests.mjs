@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { damageModel, drivetrain, suspension } from '../src/dynamics.js'
+import { pilot } from '../src/planing.js'
 import { models, bounds } from '../worker/vehicles.mjs'
 // The garage uses runs of the real drivetrain. Keep the test offline so
 // browsing the fleet never has to simulate a hundred cars on a phone.
@@ -61,6 +62,12 @@ export function roadTest(spec, rate = 120) {
     }
     return round((2 * pace) / (p.angle - a), 2)
   }
+  function marine(boost) {
+    const p = Object.assign(car(), { spec })
+    const keys = { w: true, boost }
+    for (let i = 0; i < rate * 40; i++) pilot(p, keys, dt, false)
+    return round(-p.vz / metres, 0)
+  }
   const run = sprint(false)
   return {
     top: run.speed,
@@ -71,6 +78,7 @@ export function roadTest(spec, rate = 120) {
     stop60: run.sixty != null ? brake(60) : null,
     radius: circle(),
     mass: round(bounds(spec).mass, 2),
+    ...(spec.amphibious ? { water: marine(false), waterBoost: marine(true) } : {}),
   }
 }
 export function fleetTests() {

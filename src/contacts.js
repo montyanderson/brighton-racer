@@ -91,7 +91,10 @@ function pair(a, b, onImpact) {
     bn = bx * nz - bz * nx
   const at = ax * tz - az * tx,
     bt = bx * tz - bz * tx
-  const impulse = (closing * (closing > 3 ? 1.27 : 1)) / (mass + an * an * A.ii + bn * bn * B.ii)
+  const bounce = dimensions(a)?.bumper || dimensions(b)?.bumper
+  const impulse =
+    (closing * (bounce && closing > 1 ? 1.82 : closing > 3 ? 1.27 : 1)) /
+    (mass + an * an * A.ii + bn * bn * B.ii)
   const drag = (vx * tx + vz * tz) / (mass + at * at * A.ii + bt * bt * B.ii)
   const friction = Math.min(impulse * 0.34, Math.max(-impulse * 0.34, drag))
   const x = nx * impulse + tx * friction,

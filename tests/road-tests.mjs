@@ -14,6 +14,8 @@ const tolerance = {
   stop60: 0.21,
   radius: 0.04,
   mass: 0,
+  water: 1,
+  waterBoost: 1,
 }
 for (const [name, scores] of Object.entries(readings)) {
   const other = roadTest(models[name], 60)
@@ -28,7 +30,8 @@ for (const [name, scores] of Object.entries(readings)) {
   assert.ok(scores.top < scores.boost && scores.top >= 20)
   assert.ok(!scores.stop60 || scores.stop60 > scores.stop20)
 }
-const { gt, bus } = readings
+const { gt, bus, skipper } = readings
+assert.ok(skipper.water > 30 && skipper.waterBoost > skipper.water && skipper.waterBoost < skipper.top)
 assert.equal(gt.mass, 1)
 assert.ok(gt.top > bus.top && gt.mass < bus.mass && gt.radius < bus.radius)
 assert.ok(readings.vector.stop60 < readings.belmont.stop60)

@@ -843,7 +843,9 @@ export function hud(state) {
       ? 'E  Speedboat   ·   C  View   ·   F  Car'
       : P.spec.boat
         ? 'E  Return to car   ·   C  View'
-        : 'E  Jet ski   ·   Drive to shore or recover'
+        : P.spec.amphibious
+          ? 'Propellers engaged  ·  Drive ashore  ·  E  Jet ski'
+          : 'E  Jet ski   ·   Drive to shore or recover'
   } else if (state.trader) {
     hint = 'E  ' + state.trader.name + '  ·  Unit ' + state.trader.n + '  ·  ' + state.trader.kind
   } else if (state.inMarket && !state.target && !state.job && !state.door) {

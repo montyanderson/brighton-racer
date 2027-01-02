@@ -7,6 +7,7 @@ import { spectacle } from './towRig.js'
 import { airPose } from './airFrame.js'
 import { toot } from './audio.js'
 import { signal } from './beacons.js'
+import { foldingRoof } from './foldingRoof.js'
 import {
   models,
   boats,
@@ -14,6 +15,8 @@ import {
   seaplaneKind,
   seaplaneRide,
   lightFlag,
+  hasHood,
+  hasBeacons,
   roadSlot,
   recoveryTruck,
   loadPosition,
@@ -134,6 +137,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
     detach(p)
     p.look?.dispose()
     p.look = null
+    p.hood = null
     p.applied = 0
     p.root?.release?.()
     p.root?.removeFromParent()
@@ -187,7 +191,8 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
               : id < 0
                 ? -1
                 : roadSlot(id)
-    const style = (getCar().styleCode || 0) + (model >= 0 && P.spec?.blues && state.beacons ? lightFlag : 0)
+    const extra = hasHood(model) ? getCar().hood?.raised : hasBeacons(model) && state.beacons
+    const style = (getCar().styleCode || 0) + (extra ? lightFlag : 0)
     const rotating = model >= -1 && !P.walk && (P.flip || P.roll)
     const t = model === recoveryTruck && state.tow?.hooked ? state.tow : null
     return [
@@ -236,7 +241,8 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
       Object.assign(p, { x, y, z, a, pitch, bank, kind, flip, roll })
     }
     p.styleCode = (pos[7] || 0) % lightFlag
-    p.beacons = pos[7] >= lightFlag
+    p.beacons = hasBeacons(kind) && pos[7] >= lightFlag
+    p.raised = hasHood(kind) && pos[7] >= lightFlag
     p.target = { x, y, z, a, pitch, bank, flip, roll }
     if (kind === recoveryTruck && pos.length === 13) {
       const [slot, hinge, height, pitch, bank] = pos.slice(8)
@@ -379,6 +385,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
       scene.add(p.root)
     } else {
       p.root = trafficCar(scene, p.kind)
+      if (hasHood(p.kind)) p.hood = foldingRoof(p.root, p.root.userData.type, p.raised)
       showRider(p.root, true)
     }
     const texture = canvas(384, 104, (g, w, h) => {
@@ -429,6 +436,10 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
       }
       const close = aircraft ? Math.hypot(dist, focus.y - p.y) < 7.14 : dist < (p.kind === -2 ? 0.42 : 0.95)
       if (!p.root) make(p)
+      if (p.hood) {
+        p.hood.raised = p.raised
+        p.hood.step(dt)
+      }
       if (p.kind >= -1 && p.styleCode !== (p.applied || 0)) {
         p.look ??= materials(p.root)
         p.look.apply(p.styleCode)

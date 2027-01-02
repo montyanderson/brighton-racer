@@ -38,16 +38,18 @@ function buildNose(car, eyeY, eyeZ) {
     part.frustumCulled = false
     group.add(part)
   }
+  const syncRoof = car.hood?.inside(group)
   return {
     group,
     sync() {
+      syncRoof?.()
       group.position.copy(car.body.position)
       group.quaternion.copy(car.body.quaternion)
       for (const [copy, attr] of links) copy.version = attr.version
     },
     dispose() {
       group.removeFromParent()
-      for (const child of group.children) child.geometry.dispose()
+      for (const child of group.children) child.geometry?.dispose()
     },
   }
 }
@@ -55,6 +57,11 @@ function buildNose(car, eyeY, eyeZ) {
 // Account for a tall roof load and unusually low cockpits independently
 // of the height used by collisions and the exterior camera.
 const eyePositions = {
+  fulmar: [0, 0.978, -0.019],
+  stanmer: [0.421, 1.769, -0.25],
+  southdown: [0.556, 2.214, -2.909],
+  porter: [0.368, 1.701, -0.881],
+  howler: [0.428, 1.234, -0.015],
   shepherd: [0.443, 1.792, -0.077],
   pantech: [0.611, 2.292, -2.797],
   razorbill: [0.261, 0.947, -0.124],

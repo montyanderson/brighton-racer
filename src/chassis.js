@@ -4,6 +4,8 @@ import { dimensions } from './contacts.js'
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi))
 export function resetChassis(p) {
   p.ground = undefined
+  p.planing = false
+  p.seaDist = p.retraction = 0
   p.roof = p.departed = p.eave = null
   p.vy = p.air = p.bank = p.pitch = p.spring = p.springSpeed = p.twist = p.lift = 0
   p.groundPitch = p.groundBank = 0

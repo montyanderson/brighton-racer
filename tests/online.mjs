@@ -166,6 +166,11 @@ try {
       ['whippet', 113],
       ['lookout', 115],
       ['pantech', 116],
+      ['adur', 117],
+      ['fulmar', 121],
+      ['dodger', 126],
+      ['southdown', 127],
+      ['skipper', 128],
       ['gt', 40],
     ]) {
       await b.locator('#openGarage').tap()

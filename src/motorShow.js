@@ -3,28 +3,28 @@ import readings from './roadTests.json' with { type: 'json' }
 const classes = [
   [
     'Sports',
-    'meridian arrow hound marlin dixon flux tempest pulse riviera suzume kite gt manta sport roadster meteor horizon tuner osprey nightjar auk',
+    'adur duke meridian arrow hound marlin dixon flux tempest pulse riviera suzume kite gt manta sport roadster meteor horizon tuner osprey nightjar auk',
   ],
   [
     'Race',
-    'whippet razorbill tempestgt forest albion juggernaut fuse track comet single rally sakura sprint vector hammer wasp skiff rocket',
+    'fulmar coombe howler whippet razorbill tempestgt forest albion juggernaut fuse track comet single rally sakura sprint vector hammer wasp skiff rocket',
   ],
   ['Bikes', 'dart piccolo kest rocker shingle'],
   [
     'Classics',
-    'marlin dixon ambassador wellington cavalier brook anvil skylark cherry belmont mullet kite retro forge pearl heron fin coach halcyon crown muscle trident sovereign kingfisher pilot pebble',
+    'monarch duke southdown selsey howler marlin dixon ambassador wellington cavalier brook anvil skylark cherry belmont mullet kite retro forge pearl heron fin coach halcyon crown muscle trident sovereign kingfisher pilot pebble',
   ],
   [
     'Street',
-    'giro crane martlet hound flux swift brunswick cinder cherry hatch sedan bubble electric estate woodie suv hollingbury windsor',
+    'selsey porter skipper giro crane martlet hound flux swift brunswick cinder cherry hatch sedan bubble electric estate woodie suv hollingbury windsor',
   ],
   [
     'Off-road',
-    'whippet shepherd lookout roam ridge sandcat forest rover buggy trail truck badger breaker shingle wasp',
+    'skipper stanmer coombe whippet shepherd lookout roam ridge sandcat forest rover buggy trail truck badger breaker shingle wasp',
   ],
   [
     'Service',
-    'pantech lookout rank spice parcel broom hopper unit response pursuit medic regent camper van split gelato rescue hauler taxi bus float tender minibus voyager',
+    'southdown dodger porter pantech lookout rank spice parcel broom hopper unit response pursuit medic regent camper van split gelato rescue hauler taxi bus float tender minibus voyager',
   ],
 ]
 const storage = 'brighton.garage.saved.v1'
@@ -132,7 +132,7 @@ export function motorShow(garage, catalogue, choose, current) {
       const available =
         filter === 0 ||
         (filter === 1 && saved.has(type)) ||
-        (filter === 2 && id >= 101) ||
+        (filter === 2 && id >= 117) ||
         inClass?.includes(type)
       entry.hidden = !available || !tags[i].includes(query)
       if (!entry.hidden) total++

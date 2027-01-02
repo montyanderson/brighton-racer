@@ -1,6 +1,32 @@
 // Metres in the city grid. The longer offshore route curves around
 // the West Pier remains, Palace Pier head and both arms of the marina.
+// Two swims separated by a short section across the shingle. Keep
+// shore gates above the tide line and outside the timber groynes.
+export const surfCourse = [
+  'surf-run',
+  'Surf & Shingle',
+  'Amphibious · Palace Pier to the i360',
+  [
+    [-200, 795],
+    [-182, 875],
+    [-231, 949],
+    [-342, 947],
+    [-426, 886],
+    [-472, 805],
+    [-533, 721],
+    [-601, 700],
+    [-673, 777],
+    [-758, 821],
+    [-844, 759],
+    [-921, 799],
+    [-985, 752],
+    [-972, 681],
+    [-946, 613],
+  ],
+  13.35,
+]
 export const boatStops = [
+  ['skipper', 'Sea Skipper 4A', -200, 795, Math.PI - 0.152, 'Amphibious car · Drive straight into the sea'],
   [
     'jet-ski',
     'Jet ski at Palace Pier',

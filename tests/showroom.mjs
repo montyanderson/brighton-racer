@@ -66,6 +66,11 @@ try {
   assert.ok(await at('#testResults .gain').count())
   await at('#modelList').selectOption('gt')
   assert.equal(await at('#rival').inputValue(), 'broom')
+  await at('#modelList').selectOption('skipper')
+  assert.match(await at('.testNote').textContent(), /Sea Skipper afloat/)
+  await at('#modelList').selectOption('duke')
+  assert.match(await at('.testNote').textContent(), /Convertible/)
+  await at('#modelList').selectOption('gt')
   assert.equal(await at('#testResults .testCar').innerText(), 'Kestrel S6')
   await show('compare')
   await use('#roadTest')
@@ -77,7 +82,7 @@ try {
   await show('browse')
   assert.equal(pics.length, 1)
   assert.equal(pics[0].includes('small'), phone)
-  assert.equal(await at(cards).count(), 116)
+  assert.equal(await at(cards).count(), 128)
   const vehicleOrder = () =>
     at(cards + ' [data-model]').evaluateAll((list) => list.map((b) => b.dataset.model))
   const original = await vehicleOrder()
@@ -101,11 +106,11 @@ try {
     for (const type of models) union.add(type)
     assert.ok(models.length > 3)
   }
-  assert.equal(union.size, 116)
+  assert.equal(union.size, 128)
   await use('[data-cat="2"]')
-  assert.equal(await at(cards).count(), 16)
+  assert.equal(await at(cards).count(), 12)
   await show('new')
-  await at('#motorShow input').fill('meridian')
+  await at('#motorShow input').fill('adur')
   assert.equal(await at(cards).count(), 1)
   await use('[data-cat="0"]')
   await at('#motorShow input').fill('shingle')
@@ -144,7 +149,7 @@ try {
   assert.deepEqual(errors, [])
   console.log(
     mode,
-    '116 previews, comparative road tests, sorting, categories, search, favourites, drafts, shared car URL and persistent garage passed',
+    '128 previews, comparative road tests, sorting, categories, search, favourites, drafts, shared car URL and persistent garage passed',
   )
 } finally {
   await browser.close()

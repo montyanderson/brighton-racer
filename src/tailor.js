@@ -341,7 +341,7 @@ export function cockpit(camera, hero) {
       refresh(p, car)
       toy(p)
       wheel.rotation.z = -p.steer * 0.54
-      for (const draw of dials) draw(p)
+      for (const draw of dials) draw(p, car)
     }
   }
 }

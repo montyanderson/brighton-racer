@@ -26,7 +26,7 @@ import { leisure } from './leisure.js'
 import { atBowl, atCafe, atGolf, golfStart, bowlStart, foodStop, laneAt } from './leisurePlan.js'
 import { nearSea, cityReach, seaReach } from './visibility.js'
 import { watercraft } from './powerboats.js'
-import { pilot, floatHull } from './planing.js'
+import { pilot, floatHull, launchSkipper } from './planing.js'
 import { dimensions } from './contacts.js'
 import { roadside } from './roadside.js'
 import { bounds, roadSlot } from '../worker/vehicles.mjs'
@@ -1096,6 +1096,12 @@ function action(code, down) {
   if (code === 'KeyR' && !speedTrials.retry()) reset()
   if (/^Digit[1-7]$/.test(code)) travel(Number(code.slice(-1)) - 1)
   if (code === 'KeyN') return chooseLight(phases[(phases.indexOf(cycle.mode) + 1) % phases.length])
+  if (code === 'KeyO' && car.hood && canHonk()) {
+    if (P.air || P.afloat || P.speed > 8) return announce('Slow down', 'Operate roof below 18 mph')
+    car.hood.raised = !car.hood.raised
+    announce(car.hood.raised ? 'Raising roof' : 'Lowering roof', car.spec.name)
+    return
+  }
   if (code === 'KeyJ' && !P.walk && P.spec?.blues && !state.ride) {
     state.beacons = !state.beacons
     announce(state.beacons ? 'Blue lights on' : 'Blue lights off', 'J  Lights and siren')
@@ -1126,7 +1132,7 @@ function action(code, down) {
     announce(car.spec.name, next ? 'C  Change view  ·  F  Return to car' : 'Drive back to the beach')
     return
   }
-  if (code === 'KeyF' && car.spec.boat) return
+  if (code === 'KeyF' && (car.spec.boat || state.trial?.course.amphibious)) return
   if (code === 'KeyF') enter()
   if (code === 'KeyE') {
     if (!state.job && onMount(focus())) return state.startRide()
@@ -1435,6 +1441,7 @@ state.coast = ([id, name, x, z, a]) => {
       'pier-drive',
       'pier-jump',
       'sea',
+      'skipper',
       'amex',
       'pitch',
       'undercliff-drive',
@@ -1497,6 +1504,11 @@ state.coast = ([id, name, x, z, a]) => {
     }
     if (id.endsWith('-groyne')) {
       announce(name, 'Seafront promenade')
+      return
+    }
+    if (id === 'skipper') {
+      state.lendSkipper()
+      announce(name, 'Drive into the sea · Wheels retract automatically')
       return
     }
     if (id === 'jet-ski' || id === 'speedboat') {
@@ -1733,8 +1745,14 @@ state.replaceVehicle = (incoming, remember = true) => {
   }
   state.target = null
 }
+state.lendSkipper = () => {
+  if (car.spec.amphibious) return
+  const skipper = catalogue.find((c) => c.type === 'skipper')
+  state.replaceVehicle(restoreLook(trafficCar(scene, skipper.id, false, true)), false)
+}
 workshop = garage(renderer, state, () => car, announce, menu, preview)
 const hornButton = document.querySelector('#horn')
+const hoodButton = document.querySelector('#foldRoof')
 function canHonk() {
   return !P.walk && !state.ride && !state.shop && !state.job && !state.paused && !state.garage
 }
@@ -1744,7 +1762,7 @@ state.openGarage = () => {
   if (state.ride || state.shop || state.job || state.garage || state.work) return
   audio.update(0, 0, 0, true)
   drag = null
-  if (car.spec.boat) {
+  if (car.spec.boat || state.trial?.course.amphibious) {
     if (state.drift) return announce('Drift in progress', 'E  Quit to return to freeplay')
     if (state.trial) return announce('Finish the race', 'E  Quit to return to freeplay')
     launchBoat(null)
@@ -1976,6 +1994,7 @@ function crash(speed, x, z) {
   impactCD = 0.19
   P.shake = Math.min(0.39, speed * 0.012)
   audio.impact(speed)
+  if (car.spec.bumper) speed *= 0.347
   let s = Math.sin(P.angle),
     c = Math.cos(P.angle),
     X = x - P.x,
@@ -2003,7 +2022,9 @@ function crash(speed, x, z) {
 function wallImpact(nx, nz, u, x, z, c, s) {
   const speed = -(P.vx * nx + P.vz * nz)
   if (speed <= 0) return
-  const restitution = Math.min(0.14, Math.max(0, speed - 3) * 0.009)
+  const restitution = car.spec.bumper
+    ? Math.min(0.79, Math.max(0, speed - 0.51) * 0.48)
+    : Math.min(0.14, Math.max(0, speed - 3) * 0.009)
   const drag = Math.min(0.28, speed * 0.013)
   const tangent = (P.vx * nz - P.vz * nx) * drag
   P.vx += nx * speed * (1 + restitution) - nz * tangent
@@ -2127,6 +2148,9 @@ function playerImpact([, , x, z, nx, nz, kick, strength, spin]) {
   )
   crash(Math.min(strength, kick * 1.7), P.x - nx * radius, P.z - nz * radius)
 }
+// The pier deck lies above the hull. Keep seabed contact under the
+// piles, but respect slipways and other surfaces that reach the water.
+const seabed = (x, z) => (onPier(x, z) ? relief(x, z) : grade(x, z))
 function drive(dt) {
   slide = Math.max(0, slide - dt)
   const s = Math.sin(P.angle),
@@ -2136,7 +2160,7 @@ function drive(dt) {
     wet = P.y < -8.96 && !P.air
   const turn = +!!keys.d - !!keys.a
   if (car.wear.tyres) deflate(car.wear.tyres, dt, P.speed, !P.air && !wet && !sand)
-  if (car.spec.boat) pilot(P, keys, dt, raining)
+  if (car.spec.boat || (car.spec.amphibious && P.planing && !P.walk)) pilot(P, keys, dt, raining)
   else if (state.trial?.book) trials.accelerate(dt)
   else if (!P.walk && P.air <= 0) drivetrain(P, keys, car.spec, car.wear, dt, slide, wet, sand, raining)
   if (P.walk) {
@@ -2167,10 +2191,14 @@ function drive(dt) {
       announce(car.spec.name, 'Back ashore')
     } else floatHull(P, car.spec, seaLevel, dt)
   }
-  if (!car.spec.boat) {
+  if (!car.spec.boat && !launchSkipper(P, seabed, seaLevel, dt)) {
     followSurface(P, car.spec.bus, roadBeneath, dt, land, roofscape)
     flight.update(dt)
-    P.afloat = P.y < -9.07 && !P.air
+    P.afloat = !car.spec.amphibious && P.y < -9.07 && !P.air
+  }
+  if (car.spec.amphibious) {
+    P.retraction += ((P.planing ? P.buoyancy : 0) - P.retraction) * (1 - Math.exp(-dt * 4.87))
+    P.seaDist += fwd * dt * P.retraction
   }
   if (P.afloat && !afloat && !P.walk) {
     audio.splash(speed)
@@ -2470,9 +2498,15 @@ function cameraUpdate(dt) {
       (car.spec.bus ? 0.468 : (radius ?? car.spec.radius ?? 0.354)) +
       (i === 0 || i === 3 ? 1 : -1) * (P.twist || 0) -
       Math.min(0.078, P.air * 0.48)
+    if (car.spec.amphibious) {
+      const t = P.retraction
+      hub.position.y += 0.212 * t
+      hub.position.x = (i < 2 ? -1 : 1) * (car.spec.track - 0.286 * t)
+    }
     if (i % 2 === 0) hub.rotation.y = -P.steer * 0.38
     rim.rotation.x =
-      -(P.dist + (i % 2 ? P.spinDist || 0 : 0)) / (car.spec.bus ? 0.469 : (radius ?? car.spec.radius ?? 0.35))
+      -(P.dist - (car.spec.amphibious ? P.seaDist : 0) + (i % 2 ? P.spinDist || 0 : 0)) /
+      (car.spec.bus ? 0.469 : (radius ?? car.spec.radius ?? 0.35))
   })
   poseTyres(car, P, state.job?.tyre ? state.job : null)
   // The tag axle follows the rear bogie. Brush hubs stay with the road
@@ -2587,7 +2621,7 @@ function cameraUpdate(dt) {
       targetY = 1.023 + tip * 0.41 - portrait * 0.247
     }
     if (!P.walk && !car.spec.bus && !bike && !car.spec.boat) {
-      if (quad || car.root.userData.type === 'rocket') {
+      if (quad || car.spec.bumper || car.root.userData.type === 'rocket') {
         length = (P.mode ? 8.19 : 4.47) + portrait * 0.51
         height = (P.mode ? 3.448 : 1.89) + (quad ? 0.328 : 0)
         targetY = (quad ? 0.983 : 0.658) - portrait * 0.197
@@ -2932,7 +2966,14 @@ function loop(now) {
   last = now
   const started = performance.now(),
     nearby = state.nearbyCars
-  const hideGarage = !!(state.ride || state.job || state.work || state.live?.active || state.trial?.book)
+  const hideGarage = !!(
+    state.ride ||
+    state.job ||
+    state.work ||
+    state.live?.active ||
+    state.trial?.book ||
+    state.trial?.course.amphibious
+  )
   if (garageButton.hidden !== hideGarage) garageButton.hidden = hideGarage
   const canSound = canHonk()
   if (!canSound || state.time >= hornEnds) {
@@ -2941,6 +2982,13 @@ function loop(now) {
   if (hornButton.hidden === canSound) hornButton.hidden = !canSound
   const sounding = String(state.time < hornEnds)
   if (hornButton.getAttribute('aria-pressed') !== sounding) hornButton.setAttribute('aria-pressed', sounding)
+  const convertible = canSound && !!car.hood
+  if (hoodButton.hidden === convertible) hoodButton.hidden = !convertible
+  if (car.hood) {
+    car.hood.step(dt)
+    const raised = String(car.hood.raised)
+    if (hoodButton.getAttribute('aria-pressed') !== raised) hoodButton.setAttribute('aria-pressed', raised)
+  }
   const available = !!(P.spec?.blues && !state.ride && !P.walk && !state.shop && !state.job)
   if (beaconButton.hidden === available) beaconButton.hidden = !available
   if (available) {
@@ -2996,7 +3044,7 @@ function loop(now) {
     display.prepare(nearby, focus())
   ruins.update(focus())
   const moored = beachAircraft(focus(), raining)
-  const vessel = state.ride?.hull ?? (car.spec.boat && !P.walk ? car.body : null)
+  const vessel = state.ride?.hull ?? (P.planing && !P.walk ? car.body : null)
   const shoreDistance = sea?.(raining, focus(), state.time, state.ride?.pod, expanse, state, moored)
   seaSpray(P, dt)
   tyreCloud(P, dt, state.epoch, raining)
@@ -3062,7 +3110,7 @@ function loop(now) {
       P.speed,
       camera,
       car.body.visible === false &&
-        !['single', 'rocket', 'comet', 'brook', 'fuse', 'skiff'].includes(car.root.userData.type)
+        !['single', 'rocket', 'comet', 'brook', 'fuse', 'skiff', 'dodger'].includes(car.root.userData.type)
         ? car.spec.seat
           ? 'low'
           : 'full'

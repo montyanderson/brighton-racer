@@ -12,6 +12,7 @@ export const targets = {
   breakwater: [42, 60, 95],
   'channel-run': [156, 183, 245],
   'beacon-run': [48, 62, 85],
+  'surf-run': [68, 88, 120],
   slalom: [72, 91, 125],
   'chalk-run': [95, 110, 140],
   'deck-dash': [128, 164, 216],

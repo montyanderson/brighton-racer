@@ -137,16 +137,16 @@ try {
   assert.deepEqual(counts, {
     Races: 12,
     Shifts: 27,
-    Timed: 15,
+    Timed: 16,
     Rides: 19,
     Jumps: 26,
-    Drives: 39,
+    Drives: 40,
     Games: 22,
     Air: 14,
     Turf: 5,
     Drag: 10,
     Speed: 13,
-    All: 202,
+    All: 204,
   })
   assert.deepEqual(errors, [])
 } finally {

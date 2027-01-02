@@ -76,13 +76,17 @@ try {
   }
   for (const id of [
     40, 41, 42, 43, 58, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 81, 89, 90, 96, 97, 98, 99, 100, 101, 102,
-    104, 106, 108, 111, 112, 113, 114, 115, 116,
+    104, 106, 108, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128,
   ])
     assert.equal(await trySocket(JSON.stringify([2, 4, 6, 0, 0, 0, id])), 1000)
-  assert.equal(await trySocket('[2,4,6,0,0,0,117]'), 1008)
+  assert.equal(await trySocket('[2,4,6,0,0,0,129]'), 1008)
   const light = 16777217 * 240
   for (const [slot, look, status] of [
     [65, light, 1000],
+    [117, light, 1000],
+    [120, 2 * light - 1, 1000],
+    [119, 2 * light, 1008],
+    [121, light, 1008],
     [68, 2 * light - 1, 1000],
     [66, 2 * light, 1008],
     [64, light, 1008],
@@ -138,6 +142,13 @@ try {
       dropping: await pair(truck(14, Math.PI), car(9, 0, 16, Math.PI), car(0)),
       empty: await pair(car(14), car(9), car(0, 0, 16)),
       hitching: await pair(car(14, 0, 16, Math.PI), truck(9, Math.PI), car(0)),
+      rebound: await pair(car(4, 0, 126), car(2.158, 0, 126), car(0, 0, 126)),
+      skipper: await pair(
+        car(6, 0, 128, 0, 1, -9.564),
+        car(3.268, 0, 128, 0, 1, -9.511),
+        car(0, 0, 41, 0, 1, -9.111),
+      ),
+      littleMiss: await pair(car(4, 1.649, 126), car(2.158, 1.649, 126), car(0, 0, 126)),
       monster: await pair(car(6.8, 0, 58), car(3.53, 0, 58), car(0, 0, 59)),
       missedKart: await pair(car(4, 1.563, 59), car(2, 1.563, 59), car(0, 0, 59)),
       openTop: await pair(car(8, 0, 64), car(5.644, 0, 64), car(0, 0, 63)),
@@ -187,6 +198,8 @@ try {
       'backing',
       'both',
       'monster',
+      'rebound',
+      'skipper',
       'openTop',
       'scooter',
       'trackBike',
@@ -214,6 +227,9 @@ try {
       assert.ok(a[0][5] > 0.99 && b[0][5] < -0.99, name)
     }
   }
+  const rubber = results.rebound[0][0]
+  assert.ok(rubber[7] > 1 && rubber[7] < 42)
+  assert.ok(Math.abs(rubber[6] / rubber[7] - 0.91) < 0.001)
   assert.equal(results.loaded[1][0][1], 16)
   assert.equal(results.backing[0][0][1], 16)
   assert.ok(Math.abs(results.loaded[1][0][3]) < 0.15)
