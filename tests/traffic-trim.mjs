@@ -8,15 +8,20 @@ import { muteTestPage } from './quiet.mjs'
 const server = await createServer({
   server: { host: '127.0.0.1', port: 4197, hmr: false },
   logLevel: 'error',
-  plugins: [{
-    name: 'original-trim',
-    enforce: 'pre',
-    transform(source, id) {
-      if (id.endsWith('/src/car.js?original'))
-        return source.replace('rigidPanels(parent.children, paint)', 'combinePanels(parent.children, false)')
-      if (id.endsWith('/src/trafficTrim.js')) return source + '\nexport * as T from "three"'
+  plugins: [
+    {
+      name: 'original-trim',
+      enforce: 'pre',
+      transform(source, id) {
+        if (id.endsWith('/src/car.js?original'))
+          return source.replace(
+            'rigidPanels(parent.children, paint)',
+            'combinePanels(parent.children, false)',
+          )
+        if (id.endsWith('/src/trafficTrim.js')) return source + '\nexport * as T from "three"'
+      },
     },
-  }],
+  ],
 })
 await server.listen()
 let browser
@@ -38,7 +43,8 @@ try {
     const packed = await import('/src/car.js')
     const original = await import('/src/car.js?original')
     const renderer = new T.WebGLRenderer()
-    const w = 288, h = 160
+    const w = 288,
+      h = 160
     const target = new T.WebGLRenderTarget(w, h)
     target.texture.colorSpace = T.SRGBColorSpace
     renderer.setRenderTarget(target)
@@ -48,9 +54,11 @@ try {
     scene.add(light, new T.HemisphereLight(0xebf8ff, 0xffe9d3, 1.7))
     scene.background = new T.Color(0x748897)
     const camera = new T.PerspectiveCamera(32, w / h, 0.1, 50)
-    const pixels = [new Uint8Array(w*h*4), new Uint8Array(w*h*4)]
+    const pixels = [new Uint8Array(w * h * 4), new Uint8Array(w * h * 4)]
     const draws = [0, 0]
-    let changed = 0, max = 0, worst
+    let changed = 0,
+      max = 0,
+      worst
     for (const { id, type } of packed.catalogue) {
       const scale = id === -1 ? 2.1 : 1
       camera.position.set(4.6 * scale, 2.21 * scale, -4.5 * scale)
@@ -59,7 +67,9 @@ try {
       for (const [i, model] of [original, packed].entries()) {
         const root = model.trafficCar(scene, id)
         // Submit every original part even on the longest trucks.
-        root.traverse((o) => { o.frustumCulled = false })
+        root.traverse((o) => {
+          o.frustumCulled = false
+        })
         renderer.render(scene, camera)
         draws[i] += renderer.info.render.calls
         triangles.push(renderer.info.render.triangles)
@@ -84,11 +94,11 @@ try {
     }
     target.dispose()
     renderer.dispose()
-    return { models: packed.catalogue.length, draws, changed, max, worst, pixels: w*h }
+    return { models: packed.catalogue.length, draws, changed, max, worst, pixels: w * h }
   })
   console.log('Traffic trim comparison', stats)
   assert.deepEqual(errors, [])
-  assert.equal(stats.models, 128)
+  assert.equal(stats.models, 130)
   assert(stats.draws[1] < 0.75 * stats.draws[0])
   // A change of material order can affect pixels on coplanar decals.
   assert(stats.changed < stats.models * stats.pixels * 0.001)

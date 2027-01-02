@@ -44,6 +44,8 @@ import { marina } from './moorings.js'
 import { dispatches, strike } from './interceptPlan.js'
 import { garageRuns } from './garageRuns.js'
 import { shifts } from './workPlan.js'
+import { cargoWork } from './freight/shift.js'
+import { deliveries } from './freight/plan.js'
 import { drivingJobs } from './work.js'
 import { besideRoad } from './trafficPlan.js'
 import { daylight, phases, names, evening } from './daylight.js'
@@ -142,6 +144,7 @@ import { estatePlace, pavilionRoof, gardenLimit } from './royal/plan.js'
 import { valleyPlace } from './valley/plan.js'
 import { data, cityTraffic, nearest, localWalls, starts } from './streets.js'
 import { makeCity } from './city.js'
+import { rearWheel } from './freight/steering.js'
 import { createRenderer } from './render.js'
 import { streetDetails, streetShadows } from './instances.js'
 import { streetReflections } from './reflections.js'
@@ -400,6 +403,7 @@ let raining = new URLSearchParams(location.search).get('rain') === '1' && rain.c
   lookTime = 0,
   drag
 const seafrontTrain = volks(scene, state)
+state.freight = cargoWork(scene, state, () => car, announce, resolveWorld)
 const jobs = drivingJobs(
   scene,
   state,
@@ -480,6 +484,8 @@ const controls = {
   ShiftLeft: 'boost',
   ShiftRight: 'boost',
   KeyQ: 'rear',
+  BracketLeft: 'liftDown',
+  BracketRight: 'liftUp',
 }
 const driftControl = document.querySelector('#touch [data-key=Space]')
 let latched = false
@@ -1121,6 +1127,7 @@ function action(code, down) {
   if (/^Digit[1-7]$/.test(code)) travel(Number(code.slice(-1)) - 1)
   if (code === 'KeyN') return chooseLight(phases[(phases.indexOf(cycle.mode) + 1) % phases.length])
   if (canHonk() && lights.key(code)) return
+  if (code === 'KeyO' && car.spec.forks && canHonk()) return state.freight.activate()
   if (code === 'KeyO' && car.hood && canHonk()) {
     if (P.air || P.afloat || P.speed > 8) return announce('Slow down', 'Operate roof below 18 mph')
     car.hood.raised = !car.hood.raised
@@ -1273,7 +1280,15 @@ function action(code, down) {
   if (code === 'KeyC' && !P.walk) {
     P.mode = (P.mode + 1) % (car.spec.openDeck ? 4 : 3)
     P.look = P.tilt = 0
-    announce(['Chase', 'Wide', car.spec.openDeck ? 'Top deck' : 'Cockpit', 'Driver’s cab'][P.mode], 'Camera')
+    announce(
+      [
+        'Chase',
+        car.spec.forks ? 'Forks' : 'Wide',
+        car.spec.openDeck ? 'Top deck' : 'Cockpit',
+        'Driver’s cab',
+      ][P.mode],
+      'Camera',
+    )
   }
 }
 function travel(index) {
@@ -1949,6 +1964,7 @@ for (let el of document.querySelectorAll('[data-key]')) {
         !P.walk &&
         !P.spec?.boat &&
         !P.spec?.bus &&
+        !P.spec?.forks &&
         !state.ride
       ) {
         if (latched) return releaseDrift()
@@ -2071,7 +2087,11 @@ function resolveWorld(obj, r, carHit = false) {
   const startX = obj.x,
     startZ = obj.z
   const under = obj.y < -5.3 && onPier(startX, startZ)
-  const shape = vehicle ? (bus ? busSegments : (spec?.segments ?? carSegments)) : personSegments
+  const shape = vehicle
+    ? bus
+      ? busSegments
+      : (spec?.forkSegments ?? spec?.segments ?? carSegments)
+    : personSegments
   const reach = r + Math.max(Math.abs(shape[0]), Math.abs(shape[shape.length - 1]))
   const elevated =
     (obj === P && (P.air || P.roof)) || ((obj === driver.g.position || obj === exitPoint) && P.roof)
@@ -2519,7 +2539,8 @@ function cameraUpdate(dt) {
       hub.position.y += 0.212 * t
       hub.position.x = (i < 2 ? -1 : 1) * (car.spec.track - 0.286 * t)
     }
-    if (i % 2 === 0) hub.rotation.y = -P.steer * 0.38
+    if (car.spec.forks) hub.rotation.y = i % 2 ? rearWheel(car.spec, P.steer, P.speed, i < 2 ? -1 : 1) : 0
+    else if (i % 2 === 0) hub.rotation.y = -P.steer * 0.38
     rim.rotation.x =
       -(P.dist - (car.spec.amphibious ? P.seaDist : 0) + (i % 2 ? P.spinDist || 0 : 0)) /
       (car.spec.bus ? 0.469 : (radius ?? car.spec.radius ?? 0.35))
@@ -2582,6 +2603,23 @@ function cameraUpdate(dt) {
     camera.position.set(x, y + 1.64, z)
     const angle = market ? (y > 0.2 ? -0.117 : 0.084) : 0
     camera.lookAt(x + sn, y + 1.64 + angle - viewTilt, z - cs)
+  } else if (!P.walk && car.spec.forks && P.mode === 1 && !keys.rear && !displayTrick) {
+    // A work camera above the carriage. Keep the two tines in shot
+    // even when reversing under a lintel with a high load.
+    const reach = car.spec.halfLength + 0.11
+    const u = x + s * reach,
+      v = z - c * reach
+    const limit = storageCeiling(u, v, y) ?? Infinity
+    const lift = state.freight.status?.height ?? 0
+    const level = Math.max(2.76, Math.min(3.42 + lift, limit - y - 0.218))
+    camera.position.set(u, y + level, v)
+    const yaw = P.angle + P.look
+    const distance = Math.max(0.59, (camera.aspect < 1 ? 0.659 : 1.28) - viewTilt)
+    camera.lookAt(
+      u + Math.sin(yaw) * distance,
+      y + Math.min(lift, level - 2.32),
+      v - Math.cos(yaw) * distance,
+    )
   } else if (deck) {
     // At eye level above the open centre aisle. Follow the body springs but
     // damp roll so a kerb strike won't push the camera through a passenger.
@@ -2694,9 +2732,17 @@ function cameraUpdate(dt) {
       height += stagger * 0.172
       targetY -= stagger * 0.372
     }
+    const loader = !P.walk && car.spec.forks && !keys.rear
+    if (loader) {
+      height += 1.272
+      targetY += 0.27 + Math.max(0, (state.freight.status?.height ?? 0) - 1.27) * 0.47
+      length -= 0.174
+    }
     const offset =
-      -stagger * 1.31 + crewView * (state.work?.index === 0 ? 3.38 : 1.848) * (1 - portrait * 0.47)
-    const aim = state.work?.index === 0 ? crewView * portrait * 1.223 : 0
+      (loader ? -3.74 * (1 - 0.374 * portrait) : 0) -
+      stagger * 1.31 +
+      crewView * (state.work?.index === 0 ? 3.38 : 1.848) * (1 - portrait * 0.47)
+    const aim = loader ? 0.72 : state.work?.index === 0 ? crewView * portrait * 1.223 : 0
     const ax = -sn * length * Math.cos(viewTilt) + offset * cs,
       az = cs * length * Math.cos(viewTilt) + offset * sn
     let t = 1
@@ -2782,7 +2828,7 @@ function cameraUpdate(dt) {
   camera.rotation.z += (rand() - 0.5) * P.shake * 0.16
   camera.fov = approach(
     camera.fov,
-    (closeView ? 74 : cockpit ? 77 : P.walk ? 64 : 55) +
+    (closeView ? 74 : cockpit ? 77 : P.walk ? 64 : car.spec.forks && P.mode === 1 ? 73 : 55) +
       Math.min(15, P.speed * 0.31) +
       (innerWidth < innerHeight ? 14 : 0),
     5,
@@ -3077,6 +3123,7 @@ async function composePhoto() {
   silenceHorn()
   drag = null
   photoLoading = state.photo = state.paused = true
+  state.freight.photo()
   for (const k of Object.keys(keys)) keys[k] = false
   audio.update(0, 0, 0, true)
   document.body.classList.add('cinematic')
@@ -3325,7 +3372,7 @@ function loop(now) {
     if (trial) trials.start(trial)
     const slideCourse = driftCourses.find((c) => c.id === key)
     if (slideCourse) drifting.start(slideCourse)
-    const work = [...shifts, ...garageRuns, ...dispatches].find((s) => s.id === key)
+    const work = [...shifts, ...garageRuns, ...dispatches, ...deliveries].find((s) => s.id === key)
     if (work) jobs.start(work)
     const flightPlan = flights.find((f) => f.id === key)
     if (flightPlan) state.startFlight(flightPlan)

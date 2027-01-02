@@ -5,6 +5,7 @@ import { followSurface, resetChassis } from '../src/chassis.js'
 import {
   stationRoofs,
   stationDeck,
+  westArcade,
   sheds,
   elevation,
   section,
@@ -18,6 +19,35 @@ import { aerobatics, rampAt, targets } from '../src/tricks.js'
 import { stuntRamps } from '../src/roofRuns.js'
 import { models } from '../worker/vehicles.mjs'
 import raw from '../src/brighton.json' with { type: 'json' }
+import routes from '../src/workRoutes.json' with { type: 'json' }
+
+// A constant-width west wing once crossed the southbound lane. Check
+// every metre of both service routes against all nine masonry bays.
+const westEdge = westArcade.map((u, i) => point(...section(i, u)))
+for (const name of ['sightseeing', 'station-medic']) {
+  let clearance = Infinity
+  for (const path of routes[name])
+    for (let j = 1; j < path.length; j++) {
+      const [x, z] = path[j - 1],
+        [X, Z] = path[j]
+      if (Math.max(x, X) < -505 || Math.min(x, X) > -405 || Math.max(z, Z) < -405 || Math.min(z, Z) > -285)
+        continue
+      const n = Math.ceil(Math.hypot(X - x, Z - z))
+      if (!n) continue
+      for (let step = 0; step <= n; step++) {
+        const u = x + ((X - x) * step) / n,
+          v = z + ((Z - z) * step) / n
+        for (let i = 1; i < westEdge.length; i++) {
+          const [a, b] = westEdge[i - 1]
+          const dx = westEdge[i][0] - a,
+            dz = westEdge[i][1] - b
+          const t = Math.min(1, Math.max(0, ((u - a) * dx + (v - b) * dz) / (dx * dx + dz * dz)))
+          clearance = Math.min(clearance, Math.hypot(u - a - t * dx, v - b - t * dz))
+        }
+      }
+    }
+  assert(clearance > 1.87 && Number.isFinite(clearance), name + ' Terminus Road clearance ' + clearance)
+}
 
 const field = roofField()
 const tile = field.district(),

@@ -1498,6 +1498,51 @@ export const collection = {
     ),
     amphibious: true,
   },
+  // The base dimensions stop at the carriage. Telescoping forks extend
+  // forwards into a pallet, tracked separately from the rigid wheelbase.
+  pelican: {
+    ...model(
+      129,
+      'Pelican E25',
+      'PL 25',
+      0xffb51e,
+      0.438,
+      1.38,
+      1.131,
+      3.62,
+      2.215,
+      1.278,
+      0.676,
+      0.773,
+      0.532,
+      0.319,
+      [0, 1.034, 0.197],
+    ),
+    forks: 2.72,
+    forkSegments: [-1.76, -1.204, -0.602, 0, 0.602],
+  },
+  longshore: {
+    ...model(
+      130,
+      'Longshore T40',
+      'LS 40',
+      0xe35328,
+      0.586,
+      1.118,
+      1.224,
+      5.92,
+      2.562,
+      1.972,
+      1.014,
+      1.203,
+      0.838,
+      0.495,
+      [-0.419, 1.325, 0.099],
+    ),
+    forks: 4.3,
+    boom: true,
+    forkSegments: [-2.13, -0.958, 0, 0.958],
+  },
 }
 
 // The extra style digit controls either emergency beacons or a folding roof.
@@ -2034,6 +2079,28 @@ export function bounds(spec) {
     })
   }
   return cache.get(spec)
+}
+// Keep the axle reference at the actual truck centre. The low, narrow
+// projection can hit a bumper, and a raised pallet can pass over one.
+export const forkReach = 0.619
+export const freight = [
+  null,
+  { name: 'Book cartons', mass: 0.76, height: 1.048 },
+  { name: 'Water drums', mass: 1.29, height: 1.102 },
+  { name: 'Nursery stock', mass: 0.44, height: 1.346 },
+]
+export function loadingBody(chassis, height, kind) {
+  const item = freight[kind]
+  const mass = chassis.mass + (item?.mass ?? 0)
+  const tip = {
+    offset: chassis.l + forkReach,
+    w: item ? 0.598 : 0.376,
+    l: forkReach,
+    base: Math.max(0, height - 0.038),
+    h: item ? item.height + 0.09 : 0.105,
+    mass,
+  }
+  return { ...chassis, mass, tip }
 }
 export function networkBody(kind) {
   if (kind === -2) return pedestrian

@@ -89,7 +89,8 @@ try {
     }
     return catalogue.filter(({ spec }) => !spec.bike && !spec.quad).map((i) => i.type)
   })
-  assert.equal(types.length, 123)
+  assert.equal(types.length, 125)
+  for (const type of ['pelican', 'longshore']) assert(types.includes(type))
   await page.keyboard.press('t')
   for (const type of types) {
     await page.evaluate((type) => window.checkModel(type), type)

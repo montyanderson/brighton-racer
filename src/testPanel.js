@@ -89,6 +89,13 @@ export function testPanel(dialog, catalogue) {
     const spec = catalogue.find((c) => c.type === type).spec
     if (speed === 20)
       notes.push('Both tests use 20 mph because one vehicle cannot reach 60 mph without boost.')
+    if (spec.forks)
+      notes.push(
+        (spec.boom ? 'Telescopic boom' : 'Electric lift') +
+          ' · ' +
+          spec.forks.toFixed(1) +
+          ' m reach · Rear steering',
+      )
     if (hasHood(spec.slot)) notes.push('Convertible · Use the roof button or O below 18 mph.')
     if (spec.bumper) notes.push('Rubber bumper · Strong rebound with reduced impact damage.')
     const sea = a.water ? a : b.water ? b : null

@@ -11,6 +11,7 @@ import { driftCourses, priorDrift } from './drift.js'
 import { shootStart } from './beachCourt.js'
 import { matches } from './volleyPlan.js'
 import { bowlStart, golfStart } from './leisurePlan.js'
+import { deliveries } from './freight/plan.js'
 import { dispatches } from './interceptPlan.js'
 import { garageRuns } from './garageRuns.js'
 import { shifts, priorShift, pounds } from './workPlan.js'
@@ -272,6 +273,10 @@ export function activities(state, item, draw) {
       gateMedal(best, gate.goal) || 'Speed',
       gate.points,
     )
+  }
+  for (const route of deliveries) {
+    const best = priorShift(route)
+    make(2, route.name, route.info, () => state.startWork(route), best ? pounds(best) : 'Lift', route.points)
   }
   for (const route of [...shifts, ...garageRuns, ...dispatches]) {
     const best = priorShift(route)

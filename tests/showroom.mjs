@@ -82,7 +82,7 @@ try {
   await show('browse')
   assert.equal(pics.length, 1)
   assert.equal(pics[0].includes('small'), phone)
-  assert.equal(await at(cards).count(), 128)
+  assert.equal(await at(cards).count(), 130)
   const vehicleOrder = () =>
     at(cards + ' [data-model]').evaluateAll((list) => list.map((b) => b.dataset.model))
   const original = await vehicleOrder()
@@ -106,9 +106,9 @@ try {
     for (const type of models) union.add(type)
     assert.ok(models.length > 3)
   }
-  assert.equal(union.size, 128)
+  assert.equal(union.size, 130)
   await use('[data-cat="2"]')
-  assert.equal(await at(cards).count(), 12)
+  assert.equal(await at(cards).count(), 14)
   await show('new')
   await at('#motorShow input').fill('adur')
   assert.equal(await at(cards).count(), 1)
@@ -149,7 +149,7 @@ try {
   assert.deepEqual(errors, [])
   console.log(
     mode,
-    '128 previews, comparative road tests, sorting, categories, search, favourites, drafts, shared car URL and persistent garage passed',
+    '130 previews, comparative road tests, sorting, categories, search, favourites, drafts, shared car URL and persistent garage passed',
   )
 } finally {
   await browser.close()

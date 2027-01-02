@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { sheds, stationDeck } from './trainShedPlan.js'
+import { sheds, stationDeck, westArcade } from './trainShedPlan.js'
 
 // The blind arches in the western screen wall and red-dressed
 // windows on the east side share a sheet of yellow stock brick.
@@ -27,19 +27,11 @@ export function railArcades({ root, b, bar, strip, spot, block, arcades }) {
     b(ivory, a[0], y * 0.41, a[2], 0.52, 0.237, 0.52)
   }
   function extension(start, end, outer, inner, h, id) {
+    const edge = (i, y) => spot(i, Array.isArray(outer) ? outer[i] : outer, y)
     for (let i = start; i < end; i++) {
-      wall(spot(i, outer, 0), spot(i + 1, outer, 0), h, id)
-      detail.panel(
-        spot(i, outer, h),
-        spot(i, inner, h),
-        spot(i + 1, inner, h),
-        spot(i + 1, outer, h),
-        0,
-        0,
-        1,
-        1,
-      )
-      bar(0x3b464b, spot(i, outer, h), spot(i, inner, h), 0.079, 0.11)
+      wall(edge(i, 0), edge(i + 1, 0), h, id)
+      detail.panel(edge(i, h), spot(i, inner, h), spot(i + 1, inner, h), edge(i + 1, h), 0, 0, 1, 1)
+      bar(0x3b464b, edge(i, h), spot(i, inner, h), 0.079, 0.11)
       // The low roof meets a solid upstand below the outer gutter.
       const high = sheds[0].eave
       detail.panel(
@@ -54,12 +46,12 @@ export function railArcades({ root, b, bar, strip, spot, block, arcades }) {
       )
       block(spot(i, inner, 0), spot(i + 1, inner, 0), h - 0.23, high, stationDeck)
     }
-    for (const i of [start, end]) wall(spot(i, inner, 0), spot(i, outer, 0), h, id, true)
+    for (const i of [start, end]) wall(spot(i, inner, 0), edge(i, 0), h, id, true)
   }
   const [west, east, half] = sheds
-  extension(0, 9, -40.62, west.left, 9.63, stationDeck - 7)
+  extension(0, westArcade.length - 1, westArcade, west.left, 9.63, stationDeck - 7)
   extension(0, half.from, half.right, east.right, 8.28, stationDeck - 8)
-  for (let i = 9; i < 19; i++)
+  for (let i = westArcade.length - 1; i < 19; i++)
     wall(spot(i, west.left, 0), spot(i + 1, west.left, 0), west.eave, stationDeck, true)
   for (let i = half.from; i < half.to; i++)
     wall(spot(i, half.right, 0), spot(i + 1, half.right, 0), half.eave, stationDeck - 1)

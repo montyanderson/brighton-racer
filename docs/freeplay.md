@@ -283,6 +283,14 @@ You can land on ordinary buildings across town too. The chassis follows the mode
 
 In **Play**, pick a shift. The satnav follows the left-hand lane to the next stop. Brake inside the yellow circle and hold still until the progress bar fills. Finish quickly and avoid damage to earn more. A late arrival still counts. Use **R** to restart and **E** to end a shift. The vehicle supplied for a shift leaves your saved garage choice intact.
 
+**Freshfield** has two loading shifts. In [Goods In](https://brightonracer.com/?start=forklift), drive the electric Pelican E25 into the book pallet. Stop when the marker turns green and tap **Lift** or press **O**. Follow the blue marker to the first drop. Stop over it and press **O** again. Press **C** to look down the forks, again for the cab and once more for chase view. While carrying a load, the fork camera shows its outline so you can still see both tines and the target.
+
+[![The Longshore T40 carrying four water drums outside Loading Bay 1 at Freshfield](freshfield.jpg)](https://brightonracer.com/?start=high-stack)
+
+In [High Stack](https://brightonracer.com/?start=high-stack), drive the Longshore T40 up to the striped stand. Press **O** to raise the load, inch forwards over the stand and press **O** again to unload. Use **[** and **]** or hold the arrows beside the lift readout to adjust height manually. The forks lower to clear the roof.
+
+Keep the load low through bends. A top-heavy pallet can slide off. Brake, let it settle and pick it up again. Leave space behind you when turning, as both trucks steer from the rear. Each shift pays for three deliveries, with bonuses for accurate placement and time left. Collisions and dropped loads reduce your pay. Other drivers see the forks tilt and move with the load. Shift progress and payouts are local.
+
 On an **ambulance shift**, stop for the crew, wait for the stretcher to load and use the marked route to the ambulance bay on Bristol Gate. Keep the patient comfortable by easing off the throttle before corners and allowing space to brake. Sudden stops, hard cornering, jumps and crashes reduce your bonus. Blue lights start on. Use **J** or the light button to toggle them. Traffic can slow and pull left for emergency vehicles. Check both ways at junctions.
 
 On a **police pursuit**, accelerate to start and follow the marker over the other vehicle. The marker turns green when you have a clear view within 17 metres. Stay within 10 metres for the fastest progress. Lose sight for too long and the meter falls. Contact adds progress, but damage and hitting other cars cost you money. A clean pursuit can earn the full bonus. If the other vehicle finishes the route or gets too far away it escapes. The pursuits are solo activities.
@@ -385,7 +393,7 @@ Press **N** or use **Map → Controls → Time of day**. Use **Map → Controls 
 
 ## Personal records and multiplayer
 
-Open **G → Browse** to see all 128 road vehicles. Use the category buttons or type a name to narrow the grid. With a keyboard, move between categories with **←** and **→**, then press **↓** to browse the cars. Press **/** to search, **Enter** to move to the first match and **Enter** again to preview it. Star a vehicle to pin it under **Saved** on this device. Each preview keeps its own paint and trim while you browse.
+Open **G → Browse** to see all 130 road vehicles. Use the category buttons or type a name to narrow the grid. With a keyboard, move between categories with **←** and **→**, then press **↓** to browse the cars. Press **/** to search, **Enter** to move to the first match and **Enter** again to preview it. Star a vehicle to pin it under **Saved** on this device. Each preview keeps its own paint and trim while you browse.
 
 Select **Road test** to compare the preview with your current vehicle. Pick any second vehicle with **Compare with**. Gold names the preview and green marks a faster time, higher speed, shorter stop or tighter turn. The last column shows the preview value minus the comparison value. Mass affects collisions and has no winning direction.
 
@@ -394,6 +402,15 @@ The figures come from the game’s drivetrain on dry, flat tarmac with undamaged
 Use **Saved look** in the garage to check the original finish, then **Show changes** to see your edits. **Save look** applies the new finish even while you’re viewing the original. Close with **×** or **Esc** to discard the edits.
 
 ![A Meridian 780 compared with the Razorbill LM in the garage](garage.jpg)
+
+### Freshfield trucks
+
+Both trucks are under **G → Browse → Service**. [Start outside the warehouse](https://brightonracer.com/?start=storage&car=pelican) for a practice pallet without a timer. These speeds and acceleration times are measured in the game with empty forks.
+
+| Truck | Top speed | With boost | 0–20 mph | Max lift |
+| --- | ---: | ---: | ---: | ---: |
+| [Pelican E25](https://brightonracer.com/?start=storage&car=pelican) | 24 mph | 32 mph | 1.96 s | 2.72 m |
+| [Longshore T40](https://brightonracer.com/?start=storage&car=longshore) | 34 mph | 45 mph | 1.74 s | 4.30 m |
 
 ### South Downs collection
 
@@ -484,6 +501,8 @@ Patrols respond to taking someone else’s vehicle, striking a pedestrian or dri
 To refresh the gallery after changing a car or reordering the catalogue, run `npm run showroom` with Playwright Chromium installed. It renders the existing Three.js models in the same studio used by the garage. Both image sizes are checked into `src` so builds work without a browser.
 
 ## Browser tests
+
+Run `node tests/loading-bays.mjs` with the dev server running to drive both loading shifts. Pass `http://127.0.0.1:4179/ safe` to run them in WebKit and check the hydraulic controls at six phone sizes. The simulation tests in `tests/freight.mjs` cover braking with payload, rear steering, clearance, spills and recovery at three frame rates.
 
 `node tests/horses.mjs` checks joint lengths, hoof contact, stamina, overtaking and all four events. With the development server running, use `node tests/riding.mjs http://127.0.0.1:4179/ desktop`. Replace `desktop` with `safe` or `portrait` for WebKit with phone controls. Use `node tests/riding-live.mjs` against `node tests/runtime.mjs --dev` to check the remote rider and dismount.
 

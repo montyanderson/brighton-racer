@@ -1,6 +1,8 @@
 import { Grids } from './grids.mjs'
 import {
   airBody,
+  loadingBody,
+  freight,
   seaplaneRide,
   networkBody,
   lastVehicle,
@@ -34,7 +36,7 @@ function valid(p) {
   if (
     !Array.isArray(p) ||
     p.length < 7 ||
-    (p.length > 9 && p.length !== 11 && p.length !== 14) ||
+    (p.length > 9 && p.length !== 11 && p.length !== 12 && p.length !== 14) ||
     !p.every(Number.isFinite)
   )
     return false
@@ -51,6 +53,26 @@ function valid(p) {
       (p[9] && p[10]))
   )
     return false
+  // Fork height, back tilt and one of the three shared load meshes.
+  if (p.length === 12) {
+    const fork =
+      p[6] === collection.pelican.slot
+        ? collection.pelican
+        : p[6] === collection.longshore.slot
+          ? collection.longshore
+          : null
+    if (
+      !fork ||
+      p[9] < 0 ||
+      p[9] > fork.forks ||
+      p[10] < 0 ||
+      p[10] > 0.13 ||
+      !Number.isInteger(p[11]) ||
+      p[11] < 0 ||
+      p[11] >= freight.length
+    )
+      return false
+  }
   // Optional finish, type-specific flag and nine road lighting bits. See src/finish.js.
   if (
     p.length === 14 &&
@@ -93,11 +115,13 @@ function valid(p) {
 
 // Sweep the moving footprint along the segment between accepted samples. Use
 // both bodies' axes so side swipes and narrow misses work on angled streets.
-function body(pos) {
+function body(pos, tip) {
   const [x, , z, angle, , , kind] = pos
   const s = Math.sin(angle),
     c = Math.cos(angle)
-  const spec = networkBody(kind)
+  const hull = networkBody(kind)
+  const loaded = pos.length === 11 ? loadingBody(hull, pos[8], pos[10]) : hull
+  const spec = tip ? loaded.tip : loaded
   const {
     w: width,
     l: length,
@@ -105,10 +129,15 @@ function body(pos) {
     mass,
     base = 0,
   } = pos.length === 10 ? airBody(spec, pos[8], pos[9]) : spec
+  const ox = (spec.offset || 0) * s,
+    oz = -(spec.offset || 0) * c
   return {
-    x,
-    z,
+    x: x + ox,
+    z: z + oz,
+    ox,
+    oz,
     mass,
+    arm: hull.l,
     length,
     base,
     height,
@@ -122,8 +151,24 @@ function body(pos) {
   }
 }
 function contact(prev, a, b, now) {
-  const A = body(a.pos),
-    B = body(b.pos)
+  let first = sweep(prev, a, b, now)
+  // Only a linked inertial mass and the projected face change. Always
+  // send the correction to the truck centre, including for tip strikes.
+  const front = a.pos.length === 11 && prev.length === 11
+  const other = b.pos.length === 11
+  if (!front && !other) return first
+  function consider(tipA, tipB) {
+    const hit = sweep(prev, a, b, now, tipA, tipB)
+    if (hit && (!first || hit.t < first.t)) first = hit
+  }
+  if (front) consider(true, false)
+  if (other) consider(false, true)
+  if (front && other) consider(true, true)
+  return first
+}
+function sweep(prev, a, b, now, tipA = false, tipB = false) {
+  const A = body(a.pos, tipA),
+    B = body(b.pos, tipB)
   const dx = a.pos[0] - prev[0],
     dz = a.pos[2] - prev[2]
   let enter = -Infinity,
@@ -134,7 +179,7 @@ function contact(prev, a, b, now) {
     overlap
   for (const [x, z] of [...A.axes, ...B.axes]) {
     const r = A.extent(x, z) + B.extent(x, z)
-    const gap = (prev[0] - B.x) * x + (prev[2] - B.z) * z
+    const gap = (prev[0] + A.ox - B.x) * x + (prev[2] + A.oz - B.z) * z
     const step = dx * x + dz * z
     if (r - Math.abs(gap) < depth) {
       depth = r - Math.abs(gap)
@@ -168,8 +213,8 @@ function contact(prev, a, b, now) {
     b.pos[6] !== -2
   const push = (Math.min(76, closing) * (rubber && closing > 1 ? 1.82 : 1.38)) / (1 / A.mass + 1 / B.mass)
   const gap = 0.045 + Math.max(0, depth) / 2
-  A.x = prev[0] + dx * t
-  A.z = prev[2] + dz * t
+  A.x = prev[0] + dx * t + A.ox
+  A.z = prev[2] + dz * t + A.oz
   // Offset from each centre to the middle of the contact patch, for yaw.
   const offset = (B.x - A.x) * nz - (B.z - A.z) * nx
   const w = A.extent(nz, -nx),
@@ -177,12 +222,16 @@ function contact(prev, a, b, now) {
   const arm = (Math.max(-w, offset - v) + Math.min(w, offset + v)) / 2
   function event(p, shape, sign, lever) {
     const kick = Math.min(p.pos[6] === -2 ? 16 : 58, push / shape.mass)
-    const spin = Math.max(-3.6, Math.min(3.6, (kick * lever * 0.26) / shape.length))
+    const torque = lever + sign * (shape.ox * nz - shape.oz * nx)
+    const spin = Math.max(
+      -3.6,
+      Math.min(3.6, (kick * torque * 0.26) / (shape.ox || shape.oz ? shape.arm : shape.length)),
+    )
     return [
       p.epoch,
       p.pos[6],
-      shape.x + sign * nx * gap,
-      shape.z + sign * nz * gap,
+      shape.x - shape.ox + sign * nx * gap,
+      shape.z - shape.oz + sign * nz * gap,
       sign * nx,
       sign * nz,
       kick,

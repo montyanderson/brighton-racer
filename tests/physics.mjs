@@ -1,4 +1,4 @@
-import { specials } from '../worker/vehicles.mjs'
+import { specials, forkReach } from '../worker/vehicles.mjs'
 import { onStrip, races } from '../src/rivals.js'
 import { rink } from '../src/dodgems.js'
 import assert from 'node:assert/strict'
@@ -26,7 +26,7 @@ const near = (x, y, tol = 0.002) => assert.ok(Math.abs(x - y) < tol, x + ' != ' 
 const brunswick = races.find((r) => r.id === 'west-circuit')
 assert(onStrip(brunswick, { x: -1498.18, z: 369.62 }))
 assert(!onStrip(brunswick, { x: -1498.18, z: 317.9 }))
-assert.equal(Object.keys(specials).length, 108)
+assert.equal(Object.keys(specials).length, 110)
 assert.equal(new Set(Object.values(specials).map((s) => s.slot)).size, Object.keys(specials).length)
 for (const spec of Object.values(specials)) {
   const me = { ...car(0, 0, 0, 17), spec }
@@ -47,7 +47,7 @@ for (const spec of Object.values(specials)) {
         wheels.some(([u, v]) => u === x && v === z),
         spec.name,
       )
-  const limit = spec.halfLength * 2
+  const limit = spec.halfLength * 2 + (spec.forks ? 2 * forkReach : 0)
   const other = { ...car(0, -limit - 0.035), spec }
   solveTraffic([me, other], isBus)
   near(me.vz, -17)

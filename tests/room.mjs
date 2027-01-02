@@ -58,6 +58,23 @@ try {
     bad[i] = val
     assert.equal(await trySocket(JSON.stringify(bad)), 1008)
   }
+  const forks = [1, 2, 3, 0, 0, 0, 129, 1, 0, 2.72, 0.13, 3]
+  assert.equal(await trySocket(JSON.stringify(forks)), 1000)
+  assert.equal(await trySocket(JSON.stringify([1, 2, 3, 0, 0, 0, 130, 1, 0, 4.3, 0, 0])), 1000)
+  for (const [i, val] of [
+    [6, 128],
+    [9, 2.73],
+    [9, -0.1],
+    [10, 0.22],
+    [10, -1],
+    [11, 1.5],
+    [11, -1],
+    [11, 4],
+  ]) {
+    const bad = [...forks]
+    bad[i] = val
+    assert.equal(await trySocket(JSON.stringify(bad)), 1008)
+  }
   const load = [1, 2, 3, 0, 0, 0, 16, 1, 0, 54, 0.84, 0.34, 0.21, 0.04]
   assert.equal(await trySocket(JSON.stringify(load)), 1000)
   for (const [i, val] of [
@@ -77,9 +94,10 @@ try {
   for (const id of [
     40, 41, 42, 43, 58, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 81, 89, 90, 96, 97, 98, 99, 100, 101, 102,
     104, 106, 108, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128,
+    129, 130,
   ])
     assert.equal(await trySocket(JSON.stringify([2, 4, 6, 0, 0, 0, id])), 1000)
-  assert.equal(await trySocket('[2,4,6,0,0,0,129]'), 1008)
+  assert.equal(await trySocket('[2,4,6,0,0,0,131]'), 1008)
   const light = 16777217 * 240
   for (const [slot, look, status] of [
     [65, light, 1000],
@@ -186,6 +204,17 @@ try {
     }
     const truck = (z, a = 0) => [...car(z, 0, 16, a), 0, 54, 0, 0.22, 0.26, 0]
     return {
+      lowFork: await pair(
+        [...car(7, 0, 129), 0, 0.45, 0.1, 1],
+        [...car(4.4, 0, 129), 0, 0.45, 0.1, 1],
+        car(0),
+      ),
+      aboveFork: await pair(
+        [...car(7, 0, 129), 0, 2.61, 0.1, 1],
+        [...car(4.4, 0, 129), 0, 2.61, 0.1, 1],
+        car(0),
+      ),
+      stillFork: await pair(car(-7), car(-4.4), [...car(0, 0, 129), 0, 0.45, 0.1, 1]),
       loaded: await pair(car(14), car(9), truck(0)),
       backing: await pair(truck(14, Math.PI), truck(9, Math.PI), car(0)),
       both: await pair(truck(18, Math.PI), truck(13, Math.PI), truck(0)),
@@ -244,6 +273,8 @@ try {
   for (const [name, [a, b]] of Object.entries(results)) {
     const expected = [
       'nose',
+      'lowFork',
+      'stillFork',
       'loaded',
       'backing',
       'both',
@@ -274,9 +305,14 @@ try {
     assert.equal(b.length, expected, name)
     if (expected) {
       assert.ok(a[0].every(Number.isFinite) && b[0].every(Number.isFinite))
-      assert.ok(a[0][5] > 0.99 && b[0][5] < -0.99, name)
+      // The stationary truck faces the approaching driver from the south.
+      const side = name === 'stillFork' ? -1 : 1
+      assert.ok(a[0][5] * side > 0.99 && b[0][5] * side < -0.99, name)
     }
   }
+  // Both events must be in chassis coordinates, even on the moving tines.
+  assert(results.lowFork[0][0][3] > 4.7)
+  assert(Math.abs(results.stillFork[1][0][3]) < 0.07)
   const rubber = results.rebound[0][0]
   assert.ok(rubber[7] > 1 && rubber[7] < 42)
   assert.ok(Math.abs(rubber[6] / rubber[7] - 0.91) < 0.001)

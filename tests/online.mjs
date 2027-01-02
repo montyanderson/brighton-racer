@@ -171,12 +171,20 @@ try {
       ['dodger', 126],
       ['southdown', 127],
       ['skipper', 128],
+      ['pelican', 129],
+      ['longshore', 130],
       ['gt', 40],
     ]) {
       await b.locator('#openGarage').tap()
       await b.locator('#modelList').selectOption(type)
       await b.locator('#applyLook').tap()
       await wait(() => a.moves.get(b.id)?.[6] === id)
+      if (id === 129 || id === 130) {
+        await b.locator('#loading button').tap()
+        await wait(() => a.moves.get(b.id)?.[8] > 0.5)
+        await b.locator('#loading button').tap()
+        await wait(() => a.moves.get(b.id)?.[8] === 0)
+      }
       if (id >= 65 && id <= 68) {
         const style = a.moves.get(b.id)[7] || 0
         const button = b.getByRole('button', { name: 'Lights and siren' })

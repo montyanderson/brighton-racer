@@ -85,6 +85,8 @@
   "dodger": {"top":46,"boost":60,"zero20":0.89,"zero60":null,"stop20":2.6,"stop60":null,"radius":3.71,"mass":0.45},
   "southdown": {"top":59,"boost":78,"zero20":1.63,"zero60":null,"stop20":3.6,"stop60":null,"radius":7.92,"mass":3.44},
   "skipper": {"top":112,"boost":147,"zero20":0.74,"zero60":2.27,"stop20":2.4,"stop60":19.9,"radius":5.27,"mass":1.24,"water":36,"waterBoost":47},
+  "pelican": {"top":24,"boost":32,"zero20":1.96,"zero60":null,"stop20":2.9,"stop60":null,"radius":7.19,"mass":3.62},
+  "longshore": {"top":34,"boost":45,"zero20":1.74,"zero60":null,"stop20":3.2,"stop60":null,"radius":7.03,"mass":5.92},
   "piccolo": {"top":72,"boost":96,"zero20":1.68,"zero60":7.31,"stop20":2.6,"stop60":21.3,"radius":4.25,"mass":0.22},
   "dart": {"top":130,"boost":171,"zero20":0.53,"zero60":1.75,"stop20":2.4,"stop60":19.4,"radius":4.31,"mass":0.28},
   "rocker": {"top":113,"boost":150,"zero20":0.74,"zero60":2.45,"stop20":2.8,"stop60":22.4,"radius":5.77,"mass":0.4},

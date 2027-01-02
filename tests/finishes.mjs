@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { muteTestPage } from './quiet.mjs'
 import { createServer } from 'vite'
 import { encode, decode } from '../src/finish.js'
 const { chromium } = await import(process.env.PLAYWRIGHT_PATH || 'playwright')
@@ -14,9 +15,10 @@ const server = await createServer({
   logLevel: 'error',
 })
 await server.listen()
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--mute-audio'] })
 try {
   const p = await browser.newPage()
+  await p.addInitScript(muteTestPage)
   await p.goto(server.resolvedUrls.local[0] + 'asphalt.jpg')
   const results = await p.evaluate(async () => {
     const { trafficCar, catalogue } = await import('/src/car.js')
@@ -27,7 +29,7 @@ try {
     const colours = (root) => {
       const entries = []
       root.traverse((m) => {
-        if (m.isMesh) entries.push(m.material.color.getHex())
+        if (m.isMesh && !m.material.isShaderMaterial) entries.push(m.material.color.getHex())
       })
       return entries
     }
@@ -57,7 +59,7 @@ try {
     return rows
   })
   console.log('Isolated body, wheel and tint materials, restore and reset tested on', results.join(', '))
-  assert.equal(new Set(results).size, 128)
+  assert.equal(new Set(results).size, 130)
 } finally {
   await browser.close()
   await server.close()

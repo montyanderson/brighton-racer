@@ -82,7 +82,7 @@ function splitMaterial(base, span, wrap) {
   })
 }
 
-const bare = new Set(['single', 'shingle', 'rocket', 'dodger', 'comet'])
+const bare = new Set(['single', 'shingle', 'rocket', 'dodger', 'comet', 'pelican'])
 export function glazing(body, spec, type) {
   if (spec.bike || spec.boat || bare.has(type)) return
   // Use the broadest screen. Mirrors, instruments and visor glass sometimes

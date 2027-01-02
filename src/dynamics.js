@@ -1,3 +1,4 @@
+import { forkYaw } from './freight/steering.js'
 import { driveProfile } from './drives.js'
 import { tyreHit } from './tyrePressure.js'
 import { breakParts, cooling } from './impactPlan.js'
@@ -129,7 +130,8 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining) {
   // Squeeze throttle against the handbrake with a steering input to
   // break rear traction. The front tyres stay in contact. Let the back
   // step through centre as the driver changes direction or lifts off.
-  const canSlide = hand && gas > 0 && !wet && !spec.bus && !braking && !P.brakeDelay && P.bag < 0.1
+  const canSlide =
+    hand && gas > 0 && !wet && !spec.forks && !spec.bus && !braking && !P.brakeDelay && P.bag < 0.1
   const powerSlide = !!(canSlide && (steer || (P.powerSlide > 0.6 && Math.abs(side) > 1.83)))
   const spinning = canSlide && (powerSlide || speed < 1)
   P.powerSlide = ease(P.powerSlide || 0, powerSlide ? 1 : 0, powerSlide ? 9 : 5.7)
@@ -137,7 +139,8 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining) {
   P.spinDist = ((P.spinDist || 0) + P.wheelspin * dt) % (2000 * Math.PI)
   const hold = braking || P.brakeDelay > 0 || (hand && !powerSlide)
   const limit = cooling(wear.faults, dt, hold || P.bag > 1.45 ? 0 : gas, keys.boost, speed, raining || wet)
-  const engine = (1 - 0.42 * wear.front - 0.0015 * wear.total) * spec.power * limit
+  const payload = spec.forks ? (P.payload ?? 0) / spec.mass : 0
+  const engine = ((1 - 0.42 * wear.front - 0.0015 * wear.total) * spec.power * limit) / (1 + payload)
   const power = gas < 0 ? 8.6 : powerSlide ? (keys.boost ? 15.64 : 11.42) : keys.boost ? 20.2 : 12.1
   const torque = gas > 0 ? clamp((fade * (keys.boost ? 1.28 : 1) - speed) / 4.8, 0, 1) : 1
   const pickup = gas > 0 && !powerSlide ? 1 + (launch - 1) * Math.max(0, 1 - speed / 32) ** 2 : 1
@@ -148,7 +151,7 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining) {
   if (hold) {
     // A descent lengthens a stop and a damaged front axle loses braking
     // authority. Clamp at zero so the same control still holds a hill.
-    const stop = hand ? brakes * 0.617 : brakes
+    const stop = (hand ? brakes * 0.617 : brakes) / (1 + payload)
     const slow = Math.max(
       0.55,
       stop *
@@ -166,7 +169,7 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining) {
   fwd *= Math.exp(
     -dt * ((gas ? 0.043 : 0.13) + speed * drag + (tyre?.drag ?? 0) + (wet ? 1.22 : 0.36 * loose)),
   )
-  fwd = Math.max(-13, fwd)
+  fwd = Math.max(spec.forks ? -fade * 0.803 : -13, fwd)
   P.steer = ease(P.steer, steer, steer ? 7.2 : 10.6)
   const rate = Math.min(speed * 0.31, 2.11 / (1 + speed * 0.032))
   let yaw =
@@ -177,13 +180,18 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining) {
     rate *
     (powerSlide ? 0.979 : hand ? 1.72 : 1) *
     (0.73 + 0.27 * grip)
+  if (spec.forks) yaw = forkYaw(spec, P.steer, fwd, grip, payload, P.hoist ?? 0)
   if (tyre) {
     const pull = tyre.pull * Math.sign(fwd) * Math.min(1, Math.abs(fwd) / 9)
     yaw = yaw * tyre.steer + pull * (braking ? 1.48 : 1)
   }
   P.yaw = ease(P.yaw, yaw, slide ? 3.6 : powerSlide ? 6.6 : hand ? 4.6 : 8.4)
   const rear = powerSlide ? 2.14 : hand ? 1.47 : slide ? 2.38 : 10.3 - 8.16 * P.powerSlide
-  side *= Math.exp(-dt * grip * rear)
+  if (spec.forks) {
+    // Keep the front contact patches fixed laterally, so the tail
+    // swings out even in a tight, low-speed manoeuvre.
+    side = ease(side, -spec.axle * P.yaw, 22 * grip)
+  } else side *= Math.exp(-dt * grip * rear)
   // At walking pace the longitudinal slip model has no restoring force
   // across the wheel. Static friction holds a braked vehicle at rest.
   if (hold && Math.abs(fwd) < 0.05) side = Math.sign(side) * Math.max(0, Math.abs(side) - dt * 7.4 * grip)

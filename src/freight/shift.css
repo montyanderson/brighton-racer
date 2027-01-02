@@ -1,0 +1,128 @@
+#loading:not([hidden]) {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--edge) + 68px);
+  transform: translateX(-50%);
+  display: flex;
+  gap: 3px;
+  border: var(--hairline);
+  background: var(--smoke);
+  border-radius: 15px;
+  padding: 4px;
+  box-shadow: 0 4px 12px #0b131964;
+  pointer-events: auto;
+  touch-action: none;
+  --accent: #ffcf5e;
+}
+#loading[data-status='ready'] {
+  --accent: var(--mint);
+}
+#loading[data-status='risk'] {
+  --accent: #ff825c;
+}
+#hud #loading :is(i, button) {
+  height: 44px;
+  width: 44px;
+  border: none;
+  background: #fff1;
+  border-radius: 11px;
+  touch-action: none;
+  color: var(--ivory);
+  cursor: pointer;
+  font: 700 13px/1 Barlow;
+  display: grid;
+  place-items: center;
+  user-select: none;
+}
+#loading svg {
+  width: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#hud #loading button {
+  width: 128px;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  padding: 4px;
+  color: var(--ink);
+  text-shadow: none;
+  font-variant-numeric: tabular-nums;
+  background: var(--accent);
+}
+#loading span {
+  grid-column: span 2;
+  font: 900 14px/1 Barlow;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+#loading small {
+  font-size: 12px;
+}
+#hud #loading :is(i, button):active {
+  background: var(--ivory);
+  color: var(--ink);
+}
+@media (pointer: fine) {
+  @media (min-width: 760px) and (min-height: 490px) {
+    #loading:not([hidden]) {
+      left: auto;
+      transform: none;
+      right: var(--pad);
+      bottom: calc(var(--edge) + clamp(148px, 25vh, 224px));
+    }
+  }
+  #loading span::before {
+    content: 'O  ·  ';
+  }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  #loading:not([hidden]) {
+    bottom: calc(var(--controls, var(--edge)) + 6px);
+  }
+  #hud:has(#loading:not([hidden])) #help:not(:empty) {
+    bottom: calc(var(--controls, var(--edge)) + 65px);
+    max-width: calc(100% - 28px);
+  }
+  #hud:has(#loading:not([hidden])) #mini,
+  #hud:has(#loading:not([hidden])) #gauges {
+    bottom: calc(var(--edge) + 66px);
+  }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  #loading:not([hidden]) {
+    bottom: var(--foot);
+    left: calc(50% - var(--key) - 0.7vw);
+  }
+  #hud #loading button {
+    width: clamp(94px, 12vw, 113px);
+  }
+  #loading span {
+    font-size: 12px;
+  }
+  #loading small {
+    font-size: 11px;
+  }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-width: 821px) {
+  #loading:not([hidden]) {
+    left: 50%;
+    bottom: calc(var(--foot) + var(--key) + 4px);
+  }
+  #hud:has(#loading:not([hidden])) #help:not(:empty) {
+    bottom: calc(var(--foot) + var(--key) + 61px);
+    top: auto;
+    left: 50%;
+    max-width: 44%;
+  }
+}
+@media (pointer: coarse) and (orientation: portrait) and (max-height: 659px) {
+  #loading:not([hidden]) {
+    bottom: calc(var(--foot) + var(--key) + 7px);
+  }
+  #hud:has(#loading:not([hidden])) #help:not(:empty) {
+    bottom: calc(var(--foot) + var(--key) + 63px);
+  }
+}

@@ -9,6 +9,7 @@ import { details, busDetails } from './coachwork.js'
 import { bumperTrim } from './bumperTrim.js'
 import { damageModel } from './dynamics.js'
 import { cleanWheels } from './flatWheel.js'
+import { fitCarriage } from './freight/carriage.js'
 import { foldingRoof } from './foldingRoof.js'
 import { hasHood } from '../worker/vehicles.mjs'
 import { mobile } from './device.js'
@@ -849,6 +850,7 @@ export function trafficCar(scene, i, police = false, playable = false) {
   )
   const key = type
   if (spec.blues) lightBar(root, spec, type)
+  if (spec.forks) fitCarriage(root, spec)
   if (!playable && !police && fleetCache.has(key)) {
     for (const [geo, m, painted] of fleetCache.get(key)) bakedPart(body, geo, painted ? c : m, painted)
     return root
@@ -885,7 +887,11 @@ export function trafficCar(scene, i, police = false, playable = false) {
       return root
     }
     const bags = (
-      spec.bike || type === 'sprint' ? [] : type === 'comet' || type === 'single' ? [0] : [-0.33, 0.33]
+      spec.bike || spec.forks || type === 'sprint'
+        ? []
+        : type === 'comet' || type === 'single'
+          ? [0]
+          : [-0.33, 0.33]
     ).map((x) =>
       mesh(body, orb, 0xfff4e0, x, Math.min(spec.height * 0.77, 1.207), -0.31, 0.001, 0.001, 0.001),
     )

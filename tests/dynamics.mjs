@@ -83,9 +83,14 @@ for (const bus of [false, true]) {
   const model = damageModel()
   const body = new BoxGeometry(2, 1.3, 4.48, 17, 7, 34).translate(0, 0.8, 0)
   const { position, normal } = body.attributes
-  const rest = position.array.slice(), factory = normal.array.slice()
+  const rest = position.array.slice(),
+    factory = normal.array.slice()
   const rear = new Float32Array([0.8, 0.56, 2.2])
-  for (const [x, z, speed] of [[0.3, -2.24, 21], [-0.94, 0.29, 14], [0.6, 2.24, 28]]) {
+  for (const [x, z, speed] of [
+    [0.3, -2.24, 21],
+    [-0.94, 0.29, 14],
+    [0.6, 2.24, 28],
+  ]) {
     model.strike(x, z, speed)
     if (z < 0) assert.equal(model.shape(rear.slice(), rear), false)
     assert.equal(model.shape(position.array, rest), true)
@@ -113,7 +118,7 @@ console.log(
 import { models, networkBody, trafficInfo, roadVehicle, roadSlot } from '../worker/vehicles.mjs'
 import { driveProfile } from '../src/drives.js'
 const vehicles = Object.entries(models).filter(([id]) => id !== 'patrol')
-assert.equal(vehicles.length, 128)
+assert.equal(vehicles.length, 130)
 for (const [name, spec] of vehicles) {
   const { electric, fade, pitch } = driveProfile(spec)
   assert.ok(pitch > 0.5 && pitch < 2)

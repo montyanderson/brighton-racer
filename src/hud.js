@@ -484,6 +484,7 @@ const commands = [
   [', · .', 'Indicate left / right'],
   ['U', 'Hazard lights'],
   ['O', 'Raise or lower convertible roof'],
+  ['O · [ / ]', 'Lift or unload · Adjust forks'],
   ['H', 'Hide or show HUD'],
   ['R', 'Repair & recover'],
   ['M · Esc', 'Map / pause'],
@@ -812,6 +813,8 @@ export function hud(state) {
   } else if (state.work) {
     const msg = state.work.hint || state.work.route.name
     hint = msg
+  } else if (state.forkHelp && !P.walk) {
+    hint = state.forkHelp
   } else if (state.serviceHelp) {
     hint = state.serviceHelp
   } else if (state.railHelp) {

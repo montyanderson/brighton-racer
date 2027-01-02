@@ -200,6 +200,7 @@ export function drivingJobs(scene, state, announce, vehicle, camera, blocked) {
   document.querySelector('#hud').appendChild(board)
   const chases = intercepts(scene, state, announce, blocked, board)
   function clear() {
+    state.freight.clear()
     if (state.work?.route.medic) {
       state.beacons = false
       delete board.dataset.medic
@@ -229,6 +230,10 @@ export function drivingJobs(scene, state, announce, vehicle, camera, blocked) {
     if (state.job) return
     state.coast(['trial', route.name, ...route.start])
     const car = vehicle(route.vehicle, true)
+    if (route.freight) {
+      board.hidden = false
+      return state.freight.start(route, car)
+    }
     if (route.intercept) return chases.start((state.work = newWork(route)))
     marker ??= destination(scene)
     if (route.fire) rig ??= fireRig(scene, state, camera)
@@ -259,8 +264,9 @@ export function drivingJobs(scene, state, announce, vehicle, camera, blocked) {
     )
   }
   function step(dt) {
+    if (state.freight.step(dt)) return clear()
     const run = state.work
-    if (!run) return
+    if (!run || run.route.freight) return
     const { route } = run
     if (state.P.walk || state.shop || state.ride || !state.wp?.task) return clear()
     if (run.chase) return chases.step(run, dt)
@@ -318,7 +324,8 @@ export function drivingJobs(scene, state, announce, vehicle, camera, blocked) {
   }
   function draw(dt, wet, car) {
     const run = state.work
-    if (!run) return
+    state.freight.draw(run?.route.freight ? run : null, board)
+    if (!run || run.route.freight) return
     if (run.chase) return chases.draw(run)
     marker.draw(run, state.P, state.time, dt, wet, car)
     state.tow?.draw(state.P, state.time)

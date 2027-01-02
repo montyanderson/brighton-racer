@@ -3,6 +3,7 @@ import { tempo } from './stride.js'
 import { kestrel } from './kestrel.js'
 import { rescueCraft } from './airRescue.js'
 import { deck } from './rotor.js'
+import { carry } from './freight/cargo.js'
 import { spectacle } from './towRig.js'
 import { airPose } from './airFrame.js'
 import { toot } from './audio.js'
@@ -197,6 +198,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
     const lights = (state.lights || 0) + failureStep * (getCar().wear?.faults?.out || 0)
     const style = (getCar().styleCode || 0) + (extra ? lightFlag : 0) + lampStep * lights
     const rotating = model >= -1 && !P.walk && (P.flip || P.roll)
+    const hoist = !rotating && model >= 0 && P.spec.forks && state.freight?.status
     const t = model === recoveryTruck && state.tow?.hooked ? state.tow : null
     return [
       round(f.x),
@@ -207,7 +209,8 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
       P.walk ? 0 : round((P.bank || 0) + (P.spec.bike ? P.balance || 0 : 0)),
       model,
       state.paused || state.live?.browsing || state.job || shop ? -1 : state.epoch,
-      ...(model >= -1 && (style || t || rotating) ? [style] : []),
+      ...(model >= -1 && (style || t || rotating || hoist) ? [style] : []),
+      ...(hoist ? [round(hoist.height), round(hoist.tilt), hoist.carrying ? hoist.load.kind : 0] : []),
       ...(rotating && !t ? [round(turn(P.flip)), round(turn(P.roll))] : []),
       ...(t
         ? [t.slot, round(t.hinge), round(Math.max(-6, Math.min(6, t.y - P.y))), round(t.pitch), round(t.bank)]
@@ -242,6 +245,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
     if (p.kind !== kind || Math.hypot(x - p.x, z - p.z) > 18 || !p.target) {
       if (p.kind !== kind) remove(p)
       Object.assign(p, { x, y, z, a, pitch, bank, kind, flip, roll })
+      p.forkHeight = p.forkTilt = 0
     }
     p.lights = lights % failureStep
     p.failedLamps = Math.floor(lights / failureStep)
@@ -249,6 +253,10 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
     p.beacons = hasBeacons(kind) && pos[7] >= lightFlag
     p.raised = hasHood(kind) && pos[7] >= lightFlag
     p.target = { x, y, z, a, pitch, bank, flip, roll }
+    if (pos.length === 11) {
+      const [height, tilt, kind] = pos.slice(8)
+      p.target.forks = { height, tilt, kind }
+    }
     if (kind === recoveryTruck && pos.length === 13) {
       const [slot, hinge, height, pitch, bank] = pos.slice(8)
       p.target.cargo = { slot, hinge, height, pitch, bank }
@@ -479,6 +487,13 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
       else p.root.rotation.set(p.pitch, -p.a, p.bank, 'YXZ')
       if (p.kind >= -1)
         airPose(p.root, networkBody(p.kind), p.pitch, p.a, p.bank, p.flip, p.roll, p.root.userData.spec?.bike)
+      if (p.root.carriage) {
+        const f = p.target.forks
+        p.forkHeight += ((f?.height ?? 0) - p.forkHeight) * t
+        p.forkTilt += ((f?.tilt ?? 0) - p.forkTilt) * t
+        p.root.carriage.pose(p.forkHeight, p.forkTilt)
+        carry(p.root, f?.kind ?? 0)
+      }
       if (p.load || p.target.cargo) drawLoad(p, t)
       if (p.kind === -2) {
         const d = Math.hypot(p.x - oldX, p.z - oldZ)

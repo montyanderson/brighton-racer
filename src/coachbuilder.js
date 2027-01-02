@@ -12,6 +12,7 @@ import { motorbike, riderGear } from './motorbikes.js'
 import { customs } from './customs.js'
 import { trackCars } from './trackCars.js'
 import { heritageCars } from './heritageCars.js'
+import { buildLoader } from './freight/body.js'
 import { downsStreet } from './downsStreet.js'
 import { downsSport } from './downsSport.js'
 import { downsTourers } from './downsTourers.js'
@@ -182,7 +183,7 @@ export function coachbuild(opts) {
     }
     part(
       black,
-      0,
+      spec.forks ? x : 0,
       y + 0.173,
       wheelZ - 0.121,
       dash ?? (one ? 0.513 : type === 'sprint' ? 1.145 : 1.51),
@@ -237,6 +238,7 @@ export function coachbuild(opts) {
   if (spec.bike) return motorbike(kit)
   if (type === 'cavalier' || type === 'brook') return promenade(kit)
   if (spec.blues) blueFleet(kit)
+  else if (spec.forks) buildLoader(kit)
   else if (spec.slot >= 125) downsStreet(kit)
   else if (spec.slot >= 121) downsSport(kit)
   else if (spec.slot >= 117) downsTourers(kit)
@@ -277,6 +279,8 @@ export function coachbuild(opts) {
     'forge',
   ].includes(type)
   const bare = [
+    'longshore',
+    'pelican',
     'dodger',
     'brook',
     'anvil',
@@ -299,6 +303,7 @@ export function coachbuild(opts) {
     'forge',
   ].includes(type)
   const wide = [
+    'longshore',
     'stanmer',
     'coombe',
     'whippet',
@@ -355,6 +360,8 @@ export function coachbuild(opts) {
             : [
                   'stanmer',
                   'southdown',
+                  'pelican',
+                  'longshore',
                   'porter',
                   'pantech',
                   'hopper',

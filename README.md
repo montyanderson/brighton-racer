@@ -2,7 +2,9 @@
 
 [Play Brighton Racer](https://brightonracer.com) · [Contribute](CONTRIBUTING.md) · [Report a bug](https://github.com/montyanderson/brighton-racer/issues/new)
 
-Explore Brighton and Hove on foot, on horseback, by helicopter, by seaplane, by train, on a jet ski, by speedboat or in one of 128 road vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or drive the Sea Skipper from the shingle into the Channel. Freeplay opens by default.
+Explore Brighton and Hove on foot, on horseback, by helicopter, by seaplane, by train, on a jet ski, by speedboat or in one of 130 road vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or drive the Sea Skipper from the shingle into the Channel. Freeplay opens by default.
+
+**[Take a forklift shift at Freshfield](https://brightonracer.com/?start=forklift)**. Line up the Pelican with the pallet, press **O** to lift it and use **C** to look down the forks. Then try [High Stack](https://brightonracer.com/?start=high-stack) with a telescopic handler.
 
 **[Take a car into Brighton Dome](https://brightonracer.com/?start=showtime&car=duke&light=night)**. Try the follow spot with **E**, then press **P** for a picture from the stage. [Explore the neighbourhood](docs/freeplay.md#brighton-dome).
 
@@ -109,6 +111,8 @@ See [Freeplay](docs/freeplay.md) for routes, controls, simulation and tests. For
 | Change stage lights inside Brighton Dome | E |
 | Choose or customise a vehicle | G |
 | Fold or raise a convertible roof below 18 mph | O |
+| Pick up or set down a pallet | O |
+| Lower or raise the forks manually | [ / ] |
 | Map, activities and destinations | M |
 | Change map section or move through the list | ← → or ↑ ↓ |
 | Find a place while the map is open | / |

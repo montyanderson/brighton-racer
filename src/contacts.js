@@ -1,4 +1,4 @@
-import { bounds, airBody } from '../worker/vehicles.mjs'
+import { bounds, airBody, loadingBody } from '../worker/vehicles.mjs'
 // XZ rigid bodies. Positive yaw turns local -Z towards +X. Shape dimensions
 // include the bumpers, but mirrors can pass one another in narrow streets.
 const tram = { w: 1.0, l: 4.09, h: 2.77, im: 0, ii: 0 }
@@ -10,6 +10,15 @@ export function dimensions(t) {
 function vehicle(t, isBus) {
   if (t.train) return tram
   const spec = bounds(isBus(t) ? busSpec : dimensions(t))
+  if (dimensions(t)?.forks && !t.flip && !t.roll) {
+    const shape = loadingBody(spec, t.hoist ?? 0, t.cargoId ?? 0)
+    const { l, w, mass, tip } = shape
+    shape.im = tip.im = t.anchored ? 0 : 1 / mass
+    shape.ii = tip.ii = t.anchored
+      ? 0
+      : 1 / ((spec.mass * (w * w + l * l)) / 3 + (mass - spec.mass) * tip.offset ** 2)
+    return shape
+  }
   if (!bodiesBySpec.has(spec)) {
     const { w, l, h, mass } = spec
     bodiesBySpec.set(spec, { w, l, h, im: 1 / mass, ii: 3 / (mass * (w * w + l * l)) })
@@ -24,22 +33,33 @@ function rotate(t, d) {
   if (t.yaw != null) t.yaw = w
   else t.spin = w
 }
-function extent(t, x, z) {
-  return Math.abs(t.cos * x + t.sin * z) * t.shape.w + Math.abs(t.sin * x - t.cos * z) * t.shape.l
+function extent(t, shape, x, z) {
+  return Math.abs(t.cos * x + t.sin * z) * shape.w + Math.abs(t.sin * x - t.cos * z) * shape.l
 }
 function pair(a, b, onImpact) {
-  if (a.tractor === b || b.tractor === a) return false
-  const A = a.shape,
-    B = b.shape,
-    dx = b.x - a.x,
-    dz = b.z - a.z
   if (
-    Math.abs(dx) > a.ex + b.ex ||
-    Math.abs(dz) > a.ez + b.ez ||
-    a.y + (A.base || 0) + A.h < b.y + (B.base || 0) ||
-    b.y + (B.base || 0) + B.h < a.y + (A.base || 0)
+    a.tractor === b ||
+    b.tractor === a ||
+    Math.abs(a.x - b.x) > a.ex + b.ex ||
+    Math.abs(a.z - b.z) > a.ez + b.ez
   )
     return false
+  const A = a.shape,
+    B = b.shape
+  if (contact(a, b, A, B, onImpact)) return true
+  if (A.tip && contact(a, b, A.tip, B, onImpact)) return true
+  if (B.tip && contact(a, b, A, B.tip, onImpact)) return true
+  return !!(A.tip && B.tip && contact(a, b, A.tip, B.tip, onImpact))
+}
+function contact(a, b, A, B, onImpact) {
+  if (a.y + (A.base || 0) + A.h < b.y + (B.base || 0) || b.y + (B.base || 0) + B.h < a.y + (A.base || 0))
+    return false
+  const ox = a.sin * (A.offset || 0),
+    oz = -a.cos * (A.offset || 0)
+  const rx = b.sin * (B.offset || 0),
+    rz = -b.cos * (B.offset || 0)
+  const dx = b.x + rx - a.x - ox,
+    dz = b.z + rz - a.z - oz
   let depth = Infinity,
     nx,
     nz,
@@ -51,8 +71,8 @@ function pair(a, b, onImpact) {
     const x = i % 2 ? t.sin : t.cos,
       z = i % 2 ? -t.cos : t.sin
     const d = dx * x + dz * z,
-      r = extent(a, x, z)
-    const gap = r + extent(b, x, z) - Math.abs(d)
+      r = extent(a, A, x, z)
+    const gap = r + extent(b, B, x, z) - Math.abs(d)
     if (gap <= 0) return false
     if (gap < depth) {
       depth = gap
@@ -65,14 +85,14 @@ function pair(a, b, onImpact) {
   // for the linear impulse, both moments, deformation and sparks.
   const tx = -nz,
     tz = nx
-  const ta = extent(a, tx, tz),
-    tb = extent(b, tx, tz),
+  const ta = extent(a, A, tx, tz),
+    tb = extent(b, B, tx, tz),
     offset = dx * tx + dz * tz
   const lateral = (Math.max(-ta, offset - tb) + Math.min(ta, offset + tb)) * 0.5
-  const ax = nx * (ra - depth / 2) + tx * lateral,
-    az = nz * (ra - depth / 2) + tz * lateral
-  const bx = ax - dx,
-    bz = az - dz
+  const ax = ox + nx * (ra - depth / 2) + tx * lateral,
+    az = oz + nz * (ra - depth / 2) + tz * lateral
+  const bx = ax + a.x - b.x,
+    bz = az + a.z - b.z
   const px = a.x + ax,
     pz = a.z + az
   const mass = A.im + B.im
@@ -126,8 +146,9 @@ export function solveTraffic(bodies, isBus, onImpact, walls, couple) {
     t.bodyAngle = angle
     t.cos = Math.cos(angle)
     t.sin = Math.sin(angle)
-    t.ex = Math.abs(t.cos) * shape.w + Math.abs(t.sin) * shape.l
-    t.ez = Math.abs(t.sin) * shape.w + Math.abs(t.cos) * shape.l
+    const l = shape.tip ? shape.tip.offset + shape.tip.l : shape.l
+    t.ex = Math.abs(t.cos) * shape.w + Math.abs(t.sin) * l
+    t.ez = Math.abs(t.sin) * shape.w + Math.abs(t.cos) * l
   }
   for (let pass = 0; pass < 9; pass++) {
     bodies.sort((a, b) => a.x - a.ex - (b.x - b.ex))

@@ -10,6 +10,11 @@ export const sheds = [
 ]
 export const front = -24
 export const stationDeck = -40671061
+// Terminus Road comes tight against the train shed before flaring away
+// towards the north. The brick arcade follows the inside of the bend.
+// These offsets are relative to the track curve, one per truss.
+export const westArcade = [-36.46, -36.38, -36.32, -36.29, -36.29, -36.48, -36.94, -37.48, -38.13, -38.74]
+
 export const transverse = (u, v) => u - bend(v)
 export const endAt = (q, u) => front - ((178 + 0.436 * u) * q) / 21
 // The east aisle tapers towards its north end. Project the nominal
@@ -36,7 +41,7 @@ export function shedHeight(x, z) {
 }
 function outline(left, right, start, end) {
   const pts = []
-  for (let j = start; j <= end; j++) pts.push(point(...section(j, left)))
+  for (let j = start; j <= end; j++) pts.push(point(...section(j, Array.isArray(left) ? left[j] : left)))
   for (let j = end; j >= start; j--) pts.push(point(...section(j, right)))
   return pts
 }
@@ -70,7 +75,7 @@ export function stationRoofs(tile) {
   }
   // The short western extension and low eastern range run under
   // the spring of the arches and stop at the ends of their own bays.
-  tile.add(stationDeck - 7, outline(-40.62, west.left, 0, 9), level + 9.63)
+  tile.add(stationDeck - 7, outline(westArcade, west.left, 0, westArcade.length - 1), level + 9.63)
   tile.add(stationDeck - 8, outline(east.right, half.right, 0, 4), level + 8.28)
   return large
 }

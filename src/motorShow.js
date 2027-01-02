@@ -20,11 +20,11 @@ const classes = [
   ],
   [
     'Off-road',
-    'skipper stanmer coombe whippet shepherd lookout roam ridge sandcat forest rover buggy trail truck badger breaker shingle wasp',
+    'longshore skipper stanmer coombe whippet shepherd lookout roam ridge sandcat forest rover buggy trail truck badger breaker shingle wasp',
   ],
   [
     'Service',
-    'southdown dodger porter pantech lookout rank spice parcel broom hopper unit response pursuit medic regent camper van split gelato rescue hauler taxi bus float tender minibus voyager',
+    'pelican longshore southdown dodger porter pantech lookout rank spice parcel broom hopper unit response pursuit medic regent camper van split gelato rescue hauler taxi bus float tender minibus voyager',
   ],
 ]
 const storage = 'brighton.garage.saved.v1'
