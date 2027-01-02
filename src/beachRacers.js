@@ -271,6 +271,11 @@ function fuse(k) {
   panel(black, 0, 0.161, -2.853, 1.926, 0.051, 0.388).rotation.x = -0.117
   panel(ivory, 0, 0.202, -2.683, 1.931, 0.066, 0.041)
   panel(black, 0, 0.201, -2.746, 0.611, 0.056, 0.541)
+  // Slim lamps in pods on the front wing for road runs.
+  for (const side of sides) {
+    panel(graphite, 0.653 * side, 0.234, -2.838, 0.262, 0.087, 0.154)
+    panel(k.light, 0.653 * side, 0.239, -2.917, 0.217, 0.041, 0.024)
+  }
   part(graphite, 0, 0.536, 0.086, 0.623, 0.428, 0.897)
   part(chrome, 0, 0.788, 0.084, 0.442, 0.162, 0.641)
   part(black, 0, 0.898, 0.034, 0.32, 0.136, 0.542)

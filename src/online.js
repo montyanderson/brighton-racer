@@ -15,6 +15,7 @@ import {
   seaplaneKind,
   seaplaneRide,
   lightFlag,
+  lampStep,
   hasHood,
   hasBeacons,
   roadSlot,
@@ -192,7 +193,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
                 ? -1
                 : roadSlot(id)
     const extra = hasHood(model) ? getCar().hood?.raised : hasBeacons(model) && state.beacons
-    const style = (getCar().styleCode || 0) + (extra ? lightFlag : 0)
+    const style = (getCar().styleCode || 0) + (extra ? lightFlag : 0) + lampStep * (state.lights || 0)
     const rotating = model >= -1 && !P.walk && (P.flip || P.roll)
     const t = model === recoveryTruck && state.tow?.hooked ? state.tow : null
     return [
@@ -226,7 +227,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
     sent = now
     last = message
   }
-  function receive(id, pos) {
+  function receive(id, pos, lights = 0) {
     let p = peers.get(id)
     if (!p) {
       p = { id }
@@ -240,6 +241,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
       if (p.kind !== kind) remove(p)
       Object.assign(p, { x, y, z, a, pitch, bank, kind, flip, roll })
     }
+    p.lights = lights
     p.styleCode = (pos[7] || 0) % lightFlag
     p.beacons = hasBeacons(kind) && pos[7] >= lightFlag
     p.raised = hasHood(kind) && pos[7] >= lightFlag
@@ -275,12 +277,12 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
     ws.onmessage = (e) => {
       if (socket !== ws) return
       ack = performance.now()
-      const [op, id, pos] = JSON.parse(e.data)
+      const [op, id, pos, lights] = JSON.parse(e.data)
       if (op === 'hello') {
         clearTimeout(timeout)
         attempt = 0
         connected = true
-        for (const [key, value] of pos) receive(key, value)
+        for (const [key, value, flags] of pos) receive(key, value, flags)
         if (first) {
           spaceStart()
           first = false
@@ -289,7 +291,7 @@ export function multiplayer(scene, state, driver, getCar, redraw, collide, annou
         live.connect(id)
         timer = setInterval(send, 110)
       } else if (op === 'move') {
-        receive(id, pos)
+        receive(id, pos, lights)
         return
       } else if (op === 'horn') {
         nearbyHorn(id)

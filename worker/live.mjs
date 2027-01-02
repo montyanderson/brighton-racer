@@ -5,6 +5,8 @@ import {
   networkBody,
   lastVehicle,
   lightFlag,
+  lampStep,
+  roadVehicle,
   hasBeacons,
   hasHood,
   collection,
@@ -48,7 +50,7 @@ function valid(p) {
       (p[9] && p[10]))
   )
     return false
-  // Optional packed colour, four finish indices and a type-specific roof or beacon flag. See src/finish.js.
+  // Optional finish, type-specific flag and five road lighting bits. See src/finish.js.
   if (
     p.length === 14 &&
     (p[6] !== recoveryTruck ||
@@ -65,7 +67,9 @@ function valid(p) {
     !(p.length === 9 && p[6] === -3 && Number.isInteger(p[8]) && p[8] >= 1 && p[8] <= seaplaneRide) &&
     (!Number.isSafeInteger(p[8]) ||
       p[8] < 0 ||
-      p[8] >= lightFlag * (hasBeacons(p[6]) || hasHood(p[6]) ? 2 : 1) ||
+      p[8] % lampStep >= lightFlag * (hasBeacons(p[6]) || hasHood(p[6]) ? 2 : 1) ||
+      p[8] >= 32 * lampStep ||
+      (p[8] >= lampStep && !roadVehicle(p[6])) ||
       p[6] < -1)
   )
     return false
@@ -274,7 +278,9 @@ export class Freeplay extends DurableObject {
     const [client, ws] = Object.values(new WebSocketPair())
     const id = crypto.randomUUID().slice(0, 8)
     const info = { id, last: now, updated: 0, pos: null }
-    const snapshot = Array.from(this.players.values(), (p) => [p.id, p.pos])
+    const snapshot = Array.from(this.players.values(), (p) =>
+      p.lights ? [p.id, p.pos, p.lights] : [p.id, p.pos],
+    )
     this.ctx.acceptWebSocket(ws)
     ws.serializeAttachment(info)
     const join = JSON.stringify(['join', id])
@@ -345,6 +351,10 @@ export class Freeplay extends DurableObject {
     // Seven-field clients can still spectate. Negative epochs indicate menu
     // or transition states. Never sweep across a respawn or a vehicle swap.
     const epoch = pos.length >= 8 ? pos.splice(7, 1)[0] : -1
+    // Split off the five lighting bits before forwarding. Old clients still
+    // see the exact same finish, roof and siren values in the position array.
+    info.lights = Math.floor((pos[7] || 0) / lampStep)
+    if (info.lights) pos[7] %= lampStep
     const last = info.last,
       prev = info.pos
     const dt = Math.min(0.16, (now - last) / 1000)
@@ -364,7 +374,9 @@ export class Freeplay extends DurableObject {
       this.grids.move(ws, info, now)
     }
     ws.serializeAttachment(info)
-    const broadcast = JSON.stringify(['move', info.id, pos])
+    const broadcast = JSON.stringify(
+      info.lights ? ['move', info.id, pos, info.lights] : ['move', info.id, pos],
+    )
     if (now - last > 3000 || !this.nextPrune || now > this.nextPrune) {
       this.nextPrune = now + 15000
       this.prune(now)

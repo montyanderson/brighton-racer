@@ -1,14 +1,17 @@
 import * as T from 'three'
 import { evening } from './daylight.js'
 import { mobile } from './device.js'
+import { highlights } from './bodyLight.js'
 
 // The filtered environment supplies the broad bodywork response. A second,
 // sharper lobe comes from the very same street cube, before PMREM. Reading
 // the current binding keeps the garage, travel and context recovery in sync.
 export function polish(m, glass = false) {
-  if (mobile || !m.isMeshStandardMaterial) return
+  if (!m.isMeshStandardMaterial) return
   m.customProgramCacheKey = () => (glass ? 'driven-glass' : 'driven-paint')
   m.onBeforeCompile = (s) => {
+    highlights(s, glass)
+    if (mobile) return
     s.uniforms.streetProbe = {
       get value() {
         return m.envMap?.isCubeTexture ? m.envMap : null

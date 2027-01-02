@@ -146,6 +146,15 @@ function advance(t, dt, active, walker, bus, launch, view, priority, racing) {
           desired = Math.min(desired, Math.max(0, along - nose - 2))
       }
     }
+    // Drive the lamps from the same braking and steering decisions as
+    // the chassis. A short hold covers the last crawl into a queue.
+    t.stopLamp =
+      desired < v - 0.72 || (desired < 0.16 && v >= 0 && t.lane) ? 0.28 : Math.max(0, (t.stopLamp || 0) - dt)
+    if (Math.abs(turn) > 0.23 && !t.police && !t.rival && v > 1.3) {
+      t.indicator = turn < 0 ? 1 : 2
+      t.blinkHold = 0.79
+    } else if (t.blinkHold > 0) t.blinkHold -= dt
+    else t.indicator = 0
     const cap = t.police ? 2.13 : t.rival ? 2.06 : 1.25
     const limit = Math.min(cap, (Math.abs(v) + 0.48) * (t.police || t.rival ? 0.39 : 0.24))
     t.spin = damp(t.spin, clamp(turn * 3.6, -limit, limit), 7, dt)

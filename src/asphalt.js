@@ -3,6 +3,7 @@ import { streetFinish } from './streetFinish.js'
 import { groundCover } from './landCover.js'
 import { illuminated } from './illumination.js'
 import { roadGrid } from './grade.js'
+import { wetLights } from './puddleLights.js'
 import { wheelways } from './wheelways.js'
 import { mobile, safe } from './device.js'
 
@@ -97,6 +98,7 @@ function surface(uniforms, central) {
           #endif
           `,
         )
+    wetLights(shader)
   })
   if (central) mat.defines.CITY_GRID = ''
   mat.userData.floor = true

@@ -91,12 +91,60 @@ try {
     [66, 2 * light, 1008],
     [64, light, 1008],
     [69, light, 1008],
+    [40, 31 * 4 * light, 1000],
+    [-1, 4 * light, 1000],
+    [117, (31 * 4 + 2) * light - 1, 1000],
+    [66, (4 + 1) * light, 1000],
+    [40, 32 * 4 * light, 1008],
+    [120, (31 * 4 + 2) * light, 1008],
+    [69, (4 + 1) * light, 1008],
+    [41, 4 * light, 1008],
+    [42, 4 * light, 1008],
   ])
     assert.equal(await trySocket(JSON.stringify([2, 4, 6, 0, 0, 0, slot, 0, look])), status)
   for (const code of [-1, 0.5, 16777217 * 240])
     assert.equal(await trySocket(JSON.stringify([2, 4, 6, 0, 0, 0, 40, 2, code])), 1008)
   assert.equal(await trySocket(JSON.stringify([2, 4, 6, 0, 0, 0, 40, 2, 16777217 * 240 - 1])), 1000)
   console.log('Room checks passed for origin, packet length, coordinates, models and valid moves')
+  const lighting = await p.evaluate(async (light) => {
+    const peers = []
+    const open = () =>
+      new Promise((resolve) => {
+        const ws = new WebSocket('ws://127.0.0.1:8787/live')
+        peers.push(ws)
+        ws.onmessage = (e) => {
+          const [op, id, snapshot] = JSON.parse(e.data)
+          if (op === 'hello') resolve({ ws, id, snapshot })
+        }
+      })
+    try {
+      const a = await open(),
+        b = await open()
+      const message = () =>
+        new Promise((resolve) => {
+          b.ws.onmessage = (e) => {
+            const [op, id, pos, flags] = JSON.parse(e.data)
+            if (op === 'move' && id === a.id) resolve([pos[7], flags ?? 0])
+          }
+        })
+      const active = message()
+      a.ws.send(JSON.stringify([7, 1, 5, 0, 0, 0, 118, 2, light + 9 + 4 * light * 15]))
+      const move = await active
+      const next = await open()
+      const [, position, flags] = next.snapshot.find(([id]) => id === a.id)
+      await new Promise((resolve) => setTimeout(resolve, 120))
+      const idle = message()
+      a.ws.send(JSON.stringify([8, 1, 5, 0, 0, 0, 118, 2, 9]))
+      return [move, [position[7], flags], await idle]
+    } finally {
+      for (const ws of peers) ws.close()
+    }
+  }, light)
+  assert.deepEqual(lighting, [
+    [light + 9, 15],
+    [light + 9, 15],
+    [9, 0],
+  ])
   const results = await p.evaluate(async () => {
     const car = (z, x = 0, kind = 40, a = 0, epoch = 1, y = 0) => [x, y, z, a, 0, 0, kind, epoch]
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))

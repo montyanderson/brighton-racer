@@ -11,6 +11,8 @@ import { vaultJump } from './trainShedPlan.js'
 import { storageCeiling, yardPlace } from './freshfield/plan.js'
 import { bayCeiling, hospitalLift } from './hospitalPlan.js'
 import { signal } from './beacons.js'
+import { switches, lightingPanel } from './switchgear.js'
+import './switchgear.css'
 import { sprint } from './freestyle.js'
 import { swim, atSwim, fika, bison } from './lanesPlan.js'
 import { clubNight } from './clubNight.js'
@@ -41,7 +43,7 @@ import { shifts } from './workPlan.js'
 import { drivingJobs } from './work.js'
 import { besideRoad } from './trafficPlan.js'
 import { daylight, phases, names, evening } from './daylight.js'
-import { streetLights } from './illumination.js'
+import { streetLights, rainField } from './illumination.js'
 import { observation } from './observation.js'
 import { volks } from './volks.js'
 import { aquariumRoom } from './aquarium.js'
@@ -207,7 +209,7 @@ sun.shadow.bias = -0.000064
 const hemi = new T.HemisphereLight(0xd7e6ff, 0xffd6ca, 1.36)
 scene.add(sun, sun.target, hemi)
 const cycle = daylight(scene, sun, hemi)
-const eveningLights = streetLights(scene)
+const eveningLights = streetLights(scene, localWalls, renderer)
 let ready = false
 new T.TextureLoader().load(mobile ? smallSky : './sky.jpg', (t) => {
   t.mapping = T.EquirectangularReflectionMapping
@@ -276,6 +278,7 @@ const showDetails = streetDetails(scene, mobile)
 const clipShadows = mobile ? null : streetShadows(scene)
 const { render, preview } = createRenderer(renderer, scene, camera, () => quality)
 const rain = weather(renderer)
+const rainVolume = rainField(scene, camera)
 const vehicleKey = 'brighton.garage.vehicle.v1'
 let selectedVehicle
 try {
@@ -374,7 +377,7 @@ const keys = {},
     wp: null,
     epoch: 0,
   }
-let raining = false,
+let raining = new URLSearchParams(location.search).get('rain') === '1' && rain.change(),
   last = null,
   impactCD = 0,
   grace = 0,
@@ -431,6 +434,8 @@ function serviceBlocked(j) {
 }
 const flight = aerobatics(state, flightClearance)
 const tricks = airPanel(state, launchPads)
+const lights = switches(state)
+const lampPanel = lightingPanel(state)
 const online = multiplayer(scene, state, driver, () => car, draw, playerImpact, announce)
 state.stopTrial = trials.clear
 let slide = 0,
@@ -438,6 +443,7 @@ let slide = 0,
   shoveZ = 0
 function resetContact() {
   state.beacons = false
+  lights.clear()
   flight.clear()
   resetBalance(P)
   state.wheelie = null
@@ -1096,6 +1102,7 @@ function action(code, down) {
   if (code === 'KeyR' && !speedTrials.retry()) reset()
   if (/^Digit[1-7]$/.test(code)) travel(Number(code.slice(-1)) - 1)
   if (code === 'KeyN') return chooseLight(phases[(phases.indexOf(cycle.mode) + 1) % phases.length])
+  if (canHonk() && lights.key(code)) return
   if (code === 'KeyO' && car.hood && canHonk()) {
     if (P.air || P.afloat || P.speed > 8) return announce('Slow down', 'Operate roof below 18 mph')
     car.hood.raised = !car.hood.raised
@@ -1116,10 +1123,7 @@ function action(code, down) {
     const port = bySeaplane(focus())
     if (port) return state.startFlight(seaplane, port)
   }
-  if (code === 'KeyT') {
-    raining = rain.change()
-    announce(raining ? 'Rain' : 'Clear skies', 'Weather')
-  }
+  if (code === 'KeyT') return changeRain()
   if (
     !state.work &&
     !state.trial &&
@@ -1794,6 +1798,21 @@ function chooseLight(name) {
   if (!state.paused) announce(names[phases.indexOf(cycle.mode)], 'Time of day')
 }
 skySelect.addEventListener('change', () => chooseLight(skySelect.value))
+const weatherChoice = document.createElement('label')
+weatherChoice.className = 'resolution'
+weatherChoice.innerHTML =
+  'Weather <select aria-label="Weather"><option value="dry">Dry</option><option value="rain">Rain</option></select>'
+lighting.after(weatherChoice)
+const wetSelect = weatherChoice.querySelector('select')
+wetSelect.value = raining ? 'rain' : 'dry'
+function changeRain() {
+  raining = rain.change()
+  wetSelect.value = raining ? 'rain' : 'dry'
+  if (!state.paused) announce(raining ? 'Rain' : 'Clear skies', 'Weather')
+}
+wetSelect.addEventListener('change', () => {
+  if ((wetSelect.value === 'rain') !== raining) changeRain()
+})
 const selector = resolution.querySelector('select')
 selector.value = quality
 function saveQuality() {
@@ -2698,7 +2717,12 @@ function cameraUpdate(dt) {
         continue
       const a = ((l.x - x) * l.s - (l.z - z) * l.c) / cross,
         b = ((l.x - x) * az - (l.z - z) * ax) / cross
-      if (a > 0 && a < t && b >= 0 && b <= l.length) t = Math.max(0.04, a - 0.18 / length)
+      // Leave room for the near plane and for projecting sills, signs
+      // and mullions. At an oblique angle a fixed boom offset vanishes.
+      if (a > 0 && b >= -0.105 && b <= l.length + 0.105) {
+        const margin = Math.min(0.81 / length, (l.fixed ? 0.53 : 0.335) / Math.abs(cross))
+        t = Math.min(t, Math.max(0.04, a - margin))
+      }
     }
     let ridge = 0
     if (P.roof || P.air) {
@@ -3070,7 +3094,9 @@ function loop(now) {
   rimSpray(state, car, dt, raining)
   seabirds(focus(), state, shoreDistance)
   treeSight(focus(), !state.ride && !P.eye && P.mode < 2, state.work?.spray && state.work.field)
-  eveningLights(state, camera, car, renderer.domElement.height)
+  lights.step()
+  lampPanel(canSound && !car.spec.boat, evening.lamps.value > 0.05 || raining)
+  eveningLights(state, camera, car, renderer.domElement.height, quality)
   showDetails(state.focus)
   clipShadows?.(sun)
   online(dt, focus())
@@ -3103,10 +3129,12 @@ function loop(now) {
     !!state.ride ||
     state.inMarket ||
     (!P.roof && !P.air && atStation(focus().x, focus().z))
-  if (!rain.layer.hidden)
+  const cockpitRain = !P.walk && P.mode >= 2 && !keys.rear && !(P.mode === 2 && car.spec.openDeck)
+  const volume = rainVolume(!rain.layer.hidden && !cockpitRain, state.time, renderer, quality)
+  if (!rain.layer.hidden && !volume)
     rain.draw(
       state.time,
-      !P.walk && P.mode >= 2 && !keys.rear && !(P.mode === 2 && car.spec.openDeck),
+      cockpitRain,
       P.speed,
       camera,
       car.body.visible === false &&
@@ -3116,6 +3144,7 @@ function loop(now) {
           : 'full'
         : false,
     )
+  else if (volume && rain.layer.width > 1) rain.layer.width = rain.layer.height = 1
   drifting.draw()
   speedTrials.draw()
   trials.draw(raining)

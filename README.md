@@ -4,6 +4,8 @@
 
 Explore Brighton and Hove on foot, on horseback, by helicopter, by seaplane, by train, on a jet ski, by speedboat or in one of 128 road vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or drive the Sea Skipper from the shingle into the Channel. Freeplay opens by default.
 
+**[Take a night drive](https://brightonracer.com/?start=james&light=night&rain=1&car=duke)**. Tap the lamp above the speedometer or press **I** for main beam, **U** for hazards and **,** or **.** to indicate. See the [night driving guide](docs/freeplay.md#night-driving) for the weather controls.
+
 **[Try a roadside tyre change](https://brightonracer.com/?start=flat-tyre&car=gt)** in Portslade. Press F to step out beside the flat, then E to change it. Drive into the open bay at Kwik Fit to repair the remaining dents.
 
 **[Shoot hoops on Brighton Beach](https://brightonracer.com/?start=beach-hoops)**. Aim with A and D, press C to bank a shot off the glass and release Space in the green. [Explore the arches](https://brightonracer.com/?start=west-arches) beside the i360 or [take the car down the Metropole ramp](https://brightonracer.com/?start=metropole-ramp). See [the seafront survey and controls](docs/kings-road.md).
@@ -106,6 +108,8 @@ See [Freeplay](docs/freeplay.md) for routes, controls, simulation and tests. For
 | Repair, recover or restart an activity | R |
 | Lights and siren on police cars and ambulance | J |
 | Sound the horn | K |
+| Main beam or hazards | I or U |
+| Indicate left or right | Comma or period |
 | Time of day | N |
 | Rain, sound, HUD | T, V, H |
 | Pause | Esc |

@@ -250,6 +250,29 @@
         <div id="street"><b id="heading"></b><span id="location">St James’s Street</span></div>
       </div>
       <div id="gauges">
+        <div id="roadLights" hidden>
+          <button id="lampMenu" aria-label="Vehicle lights" title="Vehicle lights" aria-controls="lampKeys" aria-expanded="false">
+            <svg viewBox="0 0 64 22" aria-hidden="true">
+              <path class="turnLeft" d="M2 11l6-5v3h7v4H8v3z"/>
+              <path class="beam" d="M31 3q14 0 14 8t-14 8q-4-8 0-16zM26 5h-6m6 4h-6m6 4h-6m6 4h-6"/>
+              <path class="turnRight" d="m62 11-6-5v3h-7v4h7v3z"/>
+            </svg>
+          </button>
+          <div id="lampKeys" role="group" aria-label="Lighting controls" hidden>
+            <button data-key="Comma" aria-label="Indicate left" title="Indicate left (,)">
+              <svg viewBox="0 0 24 24"><path d="M2 12l9-8v5h11v6H11v5z"/></svg>
+            </button>
+            <button data-key="KeyU" aria-label="Hazard lights" title="Hazard lights (U)">
+              <svg viewBox="0 0 24 24"><path d="M2 20 12 3l10 17zM8 17l4-7 4 7z"/></svg>
+            </button>
+            <button data-key="Period" aria-label="Indicate right" title="Indicate right (.)">
+              <svg viewBox="0 0 24 24"><path d="m22 12-9-8v5H2v6h11v5z"/></svg>
+            </button>
+            <button data-key="KeyI" aria-label="Main beam" title="Main beam (I)">
+              <svg viewBox="0 0 24 24"><path d="M11 4q11 0 11 8t-11 8q-4-8 0-16zM6 6H1m5 4H1m5 4H1m5 4H1"/></svg>
+            </button>
+          </div>
+        </div>
         <div id="spd">
           <span id="driveMode" aria-hidden="true"></span>
           <strong id="speed">0</strong>

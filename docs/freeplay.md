@@ -14,6 +14,24 @@ On a laptop, choose **Controls → Rendering → Power saver** to target 30 fps.
 
 Leave your car parked in freeplay for eight seconds and the game slows its drawing rate to 15 fps on phones and in Power saver, or 20 fps on other desktop settings. Traffic and the multiplayer connection keep running. Touch a control or turn the camera to wake it up. A nearby player moving past you also wakes the view. Races, pursuits, activities and walking keep their usual pace.
 
+## Night driving
+
+[Take the Duke Six up St James’s Street](https://brightonracer.com/?start=james&car=duke&light=night&rain=1) or [try the Fulmar FX on Madeira Drive](https://brightonracer.com/?start=speed-madeira&car=fulmar&light=night&rain=1). Drag to look back at the other cars and their headlights. Press **C** twice for the driver’s view with windscreen wipers.
+
+[![The Duke Six on a rainy night in Brighton](night-drive.jpg)](https://brightonracer.com/?start=james&car=duke&light=night&rain=1)
+
+Tap the lamp above the speedometer for the same controls as the keyboard.
+
+| Action | Key |
+| --- | --- |
+| Switch between dipped and main beams | I |
+| Indicate left or right | Comma or period |
+| Toggle hazards | U |
+| Switch between dry weather and rain | T |
+| Cycle daylight, sunset and night | N |
+
+Dipped lights come on at dusk or in rain. They follow the front of the car over bumps and pick out the left kerb. After a turn, the indicator cancels as the steering straightens. Press the same key to cancel it yourself. Deploying the airbags starts six seconds of hazards. Other drivers in the room see your main beams, indicators, hazards, brake lights and reverse lights. Everyone chooses their own time of day and weather.
+
 ## Race online
 
 Press **L** or tap the flag while online, or [open the live races](https://brightonracer.com/?start=live). Pick a course to see its distance and route. Choose **Create race** and **Copy link** to invite another player. Grids are public, so anyone in the room can join an open one. Invitation links open the route first. Select **Join race** to take a place on the grid.
@@ -287,7 +305,7 @@ First to five, win by two. At six all the next point wins. R restarts, E leaves.
 
 Drive off [Brighton Beach](https://brightonracer.com/?start=sea) and press **E** once you’re afloat to change to a [jet ski](https://brightonracer.com/?start=jet-ski). Press it again for a [speedboat](https://brightonracer.com/?start=speedboat). The next press returns you to the original car with its finish and damage intact. **F** takes you straight back to the car. Beaching a boat also returns you to the car, which can drive up the shingle. **C** cycles between chase, wide and helm views. In a race, **E** leaves the event first.
 
-Press **N** or use **Map → Controls → Time of day**. Rain toggles independently with **T**. Append `&light=sunset` or `&light=night` to any start link to set the initial sky.
+Press **N** or use **Map → Controls → Time of day**. Use **Map → Controls → Weather** or **T** for rain. Add `&rain=1` to start in wet weather. Append `&light=sunset` or `&light=night` to any start link to set the initial sky.
 
 [![Sunset looking past the West Pier](sunset.jpg)](https://brightonracer.com/?start=sunset)
 
@@ -366,6 +384,8 @@ Patrols respond to taking someone else’s vehicle, striking a pedestrian or dri
 
 ## Working on the simulation
 
+- `src/optics.js` reads bulb positions before the body panels merge. `src/beamScreen.js` projects nearby walls and cars into a line of depth samples. `src/movingLight.js` and `src/puddleLights.js` share one texture for local light and wet reflections. Only desktop players outside Power saver use the 3D rain field. The driver’s view keeps its own windscreen overlay.
+
 - `src/tricks.js` samples the upcoming driving surface along the trajectory from `src/chassis.js`. The car turns around its centre of mass. `airBody` in `worker/vehicles.mjs` projects the rotating box for local collisions and the multiplayer room. Rolls and flips add two bounded angles to a position update. A 360 uses heading. Tow loads keep their separate packet layout.
 - `src/chassis.js` samples four tyre contacts on the same surface as the road, skateparks and jump meshes. It tracks pitch, bank, twist, vertical speed, suspension and landings. Keep the visual geometry and the driving profiles in agreement.
 - `src/terracePlan.js` positions the three levels of [Madeira Terrace](https://historicengland.org.uk/listing/the-list/list-entry/1381696) and [the lift](https://www.mybrightonandhove.org.uk/places/placesea/madeira-drive/madeira-drive-5) from mapped lines and elevation samples. The ironwork, stairs and lift cabin are stylised. The game lets you use the full terrace regardless of construction work.
@@ -426,6 +446,8 @@ node tests/touch-drift.mjs http://127.0.0.1:4179/ portrait
 node tests/alley.mjs
 node tests/putting.mjs http://127.0.0.1:4179/ portrait
 node tests/daylight.mjs
+node tests/night-drive.mjs
+node tests/night-drive.mjs http://127.0.0.1:4179/ safe
 node tests/excursions.mjs
 node tests/marina.mjs
 node tests/motorbikes.mjs

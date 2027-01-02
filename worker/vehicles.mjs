@@ -1503,6 +1503,13 @@ export const collection = {
 // The extra style digit controls either emergency beacons or a folding roof.
 export const hasHood = (i) => Number.isInteger(i) && i >= 117 && i <= 120
 export const lightFlag = 16777217 * 240
+// The lower two ranges are already used by finishes, beacons and folding roofs.
+// Leave the next two reserved so an out-of-range finish can't turn on a blinker.
+// Use arithmetic here: the colour alone can take more than 31 bits.
+export const lampStep = 4 * lightFlag
+export const mainBeam = 4,
+  brakesOn = 8,
+  backingUp = 16
 export const hasBeacons = (i) => Number.isInteger(i) && i >= 65 && i <= 68
 
 export const specials = {

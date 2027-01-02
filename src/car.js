@@ -1,3 +1,4 @@
+import { fitLights, sockets } from './optics.js'
 import { polish, underbody } from './carFinish.js'
 import { lightBar } from './responseCars.js'
 import { specials, models, fleet, collection, roadSlot } from '../worker/vehicles.mjs'
@@ -461,7 +462,7 @@ export function sports(scene, remote = false) {
       0.005,
     )
   if (remote) {
-    bake(body, 'kestrel', paint)
+    bake(body, 'kestrel', paint, tail)
     return root
   }
   const bags = [-0.395, 0.395].map((x) => mesh(body, orb, 0xfff4e0, x, 1.015, -0.348, 0.001, 0.001, 0.001))
@@ -475,6 +476,7 @@ function finishCar(root, body, wheels, bags, paint, tail, shadowMesh, spec, priv
   polish(glazing, true)
   const contact = underbody(shadowMesh, wheels, spec)
   for (let o of parts) if (o.material === glass || o.material === sideGlass) o.material = glazing
+  fitLights(parts, spec, light, tail, true)
   const batches = combinePanels(parts, true)
   for (const part of parts) body.remove(part)
   const panels = batches.map(([m, geometry]) => {
@@ -504,6 +506,7 @@ function finishCar(root, body, wheels, bags, paint, tail, shadowMesh, spec, priv
     paint,
     tail,
     shadowMesh,
+    lamps: sockets(spec),
     contact,
     hood: hasHood(spec.slot) ? foldingRoof(body, root.userData.type) : null,
     deform,
@@ -557,7 +560,8 @@ function bakedPart(parent, geo, material, painted) {
 }
 // Civilian cars share a baked mesh per model and paint. For the driven car
 // the same blueprints retain separate moving wheels, lights and dentable panels.
-function bake(parent, key, paint) {
+function bake(parent, key, paint, tail = red) {
+  fitLights(parent.children, parent.parent?.userData.spec, light, tail)
   const batches = rigidPanels(parent.children, paint)
   parent.clear()
   const list = []

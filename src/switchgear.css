@@ -1,0 +1,95 @@
+/* The left half of the space above the speed display stays free for Brake/Boost. */
+#roadLights {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 1px);
+  z-index: 1;
+}
+#roadLights[hidden],
+#lampKeys[hidden] {
+  display: none;
+}
+#gauges:has(#roadLights:not([hidden])) #driveMode {
+  right: 75px;
+}
+#lampMenu {
+  width: 70px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  background: none;
+  backdrop-filter: none;
+  border-radius: 7px;
+}
+#lampMenu svg {
+  width: 68px;
+  height: 25px;
+  padding: 2px 3px;
+  border-radius: 6px;
+  border: 1px solid #efffff30;
+  background: var(--smoke);
+  color: #e6f1f8;
+}
+#lampMenu path:not(.beam) {
+  fill: #b1bcc2;
+  stroke: none;
+  opacity: 0.54;
+}
+#lampMenu .beam {
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+#roadLights[data-beam='dipped'] .beam {
+  color: #b1eacc;
+}
+#roadLights[data-beam='main'] .beam {
+  color: #57bdff;
+  filter: drop-shadow(0 0 2px #228eff);
+}
+#roadLights:is([data-blink='1'], [data-blink='3']) path.turnLeft,
+#roadLights:is([data-blink='2'], [data-blink='3']) path.turnRight {
+  fill: #79ff9b;
+  opacity: 1;
+}
+#lampKeys {
+  display: flex;
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  background: #0b1620f5;
+  border: var(--hairline);
+  border-radius: 9px;
+  box-shadow: 0 4px 14px #0005;
+  padding: 2px;
+}
+#lampKeys button {
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  border: 0;
+  background: none;
+  backdrop-filter: none;
+}
+#lampKeys button svg {
+  stroke: currentColor;
+  width: 21px;
+}
+#lampKeys button[data-key='KeyU'] {
+  color: #ff8b70;
+}
+#lampKeys button[aria-pressed='true'] {
+  background: #ffd263;
+  color: var(--ink);
+}
+#lampKeys button[data-key='KeyI'][aria-pressed='true'] {
+  background: #7ad4ff;
+}
+#lampMenu:hover svg,
+#lampKeys button:not([aria-pressed='true']):hover {
+  background: #263545;
+}
+@media (pointer: coarse) {
+  #lampMenu {
+    height: 40px;
+  }
+}
