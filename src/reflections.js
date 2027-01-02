@@ -66,13 +66,13 @@ export function streetReflections(renderer, scene, camera, windows) {
       if (
         rig === car &&
         weather === rain &&
-        (cycle.transitioning || light === cycle.mode) &&
+        (cycle.transitioning || light === cycle.reflectionTime) &&
         d2 <= (flight ? 165 : 47) ** 2
       )
         return
       source = car
       weather = rain
-      light = cycle.transitioning ? null : cycle.mode
+      light = cycle.transitioning ? null : cycle.reflectionTime
       probe.position.set(pos.x, pos.y + height, pos.z)
       probe.updateMatrixWorld()
       if (probe.coordinateSystem !== renderer.coordinateSystem) {

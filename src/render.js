@@ -58,6 +58,7 @@ export function createRenderer(renderer, scene, camera, quality = () => 'high') 
     night: evening.night,
     dusk: evening.dusk,
     glare: { value: false },
+    sunshine: { value: new T.Vector3() },
     bloom: { value: glow.texture },
   }
   const grade = new T.ShaderMaterial({
@@ -72,14 +73,41 @@ export function createRenderer(renderer, scene, camera, quality = () => 'high') 
   // filtering, four reads there integrate sixteen source pixels. The final
   // pass samples the resulting mip chain for narrow and wide lens scatter.
   const lights = new T.ShaderMaterial({
-    uniforms: { frame: uniforms.frame, pixel: uniforms.pixel },
+    uniforms: {
+      frame: uniforms.frame,
+      pixel: uniforms.pixel,
+      depth: uniforms.depth,
+      sunshine: uniforms.sunshine,
+      lens: uniforms.lens,
+    },
     depthTest: false,
     depthWrite: false,
     vertexShader: grade.vertexShader,
     fragmentShader: `
       varying vec2 coord;
-      uniform sampler2D frame;
-      uniform vec2 pixel;
+      uniform sampler2D frame,depth;
+      uniform vec2 pixel,lens;
+      uniform vec3 sunshine;
+      // Integrate shafts through the real gaps between roofs, trees and
+      // pier steel. Use the spare channel of the quarter-size bloom image.
+      float shaft(){
+        if(sunshine.z<=0.) return 0.;
+        vec2 delta=sunshine.xy-coord;
+        float angle=length(delta*lens);
+        float strength=sunshine.z*(1.-smoothstep(.062,.453,angle));
+        if(strength<=0.) return 0.;
+        float random=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005838))));
+        vec2 stride=delta/13.;
+        vec2 at=coord+random*stride;
+        float sum=0.;
+        for(int i=0;i<13;i++){
+          float z=texture2D(depth,at).r;
+          sum+=step(.9999997,z);
+          at+=stride;
+        }
+        float sky=step(.9999997,texture2D(depth,coord).r);
+        return strength*sum/13.*(1.-.59*sky)/(1.+39.*angle*angle);
+      }
       vec3 bright(vec2 at) {
         vec3 c=texture2D(frame,at).rgb;
         float peak=max(max(c.r,c.g),c.b);
@@ -88,7 +116,7 @@ export function createRenderer(renderer, scene, camera, quality = () => 'high') 
       void main() {
         vec2 d=vec2(pixel.x,-pixel.y);
         vec3 a=bright(coord+pixel)+bright(coord-pixel)+bright(coord+d)+bright(coord-d);
-        gl_FragColor=vec4(a*.25,1.);
+        gl_FragColor=vec4(a*.25,shaft());
       }`,
   })
   const screen = new T.Scene(),
@@ -172,6 +200,22 @@ export function createRenderer(renderer, scene, camera, quality = () => 'high') 
     }
     renderer.render(world, camera)
     if (uniforms.glare.value) {
+      const s = uniforms.sunshine.value
+        .copy(evening.sunRay.value)
+        .transformDirection(camera.matrixWorldInverse)
+      const height = evening.sunRay.value.y
+      if (!wet && height > 0.01 && s.z < -0.27) {
+        const u = 0.5 - (0.5 * s.x) / (s.z * uniforms.lens.value.x),
+          v = 0.5 - (0.5 * s.y) / (s.z * uniforms.lens.value.y)
+        const edge = Math.min(u, v, 1 - u, 1 - v)
+        s.set(
+          u,
+          v,
+          evening.sunlight.value *
+            T.MathUtils.smoothstep(edge, 0.0, 0.09) *
+            T.MathUtils.smoothstep(height, 0.01, 0.09),
+        )
+      } else s.z = 0
       glow.setSize(Math.max(1, Math.ceil(size.x / 4)), Math.max(1, Math.ceil(size.y / 4)))
       renderer.setRenderTarget(glow)
       output.material = lights

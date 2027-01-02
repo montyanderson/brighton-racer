@@ -105,6 +105,7 @@ const drives = new Set([
   'boulevard',
   'drive-thru',
   'yacht-club',
+  'dawn',
   'sunset',
 ])
 const el = (id) => document.getElementById(id)

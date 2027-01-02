@@ -159,6 +159,18 @@
   border-color: var(--mint);
   box-shadow: 0 0 0 3px #07121bd9;
 }
+#solarClock {
+  position: absolute;
+  left: 5px;
+  top: 5px;
+  border-radius: 3px;
+  background: #0c1723e8;
+  padding: 3px 5px;
+  font: 800 clamp(11px, 1.65vh, 16px)/1 Barlow, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ivory);
+  pointer-events: none;
+}
 #street {
   display: flex;
   align-items: center;

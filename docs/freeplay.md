@@ -101,7 +101,8 @@ Tap the lamp above the speedometer for the same controls as the keyboard.
 | Indicate left or right | Comma or period |
 | Toggle hazards | U |
 | Switch between dry weather and rain | T |
-| Cycle daylight, sunset and night | N |
+| Cycle daylight, sunset, night and dawn | N |
+| [Follow the rolling 36-minute day](skies.md) | M → Controls → Time of day → Rolling day |
 
 Dipped lights come on at dusk or in rain. They follow the front of the car over bumps and pick out the left kerb. After a turn, the indicator cancels as the steering straightens. Press the same key to cancel it yourself. Deploying the airbags starts six seconds of hazards. Other drivers in the room see your main beams, indicators, hazards, brake lights and reverse lights. Everyone chooses their own time of day and weather.
 

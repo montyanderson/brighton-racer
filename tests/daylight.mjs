@@ -90,7 +90,7 @@ try {
   await page.reload()
   await settle()
   assert.equal(await lighting.inputValue(), 'sunset')
-  for (const key of ['night', 'day', 'sunset', 'night', 'day']) await change(key)
+  for (const key of ['night', 'dawn', 'day', 'sunset', 'night', 'dawn', 'day']) await change(key)
   await save('day-return')
 } finally {
   await browser.close()

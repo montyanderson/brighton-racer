@@ -118,10 +118,11 @@ void main() {
     c*=vec3(ao,ao,.066+.934*ao);
   }
   if(glare){
-    vec3 aura=textureLod(bloom,coord,.47).rgb*.51+
-              textureLod(bloom,coord,1.79).rgb*.32+
-              textureLod(bloom,coord,3.32).rgb*.17;
-    c+=aura*(.22+.39*night+.116*dusk);
+    vec4 aura=textureLod(bloom,coord,.47)*.51+
+              textureLod(bloom,coord,1.79)*.32+
+              textureLod(bloom,coord,3.32)*.17;
+    c+=aura.rgb*(.22+.39*night+.116*dusk);
+    c+=aura.a*mix(vec3(.073,.061,.05),vec3(.191,.083,.033),dusk);
   }
   float l=dot(c,vec3(.2126,.7152,.0722));
   vec2 edge=coord-.5;

@@ -1,6 +1,7 @@
 import { atBowl, atCafe, behindQuay } from './leisurePlan.js'
 import { wash } from './wash.js'
 import { basin } from './harbourMirror.js'
+import cloudsShader from './clouds.glsl?raw'
 import { evening } from './daylight.js'
 import grainUrl from './textures/channel/waves.png'
 import { mobile } from './device.js'
@@ -68,6 +69,9 @@ export function channel(scene) {
   const uniforms = {
     grain: { value: grain },
     panorama: evening.panorama,
+    dawn: evening.dawn,
+    sunlight: evening.sunlight,
+    wind: evening.wind,
     openWater: { value: 0 },
     washMap: { value: tracks.map },
     washFrame: { value: tracks.frame },
@@ -120,7 +124,9 @@ export function channel(scene) {
   if(openWater>0.&&gl_Position.w>0.)gl_Position.z=min(gl_Position.z,gl_Position.w*.99999);
  }`,
     fragmentShader: `
- uniform sampler2D shore,bed,dockImage,grain,panorama;
+ ${cloudsShader}
+ uniform sampler2D shore,bed,dockImage,grain;
+ uniform float dawn,sunlight;
  uniform float openWater;
  uniform mat4 dockView;
  uniform float reflectDocks;
@@ -182,7 +188,7 @@ export function channel(scene) {
       ? ''
       : `
   // Use the dome's actual cloud cover instead of a second sky texture.
-  vec2 uv=vec2(.5+(atan(ref.z,ref.x)+1.7)*.159154943,.5+asin(clamp(abs(ref.y),0.,1.))*.318309886);
+  vec2 uv=skyUV(vec3(ref.x,abs(ref.y),ref.z));
   vec3 photo=textureLod(panorama,uv,4.1+rain*1.3).rgb;
   sky=mix(sky,photo,smoothstep(.018,.297,abs(ref.y))*.741);`
   }
@@ -195,6 +201,8 @@ export function channel(scene) {
   float duskBand=pow(max(0.,dot(normalize(ref.xz),normalize(solar.xz))),3.);
   sky=mix(sky,mix(vec3(.405,.212,.14)+vec3(.46,.177,.019)*duskBand,
     vec3(.152,.165,.282),smoothstep(.0,.71,ref.y)),dusk);
+  sky=mix(sky,mix(vec3(.449,.195,.168)+vec3(.484,.178,.085)*duskBand,
+    vec3(.11,.238,.374),smoothstep(.016,.7,ref.y)),dawn);
   sky=mix(sky,vec3(.038,.074,.145),night);
   water*=mix(vec3(1.),vec3(.704,.52,.537),dusk)*(1.-.903*night);
   float reflectivity=(.058+.71*fresnel)*(1.-.18*rain);
@@ -218,7 +226,9 @@ export function channel(scene) {
   vec3 sun=solar;
   float shine=max(0.,dot(ref,sun));
   vec3 beam=mix(mix(vec3(1.,.91,.64),vec3(1.83,.526,.108),dusk),vec3(.205,.338,.549),night);
-  col+=beam*(pow(shine,520.)*5.+pow(shine,48.)*.26)*(1.-mirrorMask*.96);
+  beam=mix(beam,vec3(1.716,.591,.249),dawn);
+  beam*=sunlight*sunlight;
+  col+=beam*(pow(shine,520.)*5.+pow(shine,48.)*.26)*(1.-mirrorMask*.96)*(1.-.84*rain);
   // Tight, moving highlights on the crests and a long band of reflected
   // light that remains visible looking across the water towards the west.
   float glitter=pow(max(dot(normalize(ref.xz),normalize(sun.xz)),0.),21.);

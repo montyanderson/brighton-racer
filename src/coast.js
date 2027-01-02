@@ -60,6 +60,7 @@ export const stops = [
   ['hove-station', 'Hove Station', -2421.46, -978.17, 0.19, 'Platform 3 · Return to Brighton'],
   ['pier', 'Brighton Palace Pier', -67.8, 771.6, Math.PI - 0.003, 'Entrance · Walk out over the Channel'],
   ['beach', 'Brighton Beach', -208, 813, 2.029, 'Shingle beach · Palace Pier view'],
+  ['dawn', 'First light', -192, 811, 2.031, 'Palace Pier · Sunrise on the beach'],
   ['sunset', 'Sunset beach', -1059, 591, -2.29, 'West Pier · Over the water'],
   ...groyneArrivals,
   spiralArrival,

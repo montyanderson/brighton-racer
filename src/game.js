@@ -51,6 +51,8 @@ import { cargoWork } from './freight/shift.js'
 import { deliveries } from './freight/plan.js'
 import { drivingJobs } from './work.js'
 import { besideRoad } from './trafficPlan.js'
+import { skydome } from './skyDome.js'
+import { advance } from './skyClock.js'
 import { daylight, phases, names, evening } from './daylight.js'
 import { streetLights, rainField } from './illumination.js'
 import { observation } from './observation.js'
@@ -224,7 +226,7 @@ sun.shadow.normalBias = 0.019
 sun.shadow.bias = -0.000064
 const hemi = new T.HemisphereLight(0xd7e6ff, 0xffd6ca, 1.36)
 scene.add(sun, sun.target, hemi)
-const cycle = daylight(scene, sun, hemi)
+const cycle = daylight(scene, sun, hemi, skydome)
 const eveningLights = streetLights(scene, localWalls, renderer)
 let ready = false
 new T.TextureLoader().load(mobile ? smallSky : './sky.jpg', (t) => {
@@ -1130,7 +1132,7 @@ function action(code, down) {
   if (code === 'Enter' && speedTrials.retry(true)) return
   if (code === 'KeyR' && !speedTrials.retry()) reset()
   if (/^Digit[1-7]$/.test(code)) travel(Number(code.slice(-1)) - 1)
-  if (code === 'KeyN') return chooseLight(phases[(phases.indexOf(cycle.mode) + 1) % phases.length])
+  if (code === 'KeyN') return chooseLight(advance(cycle.mode))
   if (canHonk() && lights.key(code)) return
   if (code === 'KeyO' && car.spec.forks && canHonk()) return state.freight.activate()
   if (code === 'KeyO' && car.hood && canHonk()) {
@@ -1444,11 +1446,11 @@ state.coast = ([id, name, x, z, a]) => {
     document.querySelector('#announce').style.opacity = 0
     return
   }
-  if (id === 'sunset') {
+  if (id === 'sunset' || id === 'dawn') {
     state.visitGarden([name, x, z, a])
-    if (!new URLSearchParams(location.search).has('light') && cycle.mode !== 'sunset') chooseLight('sunset')
+    if (!new URLSearchParams(location.search).has('light') && cycle.mode !== id) chooseLight(id)
     P.eye = true
-    P.tilt = -0.071
+    P.tilt = id === 'dawn' ? -0.033 : -0.071
     document.querySelector('#announce').style.opacity = 0
     return
   }
@@ -3119,12 +3121,13 @@ async function composePhoto() {
   const lift = pilot ? 1.2 : P.walk ? 1.17 : car.spec.boat ? 0.77 : clamp(car.spec.height * 0.51, 0.5, 2.11)
   const anchor = new T.Vector3(subject.x, (subject.y || 0) + lift, subject.z)
   const sky = cycle.mode,
+    skyTime = Date.now(),
     wet = raining
   const dark = document.body.classList.contains('cinematic')
   function weatherAt(name, pour) {
     cycle.select(name, false)
     if (pour !== raining) raining = rain.change()
-    cycle.update(1, raining, state.ride?.pod, camera.far, expanse, subject.flying)
+    cycle.update(1, raining, state.ride?.pod, camera.far, expanse, subject.flying, skyTime)
     stageLight(subject, scene, sun, hemi)
     lightDir.copy(evening.solar.value).multiplyScalar(94)
     sun.position.copy(sun.target.position).add(lightDir)

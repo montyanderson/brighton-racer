@@ -46,7 +46,7 @@ const renderer = {
   },
 }
 const probe = streetReflections(renderer, scene, camera, windows)
-const cycle = { transitioning: false, mode: 'day' }
+const cycle = { transitioning: false, reflectionTime: 'day' }
 const check = () => {
   assert.equal(target, previous)
   assert.equal(side, 3)
@@ -110,4 +110,23 @@ assert.equal(sky.value, null)
 assert.equal(windows.uniforms.ready.value, 0)
 for (let i = 0; i < 6; i++) step(477, true)
 assert.equal(windows.uniforms.ready.value, 1)
+// A parked car needs a new sky when solar time advances. Keep the last
+// complete reflection through transitions and the first five new faces.
+const parked = sky.value
+cycle.transitioning = true
+cycle.reflectionTime = 'dawn'
+const before = views.length
+step(477, true)
+assert.equal(views.length, before)
+cycle.transitioning = false
+for (let i = 0; i < 5; i++) step(477, true)
+assert.equal(sky.value, parked)
+step(477, true)
+assert.notEqual(sky.value, parked)
+cycle.reflectionTime = 12
+for (let i = 0; i < 18; i++) step(477, true)
+assert.equal(views.length, before + 12)
+cycle.reflectionTime = 13
+for (let i = 0; i < 6; i++) step(477, true)
+assert.equal(views.length, before + 18)
 console.log('One face per frame, complete reflections, travel, weather and recovery passed')
