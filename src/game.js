@@ -3098,7 +3098,7 @@ async function composePhoto() {
     eveningLights(state, camera, car, renderer.domElement.height, quality)
     // A pan can reveal the opposite pavement. Rebuild the visible crowd
     // from the same poses, without ticking animation or walking distance.
-    crowd.render(subject, 0, camera)
+    crowd.render(subject, 0, camera, raining)
     const indoors = P.walk && !state.ride?.flight && (atBowl(subject) || atCafe(subject))
     drawRain(indoors, low && !(P.mode === 2 && car.spec.openDeck))
     if (!indoors) harbourImage(subject, quality, state.ride?.hull ?? (P.planing && !P.walk ? car.body : null))
@@ -3252,7 +3252,7 @@ function loop(now) {
   harbour(focus(), state.time, indoors)
   boulevard.update(focus())
   updateStation(focus())
-  updateRoad(raining, focus())
+  updateRoad(raining, focus(),dt)
   updateSights(focus(), state.ride?.heat)
   crowd.stream?.(focus())
   populate?.(focus())
@@ -3306,7 +3306,7 @@ function loop(now) {
   showDetails(state.focus)
   clipShadows?.(sun)
   online(dt, focus())
-  crowd.render(focus(), dt, camera)
+  crowd.render(focus(), dt, camera, raining)
   audio.rollingTyre(state, car.wear.tyres, car.spec.bus ? 0.468 : (car.spec.radius ?? 0.354))
   audio.update(
     P.rpm,

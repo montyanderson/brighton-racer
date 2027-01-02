@@ -1,4 +1,6 @@
-import { mobile } from './device.js'
+import { mobile, safe } from './device.js'
+import { streamPeople } from './pedestrians/stream.js'
+import { attend } from './pedestrians/motion.js'
 import smallMarks from './phone/marks.jpg?no-inline'
 import smallViews from './phone/views.jpg?no-inline'
 import * as T from 'three'
@@ -355,22 +357,30 @@ export function churchill(sky) {
     }
   }
   finish()
-  const walkers = Array.from({ length: 22 }, () => character())
-  const parts = new Map(),
-    cloth = new T.MeshLambertMaterial()
-  for (const actor of walkers)
-    for (const part of actor.parts) {
-      if (!parts.has(part.geo)) parts.set(part.geo, [])
-      parts.get(part.geo).push(part)
-    }
-  const batches = []
-  for (const [geometry, nodes] of parts) {
-    const mesh = new T.InstancedMesh(geometry, cloth, nodes.length)
-    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
-    nodes.forEach((part, i) => mesh.setColorAt(i, part.color))
-    mesh.frustumCulled = false
-    room.add(mesh)
-    batches.push({ mesh, nodes })
+  const walkers = Array.from({ length: 22 }, (_, i) => character(false, null, 7210 + i))
+  const models = streamPeople(room, { mobile, safe })
+  // Parallel return paths run clear of the balustrades. Walk at a constant
+  // pace around each semicircle so the feet follow the turn at either end.
+  function walk(actor, i, dt, camera) {
+    const pace = 1.039 + 0.049 * (i % 9)
+    const radius = 0.704,
+      run = 92,
+      turn = run + Math.PI * radius
+    const phase = (i * 53.79 + pace * t) % (turn * 2)
+    const side = phase < turn ? 1 : -1
+    const u = phase % turn,
+      a = Math.max(0, (u - run) / radius)
+    const lane = (i % 2 ? 1 : -1) * (6.767 + 0.228 * Math.sin(i * 5))
+    actor.g.position.set(
+      lane + side * radius * Math.cos(a),
+      i % 3 ? level : 0,
+      -52 + side * (Math.min(u, run) - run * 0.5 + radius * Math.sin(a)),
+    )
+    actor.g.rotation.y = (side === 1 ? Math.PI : 0) - a
+    actor.animate(pace * dt, dt)
+    attend(actor, p, dt)
+    actor.g.updateMatrixWorld(true)
+    models.add(actor, camera.position.distanceTo(actor.g.position))
   }
   return {
     room,
@@ -401,23 +411,11 @@ export function churchill(sky) {
           }
         }
       t += dt
-      walkers.forEach((actor, i) => {
-        const alpha = i * 1.91 + t * 0.026
-        actor.g.position.set(
-          (i % 2 ? 1 : -1) * (6.4 + 0.72 * Math.sin(i * 5)),
-          i % 3 ? level : 0,
-          -52 + 47 * Math.sin(alpha),
-        )
-        actor.g.rotation.y = Math.cos(alpha) > 0 ? Math.PI : 0
-        actor.animate(Math.abs(Math.cos(alpha)) * 1.22 * dt, dt)
-        actor.g.updateMatrixWorld(true)
-      })
-      for (const { mesh, nodes } of batches) {
-        nodes.forEach((part, i) => mesh.setMatrixAt(i, part.node.matrixWorld))
-        mesh.instanceMatrix.needsUpdate = true
-      }
       camera.position.set(p.x, p.y + 1.67, p.z)
       camera.rotation.set(pitch, -p.a, 0, 'YXZ')
+      models.start()
+      for (let i = 0; i < walkers.length; i++) walk(walkers[i], i, dt, camera)
+      models.finish()
       const near = plan.find((q) => q.y === p.y && Math.hypot(p.x - q.x, p.z - q.z) < 5.4)
       const msg =
         (near ? shops[near.i].name + '  ·  ' : '') +
@@ -427,6 +425,7 @@ export function churchill(sky) {
       if (help.textContent !== msg) help.textContent = msg
     },
     dispose() {
+      models.dispose()
       const mats = new Set()
       room.traverse((o) => {
         if (o.isInstancedMesh) o.dispose()

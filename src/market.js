@@ -6,7 +6,7 @@ import { venueSign, paintMark } from './frontage.js'
 import { shopMark } from './signLibrary.js'
 import { wall } from './streets.js'
 import { canvas, scenery, cube, orb, pole, blob, tile, label, fixedScenery, prepareCanvases } from './art.js'
-import { character } from './people.js'
+import { counterTeam } from './pedestrians/counter.js'
 import photoSheet from './textures/market/traders.jpg?no-inline'
 import plan from './textures/market/bom-map_orig.png?no-inline'
 
@@ -57,12 +57,20 @@ export function openMarket(scene, panels, renderer) {
   root.userData.viewRange = { x, z, r: 226 }
   root.visible = false
   scene.add(root)
-  let work, ready = false
-  return (p) => {
-    if (ready) return
+  let work,
+    ready = false,
+    team,
+    visible = false
+  return (p, dt = 0) => {
     const d2 = (p.x - x) ** 2 + (p.z - z) ** 2
+    if (ready) {
+      if (visible || d2 < 144 ** 2) team.update(dt, p)
+      visible = d2 < 144 ** 2
+      return
+    }
     if (d2 > 345 ** 2) return
-    work ??= hall(root, panels(root), renderer)
+    team ??= counterTeam(scene, 'Open Market')
+    work ??= hall(root, panels(root), renderer, team)
     const deadline = performance.now() + 1.45
     do {
       if (work.next().done) {
@@ -74,7 +82,7 @@ export function openMarket(scene, panels, renderer) {
   }
 }
 
-function* hall(root, surf, renderer) {
+function* hall(root, surf, renderer, team) {
   const group = new T.Group()
   const [x, z] = world(0, 0)
   group.position.set(x, 0, z)
@@ -105,25 +113,15 @@ function* hall(root, surf, renderer) {
   function traderSign(t, bg, ink, font) {
     const shop = listings.find((row) => row[10] === t.n)
     const mark = shop && shopMark(shop)
-    const width = t.west ? t.w - .132 : t.w - .763
-    const h = t.west ? .591 : .68
+    const width = t.west ? t.w - 0.132 : t.w - 0.763
+    const h = t.west ? 0.591 : 0.68
     const material = fascia(t.name, bg, ink, font)
     if (mark) venueSign(material.map, shop, { board: mark.base, ink }, 0, 0, 768, 128, width / h)
     return material
   }
   function vendor(u, v, a, k) {
-    const rig = character()
-    rig.g.position.set(u, 0.112, v)
-    rig.g.rotation.y = a
-    rig.g.updateMatrixWorld(true)
-    for (const { node, geo, color } of rig.parts) {
-      const p = new T.Vector3(),
-        q = new T.Quaternion(),
-        s = new T.Vector3()
-      node.matrixWorld.decompose(p, q, s)
-      const e = new T.Euler().setFromQuaternion(q, 'YXZ')
-      put(geo, node.parent === rig.chest ? cloth[k % 7] : color, p.x, p.y, p.z, s.x, s.y, s.z, e.y, e.z, e.x)
-    }
+    const [x, z] = world(u, v)
+    team.add(x, z, cloth[k % 7], k % 4 === 1, 0.112, a - axis, cloth[(k + 3) % 7])
     shade(u, v, 1.06, 0.91)
   }
   function pot(u, y, v, j) {
@@ -483,7 +481,16 @@ function* hall(root, surf, renderer) {
     b(iron, u, 2.293, v, 0.22, 4.584, w)
     b(0x493627, u - 0.179, 1.622, v, 0.233, 2.521, w - 0.177)
     b(traderSign(t, '#084743', '#fff5de'), u - 0.252, 3.215, v, w - 0.132, 0.591, 0.066, -Math.PI / 2)
-    b(label(String(n), '#008783', '#fff', 'bold 100px Arial', 128, 128), u - 0.3, 2.536, v - w / 2 + 0.33, 0.445, 0.46, 0.069, -Math.PI / 2)
+    b(
+      label(String(n), '#008783', '#fff', 'bold 100px Arial', 128, 128),
+      u - 0.3,
+      2.536,
+      v - w / 2 + 0.33,
+      0.445,
+      0.46,
+      0.069,
+      -Math.PI / 2,
+    )
     b(glow, u - 0.382, 3.722, v, 0.23, 0.058, w - 0.212)
     if (n === 23) {
       b(chalk(name, kitchen[n]), u - 0.434, 2.058, v - 0.726, 1.484, 1.441, 0.073, -Math.PI / 2)

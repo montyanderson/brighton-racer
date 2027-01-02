@@ -2,13 +2,12 @@ import { mobile } from './device.js'
 import { canDriveIn, driveOrigin } from './centre/storePlan.js'
 import { premises, depth, floors, dove, poundland, restaurant, takeaways, boutique } from './fixtures.js'
 import * as T from 'three'
-import { canvas, clamp, scenery, cube, pole, orb, tau, label, mesh, blob, tile } from './art.js'
-import { character } from './people.js'
+import { canvas, clamp, scenery, pole, tau, label, blob, tile } from './art.js'
+import { counterTeam } from './pedestrians/counter.js'
 import { data } from './streets.js'
 import * as audio from './audio.js'
 import { glazing } from './shopwindow.js'
 const black = 0x202222,
-  yellow = 0xffbc12,
   steel = 0x979b9f,
   walnut = 0x522b20
 const brands = ['Poundland', "McDonald's"]
@@ -128,29 +127,6 @@ const menuBoard = (vertical = false, heading = 'Make it a meal', shade = '#21262
       g.fillText(meals[k], vertical ? 243 : x, vertical ? y + 10 : 446)
     }
   })
-export function worker(room, x, z, color, hat = false) {
-  const rig = character()
-  rig.g.position.set(x, 0, z)
-  rig.g.rotation.y = Math.PI
-  room.add(rig.g)
-  const torso = rig.chest
-  for (const { geo, node, color: c } of rig.parts) {
-    const parent = node.parent
-    const uniform = parent === torso || rig.limbs.some((l) => l.shoulder === parent)
-    mesh(node, geo, uniform ? color : c.getHex(), 0, 0, 0)
-  }
-  if (hat) {
-    mesh(rig.head, orb, black, 0, 0.111, 0, 0.34, 0.197, 0.34)
-    mesh(rig.head, cube, black, 0, 0.093, -0.146, 0.27, 0.036, 0.191)
-    mesh(rig.head, cube, yellow, 0, 0.15, -0.164, 0.056, 0.047, 0.01)
-    mesh(torso, cube, 0xf8e6be, -0.102, 0.297, -0.153, 0.103, 0.049, 0.01)
-  }
-  return (t) => {
-    rig.limbs[0].shoulder.rotation.x = 0.51 + 0.41 * Math.sin(t * 1.81 + x)
-    rig.limbs[0].elbow.rotation.x = 0.71 + 0.28 * Math.cos(t * 1.4 + x)
-    rig.head.rotation.y = 0.327 * Math.cos(t * 1.131 + x)
-  }
-}
 export function venue(item, sky, vehicle, scene, announce, renderer) {
   const name = item[4],
     pub = name === 'The Black Dove',
@@ -170,7 +146,7 @@ export function venue(item, sky, vehicle, scene, announce, renderer) {
     color: new T.Color(2, 2, 1.93),
   })
   const blocks = [],
-    crew = [],
+    crew = counterTeam(room, name),
     kiosks = []
   const block = (x, z, w, d, level = 0) => {
     blocks.push({
@@ -222,7 +198,7 @@ export function venue(item, sky, vehicle, scene, announce, renderer) {
     stair,
     W: halfW,
     D: halfD,
-    staff: (...args) => crew.push(worker(room, ...args)),
+    staff: crew.add,
   }
   floors(ctx)
   if (!pub) {
@@ -512,7 +488,7 @@ function interact({
   }
   function update(keys, dt, camera) {
     t += dt
-    for (const animate of crew) animate(t)
+    crew.update(dt, p)
     if (!panel.hidden) return
     for (let i = 0, n = Math.ceil(dt / 0.012); i < n; i++) drive(keys, dt / n)
     if (!p.walk) {
@@ -595,6 +571,7 @@ function interact({
       pitch = clamp(pitch - dy * 0.004, -1, 1)
     },
     dispose() {
+      crew.dispose()
       pane.dispose()
       panel.remove()
       if (car) scene.add(car, shadow)

@@ -11,7 +11,7 @@ import * as T from 'three'
 import { data, shops } from './streets.js'
 import { canvas, clamp, mesh, scenery, pole, tau, orb, cube } from './art.js'
 import { logoCard } from './frontage.js'
-import { character } from './people.js'
+import { counterTeam } from './pedestrians/counter.js'
 const kinds = new Set([
   'cafe',
   'bakery',
@@ -374,19 +374,8 @@ export function visit(shop, sky, scene, renderer) {
   b(dark, 1.996 * span, 1.072, -2.598, 0.397, 0.085, 0.275)
   b(dark, 1.996 * span, 1.243, -2.598, 0.46, 0.283, 0.049, 0, 0, 0.27)
   b(0x426373, 1.996 * span, 1.252, -2.57, 0.369, 0.198, 0.021, 0, 0, 0.27)
-  const assistant = character()
-  assistant.g.position.set(1.45 * span, 0, -3.6)
-  assistant.g.rotation.y = Math.PI
-  assistant.g.updateMatrixWorld(true)
-  for (const part of assistant.parts) {
-    const mat = new T.Matrix4().copy(part.node.matrixWorld),
-      p = new T.Vector3(),
-      q = new T.Quaternion(),
-      s = new T.Vector3()
-    mat.decompose(p, q, s)
-    const e = new T.Euler().setFromQuaternion(q, 'YXZ')
-    put(part.geo, part.color, p.x, p.y, p.z, s.x, s.y, s.z, e.y, e.z, e.x)
-  }
+  const staff = counterTeam(room, name)
+  staff.add(1.45 * span, -3.6, bake ? 0xfff8ed : pick(3), false, 0, Math.PI, color)
   if (bake || (dining && !name.startsWith('Bison Beer Bar'))) {
     b(glass, -0.79 * span, 1.297, -2.144, 3.68 * span, 0.585, 0.026)
     b(glass, -0.79 * span, 1.61, -2.57, 3.68 * span, 0.023, 0.875)
@@ -529,12 +518,14 @@ export function visit(shop, sky, scene, renderer) {
       const left = dining && compact ? 2.64 - inset : limit
       x = clamp(x + step * (Math.sin(angle) * f + Math.cos(angle) * r), -left, limit)
       z = clamp(z + step * (Math.sin(angle) * r - Math.cos(angle) * f), -1.62, 4.18)
+      staff.update(dt, { x, z })
       camera.position.set(x, 1.627, z)
       camera.rotation.set(pitch, -angle, 0, 'YXZ')
       camera.fov = 68
       camera.updateProjectionMatrix()
     },
     dispose() {
+      staff.dispose()
       room.traverse((o) => {
         if (o.isInstancedMesh) o.dispose()
       })

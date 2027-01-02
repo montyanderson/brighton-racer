@@ -4,6 +4,8 @@
 
 Explore Brighton and Hove on foot, on horseback, by helicopter, by seaplane, by train, on a jet ski, by speedboat or in one of 130 road vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or drive the Sea Skipper from the shingle into the Channel. Freeplay opens by default.
 
+**[Walk down Gardner Street in the rain](https://brightonracer.com/?start=gardner&rain=1)**. Watch people stop checking their phones and put up umbrellas. Step inside [Pearls](https://brightonracer.com/?start=pearls), meet the traders at the [Open Market](https://brightonracer.com/?start=market) or take a [street portrait](docs/gardner-rain.jpg) with **P**.
+
 **[Take a forklift shift at Freshfield](https://brightonracer.com/?start=forklift)**. Line up the Pelican with the pallet, press **O** to lift it and use **C** to look down the forks. Then try [High Stack](https://brightonracer.com/?start=high-stack) with a telescopic handler.
 
 **[Take a car into Brighton Dome](https://brightonracer.com/?start=showtime&car=duke&light=night)**. Try the follow spot with **E**, then press **P** for a picture from the stage. [Explore the neighbourhood](docs/freeplay.md#brighton-dome).
@@ -139,6 +141,7 @@ Touch controls appear on mobile. Select the online count to leave or rejoin mult
 | Area | Start here |
 | --- | --- |
 | Loading, device limits, rendering | `src/boot.js`, `src/device.js`, `src/render.js` |
+| Crowds, clothes, animation and counter staff | `src/people.js`, [pedestrian models](docs/people.md) |
 | Drift challenges and tyres | `src/drift.js`, `src/driftPark.js`, `src/tyres.js` |
 | Simulation and driving | `src/game.js`, `src/dynamics.js`, `src/chassis.js`, `src/contacts.js` |
 | Kerb markings and parking | `src/kerbPlan.js`, `src/roadPaint.js`, `src/neighbourhoodCars.js` |

@@ -24,6 +24,10 @@ import { relief } from './grade.js'
 import { mobile, safe, suburbCount } from './device.js'
 import { pierWalks, onPier } from './pier.js'
 import { marketFloor, marketWalks } from './marketPlan.js'
+import { skeleton } from './pedestrians/rig.js'
+import { walkCycle, attend } from './pedestrians/motion.js'
+import { dress } from './pedestrians/wardrobe.js'
+import { streamPeople } from './pedestrians/stream.js'
 import { tailor } from './tailor.js'
 import { gardenHeight } from './park.js'
 import { survey, data, polyline, roadMargin, localWalls } from './streets.js'
@@ -94,12 +98,8 @@ const colors = [
   0x25252b, 0x293446, 0xd59624, 0xf2e3c7, 0x7c2732, 0x465044, 0x234741, 0x29394d, 0x80808a, 0x292a2d,
   0x201f25, 0x364257, 0x7c5944, 0xa45a31, 0x4f6680, 0xd0a493,
 ]
-const matte = new T.MeshLambertMaterial()
-export function character(hero = false, kit = null) {
-  const g = new T.Group(),
-    hips = group(g, 0, 0.895, 0),
-    chest = group(hips),
-    head = group(chest, 0, 0.671, 0)
+export function character(hero = false, kit = null, street = -1, shared = null) {
+  const g = new T.Group()
   const skin =
     kit?.skin ??
     pick([0xbd825d, 0x945b40, 0x683d31, 0xe0a37a, 0xf0b78c, 0xe4b193, 0x8f6048, 0x57332a, 0xc38f64])
@@ -118,9 +118,24 @@ export function character(hero = false, kit = null) {
   const accent = kit ? kit.trim : hero ? 0xe36430 : pick([0xd9a64b, 0xb45432, 0xf4efe0, 0x203024, 0x242533])
   const shorts = !kit?.medic && (!!kit || (!hero && fit === 3 && rand() < 0.13)),
     shoes = kit?.medic ? 0x19242b : (kit?.skin ?? pick([0x192735, 0xfff6ea, 0x423c43]))
-  const scale = kit ? kit.scale : hero ? 1.04 : 0.91 + rand() * 0.175
-  g.scale.setScalar(scale)
-  const parts = []
+  const size = kit ? kit.scale : hero ? 1.04 : 0.91 + rand() * 0.175
+  const locks = braids ? Array.from({ length: 9 }, () => 0.35 + rand() * 0.115) : null
+  const bun = !braids && !beanie && !cap && (kit ? kit.bun : rand() < 0.4)
+  const shades = !kit && (hero || rand() < 0.23),
+    headphones = !kit && rand() < 0.21
+  const beard = !kit && !braids && !beanie && rand() < 0.32
+  const outfit = street >= 0 ? dress(street, skin, hair, pants, accent, shoes, size) : null
+  const scale = outfit?.height ?? size
+  g.scale.set(scale * (outfit?.width ?? 1), scale, scale)
+  if (shared) return { g, outfit, animate: walkCycle(shared, rand() * tau, outfit) }
+  const rig = skeleton(g)
+  const { hips, chest, head, limbs } = rig
+  const parts = (rig.parts = [])
+  if (outfit) {
+    rig.outfit = outfit
+    rig.animate = walkCycle(rig, rand() * tau, outfit)
+    return rig
+  }
   function add(parent, geo, color, x, y, z, w, h, d) {
     // Detached rig transforms feed shared instance buffers for the whole crowd.
     const node = group(parent, x, y, z)
@@ -213,18 +228,16 @@ export function character(hero = false, kit = null) {
         -0.032,
         0.135 - Math.abs(k) * 0.016,
         0.052,
-        0.35 + rand() * 0.115,
+        locks[k + 4],
         0.064,
       ).rotation.x = -0.18
-  } else if (!cap && (kit ? kit.bun : rand() < 0.4)) round(head, hair, 0, 0.145, 0.146, 0.169, 0.17, 0.165)
+  } else if (bun) round(head, hair, 0, 0.145, 0.146, 0.169, 0.17, 0.165)
   if (cap) {
     round(head, hero ? 0x142338 : top, 0, 0.14, 0.005, 0.3, 0.165, 0.303)
     round(head, hero ? 0xec6041 : top, 0, 0.096, -0.144, 0.283, 0.03, 0.211)
   }
-  const shades = !kit && (hero || rand() < 0.23),
-    headphones = !kit && rand() < 0.21
   round(head, 0x7e483e, 0, -0.072, -0.117, 0.063, 0.014, 0.017)
-  if (!kit && !braids && !beanie && rand() < 0.32) round(head, hair, 0, -0.096, -0.044, 0.192, 0.114, 0.159)
+  if (beard) round(head, hair, 0, -0.096, -0.044, 0.192, 0.114, 0.159)
   if (headphones) round(head, 0x212328, 0, 0.132, 0.017, 0.298, 0.116, 0.081)
   for (let s of [-1, 1]) {
     if (headphones) round(head, 0x2a2b34, s * 0.143, 0.02, 0.009, 0.072, 0.145, 0.126)
@@ -232,13 +245,7 @@ export function character(hero = false, kit = null) {
     round(head, skin, s * 0.123, 0.012, 0, 0.046, 0.087, 0.047)
     round(head, 0x192333, s * 0.057, 0.012, -0.12, shades ? 0.125 : 0.02, shades ? 0.075 : 0.023, 0.033)
   }
-  const limbs = []
-  for (let s of [-1, 1]) {
-    const hip = group(hips, s * 0.102, 0, 0),
-      knee = group(hip, 0, -0.435, 0),
-      foot = group(knee, 0, -0.432, 0)
-    const shoulder = group(chest, s * 0.227, 0.439, 0),
-      elbow = group(shoulder, 0, -0.287, 0)
+  for (const { s, hip, knee, foot, shoulder, elbow } of limbs) {
     limb(hip, pants, 0, -0.193, 0, 0.177, 0.511, 0.195)
     limb(knee, shorts ? skin : pants, 0, -0.191, 0.01, shorts ? 0.112 : 0.142, 0.505, 0.152)
     round(knee, shorts ? skin : pants, 0, 0, -0.012, 0.142, 0.145, 0.153)
@@ -256,16 +263,11 @@ export function character(hero = false, kit = null) {
     }
     round(foot, accent, s * 0.069, 0.002, -0.054, 0.02, 0.031, 0.126)
     round(elbow, skin, 0, -0.284, -0.009, 0.09, 0.152, 0.103)
-    shoulder.rotation.z = 0.093 * s
-    limbs.push({
-      s,
-      hip,
-      knee,
-      foot,
-      shoulder,
-      elbow,
-    })
   }
+  return animateRig(rig, scale, hero, kit)
+}
+function animateRig(rig, scale, hero, kit) {
+  const { hips, chest, head, limbs } = rig
   let phase = kit ? (kit.number ?? 0) : hero ? 0 : rand() * tau,
     weight = 0,
     sprint = 0
@@ -303,15 +305,7 @@ export function character(hero = false, kit = null) {
     limbs[1].elbow.rotation.x = 0.24 + 0.69 * Math.sin(progress * tau) * swing
     chest.rotation.z = 0.16 * swing
   }
-  return {
-    g,
-    parts,
-    animate,
-    reach,
-    limbs,
-    head,
-    chest,
-  }
+  return Object.assign(rig, { animate, reach })
 }
 export function createCrowd(scene, people) {
   const driver = character(true)
@@ -321,6 +315,11 @@ export function createCrowd(scene, people) {
   driver.outfit = tailor(driver)
   scene.add(driver.g)
   driver.g.visible = false
+  // A street walker's articulated pose is consumed immediately by the
+  // stream. Reuse one joint tree for every street slot, including after
+  // a camera cut. Only the outfit, route and animation clock persist.
+  const shared = skeleton()
+  shared.g.matrixAutoUpdate = false
   const slots = []
   function populate(path, count, pace) {
     const shift = rand()
@@ -339,7 +338,7 @@ export function createCrowd(scene, people) {
         if (people.length >= (safe ? 52 : 96)) continue
       }
       const p = {
-        ...character(),
+        ...character(false, null, people.length, shared),
         slot: slots.at(-1),
         distant: false,
         path,
@@ -462,8 +461,8 @@ export function createCrowd(scene, people) {
     {
       length: 4,
     },
-    () => {
-      const p = character()
+    (_, i) => {
+      const p = character(false, null, people.length + i)
       p.g.visible = false
       return p
     },
@@ -482,26 +481,8 @@ export function createCrowd(scene, people) {
     runner.age = 0
     runner.travel = 0
   }
-  const all = [driver, ...people, ...runners],
-    batches = new Map()
-  for (let p of all)
-    for (let part of p.parts) {
-      if (!batches.has(part.geo))
-        batches.set(part.geo, {
-          geo: part.geo,
-          n: 0,
-        })
-      part.batch = batches.get(part.geo)
-      part.batch.n++
-    }
-  for (let b of batches.values()) {
-    const instances = new T.InstancedMesh(b.geo, matte, b.n)
-    instances.castShadow = instances.receiveShadow = true
-    instances.frustumCulled = false
-    instances.instanceMatrix.setUsage(T.DynamicDrawUsage)
-    scene.add(instances)
-    b.mesh = instances
-  }
+  const all = [driver, ...people, ...runners]
+  const models = streamPeople(scene, { mobile, safe, preload: true })
   const shade = blob.clone()
   shade.opacity = 0.47
   const shadows = new T.InstancedMesh(tile, shade, all.length)
@@ -518,14 +499,15 @@ export function createCrowd(scene, people) {
     buffer.needsUpdate = true
   }
   const facing = new T.Vector3()
-  function render(focus, dt, camera) {
+  function render(focus, dt, camera, raining = false) {
     camera?.getWorldDirection(facing)
     shadows.count = 0
-    for (const { mesh } of batches.values()) mesh.count = 0
+    models.start()
     for (const p of all) {
       const pos = p.g.position
       let dist = 0
-      if (p !== driver && p.pt) {
+      const street = p !== driver && p.pt
+      if (street) {
         const dx = p.x - focus.x,
           dz = p.z - focus.z
         dist = Math.sqrt(dx * dx + dz * dz)
@@ -537,42 +519,40 @@ export function createCrowd(scene, people) {
           p.travel = 0
           continue
         }
-        p.animate(p.travel, dt)
-        for (const l of p.limbs) {
-          const f = p.fall?.bend || 0
-          l.shoulder.rotation.z = l.s * (0.093 + 0.83 * f)
-          l.knee.rotation.x -= f * (l.s > 0 ? 0.4 : 0.12)
-          l.hip.rotation.z = l.s * f * 0.19
-          l.elbow.rotation.x += f * 0.42
-        }
-        p.travel = 0
-        p.g.updateMatrixWorld(true)
       } else if (!p.g.visible) continue
-      else p.g.updateMatrixWorld(true)
       ground.position.copy(pos)
       if (p.fall) ground.position.y = floorAt(pos.x, pos.z)
       ground.position.y += 0.015
       {
         const { x, z } = pos
-        ground.rotation.set(
-          Math.atan(terrain(x, z - 0.5) - terrain(x, z + 0.5)),
-          0,
-          Math.atan(terrain(x + 0.5, z) - terrain(x - 0.5, z)),
-        )
+        const dx = terrain(x + 0.5, z) - terrain(x - 0.5, z),
+          dz = terrain(x, z + 0.5) - terrain(x, z - 0.5)
+        ground.rotation.set(-Math.atan(dz), 0, Math.atan(dx))
+        if (street) {
+          const s = Math.sin(p.g.rotation.y),
+            c = Math.cos(p.g.rotation.y)
+          p.animate(p.travel, dt, clamp(dx * s + dz * c, -0.23, 0.23), clamp(dx * c - dz * s, -0.18, 0.18))
+          attend(
+            p,
+            focus,
+            dt,
+            raining && !marketFloor(x, z) && deck(x, z) == null && hoveDeck(x, z, relief) == null,
+            shared,
+          )
+          p.travel = 0
+        }
+      }
+      p.g.updateMatrixWorld(true)
+      if (street) {
+        shared.g.matrix.copy(p.g.matrixWorld)
+        shared.g.updateMatrixWorld(true)
       }
       ground.updateMatrix()
       shadows.setMatrixAt(shadows.count++, ground.matrix)
-      for (const { node, color, batch, range } of p.parts) {
-        if (dist > range) continue
-        const m = batch.mesh
-        m.setColorAt(m.count, color)
-        m.setMatrixAt(m.count++, node.matrixWorld)
-      }
+      if (p !== driver)
+        models.add(p, camera ? camera.position.distanceTo(pos) : dist, street ? shared.joints : p.joints)
     }
-    for (const { mesh } of batches.values()) {
-      upload(mesh.instanceMatrix, mesh.count)
-      upload(mesh.instanceColor, mesh.count)
-    }
+    models.finish()
     upload(shadows.instanceMatrix, shadows.count)
   }
 
@@ -959,6 +939,7 @@ export function createCrowd(scene, people) {
   }
   return {
     driver,
+    models,
     render,
     step,
     flee,

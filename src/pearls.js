@@ -2,7 +2,7 @@ import * as T from 'three'
 import { canvas, scenery, orb, pole, clamp, label } from './art.js'
 import { glazing } from './shopwindow.js'
 import { pearlLogo } from './gardner.js'
-import { worker } from './venues.js'
+import { counterTeam } from './pedestrians/counter.js'
 const flavours = [
   ['Mango milk tea', 0xffb139],
   ['Taro milk tea', 0xb999dd],
@@ -113,7 +113,8 @@ export function teaRoom(shop, sky, scene, renderer, announce) {
   for (let s of [-1, 0, 1]) b(cream, s * 1.2, 1.58, 4.51, 0.078, 3.21, 0.11)
   b(sign, 0, 2.912, 4.49, 3.93, 0.6, 0.07)
   for (const z of [-2.8, 0.5, 3.55]) b(light, 0, 3.197, z, 1.54, 0.06, 0.133)
-  const server = worker(room, -0.46, -2.55, red, true)
+  const server = counterTeam(room, 'Pearls')
+  server.add(-0.46, -2.55, red, true)
   room.add(new T.HemisphereLight(0xfff9ef, 0xe7bbab, 1.84))
   for (let z of [-1.4, 2.73]) {
     const sun = new T.PointLight(0xffebd6, 9, 6)
@@ -172,7 +173,7 @@ export function teaRoom(shop, sky, scene, renderer, announce) {
     },
     update(keys, dt, camera) {
       t += dt
-      server(t)
+      server.update(dt, { x, z })
       const f = +!!keys.w - !!keys.s,
         r = +!!keys.d - !!keys.a,
         step = (2.55 * dt) / Math.max(1, Math.hypot(f, r))
@@ -188,6 +189,7 @@ export function teaRoom(shop, sky, scene, renderer, announce) {
       camera.updateProjectionMatrix()
     },
     dispose() {
+      server.dispose()
       room.traverse((o) => {
         if (o.isInstancedMesh) o.dispose()
       })

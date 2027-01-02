@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { venueSign } from './frontage.js'
 import { scenery, canvas, clamp, label, orb, pole } from './art.js'
-import { worker } from './venues.js'
+import { counterTeam } from './pedestrians/counter.js'
 const black = 0x222322,
   brass = 0xb38648,
   wood = 0x965a30,
@@ -50,9 +50,20 @@ function signs() {
       }),
     }),
   ]
-  venueSign(marks[1].map, 'Trading Post', {
-    board: '#2b2623', ink: '#ffebcb', type: 'o'
-  }, 0, 0, 768, 185, 4.8)
+  venueSign(
+    marks[1].map,
+    'Trading Post',
+    {
+      board: '#2b2623',
+      ink: '#ffebcb',
+      type: 'o',
+    },
+    0,
+    0,
+    768,
+    185,
+    4.8,
+  )
   return marks
 }
 export function roasteryFront(b) {
@@ -187,7 +198,8 @@ export function tradingPost(sky, announce) {
   put(pole, 0x454749, -3.36, 2.22, -4.64, 0.36, 3.12, 0.36)
   for (let j = 0; j < 8; j++)
     put(pole, brass, -2.72, 2.12 + j * 0.078, -3.65, 0.332 + j * 0.116, 0.081, 0.332 + j * 0.116)
-  const server = worker(room, 0.07, -3.47, black)
+  const server = counterTeam(room, 'Trading Post')
+  server.add(0.07, -3.47, black)
   room.add(new T.HemisphereLight(0xffeed6, 0xe4aa81, 1.6))
   for (const x of [-2.1, 2.1])
     for (const z of [-2.3, 2.5]) {
@@ -209,7 +221,6 @@ export function tradingPost(sky, announce) {
     z = 5.3,
     turn = 0,
     tilt = -0.07,
-    t = 0,
     n = 0
   return {
     room,
@@ -225,8 +236,7 @@ export function tradingPost(sky, announce) {
       return true
     },
     update(keys, dt, camera) {
-      t += dt
-      server(t)
+      server.update(dt, { x, z })
       const f = +!!keys.w - !!keys.s,
         r = +!!keys.d - !!keys.a
       x = clamp(x + dt * 3 * (f * Math.sin(turn) + r * Math.cos(turn)), -1.02, 1.02)
@@ -238,6 +248,7 @@ export function tradingPost(sky, announce) {
       help.textContent = z > 0.38 ? 'Walk to the counter  ·  F  Leave' : 'E  Order coffee  ·  F  Leave'
     },
     dispose() {
+      server.dispose()
       room.traverse((o) => {
         if (o.isInstancedMesh) o.dispose()
       })

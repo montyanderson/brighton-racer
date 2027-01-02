@@ -383,8 +383,8 @@ export function makeCity(scene, preview = null, renderer) {
   const updateMarket = openMarket(scene, panels, renderer)
   const updateGardner = gardner(scene, panels, renderer)
   return blocks
-    ? (wet, p) => {
-        updateMarket(p)
+    ? (wet, p, dt) => {
+        updateMarket(p, dt)
         updateGardner(p, wet)
         windows.uniforms.rain.value = wet ? 1 : 0
         updateCover(p)
