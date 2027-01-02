@@ -5,7 +5,11 @@ import { bounds } from '../worker/vehicles.mjs'
 const rigs = new WeakMap()
 const box = new Box3()
 
-function choose(parts, material, end, size, bike, reverse = false) {
+function choose(parts, material, end, size, { bike, forks, boom }, reverse = false) {
+  // Compact counterbalance trucks carry the front lamps above the
+  // driver, well behind the mast. Leave the bumper rule for road cars.
+  const workLights = forks && !boom && end < 0
+  const setback = size.l * (workLights ? 0.352 : 0.43)
   const side = bike ? 0 : size.w * 0.69
   let best,
     score = -Infinity
@@ -20,7 +24,7 @@ function choose(parts, material, end, size, bike, reverse = false) {
     const x = (box.min.x + box.max.x) / 2,
       y = (box.min.y + box.max.y) / 2,
       z = (box.min.z + box.max.z) / 2
-    if (x < -0.002 || end * z < size.l * 0.43 || y < 0.18 || y > 2.28) continue
+    if (x < -0.002 || end * z < setback || y < 0.18 || y > 2.28) continue
     const width = box.max.x - box.min.x,
       height = box.max.y - box.min.y
     const u = x < 0.06 && width > size.w ? 0.408 * width : Math.max(x, 0)
@@ -42,9 +46,9 @@ function choose(parts, material, end, size, bike, reverse = false) {
 export function fitLights(parts, spec, head, tail, player = false) {
   if (!spec || spec.boat || (rigs.get(spec)?.fitted && (!player || rigs.get(spec).hero))) return
   const size = bounds(spec)
-  const front = choose(parts, head, -1, size, spec.bike)
-  const rear = choose(parts, tail, 1, size, spec.bike)
-  const back = choose(parts, head, 1, size, spec.bike, true)
+  const front = choose(parts, head, -1, size, spec)
+  const rear = choose(parts, tail, 1, size, spec)
+  const back = choose(parts, head, 1, size, spec, true)
   rigs.set(spec, { front, rear, back, fitted: true, hero: player })
 }
 
@@ -80,7 +84,8 @@ export function dentLamps(batches, spec, head, tail) {
       const x = p.getX(i),
         y = p.getY(i),
         z = p.getZ(i)
-      if (Math.abs(z) < l * 0.49 || y > 1.87) continue
+      const cabLamp = spec.forks && !spec.boom && z < 0 && y > 1.638
+      if (Math.abs(z) < l * (cabLamp ? 0.352 : 0.49) || y > (spec.forks ? 2.49 : 1.87)) continue
       const side = spec.bike ? 3 : Math.abs(x) < w * 0.168 ? 0 : x < 0 ? 1 : 2
       mask[i] = side << (z < 0 ? 0 : 2)
     }

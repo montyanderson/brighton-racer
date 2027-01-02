@@ -10,6 +10,8 @@ import { beachFlights } from './seaFlight.js'
 import { ports, boardingPort, homePort } from './seaports.js'
 import { flights, hangar, seaplane } from './flightPlan.js'
 import { vaultJump } from './trainShedPlan.js'
+import { driveDirt, valetService, washPace } from './valet/service.js'
+import { valetStops, washDistrict, washCeiling } from './valet/plan.js'
 import { storageCeiling, yardPlace } from './freshfield/plan.js'
 import { bayCeiling, hospitalLift } from './hospitalPlan.js'
 import { signal } from './beacons.js'
@@ -427,6 +429,7 @@ const drifting = driftGames(scene, state, announce)
 state.startDrift = drifting.start
 const speedTrials = speedChecks(scene, state, () => car.root.userData.type, roadLevel, postImpact)
 state.startSpeed = (gate) => state.coast(gate.start)
+const valet = valetService()
 const skidTrails = tyreMarks(scene, playerSurface)
 const populate = suburbs(people)
 const localFleet = neighbourhoodCars(spawn, display)
@@ -600,6 +603,7 @@ function takeAway(food) {
   announce(food === 'bucket' ? 'Chicken bucket' : 'Burger and fries', result)
 }
 function reset() {
+  valet.clear()
   orderTime = null
   state.coffeeUntil = 0
   if (state.job) return
@@ -1129,6 +1133,8 @@ function action(code, down) {
   if (canHonk() && lights.key(code)) return
   if (code === 'KeyO' && car.spec.forks && canHonk()) return state.freight.activate()
   if (code === 'KeyO' && car.hood && canHonk()) {
+    if (valet.closing || (valet.cycle && !valet.cycle.finished))
+      return announce('Wash bay', 'Reverse to leave')
     if (P.air || P.afloat || P.speed > 8) return announce('Slow down', 'Operate roof below 18 mph')
     car.hood.raised = !car.hood.raised
     announce(car.hood.raised ? 'Raising roof' : 'Lowering roof', car.spec.name)
@@ -1507,6 +1513,7 @@ state.coast = ([id, name, x, z, a]) => {
       'lagoon-park',
       'storage',
     ].includes(id) ||
+    valetStops.some(([key]) => key === id) ||
     garageStops.some(([key]) => key === id) ||
     speedGate ||
     id.startsWith('jump-')
@@ -1566,6 +1573,10 @@ state.coast = ([id, name, x, z, a]) => {
     if (id === 'jet-ski' || id === 'speedboat') {
       launchBoat(id === 'jet-ski' ? 41 : 42)
       announce(name, 'E  Switch  ·  F  Return to car  ·  C  View')
+      return
+    }
+    if (valetStops.some(([key]) => key === id)) {
+      announce(name, 'Hold forward · Brake assist in the lane')
       return
     }
     if (id === 'storage') {
@@ -2107,7 +2118,8 @@ function resolveWorld(obj, r, carHit = false) {
       l.cameraOnly ||
       (vehicle && obj.y > l.capY) ||
       (!vehicle && l.vehicleOnly) ||
-      obj.y < l.min + (l.fixed ? 0 : base) - 0.05 ||
+      (obj.y < l.min + (l.fixed ? 0 : base) - 0.05 &&
+        !(l.headroom && vehicle && spec?.height > l.headroom && obj.y > l.min - l.headroom - 0.68)) ||
       (!cover && obj.y > l.h + (l.fixed ? 0 : base))
     )
       continue
@@ -2211,7 +2223,8 @@ function drive(dt) {
   if (car.wear.tyres) deflate(car.wear.tyres, dt, P.speed, !P.air && !wet && !sand)
   if (car.spec.boat || (car.spec.amphibious && P.planing && !P.walk)) pilot(P, keys, dt, raining)
   else if (state.trial?.book) trials.accelerate(dt)
-  else if (!P.walk && P.air <= 0) drivetrain(P, keys, car.spec, car.wear, dt, slide, wet, sand, raining)
+  else if (!P.walk && P.air <= 0)
+    drivetrain(P, keys, car.spec, car.wear, dt, slide, wet, sand, raining, washPace(state, car))
   if (P.walk) {
     P.vx *= Math.exp(-dt * 3.8)
     P.vz *= Math.exp(-dt * 3.8)
@@ -2427,7 +2440,9 @@ function frame(dt, lastStep) {
   jobs.step(dt)
   serviceStop(state, car, dt, announce)
   P.speed = Math.hypot(P.vx, P.vz)
-  skidTrails(P, car.spec.bus, state.time, state.epoch, raining)
+  if (car.soil) driveDirt(car.soil, P, raining, P.loose && turfAt(P.x, P.z), dt)
+  valet.step(state, car, dt, announce)
+  skidTrails(P, car.spec.bus, state.time, state.epoch, raining, car.soil?.tread)
   const hits = crowd.step(
     dt,
     P,
@@ -2498,6 +2513,7 @@ let viewYaw = 0,
   viewTilt = 0,
   viewHeight = 0,
   roofRise = 0,
+  washView = 0,
   crewView = 0,
   crewDistance = 0
 function cameraUpdate(dt) {
@@ -2694,6 +2710,27 @@ function cameraUpdate(dt) {
       }
     }
     let ahead = 3.64
+    // Ease in beside the bonnet during a stationary wash. The driver's
+    // own look, rear view and cockpit cameras always take priority.
+    const serviceView = valet.cycle
+    const ready =
+      serviceView &&
+      serviceView.elapsed > -0.27 &&
+      !serviceView.finished &&
+      !P.walk &&
+      !P.mode &&
+      !keys.rear &&
+      !drag &&
+      Math.abs(P.look) < 0.23
+    washView = cut ? 0 : approach(washView, ready ? 1 : 0, ready ? 2.43 : 4.1, dt)
+    const pass = serviceView?.progress ?? 0
+    const focusWash = washView * (1 - portrait * 0.769)
+    if (washView > 0.001) {
+      length -= focusWash * Math.min(1.57, Math.max(0.08, 3.791 - (car.spec.halfLength ?? 2.31)))
+      height -= focusWash * (0.963 - 0.363 * Math.sin(pass * Math.PI))
+      targetY -= 0.192 * focusWash
+      ahead -= 3.67 * washView
+    }
     if (displayTrick) {
       length += displayTrick * (P.mode ? 0.08 : 1.387)
       height += displayTrick * 0.623
@@ -2741,6 +2778,7 @@ function cameraUpdate(dt) {
     const offset =
       (loader ? -3.74 * (1 - 0.374 * portrait) : 0) -
       stagger * 1.31 +
+      focusWash * (1.29 * Math.cos(pass * Math.PI)) +
       crewView * (state.work?.index === 0 ? 3.38 : 1.848) * (1 - portrait * 0.47)
     const aim = loader ? 0.72 : state.work?.index === 0 ? crewView * portrait * 1.223 : 0
     const ax = -sn * length * Math.cos(viewTilt) + offset * cs,
@@ -2803,6 +2841,8 @@ function cameraUpdate(dt) {
       underGlass(x, z, y) ??
       pierRoof(camera.position.x, camera.position.z, y) ??
       pierRoof(x, z, y) ??
+      washCeiling(x, z, y) ??
+      washCeiling(camera.position.x, camera.position.z, y) ??
       storageCeiling(x, z, y) ??
       storageCeiling(camera.position.x, camera.position.z, y) ??
       bayCeiling(x, z, y) ??
@@ -2941,6 +2981,7 @@ function cameraUpdate(dt) {
     }
   }
   const beachName =
+    washDistrict(f) ||
     (atHoops(f) && 'Brighton Beach Court') ||
     archDistrict(x, z, y) ||
     groyneName(x, z, y) ||
@@ -3021,18 +3062,21 @@ document.addEventListener('visibilitychange', () => {
   for (const k of Object.keys(keys)) keys[k] = false
 })
 function drawRain(indoors, cockpitRain) {
+  const wash = cockpitRain && valet.cycle?.wet > 0 && !valet.cycle.finished ? valet.cycle : null
   rain.layer.hidden =
-    !raining ||
-    (!P.roof && atBay(focus().x, focus().z)?.v < 0) ||
-    storageCeiling(focus().x, focus().z, focus().y) != null ||
-    underGlass(focus().x, focus().z, focus().y) != null ||
-    pavilionRoof(focus().x, focus().z, focus().y, relief) != null ||
-    domeCeiling(focus().x, focus().z, focus().y, relief) != null ||
-    pierRoof(focus().x, focus().z, focus().y) != null ||
-    indoors ||
-    !!state.ride ||
-    state.inMarket ||
-    (!P.roof && !P.air && atStation(focus().x, focus().z))
+    !wash &&
+    (!raining ||
+      (!P.roof && atBay(focus().x, focus().z)?.v < 0) ||
+      washCeiling(focus().x, focus().z, focus().y) != null ||
+      storageCeiling(focus().x, focus().z, focus().y) != null ||
+      underGlass(focus().x, focus().z, focus().y) != null ||
+      pavilionRoof(focus().x, focus().z, focus().y, relief) != null ||
+      domeCeiling(focus().x, focus().z, focus().y, relief) != null ||
+      pierRoof(focus().x, focus().z, focus().y) != null ||
+      indoors ||
+      !!state.ride ||
+      state.inMarket ||
+      (!P.roof && !P.air && atStation(focus().x, focus().z)))
   const volume = rainVolume(!rain.layer.hidden && !cockpitRain, state.time, renderer, quality)
   if (!rain.layer.hidden && !volume)
     rain.draw(
@@ -3046,6 +3090,7 @@ function drawRain(indoors, cockpitRain) {
           ? 'low'
           : 'full'
         : false,
+      wash,
     )
   else if (volume && rain.layer.width > 1) rain.layer.width = rain.layer.height = 1
 }
@@ -3151,6 +3196,7 @@ async function composePhoto() {
         gardenLimit(subject.x, subject.z, subject.y, p, relief) ??
         underGlass(p.x, p.z, subject.y) ??
         pierRoof(p.x, p.z, subject.y) ??
+        washCeiling(p.x, p.z, subject.y) ??
         storageCeiling(p.x, p.z, subject.y) ??
         bayCeiling(p.x, p.z, subject.y) ??
         ceiling(p.x, p.z, subject.y),
@@ -3252,7 +3298,7 @@ function loop(now) {
   harbour(focus(), state.time, indoors)
   boulevard.update(focus())
   updateStation(focus())
-  updateRoad(raining, focus(),dt)
+  updateRoad(raining, focus(), dt, valet.cycle)
   updateSights(focus(), state.ride?.heat)
   crowd.stream?.(focus())
   populate?.(focus())
@@ -3362,8 +3408,15 @@ function loop(now) {
     car.deform(hub.x, hub.z, 28)
     P.damage = car.wear.total
     announce('Front left puncture', 'F  Get out  ·  E  Change tyre')
-  } else if (destination) state.coast(destination)
-  else {
+  } else if (destination) {
+    state.coast(destination)
+    // Only direct links to the wash preview a dirty car. Driving here or
+    // travelling from the map always retains the actual vehicle condition.
+    if (car.soil && valetStops.includes(destination)) {
+      car.soil.film.x = 0.941
+      car.soil.film.y = 0.632
+    }
+  } else {
     const target = gates.find((g) => g.id === key)
     if (target) state.startSpeed(target)
     const pad = launchPads.find((p) => p[0] === key)
@@ -3400,6 +3453,7 @@ if (import.meta.env.DEV)
     crowd,
     law,
     roadLevel,
+    valet,
     roofscape,
     crossings: { bridges, tunnels, ceiling, terrain, drivingSurface, relief, nearest },
     camera,

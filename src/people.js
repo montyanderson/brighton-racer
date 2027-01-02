@@ -1,3 +1,5 @@
+import { illuminated } from './illumination.js'
+import { bayFloor } from './valet/plan.js'
 import { domeFloor } from './dome/plan.js'
 import { piazzaFloor, esplanadeWalks } from './piazzaPlan.js'
 import { standFloor, turfAt } from './turfPlan.js'
@@ -41,6 +43,8 @@ import { contactWalls } from './contactWalls.js'
 // change direction continuously without reversing the model in a single tick.
 
 export function floorAt(x, z, prior) {
+  const spray = bayFloor(x, z, relief)
+  if (spray != null) return spray
   const hall = domeFloor(x, z, relief)
   if (hall != null) return hall + 0.01
   const square = piazzaFloor(x, z, prior)
@@ -482,7 +486,7 @@ export function createCrowd(scene, people) {
     runner.travel = 0
   }
   const all = [driver, ...people, ...runners]
-  const models = streamPeople(scene, { mobile, safe, preload: true })
+  const models = streamPeople(scene, { mobile, safe, preload: true, light: illuminated })
   const shade = blob.clone()
   shade.opacity = 0.47
   const shadows = new T.InstancedMesh(tile, shade, all.length)

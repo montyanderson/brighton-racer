@@ -13,6 +13,8 @@ import largeRooms from './textures/shoprooms.jpg?no-inline'
 import smallRooms from './phone/shoprooms.jpg?no-inline'
 import smallFronts from './phone/fronts.jpg?no-inline'
 import { cityBlocks } from './districts.js'
+import { forecourts } from './valet/sites.js'
+import { forecourtShop } from './valet/plan.js'
 import { openMarket } from './market.js'
 import { relief, drape } from './grade.js'
 import { streetSigns, signPage } from './frontage.js'
@@ -380,10 +382,12 @@ export function makeCity(scene, preview = null, renderer) {
   landmarks(put, b, along, lamp, scene, surf)
   finish()
   surf.finish()
+  const updateWashes = forecourts(scene, renderer)
   const updateMarket = openMarket(scene, panels, renderer)
   const updateGardner = gardner(scene, panels, renderer)
   return blocks
-    ? (wet, p, dt) => {
+    ? (wet, p, dt, wash) => {
+        updateWashes(p, dt, wash)
         updateMarket(p, dt)
         updateGardner(p, wet)
         windows.uniforms.rain.value = wet ? 1 : 0
@@ -403,7 +407,7 @@ function landmarks(put, b, along, lamp, scene, surf) {
   const bloom = new T.IcosahedronGeometry(0.5, 0)
   for (const shop of data.shops) {
     const [x, z, a, w, name, type, street] = shop
-    if (!w || name === 'Brighton Bandstand' || archShop(shop)) continue
+    if (!w || name === 'Brighton Bandstand' || archShop(shop) || forecourtShop(shop)) continue
     const add = along(x, z, a)
     if (type === 'pub') {
       add(green, 0, 3.61, 0.241, w, 0.23, 0.326)

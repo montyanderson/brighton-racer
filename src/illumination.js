@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { mobile, safe } from './device.js'
+import { atYard } from './valet/plan.js'
 import { evening } from './daylight.js'
 import { beginLights, paintLight, finishLights } from './bodyLight.js'
 import { gridWidth, gridSpan, headUniforms, movingLight } from './movingLight.js'
@@ -229,12 +230,13 @@ export function streetLights(scene, sampleWalls, renderer) {
     const { x, z } = state.focus
     n = 0
     const scale = evening.lamps.value
+    const valet = atYard(x, z)
     const showPaint =
       !state.P.walk &&
       !state.ride &&
       !state.garage &&
       !car.spec.boat &&
-      (scale > 0.0001 || evening.wetSky.value > 0)
+      (scale > 0.0001 || evening.wetSky.value > 0 || valet != null)
     beginLights(state.P, showPaint)
     drive(state, camera, car, quality === 'eco')
     // Finish the dynamic texture transfer before the first shadow,
@@ -248,6 +250,19 @@ export function streetLights(scene, sampleWalls, renderer) {
         const y = l.y + l.height - 0.074
         glow(l.x, y, l.z, 1.87 * scale, 1.36 * scale, 0.679 * scale, l.kind === 1 ? 2.66 : 3.46)
         if (showPaint) paintLight(l.x, y, l.z, 1, 0.669, 0.371, (l.kind === 1 ? 1.71 : 3.88) * scale, 0.317)
+      }
+    }
+    if (showPaint && valet) {
+      const [u, v] = valet.local(x, z)
+      const lane = valet.lane(u)
+      const y = valet.level + valet.clearance - 0.058
+      if (v >= -3 && v < valet.depth && Math.abs(u - lane) < 3.23 && state.P.y < y) {
+        const weight = (0.51 + 0.367 * scale) * Math.min(1, (v + 3) / 3)
+        for (const a of [-1, 1])
+          for (const b of [-1, 1]) {
+            const [X, Z] = valet.point(lane + a * 1.37, valet.stop + b * 1.643)
+            paintLight(X, y, Z, 0.94, 1, 1.057, weight, 0.441)
+          }
       }
     }
     if (showPaint) finishLights()

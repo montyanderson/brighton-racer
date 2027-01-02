@@ -100,7 +100,7 @@ export function suspension(P) {
   P.gear = 1
   P.stopping = false
 }
-export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining) {
+export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining, pace) {
   const s = Math.sin(P.angle),
     c = Math.cos(P.angle)
   let fwd = P.vx * s - P.vz * c,
@@ -137,7 +137,8 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining) {
   P.powerSlide = ease(P.powerSlide || 0, powerSlide ? 1 : 0, powerSlide ? 9 : 5.7)
   P.wheelspin = ease(P.wheelspin || 0, spinning ? (keys.boost ? 28 : 16) : 0, spinning ? 12 : 8)
   P.spinDist = ((P.spinDist || 0) + P.wheelspin * dt) % (2000 * Math.PI)
-  const hold = braking || P.brakeDelay > 0 || (hand && !powerSlide)
+  const assist = pace != null && fwd >= pace
+  const hold = assist || braking || P.brakeDelay > 0 || (hand && !powerSlide)
   const limit = cooling(wear.faults, dt, hold || P.bag > 1.45 ? 0 : gas, keys.boost, speed, raining || wet)
   const payload = spec.forks ? (P.payload ?? 0) / spec.mass : 0
   const engine = ((1 - 0.42 * wear.front - 0.0015 * wear.total) * spec.power * limit) / (1 + payload)
@@ -166,6 +167,7 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining) {
     if (speed > 0.18 || gas) fwd -= 9.81 * Math.sin(P.pitch) * dt
     if (!gas) fwd = Math.sign(fwd) * Math.max(0, Math.abs(fwd) - dt * 1.23)
   }
+  if (pace != null && last < pace) fwd = Math.min(fwd, pace)
   fwd *= Math.exp(
     -dt * ((gas ? 0.043 : 0.13) + speed * drag + (tyre?.drag ?? 0) + (wet ? 1.22 : 0.36 * loose)),
   )

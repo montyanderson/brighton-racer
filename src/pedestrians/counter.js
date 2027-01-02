@@ -9,8 +9,8 @@ const hair = [0x281d1a, 0x734532, 0x472c29, 0x171716, 0xa2764b, 0x49342f]
 
 // A fixed counter team is independent of the global traffic generator.
 // Keep the same uniforms, faces and positions on every return visit.
-export function counterTeam(room, label = '') {
-  const models = streamPeople(room, { mobile, safe })
+export function counterTeam(room, label = '', light) {
+  const models = streamPeople(room, { mobile, safe, light })
   const staff = []
   let hash = 739
   for (const ch of label) hash = (Math.imul(hash, 31) + ch.codePointAt(0)) >>> 0
@@ -33,15 +33,17 @@ export function counterTeam(room, label = '') {
     p.g.rotation.y = yaw
     p.g.scale.set(scale * p.outfit.width, scale, scale)
     p.animate = walkCycle(p, index, p.outfit)
+    p.staffIndex = staff.length
     staff.push(p)
+    return p
   }
-  function update(dt, focus) {
+  function update(dt, focus, pose) {
     models.start()
     for (const p of staff) {
       const v = p.g.position
       const d = (v.x - focus.x) ** 2 + (v.z - focus.z) ** 2
       if (d > (safe ? 40 : 79) ** 2) continue
-      p.animate(0, dt)
+      p.animate(p.stepDistance || 0, dt)
       attend(p, focus, dt)
       const t = p.outfit.clock
       const greet = Math.max(0, 1 - d / 23)
@@ -52,6 +54,7 @@ export function counterTeam(room, label = '') {
       p.limbs[0].elbow.rotation.x = 0.88 + 0.239 * Math.cos(t * 1.87)
       p.limbs[1].shoulder.rotation.x = 0.213 + greet * 0.384
       p.limbs[1].elbow.rotation.x = 0.446 + greet * (0.55 + 0.321 * Math.sin(t * 2.4))
+      pose?.(p, p.staffIndex)
       p.g.updateMatrixWorld(true)
       models.add(p, Math.sqrt(d))
     }

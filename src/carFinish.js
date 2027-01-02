@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { evening } from './daylight.js'
 import { mobile } from './device.js'
+import { roadFilm } from './valet/finish.js'
 import { highlights } from './bodyLight.js'
 import scrapes from './abrasion.png'
 let abrasion
@@ -48,12 +49,13 @@ function scratches(s) {
 // The filtered environment supplies the broad bodywork response. A second,
 // sharper lobe comes from the very same street cube, before PMREM. Reading
 // the current binding keeps the garage, travel and context recovery in sync.
-export function polish(m, glass = false) {
+export function polish(m, glass, soil) {
   if (!m.isMeshStandardMaterial) return
   m.customProgramCacheKey = () => (glass ? 'driven-glass' : 'driven-paint')
   if (!glass && !mobile) m.defaultAttributeValues = { panelStrain: [0, 0] }
   m.onBeforeCompile = (s) => {
     highlights(s, glass)
+    roadFilm(s, glass, soil)
     if (mobile) return
     s.uniforms.streetProbe = {
       get value() {
@@ -66,11 +68,8 @@ export function polish(m, glass = false) {
       },
     }
     s.uniforms.drops = evening.wetSky
-    s.vertexShader =
-      'varying vec3 bodyPoint;\n' +
-      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n bodyPoint=position;')
     s.fragmentShader =
-      'varying vec3 bodyPoint; uniform samplerCube streetProbe; uniform float probeReady,drops;\n' +
+      'uniform samplerCube streetProbe; uniform float probeReady,drops;\n' +
       s.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
@@ -82,12 +81,14 @@ export function polish(m, glass = false) {
           // Thin beads on exposed surfaces disperse wet highlights.
           vec3 p=bodyPoint;
           float spread=0.;
-          if(drops>.0){
+          float wetPaint=max(drops,soaked);
+          if(wetPaint>.0){
             vec2 q=(p.xz+p.y*vec2(.79,1.13))*84.;
             vec2 id=floor(q);
             vec2 noise=fract(vec2(dot(id,vec2(.7548777,.5698403)),dot(id,vec2(.3247,.1193))));
             vec2 v=fract(q)-.214-.572*noise;
             float bead=(1.-smoothstep(.012,.061,dot(v,v)))*smoothstep(.465,.81,noise.x);
+            bead*=wetPaint;
             bead*=1.-smoothstep(.37,1.18,length(fwidth(q)));
             r.xy+=v*bead*.51;
             spread=bead*.61;
@@ -96,10 +97,10 @@ export function polish(m, glass = false) {
             glass
               ? `vec3 image=textureLod(streetProbe,r,.33+spread).rgb;
                float tint=clamp(diffuseColor.g*12.,0.,.48);
-               outgoingLight=outgoingLight*.94+image*vec3(.91,1.,1.06)*(.127+.072*tint+.421*glint);`
-              : `float glossy=1.-smoothstep(.244,.63,roughness);
-               vec3 image=textureLod(streetProbe,r,.653+roughness*3.27+spread).rgb;
-               float bounce=(.037+.206*glint+.028*drops)*glossy;
+               outgoingLight=outgoingLight*.94+image*vec3(.91,1.,1.06)*(.127+.072*tint+.421*glint)*(1.-.88*residue);`
+              : `float glossy=1.-smoothstep(.244,.63,roughnessFactor);
+               vec3 image=textureLod(streetProbe,r,.653+roughnessFactor*3.27+spread).rgb;
+               float bounce=(.037+.206*glint+.028*wetPaint+.038*roadFilm.w)*glossy;
                float skirt=smoothstep(.14,.83,bodyPoint.y);
                outgoingLight*=.774+.196*skirt;
                outgoingLight+=image*bounce*(.56+.44*skirt);`

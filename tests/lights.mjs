@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { beamScreen } from '../src/beamScreen.js'
 import { switches, blink } from '../src/switchgear.js'
-import { mainBeam, backingUp, brakesOn } from '../worker/vehicles.mjs'
+import { BoxGeometry, Mesh, MeshBasicMaterial } from 'three'
+import { fitLights, sockets, dentLamps } from '../src/optics.js'
+import { models, mainBeam, backingUp, brakesOn } from '../worker/vehicles.mjs'
 
 const n = 125,
   offset = n * n * 4
@@ -75,3 +77,26 @@ panel.step()
 assert.equal(state.lights, 0)
 assert.equal(panel.key('KeyI'), false)
 console.log('Beam intersections, deck separation and automatic cancellation passed')
+
+{
+  const spec = models.pelican
+  const lens = new BoxGeometry(0.177, 0.105, 0.031)
+  const white = new MeshBasicMaterial(),
+    red = new MeshBasicMaterial()
+  const high = new Mesh(lens, white),
+    rear = new Mesh(lens, red)
+  high.position.set(0.534, 1.902, -0.53)
+  rear.position.set(0.504, 0.778, 1.265)
+  fitLights([high, rear], spec, white, red, true)
+  const rig = sockets(spec)
+  assert.ok(rig.front.measured && rig.rear.measured)
+  assert.ok(Math.abs(rig.front.y - 1.902) < 0.001)
+  assert.ok(rig.front.z > -0.577 && rig.front.z < -0.541)
+  const group = lens.clone().translate(0.534, 1.902, -0.53)
+  const lamps = dentLamps([[white, group]], spec, white, red)
+  lamps.set(2)
+  assert.ok(group.attributes.color.getX(0) < 0.03)
+  lamps.set(0)
+  assert.equal(group.attributes.color.getX(0), 1)
+  lamps.dispose()
+}

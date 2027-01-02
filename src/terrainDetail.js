@@ -1,6 +1,7 @@
 // Refine individual terrain cells in the surveyed areas. The tyre contacts,
 // the visible mesh and draped OSM polygons all use the same diagonals.
 import cutting from './freshfield/cutting.json' with { type: 'json' }
+import { levelYard } from './valet/plan.js'
 import { piazzaCut } from './piazzaPlan.js'
 import { excavation } from './aquariumPlan.js'
 import { bayGrade } from './hospitalPlan.js'
@@ -132,6 +133,10 @@ export function terrainDetail(xs, zs, h) {
       }
     }
   }
+  // The valeting pads are level across each lane. Blend into the
+  // forecourt before the main road and keep the existing bridge above.
+  detailPatch(1600, 960, 1664, 1016, levelYard)
+  detailPatch(1952, 1392, 2032, 1448, levelYard)
   detailPatch(-48, 720, 0, 752, excavation)
   detailPatch(-1072, 512, -768, 664, piazzaCut)
   return patches

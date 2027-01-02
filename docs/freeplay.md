@@ -43,6 +43,12 @@ Desktop also has **Aperture**, **Focus** and **Film**. Set a longer lens and try
 
 Finish all 12 and choose **Contact sheet** in the album to save the collection as one image. Only small previews of the twelve locations are saved to this browser. Full-resolution photographs are available while the preview is open. Save any you want to keep. Nothing is uploaded.
 
+## Car washes
+
+Drive onto wet grass, along the beach or through the waves to pick up dirt and salt. [Wizard](https://brightonracer.com/?start=wizard) has two bays on Eastern Road. The [Marina](https://brightonracer.com/?start=marina-wash) has three longer bays. Both direct links start you with a dirty car.
+
+Hold **W** or **↑** to roll in. The bay slows you down when you line up straight. Use **C** twice for the windscreen view. Folding roofs close before the crew begins. Use **S** or **↓** to leave, including partway through a wash. [See the site notes](valet.md) for more on the crew and tyre imprints.
+
 ## Collision damage
 
 A hard hit can put out a headlamp, crack a window or split the radiator. Press **C** twice to look through the damaged windscreen. Your remaining headlamp still casts a beam at night. Other drivers see which lights went out. Dents, tyre pressure, glass, fragments and engine temperature are simulated on your device.

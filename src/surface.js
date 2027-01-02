@@ -1,3 +1,4 @@
+import { bayFloor } from './valet/plan.js'
 import { domeFloor } from './dome/plan.js'
 import { piazzaFloor } from './piazzaPlan.js'
 import { yard, rise } from './freshfield/plan.js'
@@ -45,12 +46,15 @@ export function shingleAt(x, z) {
     skateHeight(x, z) != null
   )
     return false
+  if (x > 1960 && x < 2026 && z > 1393 && z < 1443 && bayFloor(x, z, relief) != null) return false
   if (x >= 3040 && z >= 1496 && cliffHeight(x, z, relief) != null) return false
   return roadMargin(x, z) > 0.16
 }
 // Terrain is the road surface in the centre. Paving and the road ribbons in
 // the outer districts are raised above the triangulated landscape.
 export function grade(x, z) {
+  const spray = bayFloor(x, z, relief)
+  if (spray != null) return spray
   if (yard(x, z)) return relief(x, z) + rise(x, z)
   const campus = campusFloor(x, z, relief)
   if (campus != null) return campus

@@ -17,6 +17,7 @@ import { marinaStops } from './harbourPlan.js'
 import { aquariumGate, zipGate } from './esplanadePlan.js'
 import { excursions } from './excursionPlan.js'
 import { beachVisits, matches } from './volleyPlan.js'
+import { valetStops } from './valet/plan.js'
 import { garageStops } from './workshopPlan.js'
 import { sights } from './landmarkPlan.js'
 import { restaurant, bar } from './palmPlan.js'
@@ -139,6 +140,7 @@ export const stops = [
   ...fairStops,
   ...sights,
   ...garageStops,
+  ...valetStops,
   storageVisit,
   ...beachVisits,
   ...matches,

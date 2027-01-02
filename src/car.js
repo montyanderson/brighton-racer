@@ -1,5 +1,6 @@
 import { glazing as fitScreen } from './laminate.js'
 import { fitLights, sockets, dentLamps } from './optics.js'
+import { residue } from './valet/service.js'
 import { polish, underbody } from './carFinish.js'
 import { lightBar } from './responseCars.js'
 import { specials, models, fleet, collection, roadSlot } from '../worker/vehicles.mjs'
@@ -475,8 +476,9 @@ function finishCar(root, body, wheels, bags, paint, tail, shadowMesh, spec, priv
   // Consolidate the moving vehicle by material while keeping dentable vertices.
   const parts = body.children.filter((o) => !bags.includes(o))
   const glazing = glass.clone()
-  polish(paint)
-  polish(glazing, true)
+  const soil = residue(spec)
+  polish(paint, false, soil)
+  polish(glazing, true, soil)
   const contact = underbody(shadowMesh, wheels, spec)
   for (let o of parts) if (o.material === glass || o.material === sideGlass) o.material = glazing
   fitLights(parts, spec, light, tail, true)
@@ -536,6 +538,7 @@ function finishCar(root, body, wheels, bags, paint, tail, shadowMesh, spec, priv
     deform,
     wear,
     glass: glazing,
+    soil,
     screen,
     dispose() {
       root.removeFromParent()

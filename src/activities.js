@@ -68,6 +68,8 @@ const marks = [
   '#f7d76e',
 ]
 const drives = new Set([
+  'wizard',
+  'marina-wash',
   'racecourse',
   'grandstand',
   'hospital',

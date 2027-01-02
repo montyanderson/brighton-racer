@@ -66,7 +66,7 @@ export function highlights(shader, glass) {
      vec3 eye=normalize(cameraPosition-coachPoint);
      vec3 ray=reflect(-eye,n);
      float mask=pow(1.-clamp(dot(eye,n),0.,1.),4.);
-     float satin=smoothstep(.173,.63,roughness);
+     float satin=smoothstep(.173,.63,roughnessFactor);
      for(int k=0;k<${count};k++){
        if(k>=coachCount)break;
        vec3 l=coachLamp[k].xyz-coachPoint;

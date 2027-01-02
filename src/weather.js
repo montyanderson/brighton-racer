@@ -1,3 +1,4 @@
+import { lather } from './valet/soapsuds.js'
 import { rand } from './art.js'
 import { mobile, safe } from './device.js'
 
@@ -58,8 +59,8 @@ export function weather(renderer) {
     renderer.domElement.classList.toggle('wet', wet)
     return wet
   }
-  function draw(t, cockpit, speed, camera, screen = false) {
-    if (!wet) return
+  function draw(t, cockpit, speed, camera, screen = false, wash) {
+    if (!wet && !wash) return
     const w = innerWidth,
       h = innerHeight
     if (w !== layer.width || h !== layer.height) {
@@ -81,7 +82,7 @@ export function weather(renderer) {
       const upper = screen ? y(top) : 0
       g.moveTo(0, upper)
       g.lineTo(w, upper)
-      g.lineTo(w, y(-0.114))
+      g.lineTo(w, y(wash ? -0.037 : -0.114))
       g.lineTo(x(0.706), bottom)
       g.lineTo(x(0.41), bottom)
       g.lineTo(x(0.278), y(-0.067))
@@ -108,15 +109,22 @@ export function weather(renderer) {
     g.lineWidth = cockpit ? 0.956 : 1.24
     g.strokeStyle = cockpit ? '#e2f3ff39' : '#e2f3ff61'
     g.beginPath()
-    const phase = (1 - Math.cos(t * 4.64)) * 0.5
+    const phase = wash
+      ? (1 - Math.cos(Math.max(0, wash.rinse - 0.65) * ((Math.PI * 2) / 0.35))) * 0.5
+      : (1 - Math.cos(t * 4.64)) * 0.5
     const count = mobile ? (safe ? 298 : 474) : drops.length
-    for (let j = 0; j < count; j++) {
-      const [u, v, r] = drops[j]
-      const x = ((u + t * 0.172 * r) % 1) * w,
-        y = ((v + t * (1.31 + r)) % 1) * h
-      g.moveTo(x, y)
-      g.lineTo(x + 3 + (x - w * 0.5) * speed * 0.00054, y + 8 + r * 17)
+    if (wash) {
+      g.globalAlpha = Math.min(1, Math.max(0, (wash.wet - 0.48) * 2.05)) * (1 - wash.dry)
+      if (screen) lather(g, drops, count, wash, w, h, focal, bottom, home, arcs)
     }
+    if (!wash)
+      for (let j = 0; j < count; j++) {
+        const [u, v, r] = drops[j]
+        const x = ((u + t * 0.172 * r) % 1) * w,
+          y = ((v + t * (1.31 + r)) % 1) * h
+        g.moveTo(x, y)
+        g.lineTo(x + 3 + (x - w * 0.5) * speed * 0.00054, y + 8 + r * 17)
+      }
     g.stroke()
     if (!cockpit) return
     if (screen) {
@@ -155,6 +163,7 @@ export function weather(renderer) {
           g.fillRect(x - 0.474 * swell, y + 0.254 * swell, 1.337, 1.143)
         }
       }
+      g.globalAlpha = 1
       blades(g, phase, focal, top, bottom, home, w)
     }
     g.restore()

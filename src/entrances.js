@@ -1,3 +1,4 @@
+import { relocateForecourt } from './valet/plan.js'
 import { theatreDoors } from './dome/plan.js'
 import { archTenants, kiosks } from './piazzaPlan.js'
 import { locateShop, northTenants } from './centre/plan.js'
@@ -9,7 +10,7 @@ import { liftSite } from './terracePlan.js'
 // Don't mutate the source array when moving a hand-built venue's door.
 export function placeEntrances(shops) {
   const result = shops.map((s) =>
-    s[4] === 'Brighton Bandstand' ? [...s.slice(0, 3), 0, ...s.slice(4)] : locateShop(s),
+    s[4] === 'Brighton Bandstand' ? [...s.slice(0, 3), 0, ...s.slice(4)] : relocateForecourt(locateShop(s)),
   )
   for (const [name, x, z, a, w] of [
     ...venueDoors,

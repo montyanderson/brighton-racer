@@ -87,7 +87,7 @@ function stitch(src) {
   g.boundingBox = src.boundingBox
   return g
 }
-export function streamPeople(scene, { mobile = false, safe = false, preload = false } = {}) {
+export function streamPeople(scene, { mobile = false, safe = false, preload = false, light } = {}) {
   if (preload) {
     for (const i of new Set(distant)) template(i, 2)
     for (const i of cuts.keys()) {
@@ -100,6 +100,9 @@ export function streamPeople(scene, { mobile = false, safe = false, preload = fa
     new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.832, metalness: 0.017 }),
     uniform,
   )
+  // Outdoor figures share the lamp field and receive passing headlight
+  // beams. Indoor counter staff use the room's own lighting.
+  if (light) light(material)
   const depth = motion(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }), uniform)
   material.shadowSide = T.FrontSide
   material.name = 'Street clothing'
