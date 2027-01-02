@@ -87,9 +87,88 @@ export function toot(spec, level = 1, pan = 0, duration) {
 export function impact(k) {
   if (hit && !muted) play(hit).g.value = Math.min(0.72, k * 0.025)
 }
+// Short mechanical sounds share the master mute and never create a context.
+// Folded rubber taps once per revolution, with a little grit as the rim wears.
+const wheelSamples = new Map()
+function wheelSample(kind) {
+  if (wheelSamples.has(kind)) return wheelSamples.get(kind)
+  const burst = kind === 'air',
+    nut = kind === 'nut'
+  const length = burst ? 0.81 : nut ? 0.084 : 0.119
+  const sample = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * length), ctx.sampleRate)
+  const a = sample.getChannelData(0)
+  let last = 0,
+    low = 0
+  for (let i = 0; i < a.length; i++) {
+    const t = i / ctx.sampleRate
+    const n = Math.random() - 0.5
+    low = low * 0.891 + 0.109 * n
+    const grit = n - last
+    last = n
+    const air =
+      (0.314 * grit + 0.598 * low) * Math.exp(-5.5 * t) +
+      Math.exp(-32 * t) * Math.sin(t * (902 - 947 * t)) * 0.416
+    const tap = nut
+      ? Math.exp(-78 * t) * (0.426 * grit + 0.44 * Math.sin(t * 9510) + 0.184 * Math.sin(t * 19549))
+      : Math.exp(-53 * t) * (0.867 * Math.sin(t * (820 - 1113 * t)) + 0.479 * low + 0.105 * grit)
+    a[i] = (burst ? air : tap) * Math.min(1, t / 0.0019, (length - t) / 0.014)
+  }
+  wheelSamples.set(kind, sample)
+  return sample
+}
+export function tyreBurst() {
+  if (!ctx || muted || document.hidden) return
+  play(wheelSample('air')).g.value = 0.213
+}
+let folded,
+  ratchet = -1
+export function rollingTyre(state, wear, r) {
+  if (!ctx) return
+  const { P, job } = state
+  const level = wear?.flat[wear.worst] || 0
+  const running =
+    level > 0.53 &&
+    P.speed > 1.31 &&
+    !P.air &&
+    !P.walk &&
+    !P.afloat &&
+    !state.paused &&
+    !state.ride &&
+    !muted &&
+    !document.hidden
+  if (running) {
+    folded ??= play(wheelSample('tap'), true)
+    const frequency = P.speed / (Math.PI * 2 * r)
+    folded.s.playbackRate.setTargetAtTime(Math.min(3.4, 0.119 * frequency), ctx.currentTime, 0.027)
+    const strength = Math.min(1, P.speed / 9) * (level - 0.53) * (0.227 + 0.07 * wear.abrasion[wear.worst])
+    folded.g.setTargetAtTime(strength, ctx.currentTime, 0.034)
+  } else if (folded) {
+    folded.g.setTargetAtTime(0, ctx.currentTime, 0.012)
+    folded.s.stop(ctx.currentTime + 0.075)
+    folded = null
+  }
+  if (job?.tyre) {
+    const stage = (job.elapsed - job.approach) / job.duration
+    const step = Math.floor(stage * 25)
+    if (
+      !muted &&
+      step !== ratchet &&
+      ((stage > 0.218 && stage < 0.401) || (stage > 0.622 && stage < 0.773))
+    ) {
+      const click = play(wheelSample('nut'))
+      click.s.playbackRate.value = 0.812 + 0.12 * (step % 3)
+      click.g.value = 0.128
+    }
+    ratchet = step
+  } else ratchet = -1
+}
 export function update(rpm, gas, skid, quiet, state, shoreDistance) {
   if (!ctx) return
   let t = ctx.currentTime
+  if (!state && folded) {
+    folded.s.stop()
+    folded = null
+  }
   ambience(state, shoreDistance, t)
   const craft = state?.ride?.flight?.p
   rotorNoise(craft?.plane ? null : craft, t)

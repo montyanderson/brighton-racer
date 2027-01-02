@@ -1,4 +1,5 @@
 import { driveProfile } from './drives.js'
+import { tyreHit } from './tyrePressure.js'
 // Speeds in metres per second. All state belongs to an individual vehicle.
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi))
 export function damageModel(bus = false, spec = {}) {
@@ -11,19 +12,21 @@ export function damageModel(bus = false, spec = {}) {
       zones.push({ x: i * width * 0.77, z: s * length, side: false, amount: 0 })
       zones.push({ x: s * width, z: i * length * 0.61, side: true, amount: 0 })
     }
-  const wear = { front: 0, rear: 0, left: 0, right: 0, total: 0 }
+  const wear = { front: 0, rear: 0, left: 0, right: 0, total: 0, tyres: null }
   let active = []
   function strike(x, z, speed) {
     if (!speed) {
       active = []
       for (const q of zones) q.amount = 0
-      for (const k in wear) wear[k] = 0
+      wear.front = wear.rear = wear.left = wear.right = wear.total = 0
+      wear.tyres = null
       return
     }
     if (speed < 4.6) return
     const energy = clamp((speed * speed - 20) / (bus ? 1150 : 710), 0, 1)
     const side = Math.abs(z) / length < 0.78 && Math.abs(x) > 0.63 * width
     const key = side ? (x < 0 ? 'left' : 'right') : z < 0 ? 'front' : 'rear'
+    tyreHit(wear, spec, bus, x, z, speed)
     wear[key] = Math.min(1, wear[key] + energy * 0.96)
     wear.total = Math.min(100, wear.total + energy * 51 + Math.sqrt(energy) * 6)
     for (const q of zones) {
@@ -96,7 +99,8 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining) {
   } = driveProfile(spec)
   const loose = (Number(sand) || 0) * ground
   const pavement = wet ? 0.48 : (raining ? 0.82 : 1) * (1 - 0.29 * loose)
-  const grip = spec.grip * pavement * (1 - 0.23 * Math.max(wear.left, wear.right))
+  const tyre = wear.tyres
+  const grip = spec.grip * pavement * (1 - 0.23 * Math.max(wear.left, wear.right)) * (tyre?.grip ?? 1)
   const steer = +!!keys.d - !!keys.a
   const ease = (a, b, k) => a + (b - a) * (1 - Math.exp(-dt * k))
   const braking = gas * fwd < -0.04 || (keys.w && keys.s)
@@ -127,7 +131,10 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining) {
     const stop = hand ? brakes * 0.617 : brakes
     const slow = Math.max(
       0.55,
-      stop * pavement * (1 - 0.152 * wear.front - 0.092 * Math.max(wear.left, wear.right)) +
+      stop *
+        pavement *
+        (tyre?.stop ?? 1) *
+        (1 - 0.152 * wear.front - 0.092 * Math.max(wear.left, wear.right)) +
         Math.sign(fwd) * 9.81 * Math.sin(P.pitch),
     )
     fwd = Math.sign(fwd) * Math.max(0, speed - dt * slow)
@@ -136,11 +143,13 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining) {
     if (speed > 0.18 || gas) fwd -= 9.81 * Math.sin(P.pitch) * dt
     if (!gas) fwd = Math.sign(fwd) * Math.max(0, Math.abs(fwd) - dt * 1.23)
   }
-  fwd *= Math.exp(-dt * ((gas ? 0.043 : 0.13) + speed * drag + (wet ? 1.22 : 0.36 * loose)))
+  fwd *= Math.exp(
+    -dt * ((gas ? 0.043 : 0.13) + speed * drag + (tyre?.drag ?? 0) + (wet ? 1.22 : 0.36 * loose)),
+  )
   fwd = Math.max(-13, fwd)
   P.steer = ease(P.steer, steer, steer ? 7.2 : 10.6)
   const rate = Math.min(speed * 0.31, 2.11 / (1 + speed * 0.032))
-  const yaw =
+  let yaw =
     spec.steer *
     (spec.bike ? 1 - (P.wheelie || 0) * 0.645 : 1) *
     P.steer *
@@ -148,6 +157,10 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining) {
     rate *
     (powerSlide ? 0.979 : hand ? 1.72 : 1) *
     (0.73 + 0.27 * grip)
+  if (tyre) {
+    const pull = tyre.pull * Math.sign(fwd) * Math.min(1, Math.abs(fwd) / 9)
+    yaw = yaw * tyre.steer + pull * (braking ? 1.48 : 1)
+  }
   P.yaw = ease(P.yaw, yaw, slide ? 3.6 : powerSlide ? 6.6 : hand ? 4.6 : 8.4)
   const rear = powerSlide ? 2.14 : hand ? 1.47 : slide ? 2.38 : 10.3 - 8.16 * P.powerSlide
   side *= Math.exp(-dt * grip * rear)

@@ -5,6 +5,7 @@ export { trafficInfo, models } from '../worker/vehicles.mjs'
 import { coachbuild, factory } from './coachbuilder.js'
 import { details, busDetails } from './coachwork.js'
 import { damageModel } from './dynamics.js'
+import { cleanWheels } from './flatWheel.js'
 import { mobile } from './device.js'
 import { rigidPanels } from './trafficTrim.js'
 import { combinePanels, dentNormals } from './bodyGeometry.js'
@@ -95,6 +96,7 @@ const grille = new T.MeshStandardMaterial({
   metalness: 0.28,
 })
 const rubberTrim = steel(0x292932, 0.52, 0.09)
+rubber.userData.tyre = rubberTrim.userData.tyre = true
 const brake = steel(0xb31013, 0.31, 0.45)
 const gunmetal = steel(0x43464c, 0.26, 0.68)
 const ring = new T.TorusGeometry(1, 0.029, 6, 56)
@@ -475,6 +477,7 @@ function finishCar(root, body, wheels, bags, paint, tail, shadowMesh, spec, priv
   const { wear, strike, shape } = damageModel(spec.bus, spec)
   function deform(x, z, speed) {
     strike(x, z, speed)
+    if (!speed) cleanWheels(wheels)
     for (const [geo, base, normals] of panels) {
       const { position, normal } = geo.attributes
       // A bumper hit can leave entire material groups untouched.
@@ -502,6 +505,7 @@ function finishCar(root, body, wheels, bags, paint, tail, shadowMesh, spec, priv
       shadowMesh.removeFromParent()
       shadowMesh.material.dispose()
       this.nose?.dispose()
+      cleanWheels(wheels)
       for (const [geometry] of panels) geometry.dispose()
       this.look?.dispose()
       for (const material of [paint, tail, glazing, ...privateTrim]) material.dispose()

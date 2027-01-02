@@ -4,6 +4,8 @@
 
 Explore Brighton and Hove on foot, on horseback, by helicopter, by seaplane, by train, on a jet ski, by speedboat or in one of 116 road vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or take a convertible into the Channel. Freeplay opens by default.
 
+**[Try a roadside tyre change](https://brightonracer.com/?start=flat-tyre&car=gt)** in Portslade. Press F to step out beside the flat, then E to change it. Drive into the open bay at Kwik Fit to repair the remaining dents.
+
 **[Shoot hoops on Brighton Beach](https://brightonracer.com/?start=beach-hoops)**. Aim with A and D, press C to bank a shot off the glass and release Space in the green. [Explore the arches](https://brightonracer.com/?start=west-arches) beside the i360 or [take the car down the Metropole ramp](https://brightonracer.com/?start=metropole-ramp). See [the seafront survey and controls](docs/kings-road.md).
 
 **[Watch the sunset over the West Pier](https://brightonracer.com/?start=sunset)** or [race around the ruins](https://brightonracer.com/?start=channel-run). The cast-iron legs are solid. Leave room to turn between them.
@@ -91,7 +93,7 @@ See [Freeplay](docs/freeplay.md) for routes, controls, simulation and tests. For
 | Power slide | Hold W and Space, then steer |
 | Enter or leave a car, return to the car from a boat | F |
 | Switch between car, jet ski and speedboat in open water | E |
-| Interact, board or leave a ride, quit a race, shift or drift | E |
+| Interact, change a tyre, board or leave a ride, quit a race, shift or drift | E |
 | Choose or customise a vehicle | G |
 | Map, activities and destinations | M |
 | Change map section or move through the list | ← → or ↑ ↓ |
@@ -123,6 +125,7 @@ Touch controls appear on mobile. Select the online count to leave or rejoin mult
 | Time of day, headlights and water | `src/daylight.js`, `src/illumination.js`, `src/channel.js` |
 | Bowling, crazy golf and the Boulevard | `src/leisure.js`, `src/tenpin.js`, `src/putting.js`, `src/boulevard.js` |
 | Marina and seafront rides | `src/moorings.js`, `src/volks.js`, `src/observation.js` |
+| Tyres, wheel strikes and roadside repairs | `src/tyrePressure.js`, `src/flatWheel.js`, `src/tyreStop.js` |
 | King’s Road Arches, ramps and the Pump Room | `src/piazzaPlan.js`, `src/kingArches.js`, `src/pumpRoom.js` |
 | Beach basketball and court art | `src/hoops.js`, `src/beachBasketball.js`, `src/beachPaint.js` |
 | Speed runs, records and timing boards | `src/speedPlan.js`, `src/speedChecks.js`, `src/speedBoards.js` |

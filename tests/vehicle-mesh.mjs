@@ -22,6 +22,8 @@ try {
   const report = await page.evaluate(async () => {
     const { trafficCar, catalogue, trafficPaint, trafficInfo } = await import('/src/car.js')
     const { trafficDisplay } = await import('/src/trafficDisplay.js')
+    const { deflate } = await import('/src/tyrePressure.js')
+    const { poseTyres } = await import('/src/flatWheel.js')
     const { buildShell, preparedCar, distantCar } = await import('/src/distantCars.js')
     const { units, loadTrafficShells } = await import('/src/trafficShells.js')
     if (preparedCar(trafficInfo(0))) throw Error('Unexpected preloaded car')
@@ -115,6 +117,39 @@ try {
             if (Math.abs(a[j] - snapshots[i][j]) > 0.000001) throw Error('Repair ' + type)
         })
         count++
+      }
+      if (!car.spec.bike) {
+        for (let i = 0; i < 4; i++) {
+          const w = car.wheels[i],
+            pos = w.hub.position.clone()
+          const source = w.rim.children.find((m) => m.material.userData.tyre)
+          if (!source) throw Error('No rubber ' + type)
+          const shared = source.geometry.attributes.position.array,
+            copy = shared.slice()
+          const count = w.hub.children.length
+          car.deform(pos.x, pos.z, 32)
+          if (car.wear.tyres?.worst !== i) throw Error('Wrong wheel ' + type + ' ' + i)
+          deflate(car.wear.tyres, 3, 31)
+          poseTyres(car, { dist: 0 })
+          if (w.hub.position.y >= pos.y - 0.019 || source.visible || !w.patch?.parts.length)
+            throw Error('No collapse ' + type)
+          for (const { rubber } of w.patch.parts) {
+            const a = rubber.geometry.attributes.position.array
+            for (let j = 1; j < a.length; j += 3) {
+              if (!Number.isFinite(a[j]) || a[j] * w.hub.scale.y + w.hub.position.y < -0.012)
+                throw Error('Tyre below road ' + type)
+            }
+          }
+          if (shared.some((a, j) => a !== copy[j])) throw Error('Modified shared geometry ' + type)
+          if (!Number.isFinite(car.body.rotation.x + car.body.rotation.z))
+            throw Error('Invalid suspension ' + type)
+          car.deform(0, 0, 0)
+          if (w.patch || !source.visible || w.hub.children.length !== count)
+            throw Error('Retained deflated wheel ' + type)
+          w.hub.position.copy(pos)
+          car.body.position.y = 0
+          car.body.rotation.set(0, 0, 0)
+        }
       }
       car.dispose()
     }

@@ -20,6 +20,7 @@ import { treeSight } from './treeModel.js'
 import { driftGames } from './driftPark.js'
 import { driftCourses } from './drift.js'
 import { tyreSmoke } from './tyreSmoke.js'
+import { rimSparks } from './rimSparks.js'
 import { plazaFleet } from './boulevard.js'
 import { leisure } from './leisure.js'
 import { atBowl, atCafe, atGolf, golfStart, bowlStart, foodStop, laneAt } from './leisurePlan.js'
@@ -85,6 +86,9 @@ import { garage } from './garage.js'
 import { restoreLook } from './finish.js'
 import { tyreMarks } from './rubber.js'
 import { drivetrain, suspension } from './dynamics.js'
+import { deflate, tyreNames, tyreStatus } from './tyrePressure.js'
+import { poseTyres } from './flatWheel.js'
+import { serviceTools, tyreBeside } from './tyreStop.js'
 import { teaRoom } from './pearls.js'
 import { pearls, theatre } from './gardner.js'
 import { multiplayer } from './online.js'
@@ -249,6 +253,7 @@ addEventListener('resize', () => {
 const sea = channel(scene)
 const seaSpray = spindrift(scene)
 const tyreCloud = tyreSmoke(scene)
+const rimSpray = rimSparks(scene)
 const deckSilhouette = promenade(scene)
 const ruins = westPier(scene)
 const seabirds = herringGulls(scene, camera)
@@ -404,6 +409,26 @@ const skidTrails = tyreMarks(scene, playerSurface)
 const populate = suburbs(people)
 const localFleet = neighbourhoodCars(spawn, display)
 const focus = () => (P.walk ? driver.g.position : P)
+const spare = serviceTools(state, driver, announce)
+function serviceHeight(p) {
+  if (!P.roof) return floorAt(p.x, p.z, p.y)
+  const roof = safeFooting(p.x, p.z, P.y)
+  return roof ? roofHeight(roof, p.x, p.z) + 0.017 : NaN
+}
+function accessibleTyre() {
+  const p = driver.g.position,
+    j = tyreBeside(state, car, p)
+  if (!j) return
+  j.y = serviceHeight(j)
+  if (!Number.isFinite(j.y) || Math.abs(j.y - p.y) > 1.04 || noRoom(j, traffic, state)) return
+  const walls = localWalls(p),
+    base = terrain(p.x, p.z)
+  if (acrossWall(p, j, walls, base) || acrossWall(j, P, walls, base)) return
+  return j
+}
+function serviceBlocked(j) {
+  return noRoom(j, state.nearbyCars ?? traffic, state) || !Number.isFinite(serviceHeight(driver.g.position))
+}
 const flight = aerobatics(state, flightClearance)
 const tricks = airPanel(state, launchPads)
 const online = multiplayer(scene, state, driver, () => car, draw, playerImpact, announce)
@@ -1045,6 +1070,10 @@ function action(code, down) {
     return
   }
   if (state.paused) return
+  if (state.job?.tyre) {
+    if (['KeyE', 'KeyF', 'KeyR'].includes(code)) spare.end(true)
+    return
+  }
   if (trials.paceKey(code) || tricks.navigate(code) || flight.key(code)) return
   if (state.work?.spray && (code === 'KeyC' || code === 'KeyF')) return
   if (state.drift && code === 'KeyR') return drifting.start(state.drift.course)
@@ -1073,6 +1102,10 @@ function action(code, down) {
     return
   }
   if (code === 'KeyE') {
+    if (P.walk && car.wear.tyres) {
+      const j = accessibleTyre()
+      if (j) return spare.start(j)
+    }
     if (P.roof || P.air) return
     const port = bySeaplane(focus())
     if (port) return state.startFlight(seaplane, port)
@@ -1951,7 +1984,13 @@ function crash(speed, x, z) {
     length = car.spec.bus ? 4.61 : (car.spec.halfLength ?? 2.28),
     lz = clamp(Z * c - X * s, -length, length)
   if (speed >= 4.6) {
+    const count = car.wear.tyres?.count || 0
     car.deform(lx, lz, speed)
+    if (car.wear.tyres?.count > count && !P.walk) {
+      audio.tyreBurst()
+      if (!state.trial && !state.work && !state.drift && !state.live?.active)
+        announce(tyreStatus(car.wear.tyres), 'F  Get out  ·  E  Change tyre')
+    }
     P.damage = car.wear.total
     burst(x, P.y + 0.52, z, Math.min(58, Math.floor(speed * 1.43)), Math.min(16, speed * 0.49), bits, 0.085)
     if (speed > 17) burst(x, P.y + 1.07, z, 22, 6, shards, 0.069)
@@ -2096,6 +2135,7 @@ function drive(dt) {
   const sand = (P.loose = P.roof ? 0 : looseGround(P, gripLoss)),
     wet = P.y < -8.96 && !P.air
   const turn = +!!keys.d - !!keys.a
+  if (car.wear.tyres) deflate(car.wear.tyres, dt, P.speed, !P.air && !wet && !sand)
   if (car.spec.boat) pilot(P, keys, dt, raining)
   else if (state.trial?.book) trials.accelerate(dt)
   else if (!P.walk && P.air <= 0) drivetrain(P, keys, car.spec, car.wear, dt, slide, wet, sand, raining)
@@ -2140,7 +2180,7 @@ function drive(dt) {
   P.dist += fwd * dt
   if (P.walk) {
     if (state.job) {
-      takeStep(dt)
+      if (!spare.move(car, dt, serviceHeight, serviceBlocked)) takeStep(dt)
       return
     }
     P.skid = 0
@@ -2197,6 +2237,7 @@ function blocked(from, to) {
   return false
 }
 const law = police(state, nearest, blocked, announce, () => {
+  if (state.job?.tyre) spare.end(true)
   state.job = null
   travel(1)
   announce('Busted', 'Returned to Old Steine')
@@ -2433,6 +2474,7 @@ function cameraUpdate(dt) {
     rim.rotation.x =
       -(P.dist + (i % 2 ? P.spinDist || 0 : 0)) / (car.spec.bus ? 0.469 : (radius ?? car.spec.radius ?? 0.35))
   })
+  poseTyres(car, P, state.job?.tyre ? state.job : null)
   // The tag axle follows the rear bogie. Brush hubs stay with the road
   // wheels, independent of the body spring and dive.
   if (car.root.tandem)
@@ -2678,6 +2720,7 @@ function cameraUpdate(dt) {
     if (portrait && mobile && innerHeight >= 660 && !state.ride && !state.work?.spray)
       camera.rotateX(-(P.walk ? 0.055 : 0.106) * portrait)
   }
+  if (state.job?.tyre) spare.watch(camera, blocked)
   camera.position.y += (rand() - 0.5) * P.shake
   camera.rotation.z += (rand() - 0.5) * P.shake * 0.16
   camera.fov = approach(
@@ -2725,6 +2768,7 @@ function cameraUpdate(dt) {
           : null
   state.target = P.walk ? nearbyVehicle() : null
   state.vehicle = car.spec.name
+  state.tyreHelp = car.wear.tyres ? tyreStatus(car.wear.tyres) : ''
   state.facing = -driver.g.rotation.y
   state.camAngle = state.ride?.flight?.p.angle ?? state.ride?.riding?.p.angle ?? camAngle
   state.moved = moved
@@ -2776,6 +2820,16 @@ function cameraUpdate(dt) {
                                       (terraceStops.includes(ticket) ? 'Madeira Lift' : ticket[1])
                                     : !state.job && stationAction(f, P.walk)?.[1]
   if (!P.roof && !P.air && bySeaplane(f)) state.railHelp = 'E  Fly seaplane'
+  if (car.wear.tyres || state.job?.tyre) {
+    const j = P.walk && accessibleTyre()
+    if (state.job?.tyre) state.railHelp = state.job.fitted ? 'Lowering the jack' : 'E  Stop repair'
+    else if (j) state.railHelp = 'E  Change tyre  ·  ' + j.label
+    else if (!state.railHelp && !state.job) {
+      if (P.walk && (!state.target || state.target.t === P) && near(f, P) < 6.32)
+        state.railHelp = 'Walk to the ' + tyreNames[car.wear.tyres.worst].toLowerCase() + ' wheel'
+      if (!P.walk && !P.air && !P.afloat && P.speed < 2.9) state.railHelp = 'F  Get out to change a tyre'
+    }
+  }
   const beachName =
     (atHoops(f) && 'Brighton Beach Court') ||
     archDistrict(x, z, y) ||
@@ -2965,6 +3019,7 @@ function loop(now) {
   }
   state.entrance = car.spec.bus ? null : forecourt(P)
   cameraUpdate(dt)
+  rimSpray(state, car, dt, raining)
   seabirds(focus(), state, shoreDistance)
   treeSight(focus(), !state.ride && !P.eye && P.mode < 2, state.work?.spray && state.work.field)
   eveningLights(state, camera, car, renderer.domElement.height)
@@ -2972,6 +3027,7 @@ function loop(now) {
   clipShadows?.(sun)
   online(dt, focus())
   crowd.render(focus(), dt, camera)
+  audio.rollingTyre(state, car.wear.tyres, car.spec.bus ? 0.468 : (car.spec.radius ?? 0.354))
   audio.update(
     P.rpm,
     (keys.w || (!!state.trial?.book && !state.trial.book.me.finish && state.trial.book.stage !== 'ready')) &&
@@ -3035,7 +3091,18 @@ function loop(now) {
   const destination =
     bikeStarts.find((b) => b[0] === key) ||
     stops.find((s) => s[0] === key || (key === 'kemptown' && s[0] === 'kemp-town'))
-  if (destination) state.coast(destination)
+  if (key === 'flat-tyre') {
+    state.coast(garageStops[2])
+    if (car.spec.bike || car.spec.boat)
+      state.replaceVehicle(
+        restoreLook(trafficCar(scene, catalogue.find((c) => c.type === 'gt').id, false, true)),
+        false,
+      )
+    const hub = car.wheels[0].hub.position
+    car.deform(hub.x, hub.z, 28)
+    P.damage = car.wear.total
+    announce('Front left puncture', 'F  Get out  ·  E  Change tyre')
+  } else if (destination) state.coast(destination)
   else {
     const target = gates.find((g) => g.id === key)
     if (target) state.startSpeed(target)

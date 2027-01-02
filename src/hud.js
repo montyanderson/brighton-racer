@@ -379,7 +379,14 @@ function instruments(state) {
     label('speed', Math.round(P.speed * 2.237))
     if (state.vehicle) label('vehicle', state.vehicle)
     label('gear', P.gear)
-    label('damage', P.damage > 6 ? Math.floor(P.damage) + '% damage  ·  R to repair' : '')
+    label(
+      'damage',
+      state.tyreHelp
+        ? state.tyreHelp + '  ·  ' + Math.floor(P.damage) + '% damage'
+        : P.damage > 6
+          ? Math.floor(P.damage) + '% damage  ·  R to repair'
+          : '',
+    )
     const revs = Math.min(bars.length, Math.max(0, Math.ceil(P.rpm * bars.length)))
     while (lit < revs) bars[lit++].classList.add('lit')
     while (lit > revs) bars[--lit].classList.remove('lit')
@@ -763,7 +770,7 @@ export function hud(state) {
   let help = P.walk
     ? job
       ? '<strong>' +
-        job.spec.name +
+        (job.tyre ? job.label + ' tyre' : job.spec.name) +
         '</strong> <progress max="1" value="' +
         (job.elapsed / (job.approach + job.duration)).toFixed(2) +
         '"></progress>'

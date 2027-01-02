@@ -206,6 +206,12 @@ The estate, response SUV, pursuit GT and [ambulance](https://brightonracer.com/?
 
 On a **recovery shift**, pull ahead of the broken-down car in the direction of the painted arrow. Stop in the circle until the winch lifts the front wheels. Take wide turns and keep the rear wheels clear of kerbs and traffic. Damage to the load costs some of your clean driving bonus. At the workshop stop in the second circle to lower the car. Other online players can see and hit your load.
 
+**[Start with a flat outside Kwik Fit](https://brightonracer.com/?start=flat-tyre&car=gt)**. In freeplay, a hard hit near the axle can cut an individual tyre. A leaking tyre loses pressure faster as you drive. The car pulls towards the damaged side and takes longer to stop. Keep driving on a flat and the exposed rim can spark on hard roads.
+
+![Changing the front left tyre outside the Portslade workshop](tyre-change.jpg)
+
+Stop on a clear stretch of road and press **F** to get out. Walk up to the affected wheel on the same side of the car and press **E**. The driver will raise the car, change the tyre and lower it. Press **E** again to stop. The new tyre stays fitted once it is on. A roadside change preserves the dents, other punctures and any pursuit. Bikes and watercraft use their own handling.
+
 In freeplay you can drive into [Marine Garage](https://brightonracer.com/?start=marine-garage), [Madeira Garage](https://brightonracer.com/?start=madeira-garage) or [Kwik Fit](https://brightonracer.com/?start=tyre-centre). Stop between the posts inside the open bay to repair your car. Reverse out when the work is done. Use **G** to change its finish.
 
 On a **fire watch**, drive out of the open bay and stop in the marked circle to use the roof cannon. Hold the mouse button or your finger on a fire and drag between targets. You can also aim with WASD or the arrows and hold Space to spray. Release to build up pressure. Put out all three fires at each call to drive on. Accurate spraying adds to your score.
@@ -405,6 +411,8 @@ node tests/motorbikes.mjs
 node tests/motorbikes.mjs http://127.0.0.1:4179/ safe
 node tests/drive-shift.mjs
 node tests/repairs.mjs
+node tests/flat-tyre.mjs http://127.0.0.1:4179/ desktop
+node tests/flat-tyre.mjs http://127.0.0.1:4179/ portrait
 node tests/drive-shift.mjs http://127.0.0.1:4179/ recovery
 node tests/drive-shift.mjs http://127.0.0.1:4179/ fire
 node tests/watch.mjs

@@ -38,7 +38,7 @@ function veteranWheel(k, early, s, x, y, z, moving = true) {
   if (playable && moving) {
     const hub = group(root, x, y, z),
       rim = group(hub)
-    k.wheels.push({ hub, rim })
+    k.wheels.push({ hub, rim, sidewall: early ? 0.079 : 0.133 })
     node = rim
     x = y = z = 0
   }
