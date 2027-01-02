@@ -24,7 +24,7 @@ import { gardenHeight } from './park.js'
 import { foreshore } from './channel.js'
 import { shingleIndex } from './tyres.js'
 import { cliffHeight } from './cliffPlan.js'
-import { survey, nearest } from './streets.js'
+import { survey, roadMargin } from './streets.js'
 import { inMarket } from './marketPlan.js'
 import { jumpHeight } from './jumps.js'
 import { squareHeight } from './valley/plan.js'
@@ -42,8 +42,7 @@ export function shingleAt(x, z) {
   )
     return false
   if (x >= 3040 && z >= 1496 && cliffHeight(x, z, relief) != null) return false
-  const r = nearest(x, z, true)
-  return r.distance > r.width * 0.5 + 0.16
+  return roadMargin(x, z) > 0.16
 }
 // Terrain is the road surface in the centre. Paving and the road ribbons in
 // the outer districts are raised above the triangulated landscape.
@@ -74,14 +73,13 @@ export function grade(x, z) {
     const height = squareHeight(x, z)
     if (height) return y + height
   }
-  const r = nearest(x, z, true)
   const outer = x < -2250 || x > 2670 || z < -897 || z > 1590
   if (x > -310 && x < -250 && z > 57 && z < 200) {
     const u = Math.abs(across(x, z)),
       v = along(x, z)
     if (v > 4 && v < 145 && u < 6) return y + (u > 2.67 ? 0.132 : 0.008)
   }
-  const edge = r.distance - r.width * 0.5
+  const edge = roadMargin(x, z)
   if (edge < 0) return y + (outer ? 0.091 : 0.008)
   if (edge < 1.75) return y + (outer ? 0.066 : 0.095)
   return y + gardenHeight(x, z)

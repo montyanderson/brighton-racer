@@ -5,7 +5,7 @@ import { relief } from './grade.js'
 import { colonies, pose, startled } from './gullPlan.js'
 import { plumage, feathers } from './herringGull.js'
 
-export function herringGulls(scene) {
+export function herringGulls(scene, camera) {
   const groups = new Map()
   const reach = safe ? 86 : mobile ? 129 : 229
   const close = safe ? 8 : mobile ? 14 : 29
@@ -43,6 +43,12 @@ export function herringGulls(scene) {
     distant = batch(false, limit)
   const shadow = draw('Gull contact', tile, blob, close)
   const meshes = [detailed, distant, shadow]
+  // Visibility is independent of flight time. Animals behind the driver
+  // can still react and complete their approach while outside the frame.
+  const view = new T.Frustum(),
+    clip = new T.Matrix4(),
+    bounds = new T.Sphere()
+  bounds.radius = 1.08
   const nearest = (a, b) => a.d2 - b.d2
   return (point, state, shore) => {
     const p = state.ride?.flight?.p || point
@@ -50,6 +56,8 @@ export function herringGulls(scene) {
       for (const mesh of meshes) mesh.visible = false
       return
     }
+    camera.updateMatrixWorld()
+    view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     const t = state.time
     const horn = t - (state.hornAt ?? -Infinity) < 0.54
     const speed = Math.abs(state.P.speed)
@@ -82,7 +90,9 @@ export function herringGulls(scene) {
           z = p.z - a.z,
           y = p.y - a.y
         b.d2 = x * x + z * z + y * y
-        if (b.d2 < reach * reach) sorted.push(b)
+        if (b.d2 >= reach * reach) continue
+        bounds.center.set(a.x, a.y + 0.24, a.z)
+        if (view.intersectsSphere(bounds)) sorted.push(b)
       }
     }
     sorted.sort(nearest)

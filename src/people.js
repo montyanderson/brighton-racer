@@ -24,7 +24,7 @@ import { pierWalks, onPier } from './pier.js'
 import { marketFloor, marketWalks } from './marketPlan.js'
 import { tailor } from './tailor.js'
 import { gardenHeight } from './park.js'
-import { survey, data, polyline, nearest, localWalls } from './streets.js'
+import { survey, data, polyline, roadMargin, localWalls } from './streets.js'
 import * as T from 'three'
 import { clamp, rand, pick, group, tau, tile, blob } from './art.js'
 import { groyneHeight } from './groynePlan.js'
@@ -76,11 +76,11 @@ export function floorAt(x, z, prior) {
       v = along(x, z)
     if (v > 4 && v < 145 && u < 6) return terrain(x, z) + (u > 2.67 ? 0.132 : 0.008)
   }
-  const r = nearest(x, z)
+  const margin = roadMargin(x, z)
   const outer = x < -2250 || x > 2670 || z < -897 || z > 1590
-  if (outer && r.distance < r.width / 2 + 1.75)
-    return terrain(x, z) + (r.distance > r.width * 0.5 ? 0.074 : 0.099)
-  return terrain(x, z) + (r.distance > r.width * 0.5 ? 0.1 : 0.008)
+  if (outer && margin < 1.75)
+    return terrain(x, z) + (margin > 0 ? 0.074 : 0.099)
+  return terrain(x, z) + (margin > 0 ? 0.1 : 0.008)
 }
 const ball = new T.SphereGeometry(0.5, 10, 7),
   capsule = new T.CapsuleGeometry(0.5, 1, 4, 9)

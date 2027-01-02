@@ -1,6 +1,7 @@
 import { buildingGrid, nearbyFootprints } from './cityGrid.js'
 import { placeEntrances } from './entrances.js'
 import { circulate, throughLane } from './trafficPlan.js'
+import { roadEdgeIndex } from './roadEdge.js'
 import rawSurvey from './rooflines.json?raw'
 import { indexSurvey } from './roofSurvey.js'
 import { driveStart } from './centre/storePlan.js'
@@ -168,6 +169,8 @@ export function fixedWall(a, b, lo, hi, vehicleOnly = false) {
 export function localRoads(x, z) {
   return cells.get(key(x, z)) || []
 }
+const streetIndex = roadEdgeIndex(localRoads)
+export const roadMargin = streetIndex.margin
 export function nearest(x, z, localOnly = false) {
   let best = Infinity,
     section,
@@ -185,7 +188,7 @@ export function nearest(x, z, localOnly = false) {
       Z = b
     }
   }
-  for (const r of localRoads(x, z)) test(r)
+  for (const r of streetIndex.nearby(x, z)) test(r)
   if (!section && !localOnly) for (const r of segments) test(r)
   return {
     x: X,
