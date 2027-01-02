@@ -521,8 +521,25 @@ const sideGlass = steel(0x182632, 0.11, 0.32)
 sideGlass.userData.coat = 'glass'
 const cabCoat = black.clone()
 const fleetCache = new Map()
+// An eight metre range covers both ends of the double-decker. In rigid
+// traffic the half-step is 0.122 mm and the three axes use six bytes.
+// Keep the fitted car in full precision for impacts and repairs.
+const trafficSpan = 8
+function packTraffic(geo) {
+  const src = geo.attributes.position.array
+  const packed = new Int16Array(src.length)
+  for (let i = 0; i < src.length; i++) {
+    if (!(Math.abs(src[i]) <= trafficSpan)) return
+    packed[i] = Math.round(src[i] * (32767 / trafficSpan))
+  }
+  geo.setAttribute('position', new T.BufferAttribute(packed, 3, true))
+}
 function bakedPart(parent, geo, material, painted) {
   const o = mesh(parent, geo, material, 0, 0, 0)
+  if (geo.attributes.position.normalized) {
+    o.scale.setScalar(trafficSpan)
+    o.userData.vertexScale = trafficSpan
+  }
   if (painted) o.userData.coat = 'body'
 }
 // Civilian cars share a baked mesh per model and paint. For the driven car
@@ -532,6 +549,7 @@ function bake(parent, key, paint) {
   parent.clear()
   const list = []
   for (const [material, geo] of batches) {
+    packTraffic(geo)
     bakedPart(parent, geo, material, material === paint)
     list.push([geo, material, material === paint])
   }
@@ -805,6 +823,7 @@ export function trafficCar(scene, i, police = false, playable = false) {
       chrome,
       tail,
       light,
+      grille,
       loft,
       part,
       rod,

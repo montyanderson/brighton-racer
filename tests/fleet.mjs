@@ -48,7 +48,7 @@ try {
   assert.equal(await selected(), 'gt')
   await open()
   const types = await p.locator('#modelList option').evaluateAll((o) => o.map((e) => e.value))
-  assert.equal(types.length, 100)
+  assert.equal(types.length, 116)
   await p.click('#nextCar')
   await p.click('[data-field="paint"] [aria-label="Cobalt"]')
   await p.click('#nextCar')
@@ -80,6 +80,13 @@ try {
   assert.equal(await selected(), 'camper')
   for (const type of [
     'bus',
+    'meridian',
+    'arrow',
+    'whippet',
+    'dixon',
+    'pantech',
+    'lookout',
+    'giro',
     'fuse',
     'kite',
     'anvil',
@@ -154,6 +161,9 @@ try {
     if (
       [
         'roadster',
+        'arrow',
+        'dixon',
+        'lookout',
         'fuse',
         'kite',
         'anvil',

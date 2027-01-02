@@ -81,7 +81,7 @@ try {
     }
     return catalogue.filter(({ spec }) => !spec.bike && !spec.quad).map((i) => i.type)
   })
-  assert.equal(types.length, 95)
+  assert.equal(types.length, 111)
   await page.keyboard.press('t')
   for (const type of types) {
     await page.evaluate((type) => window.checkModel(type), type)
@@ -91,6 +91,14 @@ try {
     if (
       [
         'gt',
+        'meridian',
+        'arrow',
+        'razorbill',
+        'lookout',
+        'dixon',
+        'shepherd',
+        'pantech',
+        'giro',
         'tempest',
         'cavalier',
         'broom',

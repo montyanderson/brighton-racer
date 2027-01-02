@@ -85,7 +85,15 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining) {
   const speed = Math.abs(fwd),
     gas = +!!keys.w - !!keys.s,
     hand = !!keys.brake
-  const { spacing, loose: ground, fade, electric } = driveProfile(spec)
+  const {
+    spacing,
+    loose: ground,
+    fade,
+    electric,
+    brakes = spec.bus ? 12.936 : 16.8,
+    drag = 0.00375,
+    launch = 1,
+  } = driveProfile(spec)
   const loose = (Number(sand) || 0) * ground
   const pavement = wet ? 0.48 : (raining ? 0.82 : 1) * (1 - 0.29 * loose)
   const grip = spec.grip * pavement * (1 - 0.23 * Math.max(wear.left, wear.right))
@@ -108,18 +116,27 @@ export function drivetrain(P, keys, spec, wear, dt, slide, wet, sand, raining) {
   const engine = (1 - 0.42 * wear.front - 0.0015 * wear.total) * spec.power
   const power = gas < 0 ? 8.6 : powerSlide ? (keys.boost ? 15.64 : 11.42) : keys.boost ? 20.2 : 12.1
   const torque = gas > 0 ? clamp((fade * (keys.boost ? 1.28 : 1) - speed) / 4.8, 0, 1) : 1
-  const throttle = hold || P.bag > 1.45 ? 0 : gas * power * engine * (0.78 + 0.22 * pavement) * torque
+  const pickup = gas > 0 && !powerSlide ? 1 + (launch - 1) * Math.max(0, 1 - speed / 32) ** 2 : 1
+  const throttle =
+    hold || P.bag > 1.45 ? 0 : gas * power * engine * (0.78 + 0.22 * pavement) * torque * pickup
   P.stopping = hold
   const last = fwd
   if (hold) {
-    const slow = (hand ? 10.2 : 16.8) * pavement * (spec.bus ? 0.77 : 1)
+    // A descent lengthens a stop and a damaged front axle loses braking
+    // authority. Clamp at zero so the same control still holds a hill.
+    const stop = hand ? brakes * 0.617 : brakes
+    const slow = Math.max(
+      0.55,
+      stop * pavement * (1 - 0.152 * wear.front - 0.092 * Math.max(wear.left, wear.right)) +
+        Math.sign(fwd) * 9.81 * Math.sin(P.pitch),
+    )
     fwd = Math.sign(fwd) * Math.max(0, speed - dt * slow)
   } else {
     fwd += throttle * dt
     if (speed > 0.18 || gas) fwd -= 9.81 * Math.sin(P.pitch) * dt
     if (!gas) fwd = Math.sign(fwd) * Math.max(0, Math.abs(fwd) - dt * 1.23)
   }
-  fwd *= Math.exp(-dt * ((gas ? 0.043 : 0.13) + speed * 0.00375 + (wet ? 1.22 : 0.36 * loose)))
+  fwd *= Math.exp(-dt * ((gas ? 0.043 : 0.13) + speed * drag + (wet ? 1.22 : 0.36 * loose)))
   fwd = Math.max(-13, fwd)
   P.steer = ease(P.steer, steer, steer ? 7.2 : 10.6)
   const rate = Math.min(speed * 0.31, 2.11 / (1 + speed * 0.032))

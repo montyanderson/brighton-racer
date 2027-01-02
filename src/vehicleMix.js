@@ -2,7 +2,9 @@ import { fleet } from '../worker/vehicles.mjs'
 // Hard restrictions follow the model even if a slot changes hands.
 export const cabId = fleet.indexOf('rank')
 const saloonCab = fleet.indexOf('taxi')
-export const electricIds = ['electric', 'bubble', 'swift', 'pulse'].map((type) => fleet.indexOf(type))
+export const electricIds = ['electric', 'bubble', 'swift', 'pulse', 'giro', 'flux'].map((type) =>
+  fleet.indexOf(type),
+)
 // Select from the same model IDs used by the garage and multiplayer.
 // Keep rare cars discoverable without filling each street with racing cars.
 const common = [
@@ -13,10 +15,10 @@ const scarce = [3, 4, 6, 8, 11, 12, 13, 17, 18, 20, 23, 24, 26, 28, 30, 31, 32, 
 // Avoid dispatching long commercial bodies into tight kerbside bays.
 // Use a separate hash slice for variety on parallel rows of parked cars.
 const local = [46, 48, 50, 54, 55, 55, 56, 45, 49, 61, 55, 48, 54, 55, 56, 48]
-const street = [89, 89, 89, 89, 78, 78, 85, 85, 91, 91, 91, 92, 92, 88, 74, 77]
+const street = [89, 109, 89, 112, 78, 78, 85, 110, 91, 91, 103, 92, 92, 88, 74, 77]
 const visiting = [
   43, 44, 45, 47, 49, 51, 52, 53, 57, 60, 62, 62, 62, 70, 71, 72, 68, 73, 74, 75, 77, 78, 79, 82, 83, 84, 85,
-  86, 87, 88, 91, 92, 93, 94, 95, 95,
+  86, 87, 88, 91, 92, 93, 94, 95, 95, 101, 103, 104, 105, 106, 107, 108, 109, 109, 110, 111, 112, 112, 114,
 ]
 export function mixedCar(seed) {
   const h = Math.imul(seed + 163, 2654435761) >>> 0
@@ -45,7 +47,7 @@ export function roadTint(index, i) {
     ![
       0, 2, 3, 4, 5, 6, 7, 9, 10, 12, 13, 14, 15, 18, 19, 20, 21, 22, 27, 30, 32, 34, 36, 37, 39, 43, 45, 46,
       49, 50, 51, 52, 53, 54, 55, 56, 70, 71, 72, 73, 74, 75, 77, 78, 82, 83, 84, 85, 86, 87, 88, 89, 91, 92,
-      93,
+      93, 101, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 114,
     ].includes(i)
   )
     return 0

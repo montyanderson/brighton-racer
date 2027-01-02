@@ -1,4 +1,4 @@
-import { models } from '../worker/vehicles.mjs'
+import { models, bounds } from '../worker/vehicles.mjs'
 // Gear spacing in m/s, exhaust pitch, loose-ground penalty and throttle taper.
 // The speed taper only reduces engine torque. Gravity and collisions still
 // affect a vehicle beyond that speed.
@@ -58,7 +58,70 @@ tune('hopper', 0.566, 28, 1, 28, true)
 tune('sandcat', 1.316, 10.61, 0.163)
 tune('juggernaut', 0.617, 13.217)
 tune('fuse', 1.044, 17.38)
+tune('meridian', 1.295, 14.56)
+tune('razorbill', 1.382, 13.69)
+tune('flux', 1.074, 42, 1, Infinity, true)
+tune('arrow', 1.268, 10.094)
+tune('marlin', 1.184, 11.266)
+tune('dixon', 0.932, 10.827)
+tune('ambassador', 0.773, 12.699)
+tune('wellington', 0.644, 8.41, 1, 32)
+tune('martlet', 1.241, 9.819)
+tune('crane', 0.938, 11.361)
+tune('hound', 0.817, 12.079)
+tune('giro', 1.136, 36, 1, 39.72, true)
+tune('whippet', 1.299, 9.814, 0.253)
+tune('shepherd', 0.747, 9.273, 0.384)
+tune('lookout', 1.339, 7.602, 0.168, 32)
+tune('pantech', 0.712, 7.384, 0.981, 37)
 const stock = { pitch: 1, spacing: 10, loose: 1, fade: Infinity, electric: false }
+// Dry braking force is limited by both the tyres and the brake hardware.
+// Power and aero are separate. A torquey van can leave the line well but
+// needs far more power to push its frontal area through the air at speed.
+const track = new Set(
+  'track whippet meridian razorbill arrow single comet vector meteor horizon skiff tempestgt albion forest nightjar sakura rally'.split(
+    ' ',
+  ),
+)
+const classic = new Set(
+  'marlin dixon ambassador wellington retro heron fin coach pearl trident halcyon crown pilot sovereign kingfisher pebble cavalier brook anvil skylark cherry belmont mullet kite split woodie'.split(
+    ' ',
+  ),
+)
+const clamp = (n, lo, hi) => Math.max(lo, Math.min(n, hi))
+for (const [name, spec] of Object.entries(models)) {
+  if (!spec.power) continue
+  const tune = profiles.get(spec) ?? { ...stock }
+  const { mass, h, w } = bounds(spec)
+  const sport = track.has(name),
+    vintage = classic.has(name)
+  const grip = clamp(spec.grip, 0.74, 1.29)
+  const heavy = Math.max(0, mass - 1)
+  const service = spec.bus ? 0.8 : vintage ? 0.886 : sport ? 1.124 : spec.bike ? 0.935 : 1
+  tune.brakes = clamp((15.6 * service * (0.44 + 0.56 * grip)) / (1 + 0.094 * heavy), 9.25, 20.4)
+  tune.drag =
+    0.00375 *
+    clamp(
+      (spec.bike ? 1.117 : 1 + (h - 1.442) * 0.243 + (w - 1) * 0.327) *
+        (tune.electric ? 0.946 : vintage ? 1.069 : sport ? 0.921 : 1),
+      0.77,
+      1.49,
+    )
+  tune.launch = clamp(
+    ((tune.electric ? 1.08 : spec.bike ? 0.964 : sport ? 0.926 : vintage ? 0.676 : 0.813) *
+      (0.624 + 0.376 * grip)) /
+      (1 + 0.056 * heavy),
+    0.53,
+    1.11,
+  )
+  // The starter sets the approach speed for the station roof, stunt
+  // ramps and timing gates. Preserve its original dry launch and drag.
+  if (name === 'gt') {
+    tune.drag = 0.00375
+    tune.launch = 1
+  }
+  profiles.set(spec, tune)
+}
 export function driveProfile(spec) {
   return profiles.get(spec) || stock
 }

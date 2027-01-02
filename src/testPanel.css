@@ -1,0 +1,211 @@
+#garage #roadTest {
+  background: #142630;
+  color: var(--mint);
+  border: 1px solid #476270;
+  padding: 0 11px;
+  margin-left: auto;
+  font: 750 13px Barlow;
+  height: 32px;
+}
+#garage #roadTest:hover,
+#garage #roadTest[aria-expanded='true'] {
+  color: var(--ink);
+  background: var(--mint);
+  border-color: transparent;
+}
+#garage .fleet #browseModels {
+  margin-left: 6px;
+}
+#options .fleet #ratings {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(9px, 1vw, 22px);
+  font-variant-numeric: tabular-nums;
+  margin-top: 12px;
+}
+#ratings span {
+  color: #b6c8d6;
+  font: 650 12px/1.2 Barlow;
+  display: block;
+  margin-bottom: 3px;
+}
+#ratings b {
+  font:
+    800 22px/1 'Barlow Condensed',
+    Barlow;
+  font-variant-numeric: tabular-nums;
+  color: #fffefa;
+}
+#ratings small {
+  color: #c8d7de;
+  font: 700 13px/1 Barlow;
+}
+#ratings i {
+  opacity: 0.93;
+}
+#options.performance > .setting:not(.fleet) {
+  display: none;
+}
+#testResults[hidden] {
+  display: none;
+}
+#testResults {
+  font: 600 13px/1.25 Barlow;
+  color: #c5d1da;
+  padding: 4px 0 18px;
+  font-variant-numeric: tabular-nums;
+}
+#testResults label {
+  background: #0a171e;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  color: white;
+  border: 1px solid var(--line);
+  padding-left: 10px;
+  border-radius: 7px;
+  margin-bottom: 12px;
+}
+#testResults select {
+  background: #273746;
+  text-align: center;
+  border: 0;
+  color: white;
+  height: 38px;
+  border-radius: 0 6px 6px 0;
+  font: 750 14px Barlow;
+  padding: 0 5px;
+  width: 100%;
+  cursor: pointer;
+}
+#testResults select:focus-visible {
+  outline: 2px solid var(--mint);
+}
+#testResults table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+}
+#testResults th,
+#testResults td {
+  text-align: right;
+  padding: 10px 3px;
+  border-bottom: 1px solid var(--hair);
+}
+#testResults th[scope='row'],
+#testResults th:first-child {
+  font-weight: 650;
+  text-align: left;
+  color: #d1dde5;
+  width: 27%;
+}
+#testResults th:last-child {
+  width: 18%;
+}
+#testResults thead th {
+  vertical-align: bottom;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  color: #abbfcd;
+}
+#testResults thead .testCar {
+  color: var(--sun);
+}
+#testResults td {
+  white-space: nowrap;
+  font-size: 13px;
+}
+#testResults td:nth-child(2) {
+  color: white;
+  background: #ffffff08;
+}
+#testResults b {
+  font-weight: 800;
+}
+#testResults small {
+  font: 600 11px Barlow;
+  color: inherit;
+  opacity: 0.85;
+}
+#testResults .gain {
+  color: #7de5bc;
+}
+#testResults .loss {
+  color: #ff9582;
+}
+#testResults p {
+  color: #a5b9c7;
+  font: 550 12px/1.35 Barlow;
+  margin: 13px 0 0;
+}
+#testResults .testNote {
+  color: var(--sun);
+}
+#testResults .testNote:empty {
+  display: none;
+}
+@media (max-width: 420px), (max-height: 510px) {
+  #options .fleet #ratings {
+    margin-top: 7px;
+  }
+  #ratings span {
+    font-size: 11px;
+    margin-bottom: 2px;
+  }
+  #ratings b {
+    font-size: 18px;
+  }
+  #ratings small {
+    font-size: 11px;
+  }
+  #garage #roadTest {
+    font-size: 12px;
+    padding: 0 8px;
+    height: 30px;
+  }
+  #testResults th,
+  #testResults td {
+    padding: 9px 2px;
+    font-size: 12px;
+  }
+  #testResults td {
+    font-size: 12px;
+  }
+}
+@media (max-width: 365px) {
+  #garage .fleet h3 {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  #garage #roadTest {
+    margin: 0;
+  }
+  #garage .fleet #browseModels {
+    margin-left: auto;
+  }
+  #testResults td small {
+    font-size: 10px;
+  }
+}
+/* The comparison table repeats the three headline figures. On small
+   displays use their space for the remaining road test results. */
+@media (max-width: 650px), (max-height: 620px) {
+  #options.performance .fleet #ratings {
+    display: none;
+  }
+}
+@media (max-height: 510px) {
+  #options.performance .fleet {
+    padding-bottom: 6px;
+  }
+  #options.performance #testResults label {
+    margin-bottom: 5px;
+  }
+  #testResults label select {
+    height: 32px;
+  }
+  #testResults th,
+  #testResults td {
+    padding: 6px 2px;
+  }
+}

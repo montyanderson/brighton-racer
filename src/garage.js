@@ -1,3 +1,4 @@
+import { testPanel } from './testPanel.js'
 import { badge } from './mark.js'
 import { Group } from 'three'
 import { catalogue, trafficCar } from './car.js'
@@ -50,7 +51,7 @@ export function garage(renderer, state, getCar, announce, menu, drawPreview) {
     <div class="workbench">
       <div class="shophead">
         <h1 id="garage-title">Garage</h1>
-        <button id="compare" type="button" aria-pressed="false" title="Compare with the saved look">Compare</button>
+        <button id="compare" type="button" aria-pressed="false" title="Compare with the saved look">Saved look</button>
         <button id="dismiss" aria-label="Cancel changes" title="Cancel changes (Esc)">${cross}</button>
       </div>
       <div id="options">
@@ -112,6 +113,7 @@ export function garage(renderer, state, getCar, announce, menu, drawPreview) {
   const list = find('#modelList')
   const drafts = new Map()
   for (const { type, spec } of catalogue) list.add(new Option(spec.name, type))
+  const tests = testPanel(dialog, catalogue)
   const collection = motorShow(dialog, catalogue, chooseCar, () => list.selectedIndex)
   function modelName() {
     const { spec } = car
@@ -121,20 +123,7 @@ export function garage(renderer, state, getCar, announce, menu, drawPreview) {
     list.value = car.root.userData.type
     find('#modelNumber').textContent =
       String(list.selectedIndex + 1).padStart(2, '0') + ' / ' + catalogue.length
-    find('#ratings').innerHTML = [
-      ['Power', spec.power],
-      ['Steering', spec.steer],
-      ['Grip', spec.grip],
-    ]
-      .map(
-        ([label, n]) =>
-          '<div>' +
-          label +
-          '<i style="--rating:' +
-          Math.min(100, Math.round((n / 1.48) * 100)) +
-          '%"></i></div>',
-      )
-      .join('')
+    tests.render(list.value)
     find('#applyLook').innerHTML = check + (car === getCar() ? 'Save look' : 'Drive')
   }
   function chooseCar(index) {
@@ -162,7 +151,7 @@ export function garage(renderer, state, getCar, announce, menu, drawPreview) {
   // Comparison is a preview only. Save always applies the current draft.
   function original(show) {
     compare.setAttribute('aria-pressed', String(show))
-    compare.textContent = show ? 'Show changes' : 'Compare'
+    compare.textContent = show ? 'Show changes' : 'Saved look'
     car.look.apply(show ? car.styleCode : encode(draft))
     preview.invalidate()
   }
@@ -193,6 +182,7 @@ export function garage(renderer, state, getCar, announce, menu, drawPreview) {
     draft = decode(car.styleCode)
     document.body.classList.add('customising')
     drafts.clear()
+    tests.reset(car.root.userData.type)
     modelName()
     dialog.showModal()
     find('#dismiss').focus({ preventScroll: true })
@@ -272,7 +262,11 @@ export function garage(renderer, state, getCar, announce, menu, drawPreview) {
       if (e.code === 'Escape' || e.code === 'KeyG') {
         e.preventDefault()
         if (!e.repeat) close(false)
-      } else if (['ArrowLeft', 'ArrowRight'].includes(e.code) && e.target !== picker && e.target !== list) {
+      } else if (
+        ['ArrowLeft', 'ArrowRight'].includes(e.code) &&
+        e.target !== picker &&
+        e.target.tagName !== 'SELECT'
+      ) {
         e.preventDefault()
         activeView(null)
         preview.orbit(e.code === 'ArrowLeft' ? -0.31 : 0.31)

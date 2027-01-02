@@ -19,6 +19,16 @@ const shells = new T.MeshStandardMaterial({
   metalness: 0.31,
   side: T.DoubleSide,
 })
+// Traffic is rigid. Calculate normals in floating point, then use the same
+// normalized layout as the corresponding full-size car for storage and draw.
+function shellNormals(geometry) {
+  geometry.computeVertexNormals()
+  const source = geometry.attributes.normal.array
+  const out = new Int8Array(source.length)
+  for (let i = 0; i < source.length; i++) out[i] = Math.round(source[i] * 127)
+  geometry.setAttribute('normal', new T.BufferAttribute(out, 3, true))
+}
+
 export function buildShell(root) {
   const grid = new Map(),
     x = [],
@@ -121,7 +131,7 @@ export function buildShell(root) {
     g.setAttribute('position', new T.BufferAttribute(points, 3))
     if (data.colors) g.setAttribute('color', new T.Uint8BufferAttribute(data.colors, 3, true))
     g.setIndex(data.faces)
-    g.computeVertexNormals()
+    shellNormals(g)
     g.computeBoundingSphere()
     return g
   }
@@ -133,7 +143,7 @@ function readGeometry(data, coloured) {
   g.setAttribute('position', new T.BufferAttribute(position, 3))
   if (color) g.setAttribute('color', new T.BufferAttribute(color, 3, true))
   g.setIndex(new T.BufferAttribute(index, 1))
-  g.computeVertexNormals()
+  shellNormals(g)
   g.computeBoundingSphere()
   return g
 }

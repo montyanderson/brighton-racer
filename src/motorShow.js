@@ -1,26 +1,30 @@
 import './motorShow.css'
+import readings from './roadTests.json' with { type: 'json' }
 const classes = [
   [
     'Sports',
-    'tempest pulse riviera suzume kite gt manta sport roadster meteor horizon tuner osprey nightjar auk',
+    'meridian arrow hound marlin dixon flux tempest pulse riviera suzume kite gt manta sport roadster meteor horizon tuner osprey nightjar auk',
   ],
   [
     'Race',
-    'tempestgt forest albion juggernaut fuse track comet single rally sakura sprint vector hammer wasp skiff rocket',
+    'whippet razorbill tempestgt forest albion juggernaut fuse track comet single rally sakura sprint vector hammer wasp skiff rocket',
   ],
   ['Bikes', 'dart piccolo kest rocker shingle'],
   [
     'Classics',
-    'cavalier brook anvil skylark cherry belmont mullet kite retro forge pearl heron fin coach halcyon crown muscle trident sovereign kingfisher pilot pebble',
+    'marlin dixon ambassador wellington cavalier brook anvil skylark cherry belmont mullet kite retro forge pearl heron fin coach halcyon crown muscle trident sovereign kingfisher pilot pebble',
   ],
   [
     'Street',
-    'swift brunswick cinder cherry hatch sedan bubble electric estate woodie suv hollingbury windsor',
+    'giro crane martlet hound flux swift brunswick cinder cherry hatch sedan bubble electric estate woodie suv hollingbury windsor',
   ],
-  ['Off-road', 'roam ridge sandcat forest rover buggy trail truck badger breaker shingle wasp'],
+  [
+    'Off-road',
+    'whippet shepherd lookout roam ridge sandcat forest rover buggy trail truck badger breaker shingle wasp',
+  ],
   [
     'Service',
-    'rank spice parcel broom hopper unit response pursuit medic regent camper van split gelato rescue hauler taxi bus float tender minibus voyager',
+    'pantech lookout rank spice parcel broom hopper unit response pursuit medic regent camper van split gelato rescue hauler taxi bus float tender minibus voyager',
   ],
 ]
 const storage = 'brighton.garage.saved.v1'
@@ -53,6 +57,14 @@ export function motorShow(garage, catalogue, choose, current) {
   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.7"/><path d="m15 15 6 6"/></svg>
   <input type="search" aria-label="Find a vehicle" placeholder="Find a vehicle" autocomplete="off" spellcheck="false"/>
   </label>
+  <select id="showOrder" aria-label="Sort vehicles">
+    <option value="">Garage order</option>
+    <option value="top">Top speed</option>
+    <option value="zero60">0–60 mph</option>
+    <option value="stop60">60–0 mph</option>
+    <option value="radius">Tightest turn</option>
+    <option value="mass">Heaviest</option>
+  </select>
  </div>
  <div id="showClasses" role="group" aria-label="Vehicle category">
    ${categories.map((name, i) => `<button type="button" data-cat="${i}">${i === 1 ? star : ''}${name}</button>`).join('')}
@@ -61,9 +73,9 @@ export function motorShow(garage, catalogue, choose, current) {
    ${catalogue
      .map(
        ({ spec, type }, index) => `<article>
-     <button type="button" data-model="${type}" aria-label="Preview ${spec.name}">
+     <button type="button" data-model="${type}" aria-label="Preview ${spec.name}, ${readings[type].top} mph">
        <i style="background-position:${((index % 8) * 100) / 7}% ${(Math.floor(index / 8) * 100) / Math.max(1, sheets - 1)}%"></i>
-       <b>${spec.name}</b>
+       <b>${spec.name}</b><span class="showStat">${readings[type].top} mph</span>
      </button>
      <button type="button" data-save="${type}" aria-label="Save ${spec.name} to favourites">${star}</button>
    </article>`,
@@ -79,6 +91,33 @@ export function motorShow(garage, catalogue, choose, current) {
   const tabs = [...panel.querySelectorAll('[data-cat]')]
   const entries = [...cards.querySelectorAll('article')]
   const search = panel.querySelector('input')
+  const sort = panel.querySelector('#showOrder')
+  const number = (n) => readings[catalogue[n].type]
+  const units = { top: ' mph', zero60: ' s', stop60: ' m', radius: ' m', mass: ' ×' }
+  function order() {
+    const metric = sort.value
+    const sign = metric === 'top' || metric === 'mass' ? -1 : 1
+    const indices = entries.map((_, i) => i)
+    if (metric)
+      indices.sort((a, b) => sign * ((number(a)[metric] ?? Infinity) - (number(b)[metric] ?? Infinity)))
+    for (const i of indices) {
+      const key = metric || 'top',
+        v = number(i)[key]
+      const text =
+        v == null ? 'Below 60 mph' : v.toFixed(key === 'top' ? 0 : key === 'stop60' ? 1 : 2) + units[key]
+      entries[i].querySelector('.showStat').textContent = text
+      entries[i].firstElementChild.setAttribute(
+        'aria-label',
+        'Preview ' + catalogue[i].spec.name + ', ' + text,
+      )
+    }
+    // Match tab order and arrow navigation to the order on screen.
+    const block = document.createDocumentFragment()
+    for (const i of indices) block.appendChild(entries[i])
+    cards.insertBefore(block, message)
+    cards.scrollTop = 0
+  }
+  sort.onchange = order
   const back = panel.querySelector('#bench')
   const covered = [garage.querySelector('#showcar'), garage.querySelector('.workbench')]
   let filter = 0
@@ -93,7 +132,7 @@ export function motorShow(garage, catalogue, choose, current) {
       const available =
         filter === 0 ||
         (filter === 1 && saved.has(type)) ||
-        (filter === 2 && id >= 73) ||
+        (filter === 2 && id >= 101) ||
         inClass?.includes(type)
       entry.hidden = !available || !tags[i].includes(query)
       if (!entry.hidden) total++
@@ -176,7 +215,7 @@ export function motorShow(garage, catalogue, choose, current) {
       const step = e.code === 'ArrowLeft' ? -1 : 1
       const edge = (idx, count) =>
         e.code === 'Home' ? 0 : e.code === 'End' ? count - 1 : Math.min(count - 1, Math.max(0, idx))
-      const visible = entries.filter((card) => !card.hidden)
+      const visible = [...cards.querySelectorAll('article:not([hidden])')]
       const focus = (el) => {
         el?.focus({ preventScroll: true })
         el?.scrollIntoView({ block: 'nearest', inline: 'nearest' })

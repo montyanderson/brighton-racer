@@ -160,6 +160,12 @@ try {
       ['broom', 96],
       ['hopper', 97],
       ['fuse', 100],
+      ['meridian', 101],
+      ['dixon', 106],
+      ['giro', 112],
+      ['whippet', 113],
+      ['lookout', 115],
+      ['pantech', 116],
       ['gt', 40],
     ]) {
       await b.locator('#openGarage').tap()

@@ -53,7 +53,7 @@ export function decode(n = 0) {
 
 // Project the double stripe in body coordinates, including on dented panels.
 // fwidth keeps the thin outer lines antialiased at a distance.
-function livery(m) {
+function livery(m, vertexScale) {
   const colour = { value: new T.Color() }
   const active = { value: 0 }
   const base = m.onBeforeCompile
@@ -61,11 +61,15 @@ function livery(m) {
   m.customProgramCacheKey = () => key + '-livery-2'
   m.onBeforeCompile = function (s, renderer) {
     base.call(this, s, renderer)
+    s.uniforms.bodyScale = { value: vertexScale }
     s.uniforms.bandColour = colour
     s.uniforms.bandOpacity = active
     s.vertexShader =
-      'varying float bodyX;\n' +
-      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n bodyX=position.x;')
+      'varying float bodyX; uniform float bodyScale;\n' +
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n bodyX=position.x*bodyScale;',
+      )
     s.fragmentShader =
       'varying float bodyX; uniform vec3 bandColour; uniform float bandOpacity;\n' +
       s.fragmentShader.replace(
@@ -99,7 +103,16 @@ export function materials(root, car = null) {
       const owned = src !== car?.paint && src !== car?.glass
       const m = owned ? src.clone() : src
       const { roughness, metalness, clearcoat } = m
-      part = { m, role, owned, colour: src.color.getHex(), roughness, metalness, clearcoat }
+      part = {
+        m,
+        role,
+        owned,
+        vertexScale: o.userData.vertexScale ?? 1,
+        colour: src.color.getHex(),
+        roughness,
+        metalness,
+        clearcoat,
+      }
       parts.set(src, part)
     }
     o.material = part.m
@@ -109,7 +122,7 @@ export function materials(root, car = null) {
     for (const part of parts.values()) {
       const { m, role, colour, metalness, roughness, clearcoat } = part
       if (role === 'body' || role === 'roof') {
-        if (stripe && !part.draw) part.draw = livery(m)
+        if (stripe && !part.draw) part.draw = livery(m, part.vertexScale)
         part.draw?.(stripe)
         if (role === 'body') {
           m.color.setHex(paint < 0 ? colour : paint)

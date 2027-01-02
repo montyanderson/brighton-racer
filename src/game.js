@@ -2459,6 +2459,13 @@ function cameraUpdate(dt) {
         length += Math.max(0, car.spec.halfLength - 2.34) * 1.18 + extra * 1.273 + portrait * 0.522
         height += extra * (P.mode ? 1.409 : 0.521)
         targetY += extra * 0.709
+        // A square-backed lorry can hide a bend immediately ahead.
+        // Keep extra space above the load in both chase views.
+        const cargo =
+          clamp((car.spec.height - 2.475) * 1.5, 0, 1) * clamp((car.spec.halfLength ?? 2.31) - 2.48, 0, 1)
+        length += cargo * (P.mode ? 0.93 : 2.09)
+        height += cargo * (P.mode ? 0.79 : 1.07)
+        targetY += cargo * 0.206
       }
     }
     let ahead = 3.64

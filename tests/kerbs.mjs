@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { kerbIndex, bays, kerbPoint } from '../src/kerbPlan.js'
 import { throughLane } from '../src/trafficPlan.js'
+import { driveProfile } from '../src/drives.js'
 import { trafficInfo } from '../worker/vehicles.mjs'
 
 const roads = ['brighton', 'districts', 'links'].flatMap(
@@ -36,7 +37,7 @@ kerbs.each((i, j, p) => {
     const car = trafficInfo(q.model)
     assert.ok(car.spec)
     if (f.kind === 9) assert.equal(car.type, 'rank')
-    if (f.kind === 13) assert.ok(['electric', 'bubble', 'swift', 'pulse'].includes(car.type))
+    if (f.kind === 13) assert.equal(driveProfile(car.spec).electric, true, car.type)
     if ([-2, 0, 2].some((d) => throughLane(q.x + d * q.dx, q.z + d * q.dz, 3.16))) return
     accessible++
     models.add(car.type)

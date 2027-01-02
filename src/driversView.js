@@ -52,21 +52,35 @@ function buildNose(car, eyeY, eyeZ) {
   }
 }
 
+// Account for a tall roof load and unusually low cockpits independently
+// of the height used by collisions and the exterior camera.
+const eyePositions = {
+  shepherd: [0.443, 1.792, -0.077],
+  pantech: [0.611, 2.292, -2.797],
+  razorbill: [0.261, 0.947, -0.124],
+  meridian: [0.366, 1.016, -0.062],
+  marlin: [0.344, 0.995, -0.045],
+}
 export function driverView(camera, car, p, tilt) {
   const { spec } = car
-  const eyeX = spec.seat?.[0] ?? (spec.bus ? 0.536 : 0.378)
-  const eyeY = spec.bus
-    ? 1.863
-    : spec.seat
-      ? spec.seat[1] + 0.633
-      : Math.min(2.186, Math.max(1.119, spec.height - 0.173))
-  const eyeZ = spec.bus
-    ? -3.89
-    : spec.seat
-      ? spec.seat[2] - 0.053
-      : spec.height > 1.97
-        ? -((spec.halfLength ?? 2.31) - 1.167)
-        : -0.12
+  const cabin = eyePositions[car.root.userData.type]
+  const eyeX = cabin?.[0] ?? spec.seat?.[0] ?? (spec.bus ? 0.536 : 0.378)
+  const eyeY = cabin
+    ? cabin[1]
+    : spec.bus
+      ? 1.863
+      : spec.seat
+        ? spec.seat[1] + 0.633
+        : Math.min(2.186, Math.max(1.119, spec.height - 0.173))
+  const eyeZ = cabin
+    ? cabin[2]
+    : spec.bus
+      ? -3.89
+      : spec.seat
+        ? spec.seat[2] - 0.053
+        : spec.height > 1.97
+          ? -((spec.halfLength ?? 2.31) - 1.167)
+          : -0.12
   const nose = (car.nose ??= buildNose(car, eyeY, eyeZ))
   if (!nose.group.parent) car.root.add(nose.group)
   nose.sync()

@@ -2,13 +2,15 @@
 
 [Play Brighton Racer](https://brightonracer.com) · [Contribute](CONTRIBUTING.md) · [Report a bug](https://github.com/montyanderson/brighton-racer/issues/new)
 
-Explore Brighton and Hove on foot, on horseback, by helicopter, by seaplane, by train, on a jet ski, by speedboat or in one of 100 road vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or take a convertible into the Channel. Freeplay opens by default.
+Explore Brighton and Hove on foot, on horseback, by helicopter, by seaplane, by train, on a jet ski, by speedboat or in one of 116 road vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or take a convertible into the Channel. Freeplay opens by default.
 
 **[Drive through the Palace of Fun](https://brightonracer.com/?start=arcade-drive)** or walk in from [the clock tower](https://brightonracer.com/?start=pier). Collect nine dashboard souvenirs in [Prize Grabber](https://brightonracer.com/?start=claw), [2p Pusher](https://brightonracer.com/?start=pusher) and [Hook a Duck](https://brightonracer.com/?start=ducks). Use WASD or drag to aim, then press Space or tap the action button.
 
 **[Race a dragster on Madeira Drive](https://brightonracer.com/?start=top-fuel&light=sunset)** or [start with the 1903 Cavalier](https://brightonracer.com/?start=veteran). Press Space to start the lights. Tap it again on green to launch, then whenever the rev bar reaches green. Try C for the front camera. Win gold in all ten heats under **M → Play → Drag**.
 
-**Open G → Browse → New** for 28 vehicles. Try the [Sandcat XT at a jump](https://brightonracer.com/?start=jump&car=sandcat), [Cavalier 1903 by the sea](https://brightonracer.com/?start=pier-drive&car=cavalier&light=sunset) or [Tempest XX](https://brightonracer.com/?car=tempest). [Drive the white and turquoise station taxi](https://brightonracer.com/?start=cab), [take the street-food van to Kemp Town](https://brightonracer.com/?start=delivery) or [run parcels up London Road](https://brightonracer.com/?start=market-run).
+**Open G → Browse → New** to try 16 additions. Take the [Meridian 780 onto Madeira Drive](https://brightonracer.com/?start=coast-run&car=meridian), [drive the open Dixon Six in the evening](https://brightonracer.com/?start=pier-drive&car=dixon&light=sunset) or [try the Beach Safety buggy](https://brightonracer.com/?car=lookout). Use **Road test** to compare two vehicles, or sort the full garage by top speed, acceleration, stopping distance, turn radius or mass.
+
+You can also take the [Sandcat XT at a jump](https://brightonracer.com/?start=jump&car=sandcat), [Cavalier 1903 by the sea](https://brightonracer.com/?start=pier-drive&car=cavalier&light=sunset) or [Tempest XX](https://brightonracer.com/?car=tempest). [Drive the white and turquoise station taxi](https://brightonracer.com/?start=cab), [take the street-food van to Kemp Town](https://brightonracer.com/?start=delivery) or [run parcels up London Road](https://brightonracer.com/?start=market-run).
 
 Press **C** twice in a car to see its bonnet, steering wheel and working instruments. **T** toggles rain.
 

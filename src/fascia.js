@@ -4,6 +4,10 @@ import { driveProfile } from './drives.js'
 import { combinePanels } from './bodyGeometry.js'
 
 const classic = new Set([
+  'marlin',
+  'dixon',
+  'ambassador',
+  'wellington',
   'cherry',
   'skylark',
   'cavalier',
@@ -29,6 +33,10 @@ const classic = new Set([
   'woodie',
 ])
 const racing = new Set([
+  'meridian',
+  'razorbill',
+  'arrow',
+  'whippet',
   'comet',
   'track',
   'single',

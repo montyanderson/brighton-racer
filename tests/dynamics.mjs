@@ -113,7 +113,7 @@ console.log(
 import { models, networkBody, trafficInfo, roadVehicle, roadSlot } from '../worker/vehicles.mjs'
 import { driveProfile } from '../src/drives.js'
 const vehicles = Object.entries(models).filter(([id]) => id !== 'patrol')
-assert.equal(vehicles.length, 100)
+assert.equal(vehicles.length, 116)
 for (const [name, spec] of vehicles) {
   const { electric, fade, pitch } = driveProfile(spec)
   assert.ok(pitch > 0.5 && pitch < 2)

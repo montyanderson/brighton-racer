@@ -75,10 +75,11 @@ try {
     assert.equal(await trySocket(JSON.stringify(bad)), 1008)
   }
   for (const id of [
-    40, 41, 42, 43, 58, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 81, 89, 90, 96, 97, 98, 99, 100,
+    40, 41, 42, 43, 58, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 81, 89, 90, 96, 97, 98, 99, 100, 101, 102,
+    104, 106, 108, 111, 112, 113, 114, 115, 116,
   ])
     assert.equal(await trySocket(JSON.stringify([2, 4, 6, 0, 0, 0, id])), 1000)
-  assert.equal(await trySocket('[2,4,6,0,0,0,101]'), 1008)
+  assert.equal(await trySocket('[2,4,6,0,0,0,117]'), 1008)
   const light = 16777217 * 240
   for (const [slot, look, status] of [
     [65, light, 1000],

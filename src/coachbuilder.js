@@ -12,6 +12,10 @@ import { motorbike, riderGear } from './motorbikes.js'
 import { customs } from './customs.js'
 import { trackCars } from './trackCars.js'
 import { heritageCars } from './heritageCars.js'
+import { undercliffWork } from './undercliffWork.js'
+import { undercliffStreet } from './undercliffStreet.js'
+import { undercliffClassics } from './undercliffClassics.js'
+import { undercliffSport } from './undercliffSport.js'
 import { beachCars } from './beachCars.js'
 
 const pigment = (color, roughness = 0.35) => new T.MeshStandardMaterial({ color, roughness, metalness: 0.15 })
@@ -230,6 +234,10 @@ export function coachbuild(opts) {
   if (spec.bike) return motorbike(kit)
   if (type === 'cavalier' || type === 'brook') return promenade(kit)
   if (spec.blues) blueFleet(kit)
+  else if (spec.slot >= 113) undercliffWork(kit)
+  else if (spec.slot >= 109) undercliffStreet(kit)
+  else if (spec.slot >= 105) undercliffClassics(kit)
+  else if (spec.slot >= 101) undercliffSport(kit)
   else if (spec.slot >= 73) promenade(kit)
   else if (spec.slot >= 69) streetCollection(kit)
   else if (spec.slot >= 56) specialCollection(kit)
@@ -240,6 +248,9 @@ export function coachbuild(opts) {
   else if (['pearl', 'heron', 'halcyon', 'crown'].includes(type)) heritageCars(kit)
   else beachCars(kit)
   const classic = [
+    'dixon',
+    'ambassador',
+    'wellington',
     'cherry',
     'belmont',
     'skylark',
@@ -278,6 +289,9 @@ export function coachbuild(opts) {
     'forge',
   ].includes(type)
   const wide = [
+    'whippet',
+    'lookout',
+    'shepherd',
     'sandcat',
     'ridge',
     'roam',
@@ -322,6 +336,7 @@ export function coachbuild(opts) {
           s,
           z,
           [
+            'pantech',
             'hopper',
             'juggernaut',
             'parcel',
@@ -334,6 +349,11 @@ export function coachbuild(opts) {
           ].includes(type)
             ? 'truck'
             : [
+                  'arrow',
+                  'marlin',
+                  'martlet',
+                  'whippet',
+                  'hound',
                   'cinder',
                   'suzume',
                   'kite',
@@ -348,6 +368,11 @@ export function coachbuild(opts) {
                 ].includes(type)
               ? 'mesh'
               : [
+                    'meridian',
+                    'razorbill',
+                    'flux',
+                    'crane',
+                    'giro',
                     'tempest',
                     'tempestgt',
                     'pulse',

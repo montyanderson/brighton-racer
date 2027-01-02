@@ -26,7 +26,8 @@ const near = (x, y, tol = 0.002) => assert.ok(Math.abs(x - y) < tol, x + ' != ' 
 const brunswick = races.find((r) => r.id === 'west-circuit')
 assert(onStrip(brunswick, { x: -1498.18, z: 369.62 }))
 assert(!onStrip(brunswick, { x: -1498.18, z: 317.9 }))
-assert.equal(new Set(Object.values(specials).map((s) => s.slot)).size, 80)
+assert.equal(Object.keys(specials).length, 96)
+assert.equal(new Set(Object.values(specials).map((s) => s.slot)).size, Object.keys(specials).length)
 for (const spec of Object.values(specials)) {
   const me = { ...car(0, 0, 0, 17), spec }
   const wheels = []

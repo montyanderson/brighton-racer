@@ -1,6 +1,7 @@
 import { chromium, webkit, devices } from 'playwright'
 import { muteTestPage } from './quiet.mjs'
 import assert from 'node:assert/strict'
+import readings from '../src/roadTests.json' with { type: 'json' }
 import { mkdir } from 'node:fs/promises'
 const [base = 'http://127.0.0.1:4179/', mode = 'desktop'] = process.argv.slice(2)
 const phone = mode !== 'desktop'
@@ -50,13 +51,49 @@ try {
   assert.equal(await at('#modelList').inputValue(), 'breaker')
   await show('studio')
   assert.equal(pics.length, 0)
+  assert.equal(await at('#ratings b').first().textContent(), String(readings.breaker.top))
+  await use('#roadTest')
+  assert.equal(await at('#rival').inputValue(), 'breaker')
+  assert.equal(await at('#testResults tbody .gain').count(), 0)
+  assert.equal(await at('#testResults tbody .loss').count(), 0)
+  await at('#rival').selectOption('gt')
+  await show('road')
+  assert.ok((await at('#testResults tbody').innerText()).includes('0–60 mph'))
+  assert.ok(await at('#testResults .loss').count())
+  await at('#rival').selectOption('broom')
+  assert.ok((await at('#testResults tbody').innerText()).includes('0–20 mph'))
+  assert.ok(!(await at('#testResults tbody').innerText()).includes('null'))
+  assert.ok(await at('#testResults .gain').count())
+  await at('#modelList').selectOption('gt')
+  assert.equal(await at('#rival').inputValue(), 'broom')
+  assert.equal(await at('#testResults .testCar').innerText(), 'Kestrel S6')
+  await show('compare')
+  await use('#roadTest')
+  assert.ok(await at('#testResults').isHidden())
+  await at('#modelList').selectOption('breaker')
   const loaded = page.waitForResponse((r) => /showroom.*\.jpg/.test(r.url()))
   await use('#browseModels')
   await loaded
   await show('browse')
   assert.equal(pics.length, 1)
   assert.equal(pics[0].includes('small'), phone)
-  assert.equal(await at(cards).count(), 100)
+  assert.equal(await at(cards).count(), 116)
+  const vehicleOrder = () =>
+    at(cards + ' [data-model]').evaluateAll((list) => list.map((b) => b.dataset.model))
+  const original = await vehicleOrder()
+  for (const metric of ['top', 'zero60', 'stop60', 'radius', 'mass']) {
+    await at('#showOrder').selectOption(metric)
+    const ordered = await vehicleOrder()
+    const score = (id) => readings[id][metric] ?? Infinity
+    const sign = ['top', 'mass'].includes(metric) ? -1 : 1
+    assert.deepEqual(
+      ordered,
+      original.slice().sort((a, b) => sign * (score(a) - score(b))),
+    )
+    if (metric === 'zero60') await show('sorted')
+  }
+  await at('#showOrder').selectOption('')
+  assert.deepEqual(await vehicleOrder(), original)
   const union = new Set()
   for (let i = 3; i < 10; i++) {
     await use(`[data-cat="${i}"]`)
@@ -64,11 +101,11 @@ try {
     for (const type of models) union.add(type)
     assert.ok(models.length > 3)
   }
-  assert.equal(union.size, 100)
+  assert.equal(union.size, 116)
   await use('[data-cat="2"]')
-  assert.equal(await at(cards).count(), 28)
+  assert.equal(await at(cards).count(), 16)
   await show('new')
-  await at('#motorShow input').fill('fuse')
+  await at('#motorShow input').fill('meridian')
   assert.equal(await at(cards).count(), 1)
   await use('[data-cat="0"]')
   await at('#motorShow input').fill('shingle')
@@ -107,7 +144,7 @@ try {
   assert.deepEqual(errors, [])
   console.log(
     mode,
-    '100 previews, categories, search, favourites, drafts, shared car URL and persistent garage passed',
+    '116 previews, comparative road tests, sorting, categories, search, favourites, drafts, shared car URL and persistent garage passed',
   )
 } finally {
   await browser.close()

@@ -24,8 +24,22 @@ function pack(part) {
   const quantized = position.map((x) => Math.round(x * units))
   for (let i = 0; i < quantized.length; i++) put(quantized[i] - (i < 3 ? 0 : quantized[i - 3]))
   for (let i = 0; i < index.length; i++) put(index[i] - (i ? index[i - 1] : 0))
-  if (color)
-    for (let i = 0; i < color.length; i++) put(color[i] - (i < 3 ? 0 : color[i - 3]))
+  if (color) {
+    assert.equal(color.length, position.length)
+    for (let start = 0; start < color.length; ) {
+      let stop = start + 3
+      while (
+        stop < color.length &&
+        color[stop] === color[start] &&
+        color[stop + 1] === color[start + 1] &&
+        color[stop + 2] === color[start + 2]
+      )
+        stop += 3
+      put((stop - start) / 3)
+      for (let j = 0; j < 3; j++) put(color[start + j] - (start ? color[start - 3 + j] : 0))
+      start = stop
+    }
+  }
   return out
 }
 
@@ -51,10 +65,12 @@ try {
       }
     }
     const scene = { add() {} }
-    return catalogue.filter(({ id }) => id !== 40).map(({ id, type }) => {
-      const { paint, trim, w, d } = buildShell(trafficCar(scene, id))
-      return [type, w, d, part(paint), part(trim)]
-    })
+    return catalogue
+      .filter(({ id }) => id !== 40)
+      .map(({ id, type }) => {
+        const { paint, trim, w, d } = buildShell(trafficCar(scene, id))
+        return [type, w, d, part(paint), part(trim)]
+      })
   })
   const lines = shells.map(([type, w, d, paint, trim]) => {
     assert(w > 0 && d > 0 && !paint.color && trim.color)
