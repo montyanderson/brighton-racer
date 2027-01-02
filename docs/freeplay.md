@@ -1,6 +1,6 @@
 # Freeplay
 
-The game starts on St James’s Street. Press **M** or tap the map and choose **Play**. Choose **Races**, **Shifts**, **Timed**, **Rides**, **Jumps**, **Drives**, **Games**, **Air**, **Turf** or **Drag** to narrow the list. Hover over an entry or tap its map pin to preview the route and stops. Select the name to start. Every activity is optional. A link with a `start` parameter opens directly at that activity.
+The game starts on St James’s Street. Press **M** or tap the map and choose **Play**. Choose **Races**, **Shifts**, **Timed**, **Rides**, **Jumps**, **Drives**, **Games**, **Air**, **Turf**, **Drag** or **Speed** to narrow the list. Hover over an entry or tap its map pin to preview the route and stops. Select the name to start. Every activity is optional. A link with a `start` parameter opens directly at that activity.
 
 ![Preview of the Madeira quarter mile on the activity map](activities.jpg)
 
@@ -92,6 +92,14 @@ Open **M → Play → Timed**. Try [Up St James’s](https://brightonracer.com/?
 - **R** restarts the course. **E** returns to freeplay. Driving away after finishing also leaves you in freeplay.
 
 Each of the 15 courses stores one compact replay in this browser. An older time without a recording can still be faster than your ghost. The replay stays on the device. The live room continues to show other drivers your current vehicle. If storage is unavailable you can still race for medals.
+
+## Speed runs
+
+Choose **M → Play → Speed**. Pick a car in the garage first, then hold **W** and **Shift** or press **↑** and **Boost** on touch. The distance counts down to the yellow timing posts. Stay between the two pairs. Once the result appears, press **R** to retry or **Enter** to move on. Phones have **Retry** and **Next** buttons. Drive on to return to freeplay.
+
+[Madeira Drive](https://brightonracer.com/?start=speed-madeira) gives you a 181 metre run at a 132 mph gold target. [St James’s Street](https://brightonracer.com/?start=speed-james) is uphill with a shorter approach. Try the crests at [Shoreham Harbour](https://brightonracer.com/?start=speed-basin) and [Devil’s Dyke Road](https://brightonracer.com/?start=speed-dyke). **Car** is your best with that model. **Best** is your fastest pass there with any vehicle. Records and medals stay in the browser.
+
+All 13 fictional checks also time freeplay drivers in either direction, with normal traffic. Only selecting a run clears the approach. Two beams measure average speed along the road over 12 metres. Backtracking, leaving the lane or resetting between beams cancels the reading. A low hop can still register. The timing stands can flex and break away. Debris is local, as with the bollards by the seafront.
 
 ## Drag racing on Madeira Drive
 

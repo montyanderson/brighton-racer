@@ -59,6 +59,8 @@ import { atHatch } from './gapPlan.js'
 import { carBallStart } from './marinePlan.js'
 import { beachMatch } from './volleyGame.js'
 import { sights } from './landmarkPlan.js'
+import { gates } from './speedPlan.js'
+import { speedChecks } from './speedChecks.js'
 import { courses, launchPads, timeTrials } from './trials.js'
 import { neighbourhoodCars } from './neighbourhoodCars.js'
 import { spindrift } from './spindrift.js'
@@ -387,6 +389,8 @@ const trials = timeTrials(scene, state, announce, () => car.root.userData.i ?? 4
 state.startTrial = trials.start
 const drifting = driftGames(scene, state, announce)
 state.startDrift = drifting.start
+const speedTrials = speedChecks(scene, state, () => car.root.userData.type, roadLevel, postImpact)
+state.startSpeed = (gate) => state.coast(gate.start)
 const skidTrails = tyreMarks(scene, playerSurface)
 const populate = suburbs(people)
 const localFleet = neighbourhoodCars(spawn, display)
@@ -530,6 +534,7 @@ function reset() {
   jobs.clear()
   trials.clear()
   drifting.clear()
+  speedTrials.clear()
   resetContact()
   let f = focus(),
     x = clamp(Math.round(f.x / 120) * 120, -600, 0),
@@ -1017,7 +1022,8 @@ function action(code, down) {
     announce(event + ' ended', 'Free roam')
     return
   }
-  if (code === 'KeyR') reset()
+  if (code === 'Enter' && speedTrials.retry(true)) return
+  if (code === 'KeyR' && !speedTrials.retry()) reset()
   if (/^Digit[1-7]$/.test(code)) travel(Number(code.slice(-1)) - 1)
   if (code === 'KeyN') return chooseLight(phases[(phases.indexOf(cycle.mode) + 1) % phases.length])
   if (code === 'KeyJ' && !P.walk && P.spec?.blues && !state.ride) {
@@ -1186,6 +1192,7 @@ function travel(index) {
 state.travel = travel
 state.coast = ([id, name, x, z, a]) => {
   if (state.job) return
+  const speedGate = id.startsWith('speed-') && gates.find((g) => g.id === id)
   const machine = machines.find((m) => m.id === id)
   if (machine) {
     state.visitGarden([name, x, z, a, -65.8, 731])
@@ -1361,6 +1368,7 @@ state.coast = ([id, name, x, z, a]) => {
       'storage',
     ].includes(id) ||
     garageStops.some(([key]) => key === id) ||
+    speedGate ||
     id.startsWith('jump-')
   ) {
     if (state.shop) shopToggle()
@@ -1379,7 +1387,13 @@ state.coast = ([id, name, x, z, a]) => {
         P.roof = deck
         P.ground = P.y = roofHeight(deck, x, z)
       }
-    } else prepareRun(state, id.includes('jump'))
+    } else if (speedGate) prepareRun(state, true, speedGate.run + 148)
+    else prepareRun(state, id.includes('jump'))
+    if (speedGate) {
+      document.querySelector('#announce').style.opacity = 0
+      speedTrials.select(speedGate)
+      return
+    }
     if (id.includes('jump') && flight.eligible()) {
       const i = launchPads.findIndex((pad) => pad[0] === id)
       if (i >= 0) {
@@ -1837,13 +1851,14 @@ const bits = mats([0x272025, 0xda1717, 0x9fafbb, 0xffc450]),
   spray = mats([0xffffff, 0xc9efff, 0xeafaff]),
   dust = mats([0xffdea9, 0xd7ab78, 0xdbc196])
 let nextClatter = 0
-const roadProps = roadside(scene, state, (post, speed, kick) => {
+const roadProps = roadside(scene, state, postImpact)
+function postImpact(post, speed, kick) {
   if (state.time < nextClatter) return
   nextClatter = state.time + 0.083
   P.shake = Math.max(P.shake, Math.min(0.116, kick * 0.092))
   audio.impact(Math.min(7.3, Math.max(1, speed * 0.29)))
   if (post.free) burst(post.x, post.y, post.z, 6, 3, bits, 0.067)
-})
+}
 function crash(speed, x, z) {
   if (speed < 3.4 || impactCD > 0) return
   flight.hit()
@@ -2209,7 +2224,7 @@ function frame(dt, lastStep) {
   }
   law.update(focus(), dt)
   cars(dt, focus(), lastStep)
-  roadProps(dt, focus(), car.spec)
+  roadProps(dt, focus())
   if (car.spec.bike && !state.live?.hold) balance(P, keys, dt, setWheelie)
   trials.step(dt)
   jobs.step(dt)
@@ -2222,11 +2237,12 @@ function frame(dt, lastStep) {
     P.walk ? driver.g.position : null,
     state.nearbyCars ?? traffic,
     car.spec.bus,
-    state.trial?.course ?? state.drift?.course ?? state.work?.chase?.course,
+    state.trial?.course ?? state.drift?.course ?? state.work?.chase?.course ?? speedTrials.corridor(),
     state.work && !state.work.chase ? state.wp?.guide : null,
     state.work?.field,
   )
   drifting.step(dt, hits > 0 || slide > 0.09)
+  speedTrials.step(dt)
   if (hits) {
     if (grace <= 0 && !P.walk) law.offence('Pedestrian hit')
     P.vx *= 0.91
@@ -2896,6 +2912,7 @@ function loop(now) {
         : false,
     )
   drifting.draw()
+  speedTrials.draw()
   trials.draw(raining)
   jobs.draw(dt, raining, car.root)
   hud(state)
@@ -2919,6 +2936,8 @@ function loop(now) {
     stops.find((s) => s[0] === key || (key === 'kemptown' && s[0] === 'kemp-town'))
   if (destination) state.coast(destination)
   else {
+    const target = gates.find((g) => g.id === key)
+    if (target) state.startSpeed(target)
     const pad = launchPads.find((p) => p[0] === key)
     if (pad) state.coast(pad)
     const trial = [...courses, ...races, ...heats].find((t) => t.id === key)

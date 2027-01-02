@@ -20,7 +20,9 @@ Press **C** twice in a car to see its bonnet, steering wheel and working instrum
 
 **[Race other players](https://brightonracer.com/?start=live)** with the chequered flag or **L**. Start a public grid and copy the invite link, or join one that’s filling up. The Madeira quarter mile takes two players. The other eleven courses take up to four, including the jet ski and speedboat races.
 
-**Press M and choose Play** for 187 activities including ten drag heats, five riding options, 14 flight options, 12 races against computer drivers, 15 time trials, 27 driving jobs, 26 jump starts, 13 pier rides, Brighton Zip, SEA LIFE, Sea Lanes, Madeira Lift, Concorde 2, Car Football, beach volleyball in Brighton and Hove, nine drift challenges and two games at the Marina. **G → Browse** opens the collection. Search by vehicle, filter by category or star your favourites. **N** switches between day, sunset and night.
+**Press M and choose Play** for 200 activities including 13 speed runs, ten drag heats, five riding options, 14 flight options, 12 races against computer drivers, 15 time trials, 27 driving jobs, 26 jump starts, 13 pier rides, Brighton Zip, SEA LIFE, Sea Lanes, Madeira Lift, Concorde 2, Car Football, beach volleyball in Brighton and Hove, nine drift challenges and two games at the Marina. **G → Browse** opens the collection. Search by vehicle, filter by category or star your favourites. **N** switches between day, sunset and night.
+
+**[Try a speed run](https://brightonracer.com/?start=speed-madeira&car=meridian)** in the Meridian 780. Hold W and Shift for the 132 mph gold target on Madeira Drive. R retries and Enter takes you to the next road. In freeplay, drive through either way to set a best in any road vehicle.
 
 **[Fly the Kestrel 07 seaplane](https://brightonracer.com/?start=seaplane)** off Brighton Beach. Hold W to take off, bank with A and D, pitch with Shift and Space and hold S over open water to land. Try the [Two Piers Run](https://brightonracer.com/?start=two-piers) for 14 airborne gates and a splashdown between the buoys. In [Air Mail](https://brightonracer.com/?start=air-mail), press F on green and hold it to watch the parcel float down. [Fly between eight beach stops](docs/freeplay.md#seaplane) in freeplay.
 
@@ -114,6 +116,7 @@ Touch controls appear on mobile. Select the online count to leave or rejoin mult
 | Time of day, headlights and water | `src/daylight.js`, `src/illumination.js`, `src/channel.js` |
 | Bowling, crazy golf and the Boulevard | `src/leisure.js`, `src/tenpin.js`, `src/putting.js`, `src/boulevard.js` |
 | Marina and seafront rides | `src/moorings.js`, `src/volks.js`, `src/observation.js` |
+| Speed runs, records and timing boards | `src/speedPlan.js`, `src/speedChecks.js`, `src/speedBoards.js` |
 | Garage and shared paint codes | `src/garage.js`, `src/motorShow.js`, `src/finish.js`, `src/coachbuilder.js` |
 | Streets, shops and scenery | `src/streets.js`, `src/brighton.js`, `src/frontage.js` |
 | Terrain and districts | `src/grade.js`, `src/districts.js`, `vite.config.mjs` |

@@ -35,6 +35,29 @@ function bollard() {
   return result
 }
 
+// Simulate a roadside object locally. Only feed impulses back into
+// the local player's car. Remote motion remains owned by that driver.
+export function strikeProps(sim, state, impact, x, z, w, d) {
+  const p = state.P
+  if (!p.walk && !p.spec.boat && !state.live?.hold) sim.strike(p, bounds(p.spec), impact)
+  function local(t) {
+    if (
+      Math.abs(t.x - x) > w ||
+      Math.abs(t.z - z) > d ||
+      !Number.isFinite(t.vx + t.vz) ||
+      Math.abs(t.vx) + Math.abs(t.vz) < 0.15
+    )
+      return
+    sim.strike(t, bounds(dimensions(t)))
+  }
+  if (state.nearbyCars) for (const t of state.nearbyCars) if (!t.detour && !t.train) local(t)
+  for (const t of state.patrol) if (t.active) local(t)
+  if (state.peers?.size)
+    for (const peer of state.peers.values()) {
+      if (peer.kind >= -1 && peer.motion?.speed > 0.2) sim.strike(peer.motion, networkBody(peer.kind))
+    }
+}
+
 // Local, cosmetic debris. Other drivers' interpolated vehicles can hit the
 // same posts, but never feed forces back into a remote pose or the room.
 export function roadside(scene, state, impact) {
@@ -75,31 +98,10 @@ export function roadside(scene, state, impact) {
     scene.add(mesh)
   }
   start()
-  function local(t) {
-    if (
-      t.z < 750 ||
-      t.z > 814 ||
-      t.x < -44 ||
-      t.x > 254 ||
-      !Number.isFinite(t.vx + t.vz) ||
-      Math.abs(t.vx) + Math.abs(t.vz) < 0.15
-    )
-      return
-    sim.strike(t, bounds(dimensions(t)))
-  }
-  function update(dt, focus, spec) {
+  function update(dt, focus) {
     const near = focus.x > -170 && focus.x < 375 && focus.z > 605 && focus.z < 945
     if (!near && !sim.awake.size) return
-    if (near) {
-      const p = state.P
-      if (!p.walk && !spec.boat && !state.live?.hold) sim.strike(p, bounds(spec), impact)
-      if (state.nearbyCars) for (const t of state.nearbyCars) if (!t.detour && !t.train) local(t)
-      for (const t of state.patrol) if (t.active) local(t)
-      if (state.peers?.size)
-        for (const peer of state.peers.values()) {
-          if (peer.kind >= -1 && peer.motion?.speed > 0.2) sim.strike(peer.motion, networkBody(peer.kind))
-        }
-    }
+    if (near) strikeProps(sim, state, impact, 105, 782, 149, 32)
     if (sim.awake.size) sim.tick(dt, focus)
     if (dirty) {
       mesh.instanceMatrix.needsUpdate = true

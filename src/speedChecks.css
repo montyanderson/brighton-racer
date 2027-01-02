@@ -1,0 +1,148 @@
+#speedCheck:not([hidden]) {
+  --timing: var(--sun);
+  position: absolute;
+  top: var(--bar);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 19px;
+  color: var(--ivory);
+  background: var(--smoke);
+  border: var(--hairline);
+  border-radius: 10px;
+  padding: 10px 14px 12px;
+  overflow: hidden;
+  font:
+    800 14px/1.08 Barlow,
+    sans-serif;
+  text-shadow: none;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#speedCheck.record {
+  --timing: var(--mint);
+}
+.speedText {
+  display: grid;
+  gap: 2px;
+}
+.speedText small,
+.speedReading i {
+  font:
+    900 14px/1 'Barlow Condensed',
+    sans-serif;
+  color: var(--timing);
+  text-transform: uppercase;
+  letter-spacing: 0.077em;
+}
+.speedText strong,
+.speedReading b {
+  font:
+    400 22px/1 'Racing Sans One',
+    sans-serif;
+}
+.speedText span {
+  font-size: 13px;
+  color: #d2e1e8;
+}
+.speedReading {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 74px;
+  justify-content: end;
+}
+.speedReading b {
+  font-size: 33px;
+}
+.speedBar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--timing);
+  transform-origin: left;
+}
+.speedRepeat:not([hidden]) {
+  display: flex;
+  gap: 5px;
+}
+.speedRepeat button {
+  width: auto;
+  height: 42px;
+  gap: 3px;
+  padding: 0 8px;
+  font:
+    800 14px/1 Barlow,
+    sans-serif;
+  border-radius: 6px;
+  display: flex;
+  background: #cde2ff17;
+}
+.speedRepeat button:hover {
+  background: #cde2ff31;
+}
+.speedRepeat kbd {
+  color: var(--timing);
+  font-size: 13px;
+  padding: 1px;
+}
+#hud:has(#speedCheck:not([hidden])) #airPanel {
+  display: none;
+}
+@media (max-width: 1050px), (max-height: 530px) {
+  #speedCheck:not([hidden]) {
+    padding: 6px 9px 8px;
+    gap: 9px;
+  }
+  .speedText small,
+  .speedText span,
+  .speedReading i {
+    font-size: 11px;
+  }
+  .speedText strong {
+    font-size: 16px;
+  }
+  .speedReading b {
+    font-size: 22px;
+  }
+  .speedReading {
+    min-width: 47px;
+    gap: 3px;
+  }
+  .speedRepeat button {
+    font-size: 12px;
+    padding: 0 7px;
+    height: 37px;
+  }
+  .speedRepeat kbd {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .speedRepeat kbd {
+    display: none;
+  }
+}
+@media (max-width: 740px) {
+  #speedCheck:not([hidden]) {
+    top: calc(var(--bar) + 52px);
+  }
+}
+@media (max-width: 370px) {
+  #speedCheck:not([hidden]) {
+    gap: 5px;
+    padding-inline: 6px;
+  }
+  .speedText strong {
+    font-size: 15px;
+  }
+  .speedRepeat button {
+    padding: 0 4px;
+  }
+  .speedReading b {
+    font-size: 20px;
+  }
+}

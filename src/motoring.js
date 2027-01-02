@@ -117,14 +117,15 @@ function advance(t, dt, active, walker, bus, launch, view, priority, racing) {
       if (launch) {
         const dx = t.x - launch.x,
           dz = t.z - launch.z
+        const end = launch.end ?? runway
         const along = dx * launch.s - dz * launch.c
         const lateral = dx * launch.c + dz * launch.s
         const turnIn = (s * launch.c - c * launch.s) * lateral < 0
         const facing = s * launch.s + c * launch.c
         if (
-          (Math.abs(lateral) < 16 && turnIn && along > 0 && along < runway) ||
+          (Math.abs(lateral) < 16 && turnIn && along > 0 && along < end) ||
           (Math.abs(lateral) < 5.62 &&
-            ((facing < -0.5 && along > runway && along < runway + 38) ||
+            ((facing < -0.5 && along > end && along < end + 38) ||
               (facing > 0.5 && along < 0 && along > -18)))
         )
           desired = 0
@@ -287,7 +288,8 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
   const surface = (x, z) => road(x, z, currentCar)
   return function tick(dt, focus, lastStep = true) {
     if (epoch !== state.epoch || state.time >= next) collect(focus)
-    if (state.launch && (P.walk || distance(state.launch, focus) > runway - 36)) state.launch = null
+    if (state.launch && (P.walk || distance(state.launch, focus) > (state.launch.end ?? runway) - 36))
+      state.launch = null
     const cars = active.slice()
     const priority =
       !P.walk &&
@@ -382,7 +384,7 @@ export function motorPool(state, nearLimit, bus, road, wall, impact, expose, vie
 // Fast travel is the only time a run-up may be prepared. Move incoming
 // lane traffic further along its actual route before the first frame, with
 // space for the driver to reach the crest. Leave owned cars and peers alone.
-export function prepareRun(state, long) {
+export function prepareRun(state, long, end = runway) {
   const { P, traffic } = state
   const c = Math.cos(P.angle),
     s = Math.sin(P.angle)
@@ -390,9 +392,9 @@ export function prepareRun(state, long) {
     x -= P.x
     z -= P.z
     const d = x * s - z * c
-    return Math.abs(x * c + z * s) < 3.3 + pad && d > -6 - pad && d < (long ? runway : 13) + pad
+    return Math.abs(x * c + z * s) < 3.3 + pad && d > -6 - pad && d < (long ? end : 13) + pad
   }
-  state.launch = long ? { x: P.x, z: P.z, s, c } : null
+  state.launch = long ? { x: P.x, z: P.z, s, c, end } : null
   for (const t of traffic) {
     if (t.rig || !t.lane || !spans(t.x, t.z, long ? 18 : 1)) continue
     for (let d = 9; d < t.lane.length; d += 10.4) {

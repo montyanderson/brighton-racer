@@ -463,7 +463,7 @@
 #announce small:empty {
   display: none;
 }
-#hud:has(:is(#race, #slide, #shift):not([hidden])) #announce {
+#hud:has(:is(#race, #slide, #shift, #speedCheck):not([hidden])) #announce {
   top: max(18%, calc(var(--bar) + 94px));
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -650,13 +650,13 @@
     max-width: 35%;
     font-size: 11px;
   }
-  #hud:has(#race:not([hidden])) #help:not(:empty) {
+  #hud:has(:is(#race, #speedCheck):not([hidden])) #help:not(:empty) {
     top: auto;
     bottom: var(--edge);
     max-width: 44%;
     left: 50%;
   }
-  #hud:has(:is(#race, #slide, #shift):not([hidden])) #announce {
+  #hud:has(:is(#race, #slide, #shift, #speedCheck):not([hidden])) #announce {
     top: calc(var(--bar) + 76px);
   }
   #location {
@@ -715,7 +715,7 @@
     width: 90%;
     top: calc(var(--bar) + 120px);
   }
-  #hud:has(:is(#race, #slide, #shift):not([hidden])) #announce {
+  #hud:has(:is(#race, #slide, #shift, #speedCheck):not([hidden])) #announce {
     top: calc(var(--bar) + 127px);
   }
   #heat {
@@ -724,6 +724,7 @@
   #hud:has(#race:not([hidden])) #heat {
     top: calc(var(--bar) + 85px);
   }
+  #hud:has(#speedCheck:not([hidden])) #heat,
   #hud:has(#turn:not([hidden])) #heat {
     top: calc(var(--bar) + 105px);
   }

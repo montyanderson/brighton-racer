@@ -335,10 +335,6 @@
   color: #c2d5de;
   border-radius: 6px;
 }
-#activityTypes button:first-child {
-  grid-row: span 2;
-  height: auto;
-}
 #activityTypes button[aria-pressed='true'] {
   color: var(--ink);
   background: var(--cat);

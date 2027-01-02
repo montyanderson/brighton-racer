@@ -1,3 +1,4 @@
+import { gates, gateMedal, speedRecord } from './speedPlan.js'
 import { machines, collection, count } from './arcadePlan.js'
 import { heats, result as slip } from './strip.js'
 import { meetings, season, watch } from './horsePlan.js'
@@ -21,7 +22,20 @@ import { fairStops } from './fairground.js'
 import { stops } from './coast.js'
 import { chart, locate, resizeMap } from './atlas.js'
 
-const types = ['All', 'Races', 'Shifts', 'Timed', 'Rides', 'Jumps', 'Drives', 'Games', 'Air', 'Turf', 'Drag']
+const types = [
+  'All',
+  'Races',
+  'Shifts',
+  'Timed',
+  'Rides',
+  'Jumps',
+  'Drives',
+  'Games',
+  'Air',
+  'Turf',
+  'Drag',
+  'Speed',
+]
 const symbols = [
   '',
   'M5 21V4l5-1 5 2 5-1v10l-5 1-5-2-5 1M10 3v10M15 5v10M6 9l4-1 5 2 5-1',
@@ -34,6 +48,7 @@ const symbols = [
   'M12 3q2 0 2 3v3l7 5v2l-7-2v4l2 2v1l-4-1-4 1v-1l2-2v-4l-7 2v-2l7-5V6q0-3 2-3Z',
   'M6 21c5-5 6-9 2-9L4 14 2 10l8-6 5 1 2-3 1 6 4 13Z M10 8h1M17 9l1 7',
   'M2 6h7l6 6-6 6H2M13 6h3l6 6-6 6h-3M3 12h5',
+  'M2 18a10 10 0 1 1 20 0H2Zm9-4 5-5M5 12l2 1m5-8v2m6 6 1-1',
 ]
 const marks = [
   '',
@@ -47,6 +62,7 @@ const marks = [
   '#6ce4ec',
   '#a2ef94',
   '#ff9666',
+  '#f7d76e',
 ]
 const drives = new Set([
   'racecourse',
@@ -241,6 +257,17 @@ export function activities(state, item, draw) {
       () => state.startTrial(c),
       last.clean ? 'Gold' : last.won ? 'Won' : 'Drag',
       c.points,
+    )
+  }
+  for (const gate of gates) {
+    const best = speedRecord(gate)
+    make(
+      11,
+      gate.name,
+      gate.road + ' · ' + gate.goal + ' mph gold' + (best ? ' · Best ' + best.toFixed(1) : ''),
+      () => state.startSpeed(gate),
+      gateMedal(best, gate.goal) || 'Speed',
+      gate.points,
     )
   }
   for (const route of [...shifts, ...dispatches]) {

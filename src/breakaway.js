@@ -2,15 +2,14 @@
 // nudged. A big enough normal impulse unseats it. Once released, integrate
 // the two ends of a rod (with a distance constraint) so either end
 // can hit the ground, bounce, tumble and settle on the real pavement.
-const radius = 0.108,
-  length = 0.911,
-  mass = 0.032
+// The centres of the two end contacts stand "length" metres apart.
+const bollard = { radius: 0.108, length: 0.911, mass: 0.032, anchor: 0.223, base: 0.21, head: 0.196 }
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
 const end = (x, y, z) => ({ x, y, z, dx: 0, dy: 0, dz: 0 })
 function restore(p) {
   p.free = false
   p.lower = end(p.x, p.y, p.z)
-  p.upper = end(p.x, p.y + length, p.z)
+  p.upper = end(p.x, p.y + p.shape.length, p.z)
   p.hit = false
   p.rest = 0
   p.age = 0
@@ -21,7 +20,7 @@ function rod(p) {
   const x = b.x - a.x,
     y = b.y - a.y,
     z = b.z - a.z
-  const k = length / Math.sqrt(x * x + y * y + z * z || 1) - 1
+  const k = p.shape.length / Math.sqrt(x * x + y * y + z * z || 1) - 1
   const t = p.free ? 0.5 * k : 0
   a.x -= t * x
   a.y -= t * y
@@ -68,15 +67,15 @@ function move(p, dt, floor) {
     const decay = Math.exp(-6.68 * dt)
     b.dx = decay * (b.dx + (x - X) * dt * 114)
     b.dz = decay * (b.dz + (z - Z) * dt * 114)
-    b.dy = decay * (b.dy + (y + length - Y) * dt * 114)
+    b.dy = decay * (b.dy + (y + p.shape.length - Y) * dt * 114)
   }
   integrate(b, dt)
   rod(p)
   velocity(a, x, y, z, dt)
   velocity(b, X, Y, Z, dt)
   if (p.free) {
-    const h = floor(a.x, a.z) + 0.21,
-      H = floor(b.x, b.z) + 0.196
+    const h = floor(a.x, a.z) + p.shape.base,
+      H = floor(b.x, b.z) + p.shape.head
     for (let k = 0; k < 3; k++) {
       if (k) rod(p)
       ground(a, h, dt)
@@ -91,6 +90,7 @@ function move(p, dt, floor) {
   }
 }
 function hit(p, car, body, s, c, recoil) {
+  const { radius, length, mass } = p.shape
   if (p.free || car.y > p.y + length - 0.06 || car.y + body.h < p.y - radius) return
   const x = p.x - car.x,
     z = p.z - car.z
@@ -139,9 +139,11 @@ function hit(p, car, body, s, c, recoil) {
 }
 
 export function breakaway(points, floor, draw) {
+  let padding = 0.16
   const posts = points
-    .map(([x, z], i) => {
-      const p = { i, x, z, y: floor(x, z) + 0.223 }
+    .map(([x, z, shape = bollard], i) => {
+      padding = Math.max(padding, shape.radius)
+      const p = { i, x, z, shape, y: floor(x, z) + shape.anchor }
       restore(p)
       draw(p)
       return p
@@ -149,7 +151,7 @@ export function breakaway(points, floor, draw) {
     .sort((a, b) => a.x - b.x)
   const awake = new Set()
   function strike(car, body, recoil) {
-    const reach = body.w + body.l + 0.16
+    const reach = body.w + body.l + padding
     const left = car.x - reach,
       right = car.x + reach
     if (right < posts[0].x || left > posts.at(-1).x) return
@@ -188,5 +190,12 @@ export function breakaway(points, floor, draw) {
       draw(p)
     }
   }
-  return { posts, awake, tick, strike }
+  function reset() {
+    for (const p of awake) {
+      restore(p)
+      draw(p)
+    }
+    awake.clear()
+  }
+  return { posts, awake, tick, strike, reset }
 }
