@@ -204,6 +204,14 @@ The six Brighton sand courts follow OpenStreetMap ways 794493585 to 794493590. T
 
 The court dimensions, playable surface, perimeter collision segments and stepped approaches share one plan. The visible ball and its contact shadow follow a fixed 120 Hz trajectory. The same logic drives a nearby pickup game when approaching on foot. The four player rigs share geometry and instance buffers.
 
+### West Pier and the Channel
+
+[Visit the West Pier](https://brightonracer.com/?start=west-pier). The model takes its position and heading from the pier outlines in `src/pier.json`. The [West Pier Trust history](https://www.westpier.co.uk/history/collapse-and-fire/) and [photos after Storm Austen](https://www.imjustbrighton.co.uk/brighton-news/west-pier-before-and-after-photos-brighton-storm-austen-what-is-left-23-october-2026) informed the curved pavilion, the gaps either side of it, the buckled western structure and the freestanding rows of piles. Individual spans, castings and heights are estimates. The photos serve as visual references only.
+
+The structure in `src/westPierPlan.js` has three levels of detail. The game changes the number of beams in one instance buffer and keeps all 94 collision posts in place. The Channel circuit passes outside the surviving east deck. Run `node tests/west-pier.mjs` to check clearance, the saved course length, the different geometry budgets and the reflection camera.
+
+The sea follows the local waterline and reads a strip of seabed heights to place breaking waves. The outer part of the grid stretches beyond the city draw distance. On High and Ultra desktop settings the two piers, the nearest moored seaplane and your watercraft can appear in a single reflected view. That pass shares a target with the marina and skips the town. Phones use the surface shading, foam and hull shadows without allocating a reflection target.
+
 ### Seafront, light and traffic
 
 The [street materials](materials.md) cover masonry, pavements and asphalt. Central streets and the wider districts share the same texture scale. The lane wear texture follows the car, reusing a small fixed buffer. A separate contact shadow under each vehicle follows the wheel positions.
@@ -217,6 +225,7 @@ The distant fairground batches lamps, cabins and riders by shape and material. N
 ```sh
 for profile in desktop safe
 do
+  node tests/shore.mjs http://127.0.0.1:5173/ "$profile"
   node tests/aquarium.mjs http://127.0.0.1:5173/ "$profile"
   node tests/roadside-drive.mjs http://127.0.0.1:5173/ "$profile"
 done

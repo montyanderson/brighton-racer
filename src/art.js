@@ -92,6 +92,9 @@ export function shadow(g, w, d) {
 }
 export { fixedScenery } from './instances.js'
 // Batch scenery by material and district, with colors per instance.
+// Standard prop batches keep their established distances, regardless of
+// the import order or the visibility settings of a particular prop.
+const boxRange = safe ? 49 : mobile ? 83 : 131
 const scenicWhite = illuminated(new T.MeshLambertMaterial({ color: 0xffffff }))
 export function scenery(scene, singleCell = false) {
   const batches = new Map(),
@@ -101,7 +104,7 @@ export function scenery(scene, singleCell = false) {
   let last
   function put(geo, c, x, y, z, w, h, d, ry = 0, rz = 0, rx = 0, cast = true) {
     const m = c?.isMaterial ? c : white,
-      span = geo.userData.range || (geo === cube && m === white) ? 72 : 200,
+      span = geo.userData.range || geo === cube ? 72 : 200,
       i = singleCell ? 0 : Math.round(x / span),
       j = singleCell ? 0 : Math.round(z / span)
     if (!last || last.geo !== geo || last.m !== m || last.cast !== cast || last.i !== i || last.j !== j) {
@@ -124,9 +127,9 @@ export function scenery(scene, singleCell = false) {
       if (scene.isScene) b.matrixAutoUpdate = false
       b.computeBoundingSphere()
       if (!mobile && b.castShadow && b.count >= 32) b.boundingBox = placementBox(b)
-      if (geo.userData.range || (geo === cube && m === white)) {
+      if (geo.userData.range || geo === cube) {
         const { center, radius } = b.boundingSphere
-        b.userData.viewRange = { x: center.x, z: center.z, r: radius + (geo.userData.range || 158) }
+        b.userData.viewRange = { x: center.x, z: center.z, r: radius + (geo.userData.range || boxRange) }
       }
       scene.add(b)
       yield

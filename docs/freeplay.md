@@ -283,8 +283,9 @@ Drive off [Brighton Beach](https://brightonracer.com/?start=sea) and press **E**
 
 Press **N** or use **Map → Controls → Time of day**. Rain toggles independently with **T**. Append `&light=sunset` or `&light=night` to any start link to set the initial sky.
 
-[![Sunset on the Brighton seafront](sunset.jpg)](https://brightonracer.com/?start=sunset)
+[![Sunset looking past the West Pier](sunset.jpg)](https://brightonracer.com/?start=sunset)
 
+- Start at the [West Pier](https://brightonracer.com/?start=west-pier) to explore the shore by the i360. Take a [jet ski](https://brightonracer.com/?start=jet-ski) west to thread the gaps between the piles, or try the [Channel circuit](https://brightonracer.com/?start=channel-run) around the pier head.
 - At [Aquarium](https://brightonracer.com/?start=volks), [Halfway](https://brightonracer.com/?start=halfway) or [Black Rock](https://brightonracer.com/?start=black-rock), press **E** to ride Volk’s Electric Railway. Switch cameras with **C**, then press **E** to get off.
 - Take the [i360](https://brightonracer.com/?start=i360) to see the skyline. Press **E** to board, drag or use **A/D** to look round the pod and switch cameras with **C**.
 - Walk the [West Jetty](https://brightonracer.com/?start=yacht-club) past the floating clubhouse, or drive the [western](https://brightonracer.com/?start=west-arm) and [eastern](https://brightonracer.com/?start=east-arm) breakwaters.

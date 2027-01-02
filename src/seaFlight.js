@@ -70,6 +70,7 @@ export function beachFlights(scene, state, ground) {
     craft.position.set(x, swell(x, z, t, wet), z)
     craft.rotation.set(0.032 * Math.sin(1.7 * t), -mooring.angle, 0.034 * Math.cos(1.2 * t), 'YXZ')
     craft.fly(0.39, 0, t, 0)
+    return craft.visible ? craft : null
   }
 }
 

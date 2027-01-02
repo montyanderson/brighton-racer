@@ -6,7 +6,9 @@ import { wall } from './streets.js'
 
 const board = cube.clone()
 const fruit = new T.IcosahedronGeometry(0.5, 0)
-board.userData.range = safe ? 49 : mobile ? 83 : 131
+// BufferGeometry.clone shares userData. Never apply this detail
+// cutoff to the source cube used by landmarks and other props.
+board.userData = { range: safe ? 49 : mobile ? 83 : 131 }
 fruit.userData.range = safe ? 30 : mobile ? 47 : 86
 const moss = [0x486947, 0x6d8045, 0x63803c, 0x77a94b, 0x92994a]
 const planks = [0x93664a, 0x64766a, 0x625444, 0x866b54, 0x406558, 0x6a7783]

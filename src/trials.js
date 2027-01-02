@@ -1,3 +1,4 @@
+import { channelCircuit } from './westPierPlan.js'
 import { restoreLook, materials, encode } from './finish.js'
 import { newMeeting, accelerate, score, trigger, heats } from './strip.js'
 import { timingPanel } from './timingPanel.js'
@@ -87,20 +88,7 @@ export const courses = [
     'channel-run',
     'Channel circuit',
     'Palace Pier to the West Pier and back',
-    [
-      [-205, 799],
-      [-235, 877],
-      [-399, 885],
-      [-691, 823],
-      [-950, 773],
-      [-1138, 813],
-      [-1219, 896],
-      [-1002, 985],
-      [-696, 980],
-      [-492, 926],
-      [-252, 919],
-      [-205, 847],
-    ],
+    channelCircuit,
     32,
   ],
   [

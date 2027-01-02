@@ -222,28 +222,6 @@ export function promenade(scene) {
       }
     }
   }
-  // West Pier skeleton in the sea, including the isolated remains of the walkway.
-  const skeleton = (u, y, v, w, h, d, roll = 0) =>
-    b(iron, -1161 + u * 0.968 - v * 0.251, -9 + y, 801 + u * 0.251 + v * 0.968, w, h, d, -0.254, roll)
-  for (let i = -4; i <= 4; i++)
-    for (let j = -4; j <= 4; j++) {
-      const u = i * 6,
-        v = j * 6.4
-      if (Math.abs(i) + Math.abs(j) > 6 || (i * 11 + j * 7) % 9 === 2) continue
-      skeleton(u, 3.65, v, 0.271, 9.48, 0.271)
-      skeleton(u, 7.84, v, 6.39, 0.241, 0.282)
-      skeleton(u, 7.34, v, 0.324, 0.31, 6.64)
-      if (Math.abs(i) === 3 && Math.abs(j) <= 3) {
-        skeleton(u, 12.86, v, 0.54, 10.5, 0.56)
-        skeleton(u * 1.06, 13.26, v, 0.43, 12.12, 0.38)
-        skeleton(u, 12.46, v, 0.45, 0.46, 6.63)
-        skeleton(u, 17.66, v, 0.214, 0.291, 6.51)
-        skeleton(u * 0.49, 20.37, v, 19.4, 0.53, 0.63, -Math.sign(i) * 0.33)
-        skeleton(u * 0.49, 17.79, v, 18.61, 0.195, 0.31)
-      }
-    }
-  for (let j = 0; j < 12; j++)
-    for (const d of [-1, 1]) skeleton(d * 6.8, 2.694, -46 - j * 9, 0.44, 7 + 1.39 * Math.sin(j), 0.44)
   for (const [kind, , line] of mariners) {
     if (!['groyne', 'breakwater', 'quay'].includes(kind)) continue
     for (let j = 1; j < line.length; j++) {
@@ -277,4 +255,7 @@ export function promenade(scene) {
     }
   }
   finish()
+  // Only the deck and piles contribute to the water silhouette.
+  pier.updateMatrixWorld(true)
+  return [pier, ...scene.children.filter((o) => o.material === iron)]
 }

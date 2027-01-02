@@ -34,10 +34,13 @@ for (const [id, name, mean, level, gain, occlusion, rough] of [
   ['white_stucco_02', 'stucco', 173, 216, 1.27, 211, 226],
   ['concrete_pavement', 'flags', 117, 159, 1.37, 208, 220],
   ['asphalt_04', 'road', 130, 87, 0.92, 246, 238],
+  ['clean_pebbles', 'beach', 138, 122, 1.775, 190, 196],
 ]) {
   const diff = await read(id, 'diff')
   const arm = await read(id, 'arm')
   const detail = await read(id, 'nor_gl')
+  const stones = name === 'beach'
+  const height = stones ? await read(id, 'disp') : null
   for (let i = 0; i < diff.length; i += 3) {
     const r = diff[i],
       g = diff[i + 1],
@@ -45,13 +48,15 @@ for (const [id, name, mean, level, gain, occlusion, rough] of [
     const y = r * 0.22 + g * 0.69 + b * 0.09
     // Retain the fine colour variation. The facade survey supplies the
     // broader pigment, so don't multiply every brick wall by a red tint.
-    const base = level + (y - mean) * gain + (arm[i] - occlusion) * 0.26
-    const tint = name === 'brick' ? 0.17 : name === 'flags' ? 0.52 : 0.73
+    const base = level + (y - mean) * gain + (arm[i] - occlusion) * (stones ? 0.491 : 0.26)
+    const tint = stones ? 1.71 : name === 'brick' ? 0.17 : name === 'flags' ? 0.52 : 0.73
     diff[i] = channel(base + (r - y) * tint)
     diff[i + 1] = channel(base + (g - y) * tint)
     diff[i + 2] = channel(base + (b - y) * tint)
     // One GPU sample for both tangent-space slopes and micro-roughness.
-    detail[i + 2] = channel(127.5 + 3.1 * (arm[i + 1] - rough))
+    // The foreshore uses height in B for parallax. Distance from
+    // the moving waterline controls the roughness of the wet pebbles.
+    detail[i + 2] = height ? height[i] : channel(127.5 + 3.1 * (arm[i + 1] - rough))
   }
   const save = (file, data, edge, quality, chromaSubsampling = '4:2:0') =>
     image(data)

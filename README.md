@@ -4,6 +4,8 @@
 
 Explore Brighton and Hove on foot, on horseback, by helicopter, by seaplane, by train, on a jet ski, by speedboat or in one of 116 road vehicles. Meet other drivers on St James’s Street, race through the Falmer players’ tunnel or take a convertible into the Channel. Freeplay opens by default.
 
+**[Watch the sunset over the West Pier](https://brightonracer.com/?start=sunset)** or [race around the ruins](https://brightonracer.com/?start=channel-run). The cast-iron legs are solid. Leave room to turn between them.
+
 **[Drive through the Palace of Fun](https://brightonracer.com/?start=arcade-drive)** or walk in from [the clock tower](https://brightonracer.com/?start=pier). Collect nine dashboard souvenirs in [Prize Grabber](https://brightonracer.com/?start=claw), [2p Pusher](https://brightonracer.com/?start=pusher) and [Hook a Duck](https://brightonracer.com/?start=ducks). Use WASD or drag to aim, then press Space or tap the action button.
 
 **[Race a dragster on Madeira Drive](https://brightonracer.com/?start=top-fuel&light=sunset)** or [start with the 1903 Cavalier](https://brightonracer.com/?start=veteran). Press Space to start the lights. Tap it again on green to launch, then whenever the rev bar reaches green. Try C for the front camera. Win gold in all ten heats under **M → Play → Drag**.

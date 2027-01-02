@@ -8,6 +8,7 @@ export const evening = {
   lamps: { value: 0 },
   flightRange: { value: 0 },
   wetSky: { value: 0 },
+  panorama: { value: null },
   solar: { value: new T.Vector3(-69, 53, 39).normalize() },
 }
 export const phases = ['day', 'sunset', 'night']
@@ -24,11 +25,12 @@ function startMode() {
   return phases[0]
 }
 function sky(scene, t) {
+  evening.panorama.value = t
   // The dome is sampled in world space, including in the rear view and
   // reflection camera. Stop the equirectangular photo at the horizon. A
   // bank of haze hides both its lower seam and the panoramic LOD boundary.
   const material = new T.ShaderMaterial({
-    uniforms: { ...evening, panorama: { value: t }, horizonColor: { value: scene.fog.color } },
+    uniforms: { ...evening, horizonColor: { value: scene.fog.color } },
     depthWrite: false,
     side: T.BackSide,
     vertexShader: `

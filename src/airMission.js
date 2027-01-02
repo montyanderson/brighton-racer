@@ -242,6 +242,7 @@ export function airMission(scene, state, driver, plan, weather, origin) {
   }
   reset()
   return {
+    hull: plan.plane ? craft : null,
     get flight() {
       return run
     },

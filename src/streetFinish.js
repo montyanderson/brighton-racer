@@ -9,7 +9,7 @@ const files = import.meta.glob('./textures/streets/*.jpg', {
   import: 'default',
 })
 const textures = new Map()
-function tile(id, scale, linear) {
+export function tile(id, scale, linear) {
   if (textures.has(id)) return textures.get(id)
   const url = files['./textures/streets/' + id + '.jpg']
   const map = new T.TextureLoader().load(url)

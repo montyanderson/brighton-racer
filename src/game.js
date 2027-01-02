@@ -108,6 +108,7 @@ import { palaceGames } from './palaceGames.js'
 import { arcadeFloor } from './amusements.js'
 import { palmMenu, underGlass } from './palmPlan.js'
 import { pierRoof } from './palacePlan.js'
+import { westPier } from './westPier.js'
 import { onPier, promenade } from './pier.js'
 import { suburbs } from './suburbs.js'
 import { churchill } from './churchill.js'
@@ -242,7 +243,8 @@ addEventListener('resize', () => {
 const sea = channel(scene)
 const seaSpray = spindrift(scene)
 const tyreCloud = tyreSmoke(scene)
-promenade(scene)
+const deckSilhouette = promenade(scene)
+const ruins = westPier(scene)
 const observationTower = observation(scene)
 const zip = skyride(scene)
 const madeiraLift = lift(scene)
@@ -255,7 +257,7 @@ const updateRoad = makeCity(scene, null, renderer)
 waterfront(scene)
 const harbour = marina(scene)
 const boulevard = leisure(scene)
-const harbourImage = harbourMirror(renderer, scene, camera)
+const harbourImage = harbourMirror(renderer, scene, camera, ruins.root, deckSilhouette)
 const updateStation = station(scene)
 const trains = railway(scene)
 const showDetails = streetDetails(scene, mobile)
@@ -2842,8 +2844,10 @@ function loop(now) {
     performance.now() - started < (mobile || quality === 'eco' ? 10 : 4)
   )
     display.prepare(nearby, focus())
-  const shoreDistance = sea?.(raining, focus(), state.time, state.ride?.pod, expanse, state)
-  beachAircraft(focus(), raining)
+  ruins.update(focus())
+  const moored = beachAircraft(focus(), raining)
+  const vessel = state.ride?.hull ?? (car.spec.boat && !P.walk ? car.body : null)
+  const shoreDistance = sea?.(raining, focus(), state.time, state.ride?.pod, expanse, state, moored)
   seaSpray(P, dt)
   tyreCloud(P, dt, state.epoch, raining)
   if (P.walk && !P.roof && !state.ride && !state.job) {
@@ -2917,7 +2921,7 @@ function loop(now) {
   jobs.draw(dt, raining, car.root)
   hud(state)
   tricks.draw()
-  if (!indoors && !state.ride?.golf && !state.ride?.cabinet) harbourImage(focus(), quality !== 'eco')
+  if (!indoors && !state.ride?.golf && !state.ride?.cabinet) harbourImage(focus(), quality, vessel, moored)
   render(raining)
   if (firstFrame) {
     firstFrame = false
