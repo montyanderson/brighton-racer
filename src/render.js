@@ -6,10 +6,23 @@ import lensShader from './streetLens.glsl?raw'
 
 // Keep the phone path direct, with no HDR target or post-processing passes.
 export function createRenderer(renderer, scene, camera, quality = () => 'high') {
+  // Queue the same shader variants that will be drawn. A desktop street
+  // pass writes to the linear target while a phone writes to the canvas.
+  let target = null
+  function prime(object) {
+    const previous = renderer.getRenderTarget()
+    try {
+      if (previous !== target) renderer.setRenderTarget(target)
+      renderer.compile(object, camera, scene)
+    } finally {
+      if (previous !== target) renderer.setRenderTarget(previous)
+    }
+  }
   if (mobile) {
     renderer.toneMapping = T.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.18
     return {
+      prime,
       render: (_, world = scene, lens) => {
         if (!lens) return renderer.render(world, camera)
         const baseline = renderer.toneMappingExposure
@@ -23,7 +36,7 @@ export function createRenderer(renderer, scene, camera, quality = () => 'high') 
     }
   }
   const hdr = renderer.extensions.has('EXT_color_buffer_float')
-  const target = new T.WebGLRenderTarget(1, 1, {
+  target = new T.WebGLRenderTarget(1, 1, {
     type: hdr ? T.HalfFloatType : T.UnsignedByteType,
     depthTexture: new T.DepthTexture(1, 1, T.UnsignedIntType),
     samples: Math.min(renderer.capabilities.maxSamples, matchMedia('(pointer:coarse)').matches ? 0 : 2),
@@ -169,5 +182,5 @@ export function createRenderer(renderer, scene, camera, quality = () => 'high') 
     renderer.setRenderTarget(null)
     renderer.render(screen, ortho)
   }
-  return { render, preview }
+  return { render, preview, prime }
 }

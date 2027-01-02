@@ -64,7 +64,7 @@ function placards(root) {
   return { print, finish }
 }
 
-export function stationHall(root, b, put) {
+export function* stationHall(root, b, put) {
   const signs = placards(root)
   function room(x, z, a = 0) {
     const c = Math.cos(a),
@@ -195,6 +195,7 @@ export function stationHall(root, b, put) {
         office.add(stone, u - w / 2 + (k * w) / 106, 9.813, 0.125, 0.271, 0.144, 0.225)
   }
   // Redressed shop units facing the platforms.
+  yield
   shop(office, 14.6, 6.43, 'WHSmith', ['#15355d', '#fff8ec'], 'books')
   shop(office, -1.27, 6.12, "Auntie Anne's", ['#f9f8f3', '#213968'], 'bakery')
   shop(
@@ -213,6 +214,7 @@ export function stationHall(root, b, put) {
     ['#202433', '#edbf4d', 'u', 'WEST CORNWALL|PASTY CO.'],
     'pastry',
   )
+  yield
   shop(office, -37.88, 6.68, 'FCB Coffee', ['#f0ece4', '#332922', 't', 'F C B COFFEE'], 'coffee')
   shop(office, -29.84, 6.88, 'Tickets', ['#17435d', '#ffffff', 'n', 'Tickets • Information'], 'travel')
   const west = room(-32, -22.62, -pi / 2)
@@ -222,6 +224,7 @@ export function stationHall(root, b, put) {
   const east = room(36.8, -24.12, pi / 2)
   east.add(stucco, 0, 2.94, -4.55, 14.5, 5.88, 9.1)
   east.block(0, -4.55, 14.5, 9.1, 5.88)
+  yield
   shop(east, -3.55, 6.94, 'Pret A Manger', ['#792336', '#ffffff', 's'], 'coffee')
   shop(east, 3.55, 6.84, 'Waiting room', ['#1c3548', '#fdf0d3', 'n'], 'travel')
   shop(
@@ -267,6 +270,7 @@ export function stationHall(root, b, put) {
       for (const h of [6.972, 9.259]) face.add(cream, u, h, 0.164, 1.977, 0.165, 0.323)
     }
   }
+  yield
   for (const x of [-22, 8, 35]) {
     for (const side of [-1, 1]) {
       for (let k = 0; k < 9; k++)
@@ -326,6 +330,7 @@ export function stationHall(root, b, put) {
   )
   front.sign(-15.2, 5.05, 0.19, 5.38, 0.702, 'Gourmet Bangers', '#39251f', '#ffffff', 'u')
   // Light kiosk with espresso machine, grinders and takeaway cups.
+  yield
   const coffee = room(-1.96, -23.49)
   coffee.block(0, 0, 4.448, 2.257, 2.917)
   coffee.add(cream, 0, 0.491, 0, 4.515, 0.982, 2.212)
@@ -362,6 +367,7 @@ export function stationHall(root, b, put) {
   )
   room(-1.96, -23.49, pi).sign(0, 2.872, 1.171, 4.074, 0.647, 'FCB Coffee', '#e98936', '#fff4e8', 't')
   // Ticket vending machines stand together facing the concourse.
+  yield
   const ticket = room(19.47, -30.9)
   ticket.block(0, 0, 5.33, 0.978, 2.368)
   for (let i = 0; i < 4; i++) {

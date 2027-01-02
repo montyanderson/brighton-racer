@@ -98,7 +98,12 @@ export function lilyPond(parent, house) {
     uniforms.reflection.value = null
     uniforms.hasImage.value = 0
   }
-  function update(renderer, camera, quality, seconds) {
+  let primed = false
+  function update(renderer, camera, quality, seconds, prime) {
+    if (!primed) {
+      prime(pool)
+      primed = true
+    }
     uniforms.clock.value = seconds
     pool.visible = house.visible
     const d = centre.distanceToSquared(camera.position)
@@ -155,6 +160,6 @@ export function lilyPond(parent, house) {
     if (active === update) active = null
   }
 }
-export function reflectPavilion(renderer, camera, quality, time) {
-  active?.(renderer, camera, quality, time)
+export function reflectPavilion(renderer, camera, quality, time, prime) {
+  active?.(renderer, camera, quality, time, prime)
 }

@@ -1,66 +1,8 @@
 import * as T from 'three'
-import { canvas } from './art.js'
 import { evening } from './daylight.js'
 import { mobile } from './device.js'
 
-function sheet(glass) {
-  const map = canvas(768, 768, (g, w, h) => {
-    let seed = 438
-    const r = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
-    g.fillStyle = glass ? '#a5bec5' : '#8c9095'
-    g.fillRect(0, 0, w, h)
-    // The long panes run down the slope. Their putty seams, fastening
-    // bars, water marks and weathered rail beds are baked into one map.
-    const pitch = glass ? 96 : 128
-    for (let i = 0; i < 768; i += pitch) {
-      for (let j = 0; j < h; j += 384) {
-        const light = r()
-        g.fillStyle = glass
-          ? light > 0.48
-            ? '#70a4b547'
-            : '#d7eeef6e'
-          : light > 0.5
-            ? '#49423522'
-            : '#f4ebcd2c'
-        g.fillRect(i, j, pitch, 384)
-        if (glass) {
-          g.fillStyle = '#21353f50'
-          g.fillRect(i, j, pitch, 12)
-          g.fillStyle = '#283a42'
-          g.fillRect(i, j, pitch, 4)
-          g.fillStyle = '#fffdf1'
-          g.fillRect(i, j + 4, pitch, 1.5)
-        }
-        for (let k = 0; k < 85; k++) {
-          g.fillStyle = r() > 0.5 ? '#49382911' : '#ebedeb11'
-          g.fillRect(i + r() * pitch, j + r() * 375, 1 + r() * 3, 14 + r() * 127)
-        }
-      }
-      g.fillStyle = '#18202655'
-      g.fillRect(i, 0, glass ? 11 : 15, h)
-      g.fillStyle = glass ? '#222d34' : '#53555a'
-      g.fillRect(i, 0, glass ? 5 : 9, h)
-      g.fillStyle = '#efeae0'
-      g.fillRect(i + 4, 0, 2, h)
-      if (!glass)
-        for (let j = 0; j < h; j += 57) {
-          g.fillStyle = '#363938'
-          g.fillRect(i + 13, j, 5, 5)
-          g.fillStyle = '#bebdb1'
-          g.fillRect(i + 13, j, 5, 2)
-        }
-    }
-    for (let k = 0; k < (mobile ? 6500 : 26870); k++) {
-      g.fillStyle = k % 3 ? '#170f091b' : '#ffffdf57'
-      g.fillRect(w * r(), h * r(), r() * 2 + 0.6, r() * 2 + 0.7)
-    }
-  })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  return map
-}
-
-export function glazing() {
-  const lead = sheet(false)
+export function glazing({ lead, pane }) {
   const metal = new T.MeshStandardMaterial({
     map: lead,
     side: T.DoubleSide,
@@ -75,7 +17,7 @@ export function glazing() {
     forceSinglePass: true,
     side: T.DoubleSide,
     uniforms: {
-      pane: { value: sheet(true) },
+      pane: { value: pane },
       sun: evening.solar,
       dusk: evening.dusk,
       night: evening.night,

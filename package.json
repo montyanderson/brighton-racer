@@ -23,6 +23,7 @@
     "showroom": "node ops/showroom.mjs",
     "royal:art": "node ops/royal-panes.mjs",
     "dome:art": "node ops/dome-art.mjs",
+    "station:art": "node ops/station-art.mjs",
     "glass:art": "node ops/laminate.mjs && node ops/abrasion.mjs",
     "traffic:pack": "node ops/traffic-shells.mjs",
     "test:vehicles": "node tests/vehicle-mesh.mjs",

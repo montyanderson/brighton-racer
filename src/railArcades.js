@@ -1,120 +1,13 @@
 import * as T from 'three'
-import { canvas } from './art.js'
 import { sheds, stationDeck } from './trainShedPlan.js'
 
 // The blind arches in the western screen wall and red-dressed
 // windows on the east side share a sheet of yellow stock brick.
-function brickwork() {
-  const map = canvas(1280, 896, (g, w, h) => {
-    let seed = 47
-    const r = () => ((seed = Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
-    g.fillStyle = '#ddcdb0'
-    g.fillRect(0, 0, w, h)
-    for (let row = 0; row < 112; row++)
-      for (let i = 0; i <= 64; i++) {
-        const x = i * 20 - (row % 2) * 10,
-          y = row * 8
-        g.fillStyle = ['#be995f', '#c5a979', '#b89b71', '#ceae78', '#b29466', '#b49568', '#ac8c61'][
-          Math.floor(r() * 7)
-        ]
-        g.fillRect(x, y, 19, 7.4)
-        g.fillStyle = '#38210832'
-        g.fillRect(x, y + 6.3, 19, 1.2)
-      }
-    for (let i = 0; i < 12000; i++) {
-      g.fillStyle = i % 2 ? '#1c151317' : '#fff6ed24'
-      g.fillRect(w * r(), h * r(), r() * 3 + 0.6, r() * 1.8 + 0.5)
-    }
-    for (const blind of [false, true]) {
-      const ox = blind ? 640 : 0
-      g.save()
-      g.translate(ox + 320, 0)
-      // Radial voussoirs. Keep the left-hand bay glazed.
-      for (let j = 0; j < 47; j++) {
-        const a = Math.PI + (j * Math.PI) / 47
-        const p = (r, t) => [Math.cos(t) * r, 365 + Math.sin(t) * r]
-        const b = a + Math.PI / 47 - 0.004
-        g.fillStyle = blind
-          ? ['#aa855d', '#ceb083', '#c09d6c'][j % 3]
-          : ['#9b5338', '#a45c3d', '#904932'][j % 3]
-        g.beginPath()
-        g.moveTo(...p(221, a))
-        g.lineTo(...p(268, a))
-        g.lineTo(...p(268, b))
-        g.lineTo(...p(221, b))
-        g.fill()
-      }
-      for (const d of [-1, 1])
-        for (let j = 0; j < 49; j++) {
-          g.fillStyle = blind ? (j % 2 ? '#ae916b' : '#cda770') : j % 2 ? '#9b5036' : '#ac6549'
-          g.fillRect(d * 221, 365 + j * 8, d * 46, 7)
-        }
-      g.beginPath()
-      g.arc(0, 365, 222, Math.PI, 2 * Math.PI)
-      g.lineTo(222, 752)
-      g.lineTo(-222, 752)
-      g.closePath()
-      g.save()
-      g.clip()
-      const shade = g.createLinearGradient(0, 158, 0, 752)
-      if (!blind) {
-        shade.addColorStop(0, '#516776')
-        shade.addColorStop(0.48, '#7194a0')
-        shade.addColorStop(0.6, '#30434a')
-        shade.addColorStop(1, '#252e32')
-        g.fillStyle = shade
-        g.fillRect(-226, 134, 452, 666)
-        for (let i = -4; i <= 4; i++)
-          for (let j = 0; j < 9; j++) {
-            g.fillStyle = r() > 0.4 ? '#d8fcff22' : '#0b1a2e36'
-            g.fillRect(i * 54, 128 + j * 79, 54, 79)
-          }
-        for (let i = -4; i <= 4; i++) {
-          g.fillStyle = '#112433'
-          g.fillRect(i * 54 - 3, 128, 6, 650)
-          g.fillRect(-222, 128 + (i + 4) * 79, 444, 6)
-          g.fillStyle = '#d1d8cb'
-          g.fillRect(i * 54 + 3, 128, 2, 650)
-        }
-        for (let x = -1; x <= 1; x++) {
-          g.fillStyle = '#192933'
-          g.fillRect(x * 108 - 6, 129, 12, 655)
-        }
-        g.fillRect(-222, 360, 450, 18)
-        g.fillRect(-222, 599, 450, 13)
-      } else {
-        shade.addColorStop(0, '#1b0e036e')
-        shade.addColorStop(1, '#5229091e')
-        g.fillStyle = shade
-        g.fillRect(-230, 122, 460, 676)
-      }
-      g.strokeStyle = '#311f1480'
-      g.lineWidth = 23
-      g.stroke()
-      g.restore()
-      g.fillStyle = '#ebd9ba'
-      g.fillRect(-21, 88, 42, 74)
-      g.fillRect(-277, 740, 554, 17)
-      g.fillStyle = '#4c311e77'
-      g.fillRect(-277, 757, 554, 15)
-      const shade2 = g.createLinearGradient(0, 0, 0, h)
-      shade2.addColorStop(0, '#0d0e0fa1')
-      shade2.addColorStop(0.105, '#11111200')
-      shade2.addColorStop(0.77, '#1c100100')
-      shade2.addColorStop(1, '#160e068a')
-      g.fillStyle = shade2
-      g.fillRect(-320, 0, 640, h)
-      g.restore()
-    }
-  })
-  return new T.MeshLambertMaterial({ map, side: T.DoubleSide })
-}
-
-export function railArcades({ root, b, bar, strip, spot, block }) {
+export function railArcades({ root, b, bar, strip, spot, block, arcades }) {
   const ivory = 0xe0d3bc,
     red = 0x9b5b41,
     slate = 0x636260
-  const face = strip(root, brickwork())
+  const face = strip(root, new T.MeshLambertMaterial({ map: arcades, side: T.DoubleSide }))
   const detail = strip(root, new T.MeshLambertMaterial({ color: slate, side: T.DoubleSide }))
   function wall(a, c, y, plot, blind = false) {
     const raised = (a, h) => [a[0], h, a[2]]

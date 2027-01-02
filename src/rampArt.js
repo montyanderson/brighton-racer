@@ -113,6 +113,9 @@ export function buildJumps(scene, grade) {
         tmp.updateMatrix()
         lights.setMatrixAt(i++, tmp.matrix)
       }
+    // The first uncoloured instance batch can arrive at speed. Prime
+    // one set of studs for this shader shared by every ramp.
+    if (j === jumps[0]) lights.userData.drivingEffect = true
     scene.add(lights)
   }
 }

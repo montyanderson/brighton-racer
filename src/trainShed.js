@@ -95,8 +95,8 @@ function spandrel() {
   })
   return new T.MeshLambertMaterial({ map, alphaTest: 0.46, side: T.DoubleSide })
 }
-export function trainShed(root, b, put, pillar) {
-  const { glass, metal } = glazing()
+export function* trainShed(root, b, put, pillar, surfaces) {
+  const { glass, metal } = glazing(surfaces)
   const sheets = strip(root, metal),
     panes = strip(root, glass, false)
   const trim = strip(root, spandrel())
@@ -140,6 +140,7 @@ export function trainShed(root, b, put, pillar) {
       return small ? 10.91 + 4.08 * (1 - t * t) : 10.54 + 7.72 * (1 - t * t)
     }
     for (let q = from; q <= to; q++) {
+      if ((q - from) % 5 === 0) yield
       // Continuous sloping panels sit above the curved lower truss.
       if (q < to)
         for (let k = 0; k < seams.length - 1; k++) {
@@ -222,7 +223,9 @@ export function trainShed(root, b, put, pillar) {
         bar(blue, A, C, 0.283, 0.275)
       }
   }
-  railArcades({ root, b, bar, strip, spot, block })
+  yield
+  railArcades({ root, b, bar, strip, spot, block, arcades: surfaces.arcades })
+  yield
   sheets.finish()
   panes.finish()
   trim.finish()

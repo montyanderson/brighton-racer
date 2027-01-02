@@ -1,8 +1,6 @@
 import * as T from 'three'
-import { canvas } from './art.js'
 import { bend, level, point } from './stationPlan.js'
 import { fixedWall } from './streets.js'
-import { mobile } from './device.js'
 
 export const tracks = [-33.45, -23, -15.8, -1.8, 2, 12, 16, 38]
 const islands = [
@@ -12,74 +10,7 @@ const islands = [
   [18, 36],
 ]
 
-function surfacing() {
-  const map = canvas(1024, 1024, (g) => {
-    let seed = 214
-    const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
-    g.fillStyle = '#615951'
-    g.fillRect(0, 0, 512, 1024)
-    g.fillStyle = '#acaba6'
-    g.fillRect(512, 0, 512, 1024)
-    for (let i = 0; i < 8; i++) {
-      g.fillStyle = '#696a6957'
-      g.fillRect(512, 128 * i, 512, 1.5)
-      g.fillRect(512 + i * 64, 0, 1.5, 1024)
-      g.fillStyle = '#efece04a'
-      g.fillRect(512, 128 * i + 2, 512, 1.3)
-    }
-    // Bake aggregate and sleepers together. Only the rail heads need to
-    // project above them when viewed from the platform or through glass.
-    for (let i = 0; i < (mobile ? 11919 : 41500); i++) {
-      const x = random() * 1024
-      const k = x < 512 ? 7 : 2.1
-      g.fillStyle =
-        random() > 0.45 ? (x < 512 ? '#36302e8e' : '#574d4134') : x < 512 ? '#b4ac9e87' : '#f5e9db5c'
-      g.fillRect(x, random() * 1024, 0.75 + random() * k, 0.62 + random() * k)
-    }
-    for (let row = 0; row < 12; row++) {
-      const z = (row + 0.5) * (1024 / 12)
-      g.fillStyle = '#170f0db2'
-      g.fillRect(61, z - 19, 390, 42)
-      g.fillStyle = row % 3 ? '#776152' : '#685543'
-      g.fillRect(66, z - 17, 380, 33)
-      g.fillStyle = '#a9917c'
-      g.fillRect(66, z - 16, 380, 2)
-      for (const x of [154, 358]) {
-        g.fillStyle = '#322e27'
-        g.fillRect(x - 31, z - 15, 62, 30)
-        g.fillStyle = '#92887d'
-        for (const d of [-20, 20]) g.fillRect(x + d - 4, z - 5, 8, 10)
-      }
-    }
-    for (const x of [142, 346]) {
-      g.fillStyle = '#120f0d8c'
-      g.fillRect(x - 14, 0, 45, 1024)
-    }
-    g.fillStyle = '#656568'
-    g.fillRect(768, 0, 256, 1024)
-    g.fillStyle = '#c7c3bc'
-    g.fillRect(772, 0, 206, 1024)
-    g.fillStyle = '#f2d271'
-    g.fillRect(891, 0, 50, 1024)
-    for (let j = 0; j < 128; j++) {
-      if (j % 8 === 0) {
-        g.fillStyle = '#756e66'
-        g.fillRect(768, j * 8, 216, 1.7)
-      }
-      for (let k = 0; k < 6; k++) {
-        const x = 789 + k * 12,
-          y = j * 8
-        g.fillStyle = '#938d86'
-        g.fillRect(x - 2, y - 2, 5.5, 6)
-        g.fillStyle = '#eddfc5'
-        g.fillRect(x - 2, y - 2, 5, 3)
-      }
-    }
-  })
-  return new T.MeshLambertMaterial({ map, side: T.DoubleSide, vertexColors: true })
-}
-
-export function railApron(root, b) {
+export function railApron(root, b, map) {
   const positions = [],
     uv = [],
     faces = [],
@@ -132,7 +63,7 @@ export function railApron(root, b) {
   geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geo.setIndex(faces)
   geo.computeVertexNormals()
-  const ground = new T.Mesh(geo, surfacing())
+  const ground = new T.Mesh(geo, new T.MeshLambertMaterial({ map, side: T.DoubleSide, vertexColors: true }))
   ground.name = 'Platforms and permanent way'
   ground.receiveShadow = true
   root.add(ground)

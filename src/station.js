@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { scenery, canvas, label, pole, orb, blob, tile as patch } from './art.js'
+import { scenery, canvas, prepareCanvases, label, pole, orb, blob, tile as patch } from './art.js'
 import { angle, bend, point, level } from './stationPlan.js'
 import { stabledTrains } from './stabledTrains.js'
 import { stationHall } from './stationHall.js'
@@ -10,6 +10,7 @@ import { roofscape } from './roofDrive.js'
 import { fixedWall } from './streets.js'
 import { mobile } from './device.js'
 import { relief } from './grade.js'
+import { railSurfaces } from './railSurfaces.js'
 
 const ink = 0x162939,
   blue = 0x17385a,
@@ -172,13 +173,16 @@ function gilt(g, w, h) {
     g.restore()
   }
 }
-function build(scene) {
+function* build(scene, renderer, prime) {
+  const surfaces = railSurfaces()
   const root = new T.Group()
   root.rotation.y = -angle
   root.position.set(-396, level, -279)
+  root.name = 'Brighton Station'
+  root.visible = false
   scene.add(root)
   stationRoofs(roofscape.district())
-  const { b, put, finish } = scenery(root)
+  const { b, put, assemble } = scenery(root)
   const barrier = (x, z, X, Z, h = 5, vehicle = false) =>
     fixedWall(point(x, z), point(X, Z), level - 2, level + h, vehicle)
   const sign = (name, x, y, z, w, h, bg = '#102743', color = '#fff') =>
@@ -201,29 +205,8 @@ function build(scene) {
     barrier(x - 0.16, v, x + 0.16, v, h - 0.18)
   }
   // The western entrance and the central through passage stay open.
-  const tile = canvas(512, 512, (g, w, h) => {
-    let seed = 276
-    const r = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
-    g.fillStyle = '#7f7e74'
-    g.fillRect(0, 0, w, h)
-    for (let i = 0; i < 8; i++)
-      for (let j = 0; j < 8; j++) {
-        const x = i * 64,
-          z = j * 64
-        g.fillStyle = ['#bab6ab', '#c4bcae', '#bbb7ae', '#c6bfb1'][Math.floor(r() * 4)]
-        g.fillRect(x, z, 63, 63)
-        g.fillStyle = '#ffffff47'
-        g.fillRect(x, z, 63, 0.91)
-        g.fillRect(x, z, 0.97, 63)
-        g.fillStyle = '#4d453f29'
-        g.fillRect(x + 62, z, 1, 62)
-      }
-    for (let i = 0; i < 12057; i++) {
-      g.fillStyle = i % 2 ? '#4b443b1c' : '#faf3df54'
-      g.fillRect(w * r(), h * r(), 0.73 + r() * 1.8, 0.6 + r() * 1.51)
-    }
-  })
-  tile.wrapS = tile.wrapT = T.RepeatWrapping
+  yield
+  const tile = surfaces.flags
   const paving = new T.MeshStandardMaterial({
     map: tile,
     bumpMap: mobile ? null : tile,
@@ -261,6 +244,7 @@ function build(scene) {
   }
   geo.computeVertexNormals()
   pave(geo)
+  yield
   b(stone, 5, 8.1, -4.5, 82, 4.5, 9)
   b(ivory, 5, 10.53, -4.5, 82.7, 0.48, 9.68)
   b(ivory, 5, 6, -4.5, 82.5, 0.46, 9.6)
@@ -331,6 +315,7 @@ function build(scene) {
     put(pole, blue, x, 0.55, 16, 0.22, 1.1, 0.22)
     put(pole, brass, x, 0.88, 16, 0.23, 0.09, 0.23)
   }
+  yield
   sign('Brighton', -6, 6.73, 15.49, 6.8, 1.15)
   sign('↑   Trains   •   Platforms 1–8', -7, 4.48, 0.69, 8.45, 1.05)
   sign('←   1–2    Hove', -18, 3.44, -33, 6.5, 1.08)
@@ -362,12 +347,15 @@ function build(scene) {
   b(ink, 1, 2.88, 16, 0.18, 5.76, 0.18)
   b(arrow, 1, 5, 16, 1.86, 1.48, 0.22)
   sign('Brighton', 1, 3.88, 16, 2.65, 0.69, 'white', '#171e33')
-  trainShed(root, b, put, pillar)
+  yield
+  yield* trainShed(root, b, put, pillar, surfaces)
   barrier(-36 + bend(-176), -176, 46 + bend(-176), -176, 9)
   // Island platforms, track beds, buffer stops, tactile margins and trains.
-  railApron(root, b)
+  yield
+  railApron(root, b, surfaces.tracks)
+  yield
   const train = stabledTrains(b, put)
-  tracks.forEach((x, i) => {
+  for (const [i, x] of tracks.entries()) {
     const side = i % 2 ? -1 : 1
     const X = x + side * 2.55 + bend(-42)
     b(0x991f1e, x + bend(-42), 0.4, -42, 2.59, 0.3, 0.3)
@@ -375,7 +363,8 @@ function build(scene) {
     b(ink, X, 5.48, -42, 0.055, 6, 0.055)
     b(label(String(i + 1), '#152638', 'white', 'bold 180px Arial', 256, 256), X, 3.64, -42, 1.53, 1.6, 0.12)
     if ([0, 2, 4, 7].includes(i)) train(x)
-  })
+    yield
+  }
   const info = board(1536, 358, departures)
   b(ink, -6, 6.393, -30, 15.344, 3.929, 0.55)
   b(info, -6, 6.393, -29.67, 15, 3.622, 0.14)
@@ -412,8 +401,16 @@ function build(scene) {
     b(0x41df87, x, 0.73, -33.19, 0.25, 0.19, 0.09)
     barrier(x - 0.21, -34, x + 0.21, -34, 1.1)
   }
-  stationHall(root, b, put)
-  finish()
+  yield
+  yield* stationHall(root, b, put)
+  yield* assemble()
+  prime(root)
+  yield* prepareCanvases(root, renderer)
+  for (const map of Object.values(surfaces)) {
+    if (map.image.width < 2) continue
+    yield
+    renderer.initTexture(map)
+  }
   return {
     root,
     updateClock() {
@@ -422,11 +419,27 @@ function build(scene) {
     },
   }
 }
-export function station(scene) {
-  let hall, lastMinute
+// Leave enough approach time for the ironwork, shops and roof to arrive in
+// small batches. A direct spawn, teleport or flight into the station needs
+// all the walls and drivable roof in place on the very first tick.
+export function station(scene, renderer, prime) {
+  const reach = mobile ? 398 : 754
+  let hall, work, lastMinute
   return ({ x, z }) => {
-    const near = Math.hypot(x + 403, z + 364) < (mobile ? 398 : 754)
-    if (near && !hall) hall = build(scene)
+    const d = Math.hypot(x + 403, z + 364)
+    const near = d < reach
+    if (!hall && (work || d < reach + 61)) {
+      work ??= build(scene, renderer, prime)
+      const deadline = performance.now() + (mobile ? 1.6 : 1.1)
+      do {
+        const step = work.next()
+        if (step.done) {
+          hall = step.value
+          work = null
+          break
+        }
+      } while (d < 280 || performance.now() < deadline)
+    }
     if (!hall) return
     hall.root.visible = near
     if (near) {

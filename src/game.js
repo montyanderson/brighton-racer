@@ -187,6 +187,9 @@ const renderer = new T.WebGLRenderer({
   antialias: false,
   powerPreference: mobile ? 'default' : quality === 'eco' ? 'low-power' : 'high-performance',
 })
+// Keep full compiler diagnostics in development. Synchronous shader log
+// reads otherwise drain the GPU queue as a district enters the camera.
+renderer.debug.checkShaderErrors = import.meta.env.DEV
 document.body.prepend(renderer.domElement)
 renderer.shadowMap.enabled = !mobile
 renderer.shadowMap.type = T.PCFSoftShadowMap
@@ -282,11 +285,11 @@ waterfront(scene)
 const harbour = marina(scene)
 const boulevard = leisure(scene)
 const harbourImage = harbourMirror(renderer, scene, camera, ruins.root, deckSilhouette)
-const updateStation = station(scene)
 const trains = railway(scene)
 const showDetails = streetDetails(scene, mobile)
 const clipShadows = mobile ? null : streetShadows(scene)
-const { render: drawScene, preview } = createRenderer(renderer, scene, camera, () => quality)
+const { render: drawScene, preview, prime } = createRenderer(renderer, scene, camera, () => quality)
+const updateStation = station(scene, renderer, prime)
 const render = houseView(scene, camera, drawScene)
 const rain = weather(renderer)
 const rainVolume = rainField(scene, camera)
@@ -3053,7 +3056,7 @@ async function composePhoto() {
     const indoors = P.walk && !state.ride?.flight && (atBowl(subject) || atCafe(subject))
     drawRain(indoors, low && !(P.mode === 2 && car.spec.openDeck))
     if (!indoors) harbourImage(subject, quality, state.ride?.hull ?? (P.planing && !P.walk ? car.body : null))
-    reflectPavilion(renderer, camera, quality, state.time)
+    reflectPavilion(renderer, camera, quality, state.time, prime)
     render(raining, scene, lens)
   }
   function resume(route) {
@@ -3284,7 +3287,7 @@ function loop(now) {
   hud(state)
   tricks.draw()
   if (!indoors && !state.ride?.golf && !state.ride?.cabinet) harbourImage(focus(), quality, vessel, moored)
-  reflectPavilion(renderer, camera, quality, state.time)
+  reflectPavilion(renderer, camera, quality, state.time, prime)
   render(raining)
   if (firstFrame) {
     firstFrame = false
